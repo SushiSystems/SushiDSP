@@ -23,13 +23,13 @@
 
 /**
  * @file test_tolerance.cpp
- * @brief Tests that the copied tolerance helper keeps its promises under this repository's compiler flags.
+ * @brief Tests that sushicore's tolerance helper keeps its promises under this repository's compiler flags.
  * @author Mustafa Garip
  */
 
 #include <gtest/gtest.h>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 #include <limits>
 

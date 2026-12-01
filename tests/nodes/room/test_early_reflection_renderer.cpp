@@ -41,7 +41,7 @@
 #include <SushiDSP/nodes/room/early_reflection_renderer.hpp>
 #include <SushiDSP/nodes/room/early_tap_set.hpp>
 
-#include <support/tolerance.hpp>
+#include "tolerance.hpp"
 
 namespace
 {

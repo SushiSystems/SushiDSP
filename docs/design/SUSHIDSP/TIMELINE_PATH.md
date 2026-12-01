@@ -57,8 +57,8 @@ result as a float32 WAV under the executable's `cache/imported_audio/` before th
 it. The session stores a clip as a path, so an in-memory decode would leave an empty clip on the
 next launch. Float32 rather than 16-bit PCM because resampling a real song raised its peak to
 1.0763. A second drop of the same file costs 0 ms against the first's 3128 ms. Nothing prunes
-the cache and nothing reads a plain WAV's own sample rate; both are in
-[`docs/backlog/README.md`](../../backlog/README.md).
+the cache and nothing reads a plain WAV's own sample rate; backlog entries
+B-36 and B-35 carry them.
 
 `modules/nodes/capture/README.md` carries the rest, and
 [`docs/reference/GLOSSARY.md`](../../reference/GLOSSARY.md) defines bar, beat, clip, take and

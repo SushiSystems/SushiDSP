@@ -34,7 +34,7 @@
 
 #include <gtest/gtest.h>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 #include <SushiDSP/foundation/circuits/stages/resonance_control.hpp>
 #include <SushiDSP/foundation/allocation_trap/allocation_trap.hpp>

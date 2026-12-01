@@ -33,7 +33,7 @@
 #include <limits>
 #include <string>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 #include "ui/level_text.hpp"
 
 namespace

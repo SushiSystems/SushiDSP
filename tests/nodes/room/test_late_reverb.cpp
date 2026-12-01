@@ -40,7 +40,7 @@
 #include <SushiDSP/nodes/room/fdn_design.hpp>
 #include <SushiDSP/nodes/room/late_reverb.hpp>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 namespace
 {

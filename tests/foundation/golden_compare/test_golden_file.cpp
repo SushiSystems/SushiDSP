@@ -29,7 +29,7 @@
 
 #include <gtest/gtest.h>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 #include <SushiDSP/foundation/golden_compare/golden_file.hpp>
 #include <SushiDSP/foundation/golden_compare/in_memory_golden_store.hpp>

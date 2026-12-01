@@ -32,7 +32,7 @@
 #include <SushiDSP/foundation/allocation_trap/allocation_trap.hpp>
 #include <SushiDSP/nodes/routing/pan_node.hpp>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 #include <cmath>
 #include <cstdint>

@@ -39,7 +39,7 @@
 
 #include <SushiDSP/nodes/room/hrtf_set.hpp>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 namespace
 {

@@ -36,7 +36,7 @@
 
 #include "session.hpp"
 #include "support/rig_products.hpp"
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 namespace
 {

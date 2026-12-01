@@ -39,7 +39,7 @@
 #include <SushiDSP/nodes/capture/take_library.hpp>
 #include <SushiDSP/nodes/capture/track_timeline.hpp>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 namespace
 {

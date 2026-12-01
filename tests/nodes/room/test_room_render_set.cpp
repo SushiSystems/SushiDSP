@@ -51,7 +51,7 @@
 #include <SushiDSP/nodes/room/room_scene.hpp>
 #include <SushiDSP/nodes/room/spherical_head_hrtf.hpp>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 namespace
 {

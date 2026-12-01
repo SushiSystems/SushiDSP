@@ -43,7 +43,7 @@
 #include <SushiDSP/nodes/routing/pan_node.hpp>
 #include <SushiDSP/nodes/capture/take.hpp>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 namespace
 {

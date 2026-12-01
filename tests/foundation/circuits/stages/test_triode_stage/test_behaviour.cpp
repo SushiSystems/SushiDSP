@@ -35,7 +35,7 @@
 
 #include <gtest/gtest.h>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 #include <SushiDSP/foundation/circuits/stages/antiderivative_antialiaser.hpp>
 #include <SushiDSP/foundation/circuits/stages/power_tube_presets.hpp>

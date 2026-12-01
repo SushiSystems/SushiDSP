@@ -43,7 +43,7 @@
 #include <SushiDSP/foundation/signal_measure/alias_floor.hpp>
 #include <SushiDSP/foundation/signal_measure/render.hpp>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846

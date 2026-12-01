@@ -36,7 +36,7 @@
 #include <vector>
 
 #include "foundation/math/fft_error_bound.hpp"
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 #include <SushiDSP/foundation/allocation_trap/allocation_trap.hpp>
 #include <SushiDSP/foundation/math/partitioned_convolution.hpp>

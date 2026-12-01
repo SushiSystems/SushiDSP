@@ -318,6 +318,6 @@ namespace
                                     "nodes/room/room_beside_jcm800.checks.json");
             SushiDSP::bench::print(measure_room_at_the_limits());
             SushiDSP::bench::report(measure_cabinet_section_gate(), K_CABINET_SECTION_GATE_MS,
-                                    "nodes/room/room_cabinet_section.checks.json", "RW-9");
+                                    "nodes/room/room_cabinet_section.checks.json", "B-9");
         }};
 } // namespace

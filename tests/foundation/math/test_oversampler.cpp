@@ -36,7 +36,7 @@
 #include <string>
 #include <vector>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 #include <SushiDSP/foundation/allocation_trap/allocation_trap.hpp>
 #include <SushiDSP/foundation/math/halfband_coefficients.hpp>

@@ -35,7 +35,7 @@
 #include <gtest/gtest.h>
 
 #include "channel_resampler.hpp"
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 namespace
 {

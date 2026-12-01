@@ -39,7 +39,7 @@
 #include <SushiDSP/nodes/room/band_response.hpp>
 #include <SushiDSP/nodes/room/microphone_model.hpp>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 namespace
 {

@@ -35,7 +35,7 @@
 
 #include <gtest/gtest.h>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 #include <SushiDSP/foundation/circuits/models/triode12_ax7.hpp>
 

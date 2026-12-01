@@ -40,7 +40,7 @@
 #include "session_file.hpp"
 #include "support/rig_products.hpp"
 #include "support/rig_products_in_memory_files.hpp"
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 namespace
 {

@@ -43,7 +43,7 @@
 #include <SushiDSP/foundation/signal_measure/null_test.hpp>
 #include <SushiDSP/foundation/signal_measure/spectrum.hpp>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 namespace
 {

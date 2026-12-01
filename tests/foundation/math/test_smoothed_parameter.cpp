@@ -32,7 +32,7 @@
 #include <cmath>
 #include <cstdint>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 #include <SushiDSP/foundation/math/smoothed_parameter.hpp>
 

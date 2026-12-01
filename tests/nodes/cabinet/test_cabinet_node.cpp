@@ -39,7 +39,7 @@
 #include <SushiDSP/foundation/io/ir.hpp>
 #include <SushiDSP/nodes/cabinet/in_memory_cabinet_log.hpp>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 namespace
 {

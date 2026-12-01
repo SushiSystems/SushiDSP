@@ -41,7 +41,7 @@
 #include <SushiDSP/nodes/room/room_node.hpp>
 
 #include "nodes/room/test_room_node/room_node_rig.hpp"
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 namespace
 {

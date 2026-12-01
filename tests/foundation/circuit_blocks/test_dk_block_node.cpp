@@ -29,7 +29,7 @@
 
 #include <gtest/gtest.h>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 #include <SushiDSP/foundation/circuit_blocks/dk_block_node.hpp>
 #include <SushiDSP/foundation/core/audio_node.hpp>

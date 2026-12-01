@@ -41,7 +41,7 @@
 #include <SushiDSP/nodes/dd3/dd3_delay.hpp>
 #include <SushiDSP/foundation/signal_measure/render.hpp>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846

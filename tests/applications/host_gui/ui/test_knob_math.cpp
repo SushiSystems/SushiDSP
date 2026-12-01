@@ -33,7 +33,7 @@
 #include <cstddef>
 #include <string>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 #include "ui/knob_math.hpp"
 
 namespace

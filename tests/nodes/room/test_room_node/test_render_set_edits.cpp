@@ -46,7 +46,7 @@
 
 #include "nodes/room/test_room_node/room_node_rig.hpp"
 #include "support/axis_hrtf.hpp"
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 namespace
 {

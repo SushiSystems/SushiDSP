@@ -37,7 +37,7 @@
 
 #include <gtest/gtest.h>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 #include <SushiDSP/foundation/circuits/power_amp_feedback.hpp>
 #include <SushiDSP/foundation/log_capture/log_capture.hpp>

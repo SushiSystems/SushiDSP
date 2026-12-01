@@ -35,7 +35,7 @@
 #include <string>
 #include <vector>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 #include <SushiDSP/foundation/spice_reference/spice_block_compare.hpp>
 

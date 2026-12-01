@@ -35,7 +35,7 @@
 
 #include <gtest/gtest.h>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 #include <SushiDSP/foundation/benchmark_harness/reference_tone.hpp>
 

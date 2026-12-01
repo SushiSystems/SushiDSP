@@ -38,7 +38,7 @@
 #include <cstdint>
 #include <vector>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 namespace
 {

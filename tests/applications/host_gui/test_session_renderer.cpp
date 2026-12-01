@@ -46,7 +46,7 @@
 
 #include <SushiDSP/nodes/capture/take.hpp>
 #include "support/rig_products.hpp"
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 namespace
 {

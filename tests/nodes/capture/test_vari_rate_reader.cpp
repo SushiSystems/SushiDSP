@@ -40,7 +40,7 @@
 #include <SushiDSP/nodes/capture/vari_rate_reader.hpp>
 #include <SushiDSP/foundation/signal_measure/spectrum.hpp>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 namespace
 {

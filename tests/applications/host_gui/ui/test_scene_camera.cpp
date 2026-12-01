@@ -33,7 +33,7 @@
 
 #include <gtest/gtest.h>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 #include "ui/scene_camera.hpp"
 #include "ui/scene_interaction.hpp"
 

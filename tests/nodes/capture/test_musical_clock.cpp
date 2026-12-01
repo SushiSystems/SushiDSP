@@ -35,7 +35,7 @@
 
 #include <SushiDSP/nodes/capture/musical_clock.hpp>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 namespace
 {

@@ -42,7 +42,7 @@
 #include <SushiDSP/nodes/room/room_arrangement.hpp>
 #include <SushiDSP/nodes/room/room_scene.hpp>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 #include "ui/scene_solids.hpp"
 
 using SushiDSP::Room::Arrangement;

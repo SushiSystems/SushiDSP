@@ -47,6 +47,6 @@ namespace
                                         node.set_feedback(0.45f);
                                         node.set_level(0.5f);
                                        }),
-                                   0.15, "nodes/dd3/dd3_delay.checks.json", "KI-47");
+                                   0.15, "nodes/dd3/dd3_delay.checks.json", "B-122");
         }};
 } // namespace

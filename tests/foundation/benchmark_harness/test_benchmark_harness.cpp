@@ -32,7 +32,7 @@
 #include <SushiDSP/foundation/benchmark_harness/benchmark_harness.hpp>
 #include <SushiDSP/foundation/benchmark_harness/in_memory_nanosecond_clock.hpp>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 #include <cstddef>
 #include <cstdint>

@@ -124,8 +124,8 @@ Beside it the tree holds three standalone hosts: `applications/host`, a minimal 
 
 ## What does SushiDSP not do yet?
 
-[Known issues](../backlog/README.md) records each measured defect that is left open,
-with its figure and what closes it. Some that a first-time user meets:
+`sd backlog list` lists each measured defect that is left open, with its figure
+and what closes it. Some that a first-time user meets:
 
 - The Mesa Mark IIC+ model has no clean setting; it limits at every input level.
 - The Mark IIC+ costs 1.852 ms for a 256-frame block against the 1.5 ms budget that block is
@@ -135,8 +135,6 @@ with its figure and what closes it. Some that a first-time user meets:
 - A 44.1 kHz WAV dropped on a 48 kHz rig plays 8.8 % slow, because a take's own sample rate is
   never read. Imported mp3 files are not affected.
 - The ASIO host renders the rig in mono.
-
-[Remaining work](../backlog/README.md) is the single backlog of what is open.
 
 ## How is SushiDSP licensed, and can I use it commercially?
 

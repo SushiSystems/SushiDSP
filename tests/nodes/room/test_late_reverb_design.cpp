@@ -53,7 +53,7 @@
 #include <SushiDSP/nodes/room/late_reverb_design.hpp>
 #include <SushiDSP/nodes/room/room_scene.hpp>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 namespace
 {

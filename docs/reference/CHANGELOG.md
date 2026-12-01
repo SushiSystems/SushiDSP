@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- 2026-12-02 — backlog: Moved the RW and KI tables to one B-<n> table and named the new IDs where code and pages cite an entry (`docs/backlog/ID_MAP.md`, `tools/known_findings.toml`, `tests/budget_exemptions.toml`).
+- 2026-12-02 — docs: Pointed pages at the `sd backlog` commands and entry IDs instead of the generated backlog page (`docs/CONTRIBUTING.md`, `docs/README.md`, `docs/guides/FAQ.md`, `modules/nodes/room/README.md`).
+- 2026-12-02 — tests: Took `tolerance.hpp` from the sushicore package and removed the two copies (`tests/CMakeLists.txt`, `tests/support/`, `tools/testing/support/`).
+- 2026-12-02 — build: Required SushiCore 0.21.1 and moved the agent instructions into `AGENTS.md` (`cli/pyproject.toml`, `tools/settings.py`, `CLAUDE.md`).
 - 2026-11-28 — backlog: Pointed RW-34 at SushiCore's RW-189, which now holds the untested-unit list of the package's test mirror checker (`docs/backlog/HOST.md`).
 - 2026-11-28 — backlog: Closed the five entries a reading of the code found finished (`docs/backlog/`, RW-65, RW-66, RW-68, RW-78, KI-37).
 - 2026-11-24 — core: Fixed `RtSwapSlot`, whose reclaim could free the object the audio thread had just taken; the acquire and the reclaim now order their atomics sequentially.

@@ -48,6 +48,6 @@ namespace
                                         node.set_parameter_for_control_thread("treble", 0.7f);
                                         node.set_parameter_for_control_thread("presence", 0.5f);
                                        }),
-                                   1.5, "nodes/mesa_mark2c/mesa_mark2c.checks.json", "KI-2");
+                                   1.5, "nodes/mesa_mark2c/mesa_mark2c.checks.json", "B-105");
         }};
 } // namespace

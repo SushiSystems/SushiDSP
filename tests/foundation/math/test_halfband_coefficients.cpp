@@ -34,7 +34,7 @@
 #include <cstdint>
 #include <string>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 #include <SushiDSP/foundation/math/halfband_coefficients.hpp>
 

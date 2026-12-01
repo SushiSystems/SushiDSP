@@ -32,7 +32,7 @@
 #include <SushiDSP/foundation/core/audio_node.hpp>
 #include <SushiDSP/nodes/routing/stereo_strip_node.hpp>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 #include <cstdint>
 #include <string>

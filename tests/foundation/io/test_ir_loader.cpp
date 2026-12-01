@@ -39,7 +39,7 @@
 
 #include <gtest/gtest.h>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 #include <SushiDSP/foundation/io/io_log_category.hpp>
 #include <SushiDSP/foundation/io/ir_loader.hpp>

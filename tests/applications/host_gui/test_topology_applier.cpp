@@ -39,7 +39,7 @@
 #include "rig_controller.hpp"
 #include "rig_topology.hpp"
 #include "support/rig_products.hpp"
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 #include "topology_applier.hpp"
 
 namespace

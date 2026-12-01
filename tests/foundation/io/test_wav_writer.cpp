@@ -44,7 +44,7 @@
 #include <SushiDSP/foundation/io/wav_file.hpp>
 #include <SushiDSP/foundation/io/wav_writer.hpp>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 namespace
 {

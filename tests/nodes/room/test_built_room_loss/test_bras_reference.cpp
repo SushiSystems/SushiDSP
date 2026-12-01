@@ -39,7 +39,7 @@
 #include <SushiDSP/nodes/room/eyring_decay.hpp>
 #include <SushiDSP/nodes/room/room_scene.hpp>
 
-#include <support/tolerance.hpp>
+#include "tolerance.hpp"
 
 namespace
 {

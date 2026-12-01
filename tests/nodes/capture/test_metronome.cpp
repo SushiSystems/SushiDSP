@@ -40,7 +40,7 @@
 #include <SushiDSP/nodes/capture/transport.hpp>
 #include <SushiDSP/foundation/math/fft.hpp>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 namespace
 {

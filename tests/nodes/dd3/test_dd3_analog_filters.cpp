@@ -38,7 +38,7 @@
 
 #include <SushiDSP/nodes/dd3/dd3_analog_filters.hpp>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 namespace
 {

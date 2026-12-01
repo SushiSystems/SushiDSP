@@ -38,7 +38,7 @@
 
 #include <SushiDSP/nodes/room/ambisonic_encoder.hpp>
 
-#include <support/tolerance.hpp>
+#include "tolerance.hpp"
 
 namespace
 {

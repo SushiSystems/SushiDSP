@@ -43,7 +43,7 @@
 #include <SushiDSP/nodes/jcm800/jcm800.hpp>
 #include <SushiDSP/foundation/signal_measure/render.hpp>
 #include <SushiDSP/foundation/signal_measure/thd.hpp>
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846

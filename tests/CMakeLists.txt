@@ -28,6 +28,9 @@ FetchContent_Declare(
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
+# sushi_test_support() of the sushicore package, on CMAKE_MODULE_PATH when sd configures.
+include(SushiTestSupport)
+
 add_executable(sushidsp_tests
     main.cpp
     # --- Shared test support ---
@@ -423,6 +426,8 @@ target_compile_definitions(sushidsp_tests PRIVATE
 )
 # tests/ is an include root, so a test reaches the shared helpers as "support/<name>.hpp".
 target_include_directories(sushidsp_tests PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+# The sushicore package's test support folder, so a test reaches its tolerance helper as "tolerance.hpp".
+sushi_test_support(sushidsp_tests)
 target_include_directories(sushidsp_tests PRIVATE ${CMAKE_SOURCE_DIR}/applications/host)
 target_include_directories(sushidsp_tests PRIVATE ${CMAKE_SOURCE_DIR}/applications/host_gui)
 target_include_directories(sushidsp_tests PRIVATE ${CMAKE_SOURCE_DIR}/applications/plugin)

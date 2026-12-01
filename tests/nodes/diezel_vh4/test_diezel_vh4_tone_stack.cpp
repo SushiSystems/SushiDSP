@@ -37,7 +37,7 @@
 #include <cstddef>
 #include <vector>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 #include "support/tone_stack_contract.hpp"
 
 namespace

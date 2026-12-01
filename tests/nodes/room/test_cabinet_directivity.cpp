@@ -36,7 +36,7 @@
 
 #include <SushiDSP/nodes/room/cabinet_directivity.hpp>
 
-#include <support/tolerance.hpp>
+#include "tolerance.hpp"
 
 namespace
 {

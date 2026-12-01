@@ -34,7 +34,7 @@
 #include <SushiDSP/nodes/routing/bus_node.hpp>
 #include <SushiDSP/nodes/routing/channel_strip_node.hpp>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 #include <cmath>
 #include <cstdint>

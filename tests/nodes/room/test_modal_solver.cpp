@@ -53,7 +53,7 @@
 #include <SushiDSP/nodes/room/modal_solver.hpp>
 #include <SushiDSP/nodes/room/room_scene.hpp>
 
-#include "support/tolerance.hpp"
+#include "tolerance.hpp"
 
 namespace
 {
