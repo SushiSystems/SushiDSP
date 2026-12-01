@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-02 — build: Pinned SushiLog and SushiProfiler at v0.5.2, the latest tag of each (`cli/sushistack.deps.toml`, `NOTICE.md`).
 - 2026-12-02 — docs: Corrected the sushicore, SushiLog and pytest rows of the notices, added SushiProfiler and pytest-timeout, and removed tomli (`NOTICE.md`).
 - 2026-12-02 — cli: Required Python 3.11 and dropped the tomli fallback (`cli/pyproject.toml`).
 - 2026-12-02 — tools: Made the HRTF converter record the download as `<download>` instead of its machine path (`tools/dsp/convert_hrtf.py`, `assets/hrtf/README.md`).
