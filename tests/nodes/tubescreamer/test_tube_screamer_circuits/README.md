@@ -201,7 +201,7 @@ and the spec records, and it is not asserted here in either direction.
 
 `// The independent solve shares no code with the block.`
 
-The reference of the next case is `tests/support/clip_stage_reference.hpp`, a host solve of the
+The reference of the next case is `tests/nodes/tubescreamer/clip_stage_reference.hpp`, a host solve of the
 stage's three equations (input capacitor, ground leg capacitor, feedback network) with the ideal
 op-amp as the constraint `u = s - h`. It is typed again from the ts_clip component table and uses
 none of `DkCircuit`, its ports or `SiliconDiode`. This case checks it against the closed form
@@ -212,7 +212,7 @@ amplitude from the diode pair's cubic term and the solver's order, 3.1e-4 dB, ti
 
 ### `DkTsClipBlockBothPortsNullAgainstAnIndependentSolveOnTheToneThatAliases`
 
-`// The reference is tests/support/clip_stage_reference.hpp, not the block.`
+`// The reference is tests/nodes/tubescreamer/clip_stage_reference.hpp, not the block.`
 
 The companion to the decimated-LTspice case, and the reason that one cannot decide alone:
 ts_clip's stimulus is a 1 kHz sine, and 192000 / 1000 is an integer, so at the shipping rate

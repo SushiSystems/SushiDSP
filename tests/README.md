@@ -3,17 +3,12 @@
 The test programs of SushiDSP and the notes they share. A unit's tests sit at the path that
 mirrors the unit's header; the notes of one owner sit in that owner's README.
 
-`tests/support/` holds the headers every test may include as `"support/<name>.hpp"`.
-`tolerance.hpp` comes from the sushicore package, which `sushi_test_support()` puts on the include
-path; it derives a floating-point tolerance from a rounding bound, so no comparison types one.
-`support/test_tolerance.cpp` checks that it keeps its promises under this repository's compiler
-flags. `clip_stage_reference.hpp` is a host solve of the
-Tube Screamer clip stage's equations, written without the DK solver, that the clip stage's
-converged-model null test compares against. With s the source, u the inverting node, h the
-voltage across the input capacitor, g the one across the ground leg capacitor and v the one
-across the feedback network, and the nullator giving u = s - h, the solve integrates
-`dh/dt = (s - h) / (Rin * Cin)`, `dg/dt = (u - g) / (Rg * Cg)` and
-`Cf * dv/dt = (u - g) / Rg - v / Rf - 2 * Is * sinh(v / (n * Vt))`, and returns u + v.
+`tests/support/` holds the headers the tests of several owners include as `"support/<name>.hpp"`:
+`in_memory_nodes.hpp` and `tone_stack_contract.hpp`. A helper that the tests of one owner share
+sits in that owner's folder, with a row in its README. `tolerance.hpp` comes from the sushicore
+package, which `sushi_test_support()` puts on the include path; it derives a floating-point
+tolerance from a rounding bound, so no comparison types one. `support/test_tolerance.cpp` checks
+that it keeps its promises under this repository's compiler flags.
 
 # Shards
 

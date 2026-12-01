@@ -29,7 +29,7 @@
 
 #include <gtest/gtest.h>
 
-#include "support/oversampled_stage_node.hpp"
+#include "foundation/circuits/stages/oversampled_stage_node.hpp"
 
 #include <SushiDSP/foundation/circuits/stages/pentode_stage.hpp>
 #include <SushiDSP/foundation/circuits/stages/power_tube_presets.hpp>

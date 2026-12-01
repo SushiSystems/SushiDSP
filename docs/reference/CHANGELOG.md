@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-02 — tests: Moved the nine helpers that one owner's tests share from `tests/support/` into that owner's folder (`tests/README.md`).
 - 2026-12-02 — docs: Named the package check in place of `sd check`, whose checker paths no longer exist (`docs/CONTRIBUTING.md`, `AGENTS.md`).
 - 2026-12-02 — docs: Pointed the settings at sushicore's table of every constant (`tools/README.md`).
 - 2026-12-02 — style: Wrote the 49 empty function and lambda bodies as `{` and `}` on their own lines and set clang-format to keep no short function or lambda on one line (`.clang-format`).

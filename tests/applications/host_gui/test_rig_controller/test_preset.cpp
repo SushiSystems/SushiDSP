@@ -41,7 +41,7 @@
 #include "rig_controller.hpp"
 #include "rig_shape.hpp"
 #include "session_timeline.hpp"
-#include "support/rig_products.hpp"
+#include "applications/host_gui/rig_products.hpp"
 
 namespace
 {

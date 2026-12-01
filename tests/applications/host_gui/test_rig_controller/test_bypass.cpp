@@ -36,7 +36,7 @@
 #include <nlohmann/json.hpp>
 
 #include "rig_controller.hpp"
-#include "support/rig_products.hpp"
+#include "applications/host_gui/rig_products.hpp"
 
 namespace
 {

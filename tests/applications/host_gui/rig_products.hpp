@@ -51,7 +51,7 @@
 #include <SushiDSP/session/rig_preset/node_catalogue.hpp>
 
 #include "rig_controller.hpp"
-#include "support/in_memory_room.hpp"
+#include "applications/host_gui/in_memory_room.hpp"
 
 namespace TestSupport
 {

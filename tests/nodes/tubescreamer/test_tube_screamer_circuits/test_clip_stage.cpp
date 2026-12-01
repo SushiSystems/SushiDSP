@@ -51,7 +51,7 @@
 #include <SushiDSP/foundation/signal_measure/null_test.hpp>
 #include <SushiDSP/foundation/spice_reference/spice_csv.hpp>
 
-#include "support/clip_stage_reference.hpp"
+#include "nodes/tubescreamer/clip_stage_reference.hpp"
 
 namespace
 {
@@ -1055,7 +1055,7 @@ TEST(Medium_TubeScreamerCircuits, DkTsClipBlockSmallSignalResponseOfTheIndepende
 
 TEST(Medium_TubeScreamerCircuits, DkTsClipBlockBothPortsNullAgainstAnIndependentSolveOnTheToneThatAliases)
 {
-    // The reference is tests/support/clip_stage_reference.hpp, not the block. See tests/nodes/tubescreamer/test_tube_screamer_circuits/README.md.
+    // The reference is tests/nodes/tubescreamer/clip_stage_reference.hpp, not the block. See tests/nodes/tubescreamer/test_tube_screamer_circuits/README.md.
     constexpr double K_TONE = 15000.0;
     constexpr double K_AMPLITUDE_VOLTS = 0.5;
     constexpr std::size_t K_FRAMES = 16384;

@@ -35,7 +35,7 @@
 #include <gtest/gtest.h>
 
 #include "session.hpp"
-#include "support/rig_products.hpp"
+#include "applications/host_gui/rig_products.hpp"
 #include "tolerance.hpp"
 
 namespace

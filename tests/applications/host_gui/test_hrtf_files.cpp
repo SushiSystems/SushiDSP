@@ -35,8 +35,8 @@
 #include <gtest/gtest.h>
 
 #include "hrtf_files.hpp"
-#include "support/remove_at_exit.hpp"
-#include "support/wav_fixture.hpp"
+#include "applications/host_gui/remove_at_exit.hpp"
+#include "applications/host_gui/wav_fixture.hpp"
 
 namespace
 {

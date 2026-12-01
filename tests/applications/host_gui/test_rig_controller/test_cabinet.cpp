@@ -35,7 +35,7 @@
 #include <gtest/gtest.h>
 
 #include "rig_controller.hpp"
-#include "support/rig_products_in_memory_files.hpp"
+#include "applications/host_gui/rig_products_in_memory_files.hpp"
 #include <SushiDSP/foundation/log_capture/log_capture.hpp>
 
 namespace

@@ -1,5 +1,13 @@
 # tests/nodes/room
 
+## Helpers
+
+Headers only the tests of this folder include, as `"nodes/room/<name>.hpp"`.
+
+| Helper | Does |
+| --- | --- |
+| `axis_hrtf.hpp` | Builds an HRTF set of six directions, the head the render set edit tests hand to `build_render_set` |
+
 ## `test_ambisonic_encoder.cpp`
 
 ### `AmbisonicEncoderSelfProductsAreOneOverTwoOrderPlusOneOverTheSphere`

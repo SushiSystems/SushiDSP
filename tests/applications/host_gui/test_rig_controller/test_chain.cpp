@@ -37,8 +37,8 @@
 #include <gtest/gtest.h>
 
 #include "rig_controller.hpp"
-#include "support/rig_products.hpp"
-#include "support/wav_fixture.hpp"
+#include "applications/host_gui/rig_products.hpp"
+#include "applications/host_gui/wav_fixture.hpp"
 #include <SushiDSP/nodes/tubescreamer/tube_screamer.hpp>
 #include <SushiDSP/session/rig_preset/node_catalogue.hpp>
 

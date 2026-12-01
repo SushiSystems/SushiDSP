@@ -40,9 +40,9 @@
 #include <nlohmann/json.hpp>
 
 #include "rig_controller.hpp"
-#include "support/hrtf_asset.hpp"
-#include "support/rig_products.hpp"
-#include "support/rig_products_in_memory_files.hpp"
+#include "applications/host_gui/hrtf_asset.hpp"
+#include "applications/host_gui/rig_products.hpp"
+#include "applications/host_gui/rig_products_in_memory_files.hpp"
 #include <SushiDSP/foundation/log_capture/log_capture.hpp>
 #include <SushiDSP/nodes/room/room_host.hpp>
 #include <SushiDSP/nodes/room/room_scene.hpp>

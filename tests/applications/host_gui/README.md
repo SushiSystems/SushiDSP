@@ -1,5 +1,18 @@
 # tests/applications/host_gui
 
+## Helpers
+
+Headers only the tests of this folder include, as `"applications/host_gui/<name>.hpp"`.
+
+| Helper | Does |
+| --- | --- |
+| `hrtf_asset.hpp` | Builds the bytes of an HRTF asset of six directions, the file `convert_hrtf.py` writes |
+| `in_memory_room.hpp` | The in-memory adapter of the `RoomHost` port: a room node that holds its arrangement and renders silence |
+| `remove_at_exit.hpp` | The guard that removes a file when a test ends |
+| `rig_products.hpp` | The fixture that builds rigs on a catalogue the test owns, not on the node registry |
+| `rig_products_in_memory_files.hpp` | The fixture that builds rigs and sessions on audio and text files kept in memory |
+| `wav_fixture.hpp` | Writes the small WAV files the rig tests read back, each in the test temporary folder |
+
 ## `test_audio_import_cache.cpp`
 
 ### `AudioImportCacheReusesTheWavItAlreadyHolds`
@@ -30,11 +43,11 @@ The tests of the rig controller sit in the folder `test_rig_controller/`, one fi
 `test_chain.cpp`, `test_bypass.cpp`, `test_preset.cpp`, `test_cabinet.cpp`, `test_tracks.cpp`,
 `test_clips.cpp`, `test_room.cpp` and `test_logging.cpp`. The timeline cases are in
 `test_session_timeline.cpp` and the selection cases in `test_slot_selection.cpp`. Every rig is built
-on `tests/support/rig_products.hpp`, a fixture whose catalogue lists the products the cases name, so
+on `tests/applications/host_gui/rig_products.hpp`, a fixture whose catalogue lists the products the cases name, so
 no case reaches the process-wide node registry. The cases that load a take, place a clip or write a
-preset file build their rigs and sessions on `tests/support/rig_products_in_memory_files.hpp`, which
+preset file build their rigs and sessions on `tests/applications/host_gui/rig_products_in_memory_files.hpp`, which
 adds the in-memory adapters of the audio file port and the text file port. The WAV writers of the
-cases that still read a real file are in `tests/support/wav_fixture.hpp`.
+cases that still read a real file are in `tests/applications/host_gui/wav_fixture.hpp`.
 
 ## `test_audio_files.cpp` and `test_text_files.cpp`
 
@@ -138,7 +151,7 @@ holds. None reads a rendered sample. Appending a real room to a rig prepared it 
 pair, which took 5 s for a bare room and 13 s for the arrangement round trip in the Debug run of
 2026-11-10, against a limit of 5 s. Nineteen cases now run on `RigProductsInMemoryRoom` as
 `Small_RigControllerRoom` (they read no file), and the five cases that load an HRTF set run on it as
-`Small_RigControllerRoomHrtf`, with the six-direction asset of `support/hrtf_asset.hpp` in the
+`Small_RigControllerRoomHrtf`, with the six-direction asset of `tests/applications/host_gui/hrtf_asset.hpp` in the
 in-memory `HrtfFiles` adapter of `RigProductsInMemoryRoomFiles`. A failed load logs its ERROR under
 `host_gui`, where the loader's own open failure was logged under `room`.
 `InstallsAMeasuredHrtfIntoTheRoomsItHolds` stays on the real room as `Medium_RigControllerRoom`
@@ -183,7 +196,7 @@ the caller's work.
 
 The cases read how the applier wires the room strips and fills the arrangement, and none reads a
 rendered sample. The fixture is `RigProductsInMemoryRoom`, whose catalogue lists
-`TestSupport::InMemoryRoom` (`tests/support/in_memory_room.hpp`) under the room's id. It is an
+`TestSupport::InMemoryRoom` (`tests/applications/host_gui/in_memory_room.hpp`) under the room's id. It is an
 adapter of the `RoomHost` port that declares the real room's nine output ports, keeps the
 arrangement it is given after `Arrangement::is_valid`, and writes silence. The real room solves every
 source and microphone pair on each publish, and a case that adds a microphone publishes once more.

@@ -34,7 +34,7 @@
 
 #include <gtest/gtest.h>
 
-#include "support/oversampled_stage_node.hpp"
+#include "foundation/circuits/stages/oversampled_stage_node.hpp"
 
 #include <SushiDSP/foundation/circuits/stages/triode_stage.hpp>
 #include <SushiDSP/foundation/signal_measure/alias_floor.hpp>

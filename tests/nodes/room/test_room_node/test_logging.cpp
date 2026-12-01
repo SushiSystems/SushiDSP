@@ -44,7 +44,7 @@
 #include <SushiDSP/nodes/room/room_arrangement.hpp>
 #include <SushiDSP/nodes/room/room_node.hpp>
 
-#include "support/axis_hrtf.hpp"
+#include "nodes/room/axis_hrtf.hpp"
 
 namespace
 {

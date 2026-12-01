@@ -38,7 +38,7 @@
 #include "rig_persistence.hpp"
 #include "session_timeline.hpp"
 #include "slot_graph.hpp"
-#include "support/rig_products.hpp"
+#include "applications/host_gui/rig_products.hpp"
 
 namespace
 {

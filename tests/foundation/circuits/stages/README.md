@@ -1,5 +1,13 @@
 # tests/foundation/circuits/stages
 
+## Helpers
+
+Headers only the tests of this folder include, as `"foundation/circuits/stages/<name>.hpp"`.
+
+| Helper | Does |
+| --- | --- |
+| `oversampled_stage_node.hpp` | Wraps one circuit stage in an 8x region as an `AudioNode`, for the alias-floor tests |
+
 ## `test_long_tailed_pair.cpp`
 
 ### `LongTailedPairDrivesItsTwoPlatesInOppositeDirections`

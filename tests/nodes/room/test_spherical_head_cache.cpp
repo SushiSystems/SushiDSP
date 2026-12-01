@@ -36,7 +36,7 @@
 #include <SushiDSP/nodes/room/spherical_head_cache.hpp>
 #include <SushiDSP/nodes/room/spherical_head_hrtf.hpp>
 
-#include "support/axis_hrtf.hpp"
+#include "nodes/room/axis_hrtf.hpp"
 
 namespace
 {

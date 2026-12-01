@@ -42,8 +42,8 @@
 #include "rig_controller.hpp"
 #include "session.hpp"
 #include "session_timeline.hpp"
-#include "support/in_memory_room.hpp"
-#include "support/rig_products.hpp"
+#include "applications/host_gui/in_memory_room.hpp"
+#include "applications/host_gui/rig_products.hpp"
 #include "text_files.hpp"
 
 namespace TestSupport

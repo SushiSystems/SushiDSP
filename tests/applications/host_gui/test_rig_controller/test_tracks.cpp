@@ -37,8 +37,8 @@
 #include <gtest/gtest.h>
 
 #include "rig_controller.hpp"
-#include "support/rig_products_in_memory_files.hpp"
-#include "support/wav_fixture.hpp"
+#include "applications/host_gui/rig_products_in_memory_files.hpp"
+#include "applications/host_gui/wav_fixture.hpp"
 #include <SushiDSP/nodes/capture/transport.hpp>
 
 namespace

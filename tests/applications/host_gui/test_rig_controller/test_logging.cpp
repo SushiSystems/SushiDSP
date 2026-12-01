@@ -34,7 +34,7 @@
 
 #include "host_gui_log_category.hpp"
 #include "rig_controller.hpp"
-#include "support/rig_products.hpp"
+#include "applications/host_gui/rig_products.hpp"
 #include <SushiDSP/foundation/log_capture/log_capture.hpp>
 #include <SushiDSP/foundation/log_capture/log_level_scope.hpp>
 

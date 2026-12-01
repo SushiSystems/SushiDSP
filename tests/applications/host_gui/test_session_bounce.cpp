@@ -38,8 +38,8 @@
 #include "session.hpp"
 #include "session_bounce.hpp"
 #include "session_file.hpp"
-#include "support/rig_products.hpp"
-#include "support/rig_products_in_memory_files.hpp"
+#include "applications/host_gui/rig_products.hpp"
+#include "applications/host_gui/rig_products_in_memory_files.hpp"
 #include "tolerance.hpp"
 
 namespace

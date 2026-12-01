@@ -38,7 +38,7 @@
 
 #include "rig_controller.hpp"
 #include "rig_topology.hpp"
-#include "support/rig_products.hpp"
+#include "applications/host_gui/rig_products.hpp"
 #include "tolerance.hpp"
 #include "topology_applier.hpp"
 
