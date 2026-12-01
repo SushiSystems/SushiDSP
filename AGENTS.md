@@ -1,5 +1,8 @@
 # Agent instructions
 
+Standard: sushiskills
+Company layer: sushisystems
+
 This repository holds SushiDSP, a C++17 library that models guitar amplifiers and pedals by
 solving their circuits' nodal equations sample by sample, in real time.
 
