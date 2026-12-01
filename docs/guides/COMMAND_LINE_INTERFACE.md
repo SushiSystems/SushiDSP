@@ -143,14 +143,14 @@ help, and says so once on a terminal; it is removed after 2027-03-25.
 
 ## `sd check`
 
-Runs the eight shared checkers from `tools/`: source comments, docs layout, changelog, docs
-truth, layering, test mirror, test sizes and logging. Each runs through this Python interpreter,
-and the command exits with the highest of their exit codes. It does not run the checker unit
-tests; `python -m sushicore.tools check .` does.
+Runs `python -m sushicore.tools check .` from the checkout root: every shared checker of the
+installed sushicore, the repository's own checkers under `tools/` and the checker tests. The
+command exits with that check's exit code.
 
-- `--report` / `-r`, prints issue counts without returning an error exit code.
-- `--rule <name>`, runs only that rule, in the checkers whose rule table names it. A rule no
-  checker names is an error.
+- `--report` / `-r`, runs each shared checker through its module with `--report` instead, so it
+  prints issue counts without returning an error exit code.
+- `--rule <name>`, runs only that rule, in the shared checkers whose rule table names it. A rule
+  no shared checker names is an error.
 
 ## `sd host`
 

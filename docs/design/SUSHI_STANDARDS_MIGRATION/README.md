@@ -36,8 +36,9 @@ The `sd` developer CLI (`cli/sushidsp/cli.py`) has a `check` subcommand:
 sd check [--report] [--rule NAME]
 ```
 
-It runs the shared checkers under `tools/` and returns a non-zero exit code if any reports
-violations.
+Without an option it runs `python -m sushicore.tools check .`, the shared checkers of the
+installed sushicore, the repository's own and the checker tests, and returns a non-zero exit code
+if any reports violations.
 
 ### Root directory and agent entry points
 

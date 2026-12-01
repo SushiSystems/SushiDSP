@@ -5,7 +5,7 @@
 """Drives SushiDSP's configure, build, test, clean, docs, check, host and run steps.
 
 Holds the build policy: the cache variables, the tree each build type and sanitizer owns, the test
-sizes and their CTest labels, the checkers and the host GUI's place in the tree. cmake and ctest
+sizes and their CTest labels, the check command and the host GUI's place in the tree. cmake and ctest
 run through ``sushicore.cmake_driver.CMakeDriver`` under the environment ``sushidsp.env``
 assembles; every compile and link goes through sushicore's memory gate.
 """
@@ -83,16 +83,8 @@ K_BENCHMARK_TYPE = BuildType.release
 #: The name of the tree each sanitizer owns; the plain tree is `default`.
 _TREE_NAME = {None: "default", Sanitizer.address: "asan", Sanitizer.thread: "tsan"}
 
-_CHECKERS = (
-    Path("tools", "documentation", "check_docs_layout.py"),
-    Path("tools", "documentation", "check_changelog.py"),
-    Path("tools", "documentation", "check_docs_truth.py"),
-    Path("tools", "documentation", "check_source_comments.py"),
-    Path("tools", "layering", "check_layering.py"),
-    Path("tools", "testing", "check_test_mirror.py"),
-    Path("tools", "testing", "check_test_sizes.py"),
-    Path("tools", "logs", "check_logging.py"),
-)
+#: The arguments after the interpreter that run SushiCore's check command.
+_CHECK_ALL = ("-m", "sushicore.tools", "check")
 
 _HOST_GUI = "sushidsp_host_gui"
 _HOST_GUI_FOLDERS = (Path("applications", "host_gui"), Path("bin"))
@@ -137,6 +129,8 @@ class Workspace:
         packages: What chooses the library packages; none uses the one the configuration holds.
         threads: Returns the hardware threads a compile uses without ``--jobs``; none reads the
             machine through the memory gate.
+        checkers: Returns the modules of the shared checkers `sd check --report` and `--rule` run
+            one by one; none reads the list ``sushicore.tools.check_all`` runs.
     """
 
     root: Path
@@ -150,10 +144,15 @@ class Workspace:
     processes: Processes = SystemProcesses()
     packages: PackageResolver | None = None
     threads: Callable[[], int] | None = None
+    checkers: Callable[[], Sequence[str]] | None = None
 
     def tree_path(self, build_type: "BuildType", sanitizer: "Sanitizer | None" = None) -> Path:
         """Returns the build tree the type and the sanitizer own, build/<name>-<type>."""
         return _build_dir(self.root, build_type, sanitizer)
+
+    def shared_checkers(self) -> Sequence[str]:
+        """Returns the module of each shared checker, in the order SushiCore's check runs them."""
+        return (self.checkers or _package_checkers)()
 
     def hardware_threads(self) -> int:
         """Returns the threads a compile uses when the user gave no job count."""
@@ -496,31 +495,46 @@ def docs(workspace: Workspace | None = None) -> int:
 
 def check(report: bool = False, rule: str | None = None,
           workspace: Workspace | None = None) -> int:
-    """Runs the eight shared checkers under tools/, the set check_all.py runs before its tests.
+    """Runs `python -m sushicore.tools check` over the checkout, the gate every commit passes.
+
+    With *report* or *rule* the shared checkers run one by one through their modules instead,
+    since SushiCore's check command takes neither option.
 
     Args:
-        report: Makes each checker print issue counts and exit zero.
-        rule: The one rule to run; only the checkers whose rule table names it run.
+        report: Makes each shared checker print issue counts and exit zero.
+        rule: The one rule to run; only the shared checkers whose rule table names it run.
         workspace: The checkout to check; none checks the one `sd` runs in.
 
     Returns:
-        The highest exit code among the checkers that ran, or 1 when no checker names *rule*.
+        The check command's exit code, the highest exit code among the checkers that ran, or 1
+        when no shared checker names *rule*.
     """
     space = workspace or current_workspace()
     root = space.root
-    checkers = [checker for checker in _CHECKERS
-                if rule is None or rule in _rules_of(space.processes, root / checker)]
-    if not checkers:
-        space.console.error(f"no checker under tools/ has the rule {rule}")
+    if not report and rule is None:
+        return space.runner.run([sys.executable, *_CHECK_ALL, str(root)], root)
+    modules = [module for module in space.shared_checkers()
+               if rule is None or rule in _rules_of(space.processes, module)]
+    if not modules:
+        space.console.error(f"no shared checker has the rule {rule}")
         return 1
     arguments = (["--report"] if report else []) + (["--rule", rule] if rule else [])
-    return max(space.runner.run([sys.executable, str(root / checker), *arguments], root)
-               for checker in checkers)
+    return max(space.runner.run([sys.executable, "-m", module, str(root), *arguments], root)
+               for module in modules)
 
 
-def _rules_of(processes: Processes, checker: Path) -> frozenset[str]:
-    """Returns the rule names the checker at *checker* prints for --list-rules."""
-    code, output = processes.capture([sys.executable, str(checker), "--list-rules"])
+def _package_checkers() -> tuple[str, ...]:
+    """Returns the module of each checker ``sushicore.tools.check_all`` runs.
+
+    The import reads the checkout's tools/settings.py, so it waits until a command needs it.
+    """
+    from sushicore.tools.check_all import K_CHECKERS, module_of
+    return tuple(module_of(name) for name in K_CHECKERS)
+
+
+def _rules_of(processes: Processes, module: str) -> frozenset[str]:
+    """Returns the rule names the checker *module* prints for --list-rules."""
+    code, output = processes.capture([sys.executable, "-m", module, "--list-rules"])
     return frozenset(output.split()) if code == 0 else frozenset()
 
 

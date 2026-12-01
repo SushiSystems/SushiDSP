@@ -332,71 +332,69 @@ def test_run_without_a_target_resolves_the_configured_target_bin(project):
     assert project.commands == [[str(exe)]]
 
 
-def test_check_runs_every_checker_through_the_runner(project):
-    """check starts each checker with this interpreter and forwards --report."""
-    assert project_svc.check(report=True, workspace=project.workspace) == 0
+def test_check_runs_the_package_check_command_over_the_checkout(project):
+    """check alone starts `python -m sushicore.tools check <root>` once, in the checkout."""
+    assert project_svc.check(workspace=project.workspace) == 0
 
-    assert [Path(command[1]).name for command in project.commands] == [
-        "check_docs_layout.py", "check_changelog.py", "check_docs_truth.py",
-        "check_source_comments.py", "check_layering.py", "check_test_mirror.py",
-        "check_test_sizes.py", "check_logging.py"]
-    for command in project.commands:
-        assert command[0] == sys.executable and command[2:] == ["--report"]
+    assert project.commands == [
+        [sys.executable, "-m", "sushicore.tools", "check", str(project.root)]]
 
 
-K_CHECKERS = (
-    Path("tools", "documentation", "check_docs_layout.py"),
-    Path("tools", "documentation", "check_changelog.py"),
-    Path("tools", "documentation", "check_docs_truth.py"),
-    Path("tools", "documentation", "check_source_comments.py"),
-    Path("tools", "layering", "check_layering.py"),
-    Path("tools", "testing", "check_test_mirror.py"),
-    Path("tools", "testing", "check_test_sizes.py"),
-    Path("tools", "logs", "check_logging.py"),
+K_MODULES = (
+    "sushicore.tools.documentation.check_docs_layout",
+    "sushicore.tools.testing.check_test_mirror",
 )
 
 
-def _plant_checkers(project, tables: dict[str, set[str]]) -> None:
-    """Writes every checker the service runs under the scratch checkout, each listing its rules."""
-    for checker in K_CHECKERS:
-        path = project.root / checker
-        path.parent.mkdir(parents=True, exist_ok=True)
-        rules = " ".join(sorted(tables.get(checker.name, set())))
-        path.write_text(
-            "import sys\n"
-            "if sys.argv[1:] == ['--list-rules']:\n"
-            f"    print({rules!r})\n",
-            encoding="utf-8")
+def _with_checkers(project, tables: dict[str, set[str]]) -> Workspace:
+    """Returns the workspace with two shared checkers, each listing the rules *tables* gives it."""
+    outputs = {(sys.executable, "-m", module, "--list-rules"):
+               (0, " ".join(sorted(tables.get(module, set())))) for module in K_MODULES}
+    return replace(project.workspace, processes=MemoryProcesses(outputs),
+                   checkers=lambda: K_MODULES)
+
+
+def test_check_report_runs_each_shared_checker_module_with_report(project):
+    """--report starts every shared checker through its module and forwards the flag."""
+    space = _with_checkers(project, {})
+
+    assert project_svc.check(report=True, workspace=space) == 0
+
+    assert project.commands == [
+        [sys.executable, "-m", module, str(project.root), "--report"] for module in K_MODULES]
 
 
 def test_check_sends_a_rule_to_the_checker_whose_table_names_it(project):
-    """--rule reaches the checker that lists it and no other."""
-    _plant_checkers(project, {"check_test_mirror.py": {"rule_untested_unit"}})
+    """--rule reaches the shared checker that lists it and no other."""
+    space = _with_checkers(
+        project, {"sushicore.tools.testing.check_test_mirror": {"rule_untested_unit"}})
 
-    assert project_svc.check(rule="rule_untested_unit", workspace=project.workspace) == 0
+    assert project_svc.check(rule="rule_untested_unit", workspace=space) == 0
 
-    assert [Path(command[1]).name for command in project.commands] == ["check_test_mirror.py"]
-    assert project.commands[0][2:] == ["--rule", "rule_untested_unit"]
+    assert project.commands == [
+        [sys.executable, "-m", "sushicore.tools.testing.check_test_mirror", str(project.root),
+         "--rule", "rule_untested_unit"]]
 
 
 def test_check_fails_a_rule_no_checker_lists_and_runs_nothing(project):
-    """A rule no checker has ends with code 1, one error line and no run."""
-    _plant_checkers(project, {"check_test_mirror.py": {"rule_untested_unit"}})
+    """A rule no shared checker has ends with code 1, one error line and no run."""
+    space = _with_checkers(
+        project, {"sushicore.tools.testing.check_test_mirror": {"rule_untested_unit"}})
 
-    assert project_svc.check(rule="rule_nowhere", workspace=project.workspace) == 1
+    assert project_svc.check(rule="rule_nowhere", workspace=space) == 1
 
     assert project.commands == []
-    assert project.console.texts("error") == ["no checker under tools/ has the rule rule_nowhere"]
+    assert project.console.texts("error") == ["no shared checker has the rule rule_nowhere"]
 
 
-def test_rules_of_reads_the_rules_a_checker_lists():
+def test_rules_of_reads_the_rules_a_checker_module_lists():
     """_rules_of splits the output of `--list-rules` into names, and reads none from a failure."""
-    checker = Path("tools") / "check_x.py"
-    listing = [sys.executable, str(checker), "--list-rules"]
+    module = "sushicore.tools.testing.check_x"
+    listing = [sys.executable, "-m", module, "--list-rules"]
     processes = MemoryProcesses({tuple(listing): (0, "rule_a rule_b")})
 
-    assert project_svc._rules_of(processes, checker) == {"rule_a", "rule_b"}
-    assert project_svc._rules_of(MemoryProcesses(), checker) == frozenset()
+    assert project_svc._rules_of(processes, module) == {"rule_a", "rule_b"}
+    assert project_svc._rules_of(MemoryProcesses(), module) == frozenset()
 
 
 def test_check_outside_a_checkout_fails_like_every_other_command(tmp_path, monkeypatch):
