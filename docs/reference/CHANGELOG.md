@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-02 — tests: Set the per-case timeouts to 1, 10 and 120 s for small, medium and large tests, in CTest and pytest (`cmake/SushiDSPTests.cmake`, `cli/tests/conftest.py`).
 - 2026-12-02 — backlog: Moved the RW and KI tables to one B-<n> table and named the new IDs where code and pages cite an entry (`docs/backlog/ID_MAP.md`, `tools/known_findings.toml`, `tests/budget_exemptions.toml`).
 - 2026-12-02 — docs: Pointed pages at the `sd backlog` commands and entry IDs instead of the generated backlog page (`docs/CONTRIBUTING.md`, `docs/README.md`, `docs/guides/FAQ.md`, `modules/nodes/room/README.md`).
 - 2026-12-02 — tests: Took `tolerance.hpp` from the sushicore package and removed the two copies (`tests/CMakeLists.txt`, `tests/support/`, `tools/testing/support/`).

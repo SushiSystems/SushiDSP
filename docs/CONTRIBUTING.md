@@ -95,11 +95,11 @@ All tests build into one binary, `sushidsp_tests`, from `tests/CMakeLists.txt`.
 | `tests/benchmark_main.cpp`, `tests/<owner>/benchmark_<name>.cpp` | The benchmark program `sushidsp_bench`, run by `sd bench` and never by `sd test` |
 
 - Every test carries one size, written as its suite-name prefix: `Small_` (one thread, no file
-  outside the build tree, 60 s), `Medium_` (threads, a temporary folder, a fixture, a golden
-  or a shipped asset, 300 s) or `Large_` (a real audio device, 900 s), as in
+  outside the build tree, 1 s), `Medium_` (threads, a temporary folder, a fixture, a golden
+  or a shipped asset, 10 s) or `Large_` (a real audio device, 120 s), as in
   `TEST(Small_Fft, ForwardAndInverseRoundTripPerformsNoHeapAllocation)`. `tests/CMakeLists.txt` turns the prefix into
   the CTest label and the timeout; `tests/main.cpp` refuses a suite with none. A flaky test is
-  named in `SUSHIDSP_QUARANTINED_TESTS` with its entry in `KNOWN_ISSUES.md`, and gains the
+  named in `SUSHIDSP_QUARANTINED_TESTS` with its backlog entry, and gains the
   `quarantined` label.
   `SUSHIDSP_REGRESSION_TEST`, from
   `modules/foundation/regression_test/include/SushiDSP/foundation/regression_test/regression_test.hpp`,

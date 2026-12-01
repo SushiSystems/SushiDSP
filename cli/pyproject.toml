@@ -33,7 +33,7 @@ sushidsp = ["py.typed"]
 [tool.pytest.ini_options]
 addopts = "--strict-markers"
 markers = [
-    "small: one process and one thread, no network, no sleep, no file outside the build tree (60 s)",
-    "medium: threads and processes, localhost, files in a temporary folder (300 s)",
-    "large: real hardware, or a run longer than medium allows (900 s)",
+    "small: one process and one thread, no network, no sleep, no file outside the build tree (1 s)",
+    "medium: threads and processes, localhost, files in a temporary folder (10 s)",
+    "large: real hardware, or a run longer than medium allows (120 s)",
 ]
