@@ -1,0 +1,112 @@
+# SushiDSPDependencies.cmake
+# SushiDSP - https://github.com/SushiSystems/SushiDSP
+# Copyright (c) 2026-present Mustafa Garip & Sushi Systems
+# Licensed under the Apache License 2.0. See LICENSE.
+
+# Finds the installed packages and fetches the third-party libraries the products need. Each
+# function provides one dependency; the root build file and cmake/SushiDSPProducts.cmake call them.
+
+include(FetchContent)
+
+# Finds SushiLog, the one logger of the process. The CLI builds or reuses its package and passes
+# SushiLog_DIR; nothing is built in this tree and nothing is downloaded.
+function(sushidsp_find_log)
+    find_package(SushiLog CONFIG REQUIRED)
+    message(STATUS "Found SushiLog ${SushiLog_VERSION}: ${SushiLog_DIR}")
+endfunction()
+
+# Checks SD_PROFILE_LEVEL and, with SD_ENABLE_PROFILER on, finds SushiProfiler, which the zones
+# and counters of foundation/profile record into. The CLI builds or reuses its package and passes
+# SushiProfiler_DIR. With the option off no SushiProfiler header is included and every zone
+# compiles to nothing.
+function(sushidsp_find_profiler)
+    if(NOT SD_PROFILE_LEVEL MATCHES "^[0-3]$")
+        message(FATAL_ERROR "SD_PROFILE_LEVEL is '${SD_PROFILE_LEVEL}'; it must be 0, 1, 2 or 3")
+    endif()
+    if(SD_ENABLE_PROFILER)
+        find_package(SushiProfiler CONFIG REQUIRED)
+        message(STATUS "Found SushiProfiler ${SushiProfiler_VERSION}: ${SushiProfiler_DIR}")
+    endif()
+endfunction()
+
+# Fetches SDL2 as a static library when SUSHIDSP_BUILD_SDL2 is on. SDL2 drives audio only; its
+# Wayland protocol objects collide with GLFW's at link time, so Wayland is off.
+function(sushidsp_fetch_sdl2)
+    if(NOT SUSHIDSP_BUILD_SDL2)
+        return()
+    endif()
+    FetchContent_Declare(
+        SDL2
+        GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
+        GIT_TAG release-2.30.0
+    )
+    set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+    set(SDL_STATIC ON CACHE BOOL "" FORCE)
+    set(SDL_TEST OFF CACHE BOOL "" FORCE)
+    set(SDL_WAYLAND OFF CACHE BOOL "" FORCE)
+    FetchContent_MakeAvailable(SDL2)
+endfunction()
+
+# Provides nlohmann::json, which the tests need whatever SUSHIDSP_BUILD_GUI says:
+# tests/CMakeLists.txt links it and compiles applications/host_gui/{RigController,Preset}.cpp.
+# The installed package is the first choice (cli/sushistack.deps.toml declares it, so
+# `hub install` and `sd setup` provide it); the fetch is the fallback for a machine that has none.
+function(sushidsp_provide_json)
+    find_package(nlohmann_json 3.11 QUIET)
+    if(nlohmann_json_FOUND)
+        return()
+    endif()
+    FetchContent_Declare(
+        json
+        GIT_REPOSITORY https://github.com/nlohmann/json.git
+        GIT_TAG        v3.11.3
+    )
+    set(JSON_BuildTests OFF CACHE BOOL "" FORCE)
+    FetchContent_MakeAvailable(json)
+endfunction()
+
+# Fetches GLFW and Dear ImGui and defines the imgui target over ImGui's core and its GLFW and
+# OpenGL 3 backends.
+function(sushidsp_fetch_imgui)
+    FetchContent_Declare(
+        glfw
+        GIT_REPOSITORY https://github.com/glfw/glfw.git
+        GIT_TAG        3.4
+    )
+    set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+    set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+    set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
+    FetchContent_MakeAvailable(glfw)
+
+    FetchContent_Declare(
+        imgui
+        GIT_REPOSITORY https://github.com/ocornut/imgui.git
+        GIT_TAG        v1.90.9
+    )
+    FetchContent_MakeAvailable(imgui)
+
+    add_library(imgui STATIC
+        ${imgui_SOURCE_DIR}/imgui.cpp
+        ${imgui_SOURCE_DIR}/imgui_draw.cpp
+        ${imgui_SOURCE_DIR}/imgui_tables.cpp
+        ${imgui_SOURCE_DIR}/imgui_widgets.cpp
+        ${imgui_SOURCE_DIR}/imgui_demo.cpp
+        ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
+        ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
+    )
+    target_include_directories(imgui PUBLIC
+        ${imgui_SOURCE_DIR}
+        ${imgui_SOURCE_DIR}/backends
+    )
+    target_link_libraries(imgui PUBLIC glfw)
+endfunction()
+
+# Fetches CLAP, which is headers only, MIT, and private to applications/plugin.
+function(sushidsp_fetch_clap)
+    FetchContent_Declare(
+        clap
+        GIT_REPOSITORY https://github.com/free-audio/clap.git
+        GIT_TAG        1.2.2
+    )
+    FetchContent_MakeAvailable(clap)
+endfunction()

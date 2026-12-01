@@ -80,3 +80,26 @@ function(sushidsp_apply_optimization_flags target)
         endif()
     endif()
 endfunction()
+
+# Sets the runtime and the debug information every configuration of the tree compiles with.
+#
+# Debug links what Release links: the release C runtime and no iterator debugging, so a Debug tree
+# shares one heap and one iterator layout with the Release packages it imports (SushiLog,
+# SushiProfiler). CMP0091 is NEW from cmake_minimum_required 3.15 on, so the runtime variable
+# is read. Memory errors are the sanitizer trees' job.
+#
+# Debug is the development build: unoptimised, with line tables only, which give a stack trace its
+# files and lines at a fraction of full debug information's compile memory, object size and link
+# time. CMake states -g for Debug; the later -gline-tables-only overrides it.
+#
+# A macro, because the two variables must be set in the scope of the root build file.
+macro(sushidsp_set_runtime_and_debug_info)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
+    set(CMAKE_MAP_IMPORTED_CONFIG_DEBUG Release RelWithDebInfo MinSizeRel "")
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" OR CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC")
+        add_compile_definitions("$<$<COMPILE_LANGUAGE:CXX>:_ITERATOR_DEBUG_LEVEL=0>")
+    endif()
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+        add_compile_options("$<$<AND:$<CONFIG:Debug>,$<COMPILE_LANGUAGE:CXX>>:-gline-tables-only>")
+    endif()
+endmacro()

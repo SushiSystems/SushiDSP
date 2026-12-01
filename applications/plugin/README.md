@@ -127,8 +127,8 @@ a library.
 
 Links `SushiDSP::sushi_dsp`, `SushiDSP::node_registry`, `SushiDSP::tubescreamer`,
 `SushiDSP::jcm800`, `SushiDSP::rig_preset`, `SushiDSP::capture`, `SushiDSP::room`,
-`SushiDSP::microphone` and `nlohmann_json`. CLAP 1.2.2 is MIT and header-only; the root
-`CMakeLists.txt` fetches it by tag and the plugin links its `clap` target privately. No CLAP
+`SushiDSP::microphone` and `nlohmann_json`. CLAP 1.2.2 is MIT and header-only;
+`cmake/SushiDSPDependencies.cmake` fetches it by tag and the plugin links its `clap` target privately. No CLAP
 type appears outside `clap_plugin.hpp`, `clap_plugin.cpp`, `clap_extensions.cpp` and
 `clap_entry.cpp`.
 

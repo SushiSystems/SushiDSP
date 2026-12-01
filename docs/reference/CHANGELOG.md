@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-02 — build: Moved the root build file's options checks, fetches and targets into functions of `cmake/SushiDSPDependencies.cmake` and `cmake/SushiDSPProducts.cmake` (B-70).
 - 2026-12-02 — tests: Moved the nine helpers that one owner's tests share from `tests/support/` into that owner's folder (`tests/README.md`).
 - 2026-12-02 — docs: Named the package check in place of `sd check`, whose checker paths no longer exist (`docs/CONTRIBUTING.md`, `AGENTS.md`).
 - 2026-12-02 — docs: Pointed the settings at sushicore's table of every constant (`tools/README.md`).
