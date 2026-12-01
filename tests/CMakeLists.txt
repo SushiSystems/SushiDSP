@@ -28,7 +28,9 @@ FetchContent_Declare(
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
-# sushi_test_support() of the sushicore package, on CMAKE_MODULE_PATH when sd configures.
+# sushi_test_support() of the sushicore package, whose cmake folder the call below puts on
+# CMAKE_MODULE_PATH.
+sushidsp_find_sushicore_modules()
 include(SushiTestSupport)
 
 add_executable(sushidsp_tests

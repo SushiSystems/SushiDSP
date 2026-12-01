@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-02 — build: Asked the installed sushicore package for its cmake folder when the configure did not pass it, so a configure from a preset finds the test support module without the CLI (`cmake/SushiDSPDependencies.cmake`).
 - 2026-12-02 — cli: Made sd check run the package check command, and its report and rule options the shared checker modules, in place of checker files that no longer exist (`project.py`, `cli.py`, `test_project.py`).
 - 2026-12-02 — build: Moved the root build file's options checks, fetches and targets into functions of `cmake/SushiDSPDependencies.cmake` and `cmake/SushiDSPProducts.cmake` (B-70).
 - 2026-12-02 — tests: Moved the nine helpers that one owner's tests share from `tests/support/` into that owner's folder (`tests/README.md`).
