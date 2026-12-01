@@ -17,7 +17,7 @@ allocates nothing, locks nothing, makes no system call and throws nothing. The
 `*PerformsNoHeapAllocation` trap tests hold the allocation rule, each in the test file of the unit
 it guards and counted by `modules/foundation/allocation_trap`; review holds the other three.
 
-Build, test and run through `sd` only (`sd build`, `sd test`, `sd docs`, `sd check`); never call
+Build, test and run through `sd` only (`sd build`, `sd test`, `sd docs`); never call
 CMake or CTest directly. `docs/guides/COMMAND_LINE_INTERFACE.md` describes the CLI.
 
 Check before reporting work as finished:

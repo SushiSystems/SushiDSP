@@ -41,8 +41,9 @@ python -m sushicore.tools.documentation.check_docs_layout .
 python -m sushicore.tools.documentation.check_changelog .
 ```
 
-`sd check` runs the eight shared checkers under `tools/`; `python -m sushicore.tools check .` runs them
-too, with the checker unit tests. [`tools/README.md`](../tools/README.md) describes them.
+`python -m sushicore.tools check .` runs every shared checker of the sushicore package and the
+repository's own checker tests. [`tools/README.md`](../tools/README.md) describes this repository's
+side of them.
 
 ## 3. Before you start coding
 

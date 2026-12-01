@@ -19,7 +19,7 @@
 ## Checklist
 
 - [ ] `sd test` passes, and the output is pasted above.
-- [ ] `sd check` exits 0.
+- [ ] `python -m sushicore.tools check .` exits 0.
 - [ ] Every document this made untrue is updated in this same change: the module README and the
       design status line; backlog entries change through `sd backlog`.
 - [ ] `docs/reference/CHANGELOG.md` carries one line per change, dated, past tense, with the

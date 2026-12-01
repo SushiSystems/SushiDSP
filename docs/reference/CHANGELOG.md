@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-02 — docs: Named the package check in place of `sd check`, whose checker paths no longer exist (`docs/CONTRIBUTING.md`, `AGENTS.md`).
+- 2026-12-02 — docs: Pointed the settings at sushicore's table of every constant (`tools/README.md`).
 - 2026-12-02 — style: Wrote the 49 empty function and lambda bodies as `{` and `}` on their own lines and set clang-format to keep no short function or lambda on one line (`.clang-format`).
 - 2026-12-02 — build: Pinned SushiLog and SushiProfiler at v0.5.2, the latest tag of each (`cli/sushistack.deps.toml`, `NOTICE.md`).
 - 2026-12-02 — docs: Corrected the sushicore, SushiLog and pytest rows of the notices, added SushiProfiler and pytest-timeout, and removed tomli (`NOTICE.md`).
