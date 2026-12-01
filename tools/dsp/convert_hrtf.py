@@ -906,6 +906,22 @@ def extract_licence_and_citation(root: str) -> Tuple[str, str, str, str]:
     return licence_text, licence_path, citation_text, citation_path
 
 
+def without_download_folder(text: str, root: str) -> str:
+    """Write the folder that holds the download as `<download>`, so the README names no machine path.
+
+    Args:
+        text: A path or a command line that may name the download's absolute location.
+        root: The downloaded database's directory.
+
+    Returns:
+        *text* with the parent folder of *root*, in either slash form, replaced by `<download>`.
+    """
+    parent = os.path.dirname(os.path.abspath(root))
+    for form in (parent, parent.replace("\\", "/")):
+        text = text.replace(form, "<download>")
+    return text
+
+
 def licence_block(root: str, output_path: str, blob: bytes, command: str, report: dict,
                   hrtf: HrtfSet) -> str:
     """Build the README's licence block out of the download's own text and the written file.
@@ -926,12 +942,12 @@ def licence_block(root: str, output_path: str, blob: bytes, command: str, report
     lines = [
         LICENCE_MARKER_BEGIN,
         "",
-        f"- Source: `{os.path.abspath(root)}`",
+        f"- Source: `{without_download_folder(os.path.abspath(root), root)}`",
         f"- Converted file: `{os.path.basename(output_path)}`, {len(blob)} bytes",
         f"- SHA-256: `{digest}`",
         f"- Converter: `tools/dsp/convert_hrtf.py` version {CONVERTER_VERSION}, "
         f"numpy {np.__version__}, scipy {scipy.__version__}",
-        f"- Command: `{command}`",
+        f"- Command: `{without_download_folder(command, root)}`",
         f"- Set: {len(hrtf.directions)} directions, {TAP_COUNT} taps, "
         f"{hrtf.sample_rate_hz} Hz, order {DECODER_ORDER} decoder, "
         f"symmetric head {str(hrtf.symmetric).lower()}",

@@ -237,7 +237,7 @@ namespace SushiDSP::bench
     /// @brief Prints the verdict of each check in a checks file against a Result's record.
     /// @param result The case measured.
     /// @param checks_path The checks file, in SushiProfiler's format.
-    /// @param known_issue The KNOWN_ISSUES entry that explains a failure, or null; a failing
+    /// @param known_issue The backlog entry that explains a failure, or null; a failing
     /// check is then labelled with it.
     /// @return How many checks failed.
     inline std::size_t print_verdicts(const Result& result, const std::string& checks_path,
@@ -283,7 +283,7 @@ namespace SushiDSP::bench
 
     /// @brief Prints a row, its budget and the verdicts of its checks file.
     /// @param checks_relative The checks file, relative to the tests folder.
-    /// @param known_issue The KNOWN_ISSUES entry behind a failing check, or null.
+    /// @param known_issue The backlog entry behind a failing check, or null.
     /// @return How many checks failed; a benchmark never fails the run on it.
     inline std::size_t report(const Result& result, double budget_milliseconds_per_256,
                               const char* checks_relative, const char* known_issue = nullptr)

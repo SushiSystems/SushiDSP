@@ -1,7 +1,7 @@
 name: Nightly
 
 # Once a day: everything post-merge runs, then the benchmarks. The benchmark table is reported
-# and never gates. No test is quarantined today (docs/reference/KNOWN_ISSUES.md lists none), so
+# and never gates. No test is quarantined today (no backlog entry names one), so
 # there is no quarantined lane yet; the first quarantined test brings one.
 
 on:

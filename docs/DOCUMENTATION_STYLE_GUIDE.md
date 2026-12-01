@@ -20,9 +20,10 @@ docs/
   guides/                        the command line
   reference/
     API_REFERENCE.md             the page Doxygen opens the generated reference with
-    CHANGELOG.md  GLOSSARY.md  KNOWN_ISSUES.md
+    CHANGELOG.md  GLOSSARY.md
     spice/                       the LTspice corpus: schematics, models, CSVs, one README per block
-  design/                        live intent, one document per topic, plus the map and the backlog
+  design/                        live intent, one document per topic, plus the map
+  backlog/                       the view `sd backlog` writes of the backlog
   agent/                         one folder per piece of agent work
   archive/                       frozen
 modules/<tier>/<module>/README.md

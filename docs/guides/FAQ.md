@@ -33,7 +33,7 @@ SushiDSP, and [`NOTICE.md`](../../NOTICE.md) holds the trademark position.
 
 - Windows or Linux.
 - A C++17 compiler and CMake 3.20 or newer.
-- Python 3.10, for `sd`, the repository's CLI.
+- Python 3.11 or later, for `sd`, the repository's CLI.
 - `sushicore`, which `python -m pip install -e ./cli` installs from PyPI at the version
   `cli/pyproject.toml` pins.
 

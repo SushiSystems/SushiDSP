@@ -1,6 +1,6 @@
 # Units that owe a test file. check_test_mirror.py skips them for rule_untested_unit and
 # reports an entry once its unit gains a test or disappears, so this list only shrinks.
-# Recorded in docs/design/REMAINING_WORK.md and docs/reference/KNOWN_ISSUES.md.
+# Recorded in backlog entries B-33 and B-34.
 applications/host_gui/host_gui_log_category.hpp
 applications/host_gui/mp3_decoder.hpp
 applications/host_gui/mp3_encoder.hpp

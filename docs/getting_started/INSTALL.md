@@ -8,7 +8,7 @@ without it joins a SushiHub workspace later without any change.
 
 You need:
 
-- Git, Python 3.10 or later and CMake 3.20 or later.
+- Git, Python 3.11 or later and CMake 3.20 or later.
 - A C++17 compiler, on Windows or Linux. `sd setup` writes the tool paths it finds to
   `cli/config.local.toml`; [`COMMAND_LINE_INTERFACE.md`](../guides/COMMAND_LINE_INTERFACE.md)
   has the compiler search.

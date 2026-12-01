@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- 2026-12-02 — docs: Corrected the sushicore, SushiLog and pytest rows of the notices, added SushiProfiler and pytest-timeout, and removed tomli (`NOTICE.md`).
+- 2026-12-02 — cli: Required Python 3.11 and dropped the tomli fallback (`cli/pyproject.toml`).
+- 2026-12-02 — tools: Made the HRTF converter record the download as `<download>` instead of its machine path (`tools/dsp/convert_hrtf.py`, `assets/hrtf/README.md`).
+- 2026-12-02 — docs: Removed the names of the deleted known-issues and remaining-work files (`docs/DOCUMENTATION_STYLE_GUIDE.md`, `tests/CMakeLists.txt`, `.github/workflows/nightly.yml`).
 - 2026-12-02 — tests: Set the per-case timeouts to 1, 10 and 120 s for small, medium and large tests, in CTest and pytest (`cmake/SushiDSPTests.cmake`, `cli/tests/conftest.py`).
 - 2026-12-02 — backlog: Moved the RW and KI tables to one B-<n> table and named the new IDs where code and pages cite an entry (`docs/backlog/ID_MAP.md`, `tools/known_findings.toml`, `tests/budget_exemptions.toml`).
 - 2026-12-02 — docs: Pointed pages at the `sd backlog` commands and entry IDs instead of the generated backlog page (`docs/CONTRIBUTING.md`, `docs/README.md`, `docs/guides/FAQ.md`, `modules/nodes/room/README.md`).

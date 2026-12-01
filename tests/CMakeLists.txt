@@ -523,8 +523,8 @@ set_source_files_properties(foundation/spice_reference/test_spice_csv.cpp PROPER
 # The repository assets folder, for the tests that read a shipped asset.
 target_compile_definitions(sushidsp_tests PRIVATE SUSHIDSP_ASSETS_DIR="${CMAKE_SOURCE_DIR}/assets")
 
-# Suite.Case names of the intermittent tests, each with its entry in
-# docs/reference/KNOWN_ISSUES.md. A quarantined test keeps its size and gains the quarantined
+# Suite.Case names of the intermittent tests, each with its backlog
+# entry. A quarantined test keeps its size and gains the quarantined
 # label, which leaves it out of every gating run.
 set(SUSHIDSP_QUARANTINED_TESTS "")
 
