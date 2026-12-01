@@ -2,10 +2,7 @@
 # SushiDSP - https://github.com/SushiSystems/SushiDSP
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Holds the settings of one repository that the shared checkers read.
-
-`python -m sushicore.shared_tools sync` never copies or overwrites this file.
-"""
+"""Holds the settings of one repository that the shared checkers read."""
 
 from __future__ import annotations
 
@@ -68,7 +65,7 @@ K_MODULE_HEADINGS = ('## Standalone', '## With SushiHub')
 K_MODULE_WORKSPACE_READ = '\\bhub (?:install|add|link|doctor|status|pin)\\b|SUSHISTACK_HOME|\\.sushistack\\b|workspace\\.toml'
 
 
-# The time limits of the testing skill, read by tools/testing/test_budget.py.
+# The time limits of the testing skill, read by sushicore.tools.testing.test_budget.
 K_TEST_TIMES: dict[str, float] = {
     "small_test_s": 0.1,
     "medium_test_s": 5,
