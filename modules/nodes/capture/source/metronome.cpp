@@ -41,7 +41,9 @@ namespace SushiDSP
         constexpr int K_INDEX_CORRECTION_LIMIT = 4;
     } // namespace
 
-    Metronome::Metronome() : Metronome(K_DEFAULT_SAMPLE_RATE) {}
+    Metronome::Metronome() : Metronome(K_DEFAULT_SAMPLE_RATE)
+    {
+    }
 
     Metronome::Metronome(double sample_rate)
         : downbeat_burst_(), beat_burst_(),

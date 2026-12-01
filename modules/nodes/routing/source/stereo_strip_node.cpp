@@ -44,7 +44,9 @@ namespace SushiDSP
         constexpr float K_MAX_LEVEL_DB = 12.0f;
     } // namespace
 
-    StereoStripNode::StereoStripNode() {}
+    StereoStripNode::StereoStripNode()
+    {
+    }
 
     void StereoStripNode::prepare(const PrepareInfo& info)
     {

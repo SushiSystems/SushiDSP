@@ -121,7 +121,9 @@ TEST(Small_BlockServer, ABlockRunsTheCallbackWithItsFrames)
 TEST(Small_BlockServer, ABlockWithACallbackCountsNoMissingCallbackAndNoOversizeBlock)
 {
     SushiDSP::BlockServer server(K_STEREO);
-    server.set_callback([](const float* const*, float* const*, std::uint32_t) {});
+    server.set_callback([](const float* const*, float* const*, std::uint32_t)
+                        {
+                        });
     std::vector<float> stream = stale_stream(8, 2);
 
     server.serve(stream.data(), 8);
@@ -157,7 +159,9 @@ TEST(Small_BlockServer, AMonoBlockIsWrittenStraightIntoTheStream)
 TEST(Small_BlockServer, ABlockLongerThanTheScratchIsCountedWithItsLength)
 {
     SushiDSP::BlockServer server(K_STEREO);
-    server.set_callback([](const float* const*, float* const*, std::uint32_t) {});
+    server.set_callback([](const float* const*, float* const*, std::uint32_t)
+                        {
+                        });
     std::vector<float> stream = stale_stream(20, 2);
 
     server.serve(stream.data(), 20);
@@ -169,7 +173,9 @@ TEST(Small_BlockServer, ABlockLongerThanTheScratchIsCountedWithItsLength)
 TEST(Small_BlockServer, ABlockLongerThanTheScratchIsAnsweredWithSilence)
 {
     SushiDSP::BlockServer server(K_STEREO);
-    server.set_callback([](const float* const*, float* const*, std::uint32_t) {});
+    server.set_callback([](const float* const*, float* const*, std::uint32_t)
+                        {
+                        });
     std::vector<float> stream = stale_stream(20, 2);
 
     server.serve(stream.data(), 20);

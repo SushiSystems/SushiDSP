@@ -35,7 +35,9 @@
 
 namespace SushiDSP::room
 {
-    HrtfRateCache::HrtfRateCache(Builder builder) : builder_(std::move(builder)) {}
+    HrtfRateCache::HrtfRateCache(Builder builder) : builder_(std::move(builder))
+    {
+    }
 
     std::shared_ptr<const HrtfSet> HrtfRateCache::shared(double sample_rate)
     {

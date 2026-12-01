@@ -206,7 +206,9 @@ namespace SushiDSP::room
         }
     } // namespace
 
-    HrtfSet::HrtfSet() : sample_rate_(0.0), decoder_order_(0), diffuse_field_{} {}
+    HrtfSet::HrtfSet() : sample_rate_(0.0), decoder_order_(0), diffuse_field_{}
+    {
+    }
 
     HrtfSet::HrtfSet(double sample_rate, std::vector<Direction> directions,
                      std::vector<float> left_taps, std::vector<float> right_taps)

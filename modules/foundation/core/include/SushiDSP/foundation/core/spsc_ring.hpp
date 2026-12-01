@@ -43,7 +43,9 @@ namespace SushiDSP
         public:
             /// @brief Preallocates storage for capacity elements.
             /// @param capacity Maximum number of elements the ring can hold at once.
-            explicit SpscRing(std::size_t capacity) : storage_(capacity + 1), head_(0), tail_(0) {}
+            explicit SpscRing(std::size_t capacity) : storage_(capacity + 1), head_(0), tail_(0)
+            {
+            }
 
             /// @brief Attempts to enqueue a value. Producer-thread only.
             /// @param value The value to enqueue.

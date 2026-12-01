@@ -42,9 +42,13 @@ namespace SushiDSP
         constexpr float K_LAST_PATTERN = 3.0f;
     } // namespace
 
-    MicrophoneNode::MicrophoneNode() {}
+    MicrophoneNode::MicrophoneNode()
+    {
+    }
 
-    void MicrophoneNode::prepare(const PrepareInfo&) {}
+    void MicrophoneNode::prepare(const PrepareInfo&)
+    {
+    }
 
     void MicrophoneNode::process(ProcessContext& context)
     {
@@ -62,7 +66,9 @@ namespace SushiDSP
         return {1, 1};
     }
 
-    void MicrophoneNode::reset() {}
+    void MicrophoneNode::reset()
+    {
+    }
 
     const ParameterTable<MicrophoneNode, 4>& MicrophoneNode::parameters()
     {

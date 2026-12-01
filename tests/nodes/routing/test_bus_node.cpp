@@ -76,7 +76,9 @@ namespace
         std::vector<float> left;
         std::vector<float> right;
 
-        StereoBlock(float l, float r) : left(K_BLOCK, l), right(K_BLOCK, r) {}
+        StereoBlock(float l, float r) : left(K_BLOCK, l), right(K_BLOCK, r)
+        {
+        }
     };
 
     /// @brief Returns the fraction of a gate that is left after run_settled: exp(-N / n).

@@ -367,7 +367,9 @@ namespace
 
 TEST(Medium_MesaMark2c, MesaMark2cProducesOnlyFiniteOutputOverManyBlocks)
 {
-    expect_all_finite(render_mesa_mark2c([](SushiDSP::MesaMark2c&) {}, 0.2, 220.0, 20));
+    expect_all_finite(render_mesa_mark2c([](SushiDSP::MesaMark2c&)
+                                         {
+                                         }, 0.2, 220.0, 20));
 }
 
 TEST(Small_MesaMark2c, MesaMark2cDescriptorListsTheParametersInContractOrder)
@@ -620,7 +622,9 @@ TEST(Medium_MesaMark2c, MesaMark2cHasACleanEndAtMinimumGain)
 TEST(Medium_MesaMark2c, MesaMark2cDefaultSettingsPeakNearMinusSixDbfsForAMinusTwelveDbfsInput)
 {
     // A -12 dBFS 82 Hz sine comes out at about -6 dBFS. See tests/nodes/mesa_mark2c/test_mesa_mark2c/README.md.
-    const std::vector<float> rendered = render_mesa_mark2c([](SushiDSP::MesaMark2c&) {}, 0.251, 82.0, 188);
+    const std::vector<float> rendered = render_mesa_mark2c([](SushiDSP::MesaMark2c&)
+                                                           {
+                                                           }, 0.251, 82.0, 188);
     const double peak_decibels =
         20.0 * std::log10(static_cast<double>(peak_between(rendered, rendered.size() / 4, rendered.size())));
     EXPECT_NEAR(peak_decibels, K_CALIBRATION_PEAK_DBFS, K_CALIBRATION_BAND_DB);

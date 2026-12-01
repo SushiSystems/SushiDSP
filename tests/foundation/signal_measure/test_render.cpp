@@ -46,9 +46,13 @@ namespace
     class GainNode : public SushiDSP::AudioNode
     {
         public:
-            explicit GainNode(float gain) : gain_(gain) {}
+            explicit GainNode(float gain) : gain_(gain)
+            {
+            }
 
-            void prepare(const SushiDSP::PrepareInfo&) override {}
+            void prepare(const SushiDSP::PrepareInfo&) override
+            {
+            }
 
             void process(SushiDSP::ProcessContext& context) override
             {
@@ -67,9 +71,13 @@ namespace
             {
                 return 0.0f;
             }
-            void set_parameter_for_control_thread(const char*, float) override {}
+            void set_parameter_for_control_thread(const char*, float) override
+            {
+            }
 
-            void reset() override {}
+            void reset() override
+            {
+            }
 
         private:
             float gain_;

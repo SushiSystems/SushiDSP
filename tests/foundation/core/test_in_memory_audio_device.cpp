@@ -69,7 +69,9 @@ TEST(Small_InMemoryAudioDevice, EachBlockStartsFromSilentOutputs)
 TEST(Small_InMemoryAudioDevice, RenderReportsTheBlocksItRan)
 {
     SushiDSP::InMemoryAudioDevice device({48000.0, 4, 0, 1});
-    device.start([](const float* const*, float* const*, std::uint32_t) {});
+    device.start([](const float* const*, float* const*, std::uint32_t)
+                 {
+                 });
     EXPECT_EQ(device.render(3), 3u);
 }
 
@@ -82,14 +84,18 @@ TEST(Small_InMemoryAudioDevice, RenderWhileStoppedRunsNoBlock)
 TEST(Small_InMemoryAudioDevice, IsRunningBetweenStartAndStop)
 {
     SushiDSP::InMemoryAudioDevice device({48000.0, 4, 0, 1});
-    device.start([](const float* const*, float* const*, std::uint32_t) {});
+    device.start([](const float* const*, float* const*, std::uint32_t)
+                 {
+                 });
     EXPECT_TRUE(device.is_running());
 }
 
 TEST(Small_InMemoryAudioDevice, IsNotRunningAfterStop)
 {
     SushiDSP::InMemoryAudioDevice device({48000.0, 4, 0, 1});
-    device.start([](const float* const*, float* const*, std::uint32_t) {});
+    device.start([](const float* const*, float* const*, std::uint32_t)
+                 {
+                 });
     device.stop();
     EXPECT_FALSE(device.is_running());
 }

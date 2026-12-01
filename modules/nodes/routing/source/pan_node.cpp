@@ -44,7 +44,9 @@ namespace SushiDSP
         constexpr float K_COEFFICIENT_EPSILON = 1e-4f;
     } // namespace
 
-    PanNode::PanNode() {}
+    PanNode::PanNode()
+    {
+    }
 
     void PanNode::prepare(const PrepareInfo& info)
     {
@@ -94,7 +96,9 @@ namespace SushiDSP
         return {1, 2};
     }
 
-    void PanNode::reset() {}
+    void PanNode::reset()
+    {
+    }
 
     const ParameterTable<PanNode, 1>& PanNode::parameters()
     {

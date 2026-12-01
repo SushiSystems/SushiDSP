@@ -227,7 +227,9 @@ namespace SushiDSP::room
         {
             public:
                 /// @brief Starts from no power and no weight.
-                DiffuseFieldAverage() noexcept : power_{}, weight_(0.0) {}
+                DiffuseFieldAverage() noexcept : power_{}, weight_(0.0)
+                {
+                }
 
                 /// @brief Adds one direction's magnitude grid, weighted by its solid angle.
                 void add(const Magnitudes& magnitude, double solid_angle) noexcept

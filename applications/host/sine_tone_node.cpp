@@ -40,7 +40,9 @@
 
 namespace SushiDSP
 {
-    SineToneNode::SineToneNode(float frequency_hz) : frequency_hz_(frequency_hz) {}
+    SineToneNode::SineToneNode(float frequency_hz) : frequency_hz_(frequency_hz)
+    {
+    }
 
     void SineToneNode::prepare(const PrepareInfo& info)
     {

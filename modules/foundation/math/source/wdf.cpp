@@ -31,7 +31,9 @@
 
 namespace SushiDSP
 {
-    WdfResistor::WdfResistor(float resistance_ohms) : resistance_(resistance_ohms) {}
+    WdfResistor::WdfResistor(float resistance_ohms) : resistance_(resistance_ohms)
+    {
+    }
 
     float WdfResistor::port_resistance() const
     {

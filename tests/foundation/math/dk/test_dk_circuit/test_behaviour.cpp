@@ -87,7 +87,9 @@ namespace
             SushiDSP::SiliconDiode diode;
 
             /// @param model The device model both branches share.
-            explicit AntiparallelDiodePort(const SushiDSP::SiliconDiode& model) : diode(model) {}
+            explicit AntiparallelDiodePort(const SushiDSP::SiliconDiode& model) : diode(model)
+            {
+            }
 
             /// @brief Evaluates both branch currents and the diagonal branch Jacobian.
             /// @param v Branch voltages.

@@ -79,7 +79,9 @@ namespace TestSupport
             {
                 return 0.0f;
             }
-            void set_parameter_for_control_thread(const char*, float) override {}
+            void set_parameter_for_control_thread(const char*, float) override
+            {
+            }
 
             void reset() override
             {

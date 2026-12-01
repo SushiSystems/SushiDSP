@@ -82,7 +82,9 @@ namespace SushiDSP::room
         }
     } // namespace
 
-    CabinetDirectivity::CabinetDirectivity(const CabinetGeometry& geometry) : geometry_(geometry) {}
+    CabinetDirectivity::CabinetDirectivity(const CabinetGeometry& geometry) : geometry_(geometry)
+    {
+    }
 
     double CabinetDirectivity::piston_factor(double x) noexcept
     {

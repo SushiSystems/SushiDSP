@@ -279,8 +279,12 @@ namespace
     class LevelSourceNode : public SushiDSP::AudioNode
     {
         public:
-            explicit LevelSourceNode(float level) : level_(level) {}
-            void prepare(const SushiDSP::PrepareInfo&) override {}
+            explicit LevelSourceNode(float level) : level_(level)
+            {
+            }
+            void prepare(const SushiDSP::PrepareInfo&) override
+            {
+            }
             void process(SushiDSP::ProcessContext& context) override
             {
                 // An impulse on the first block, then silence, so the room's response decays.
@@ -292,9 +296,13 @@ namespace
                 }
             }
             SushiDSP::PortLayout ports() const override { return {0, 1}; }
-            void reset() override {}
+            void reset() override
+            {
+            }
             float get_parameter(const char*) const override { return 0.0f; }
-            void set_parameter_for_control_thread(const char*, float) override {}
+            void set_parameter_for_control_thread(const char*, float) override
+            {
+            }
 
         private:
             float level_;
@@ -305,7 +313,9 @@ namespace
     class PeakSinkNode : public SushiDSP::AudioNode
     {
         public:
-            void prepare(const SushiDSP::PrepareInfo&) override {}
+            void prepare(const SushiDSP::PrepareInfo&) override
+            {
+            }
             void process(SushiDSP::ProcessContext& context) override
             {
                 for (std::uint32_t frame = 0; frame < context.frames; ++frame)
@@ -316,9 +326,13 @@ namespace
                 }
             }
             SushiDSP::PortLayout ports() const override { return {1, 1}; }
-            void reset() override {}
+            void reset() override
+            {
+            }
             float get_parameter(const char*) const override { return 0.0f; }
-            void set_parameter_for_control_thread(const char*, float) override {}
+            void set_parameter_for_control_thread(const char*, float) override
+            {
+            }
 
             float peak_ = 0.0f;
     };

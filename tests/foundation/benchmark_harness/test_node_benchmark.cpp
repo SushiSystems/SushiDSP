@@ -63,7 +63,9 @@ TEST_F(Medium_NodeBenchmark, NodeBenchmarkPreparesTheNodeOnceAtTheReferenceBlock
 
 TEST_F(Medium_NodeBenchmark, NodeBenchmarkProcessesOneBlockPerRepetition)
 {
-    SushiDSP::bench::measure_node(node, "recording", [](SushiDSP::InMemoryNode&) {});
+    SushiDSP::bench::measure_node(node, "recording", [](SushiDSP::InMemoryNode&)
+                                                     {
+                                                     });
 
     EXPECT_EQ(record.process_calls, K_REPETITIONS);
     EXPECT_EQ(record.last_frames, SushiDSP::bench::K_BLOCK_SIZE);
@@ -72,7 +74,9 @@ TEST_F(Medium_NodeBenchmark, NodeBenchmarkProcessesOneBlockPerRepetition)
 TEST_F(Medium_NodeBenchmark, NodeBenchmarkNamesTheRowItReturns)
 {
     const SushiDSP::bench::Result result =
-        SushiDSP::bench::measure_node(node, "recording", [](SushiDSP::InMemoryNode&) {});
+        SushiDSP::bench::measure_node(node, "recording", [](SushiDSP::InMemoryNode&)
+                                                         {
+                                                         });
 
     EXPECT_STREQ(result.name, "recording");
 }

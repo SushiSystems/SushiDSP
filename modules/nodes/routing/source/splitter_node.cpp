@@ -33,7 +33,9 @@
 
 namespace SushiDSP
 {
-    void SplitterNode::prepare(const PrepareInfo&) {}
+    void SplitterNode::prepare(const PrepareInfo&)
+    {
+    }
 
     void SplitterNode::process(ProcessContext& context)
     {
@@ -50,13 +52,17 @@ namespace SushiDSP
         return {1, 1};
     }
 
-    void SplitterNode::reset() {}
+    void SplitterNode::reset()
+    {
+    }
 
     float SplitterNode::get_parameter(const char*) const
     {
         return 0.0f;
     }
-    void SplitterNode::set_parameter_for_control_thread(const char*, float) {}
+    void SplitterNode::set_parameter_for_control_thread(const char*, float)
+    {
+    }
 
     const char* SplitterNode::type_id() const
     {

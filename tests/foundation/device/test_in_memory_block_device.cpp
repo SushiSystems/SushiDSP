@@ -113,7 +113,9 @@ TEST(Small_InMemoryBlockDevice, AStartedDeviceServesTheCallbacksOutput)
 TEST(Small_InMemoryBlockDevice, AStoppedDeviceServesSilence)
 {
     SushiDSP::InMemoryBlockDevice device(K_FORMAT);
-    device.start([](const float* const*, float* const*, std::uint32_t) {});
+    device.start([](const float* const*, float* const*, std::uint32_t)
+                 {
+                 });
     device.stop();
 
     EXPECT_TRUE(all_equal(device.serve(K_FORMAT.block_size), 0.0f));
@@ -137,7 +139,9 @@ TEST_F(Medium_InMemoryBlockDeviceTimeline, BlocksOpenPeriodsOnTheBlockTimelineWi
 {
     SushiDSP::InMemoryBlockClock clock;
     SushiDSP::InMemoryBlockDevice device(K_FORMAT, clock);
-    device.start([](const float* const*, float* const*, std::uint32_t) {});
+    device.start([](const float* const*, float* const*, std::uint32_t)
+                 {
+                 });
     SushiDSP::profile::ProfileSession session;
     ASSERT_TRUE(session
                     .start_window(SushiDSP::profile::names::K_BLOCK_TIMELINE, K_WARMUP, K_ACTIVE)

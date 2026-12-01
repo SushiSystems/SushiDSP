@@ -17,9 +17,9 @@ IndentAccessModifiers: true
 AccessModifierOffset: -4
 AllowShortIfStatementsOnASingleLine: Never
 AllowShortLoopsOnASingleLine: false
-AllowShortFunctionsOnASingleLine: Empty
+AllowShortFunctionsOnASingleLine: None
 AllowShortBlocksOnASingleLine: Never
-AllowShortLambdasOnASingleLine: Empty
+AllowShortLambdasOnASingleLine: None
 AllowShortCaseLabelsOnASingleLine: false
 PointerAlignment: Left
 ReferenceAlignment: Left

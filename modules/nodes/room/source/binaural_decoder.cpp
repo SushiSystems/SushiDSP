@@ -51,7 +51,9 @@ namespace SushiDSP::room
         }
     } // namespace
 
-    BinauralDecoder::BinauralDecoder() : partition_size_(0), fill_(0) {}
+    BinauralDecoder::BinauralDecoder() : partition_size_(0), fill_(0)
+    {
+    }
 
     void BinauralDecoder::prepare(const HrtfSet& set, double sample_rate,
                                   std::uint32_t max_block_frames)

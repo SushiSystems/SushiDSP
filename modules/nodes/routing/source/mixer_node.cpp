@@ -39,7 +39,9 @@ namespace SushiDSP
         gains_.fill(1.0f);
     }
 
-    void MixerNode::prepare(const PrepareInfo&) {}
+    void MixerNode::prepare(const PrepareInfo&)
+    {
+    }
 
     void MixerNode::process(ProcessContext& context)
     {
@@ -71,7 +73,9 @@ namespace SushiDSP
         return {static_cast<std::uint32_t>(K_MAX_FAN_IN), 1};
     }
 
-    void MixerNode::reset() {}
+    void MixerNode::reset()
+    {
+    }
 
     const ParameterTable<MixerNode, MixerNode::K_MAX_FAN_IN>& MixerNode::parameters()
     {
