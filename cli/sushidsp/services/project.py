@@ -352,6 +352,13 @@ def build(build_type: BuildType | None,
         if rc != 0:
             return rc
 
+    try:
+        library_packages.clean_stale_objects(build_dir, packages, space.build_env(build_dir),
+                                             space.runner)
+    except PackageError as error:
+        console.error(str(error))
+        return 1
+
     offset = build_report.ninja_log_offset(build_dir)
     rc = space.driver.compile(cfg, build_dir, cwd=root, env=space.build_env(build_dir),
                               config=_CMAKE_BUILD_TYPE[build_type],

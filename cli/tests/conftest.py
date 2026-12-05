@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
+from sushicore.provision.sushi_packages import DigestRecord
 
 
 def _ensure_sushicore() -> None:
@@ -106,13 +107,14 @@ class Project:
         return tree_dir(self.root, name, build_type)
 
     def configure_tree(self, build_type: str = "Debug", name: str = "default") -> Path:
-        """Plants the files a finished Ninja configure of *build_type* leaves behind."""
+        """Plants the files a finished Ninja configure and build of *build_type* leave behind."""
         tree = self.tree_of(build_type, name)
         tree.mkdir(parents=True, exist_ok=True)
         (tree / "build.ninja").write_text("", encoding="utf-8")
         (tree / "CMakeCache.txt").write_text(
             f"CMAKE_BUILD_TYPE:STRING={build_type}\nCMAKE_GENERATOR:INTERNAL=Ninja\n",
             encoding="utf-8")
+        DigestRecord.for_module("sushidsp").save(tree, self.packages.digests())
         return tree
 
     def plant_executable(self, stem: str, *folders: str, build_type: str = "Debug") -> Path:

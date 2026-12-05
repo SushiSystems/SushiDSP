@@ -23,8 +23,9 @@ class MemoryPackages:
     left_out: frozenset[str] = frozenset()
 
     def __init__(self) -> None:
-        """Starts with no request recorded."""
+        """Starts with no request recorded and one digest per library."""
         self.asked: list[dict] = []
+        self.package_digests = {"sushilog": "abc", "sushiprofiler": "def"}
 
     def names(self) -> list[str]:
         """Returns the library names."""
@@ -34,6 +35,10 @@ class MemoryPackages:
         """Returns the config folder definitions."""
         return [f"-DSushiLog_DIR={self.config_dir}",
                 f"-DSushiProfiler_DIR={self.profiler_config_dir}"]
+
+    def digests(self) -> dict[str, str]:
+        """Returns the digest of each library; a test moves one to stand for a new package."""
+        return dict(self.package_digests)
 
     def run_dirs(self, platform: str) -> list[str]:
         """Returns the run-time folder."""

@@ -56,6 +56,34 @@ def test_the_run_dirs_are_recorded_and_lead_the_search_path_of_a_run(project):
     assert path[0] == project.packages.run_dir
 
 
+
+def _cleans(project) -> int:
+    """Returns how many clean targets the runner was asked to run."""
+    return sum(1 for command in project.runner.commands if "clean" in command.argv)
+
+
+@pytest.mark.medium
+def test_a_moved_package_cleans_the_tree_before_the_build(project):
+    project.configure_tree("Debug")
+    assert project_svc.build(BuildType.debug, workspace=project.workspace) == 0
+    first = _cleans(project)
+
+    project.packages.package_digests["sushilog"] = "abd"
+    assert project_svc.build(BuildType.debug, workspace=project.workspace) == 0
+
+    assert _cleans(project) == first + 1
+
+
+@pytest.mark.medium
+def test_the_same_packages_leave_the_built_objects_alone(project):
+    project.configure_tree("Debug")
+    assert project_svc.build(BuildType.debug, workspace=project.workspace) == 0
+    first = _cleans(project)
+
+    assert project_svc.build(BuildType.debug, workspace=project.workspace) == 0
+
+    assert _cleans(project) == first
+
 @pytest.mark.small
 def test_the_windows_run_dirs_lead_path():
     env = {"PATH": "C:/old"}

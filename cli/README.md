@@ -27,7 +27,7 @@ name and `python -m sushidsp` as a third way in.
 | `env.py` | The environment `cmake`, `ctest` and the host GUI run under. |
 | `console.py` | The console, built from `config.toml` on first use. |
 | `services/project.py` | Configure, build, test, clean, docs, check, host and run, over one tree per build type and sanitizer. |
-| `services/library_packages.py` | SushiLog as a built package: the request, the configure arguments and the run-time folders. |
+| `services/library_packages.py` | SushiLog as a built package: the request, the configure arguments, the run-time folders and the clean of a tree built against other packages. |
 | `services/discovery.py` | The executable search behind `sd run`, over sushicore's index. |
 | `services/diag.py` | The diagnostics object behind `sd config` and `sd env`. |
 
@@ -146,6 +146,10 @@ The run-time folders of the packages go first on `PATH` (Windows) or `LD_LIBRARY
 in `env.py`'s result for every command. `build` records them in `.sushidsp_package_dirs.json`
 in the tree, and `sd run`, `sd host` and `sd test` read the file, so a program starts with the
 same folders the build linked.
+
+`build` also keeps the package digests the tree was built against in
+`.sushidsp_package_digests.json`. When the packages chosen next have other digests, it runs the
+tree's clean target first, so every object is compiled against the headers the link names.
 
 ### tests/test_console_lazy.py
 
