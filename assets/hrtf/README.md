@@ -94,11 +94,11 @@ below, and that copy, not this sentence, is what ships.
 
 <!-- convert_hrtf.py: licence block begin -->
 
-- Source: `<download>\D1_HRIR_SOFA`
+- Source: `$DOWNLOAD\D1_HRIR_SOFA`
 - Converted file: `sadie2_ku100_48k.hrtf`, 1619940 bytes
 - SHA-256: `22526b7d2edf8ec5de93020c62ebfb419b6bda752ec6bbd6ed8908aa00ce8a90`
 - Converter: `tools/dsp/convert_hrtf.py` version 1, numpy 2.5.2, scipy 1.18.1
-- Command: `python tools/dsp/convert_hrtf.py --input <download>/D1_HRIR_SOFA/D1_48K_24bit_256tap_FIR_SOFA.sofa --output assets/hrtf/sadie2_ku100_48k.hrtf --readme assets/hrtf/README.md`
+- Command: `python tools/dsp/convert_hrtf.py --input $DOWNLOAD/D1_HRIR_SOFA/D1_48K_24bit_256tap_FIR_SOFA.sofa --output assets/hrtf/sadie2_ku100_48k.hrtf --readme assets/hrtf/README.md`
 - Set: 1531 directions, 128 taps, 48000 Hz, order 3 decoder, symmetric head false
 - Measured: truncation -31.0 dB, left-right mismatch -1.9 dB, decoder third-octave error 17.75 dB
 

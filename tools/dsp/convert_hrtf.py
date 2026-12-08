@@ -907,18 +907,18 @@ def extract_licence_and_citation(root: str) -> Tuple[str, str, str, str]:
 
 
 def without_download_folder(text: str, root: str) -> str:
-    """Write the folder that holds the download as `<download>`, so the README names no machine path.
+    """Write the folder that holds the download as `$DOWNLOAD`, so the README names no machine path.
 
     Args:
         text: A path or a command line that may name the download's absolute location.
         root: The downloaded database's directory.
 
     Returns:
-        *text* with the parent folder of *root*, in either slash form, replaced by `<download>`.
+        *text* with the parent folder of *root*, in either slash form, replaced by `$DOWNLOAD`.
     """
     parent = os.path.dirname(os.path.abspath(root))
     for form in (parent, parent.replace("\\", "/")):
-        text = text.replace(form, "<download>")
+        text = text.replace(form, "$DOWNLOAD")
     return text
 
 
