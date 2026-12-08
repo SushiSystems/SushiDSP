@@ -101,7 +101,8 @@ def test_setup_dry_run_in_a_workspace_never_calls_hub(tmp_path, monkeypatch):
     started: list[list[str]] = []
     commands = typer.Typer()
     register_provision_commands(commands, module_provision(
-        MachineActions(run_command=lambda command: started.append(list(command)))))
+        MachineActions(which=lambda name: None, find_vcvars=lambda: None,
+                       run_command=lambda command: started.append(list(command)))))
 
     result = CliRunner().invoke(commands, ["setup", "--dry-run"])
 
