@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -15,6 +16,7 @@ from typer.testing import CliRunner
 from sushicore.provision.commands import register_provision_commands
 from sushicore.provision.config import ProvisionSettings
 from sushicore.provision.machine_actions import MachineActions
+from sushicore.provision.machine_seams import MachineSeams
 from sushidsp.cli import app, module_provision
 from sushidsp.config import Config
 from sushidsp.host_memory import MemoryHost
@@ -100,9 +102,12 @@ def test_setup_dry_run_in_a_workspace_never_calls_hub(tmp_path, monkeypatch):
     monkeypatch.chdir(module)
     started: list[list[str]] = []
     commands = typer.Typer()
-    register_provision_commands(commands, module_provision(
+    provision = module_provision(
         MachineActions(which=lambda name: None, find_vcvars=lambda: None,
-                       run_command=lambda command: started.append(list(command)))))
+                       run_command=lambda command: started.append(list(command))))
+    register_provision_commands(commands, replace(provision, seams=MachineSeams(
+        managers=lambda cfg: [], base_checks=lambda cfg, program: [],
+        toolchains=lambda cfg, refresh: [])))
 
     result = CliRunner().invoke(commands, ["setup", "--dry-run"])
 
