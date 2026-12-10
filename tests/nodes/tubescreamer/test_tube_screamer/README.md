@@ -20,7 +20,7 @@ latency_samples() reports the one delay a host can compensate: the 4x oversample
 The two DK blocks add group delay of their own, but it is frequency- and tone-knob-dependent, so
 it is tone rather than latency and reporting it would over- compensate at every frequency but
 one. The impulse peak therefore lands a couple of samples past the reported figure, and never
-before it - see the D6c plan, task 8.
+before it - see the phase 7 step 3 plan, task 8.
 
 ### `TubeScreamerThdIncreasesWithDrive`
 
@@ -42,7 +42,7 @@ dBFS low-E sine within a couple of dB of where it came in.
 
 `// The input corner is 0.312069 Hz, so 20 Hz is flat.`
 
-The D6a chain high-passed at 20 Hz with a biquad. The real pedal's input network is 1 uF into
+The phase 7 step 1 chain high-passed at 20 Hz with a biquad. The real pedal's input network is 1 uF into
 510 kOhm - a 0.312069 Hz corner - so the response either side of 20 Hz is flat, and 30 Hz
 against 10 Hz is the pair that says so: a 20 Hz high-pass would put them octaves apart, while
 the circuit leaves the ratio near 1. The reference is not 300 Hz, which sits on the clip stage's
@@ -60,7 +60,7 @@ hold 25600 samples, which is 16 cycles at 30 Hz but 5.33 at 10 Hz. The partial c
 
 `// A drive sweep must not produce a sample-to-sample step.`
 
-The drive pot re-derives the clip block's matrices at block cadence (D6b ruling 3). Sweeping it
+The drive pot re-derives the clip block's matrices at block cadence (phase 7 step 2 ruling 3). Sweeping it
 across its whole travel over a second must not produce a sample-to-sample step: the largest
 first difference stays under the largest one the same render produces with the knob still at
 1.0, its loudest end, times two.
@@ -90,20 +90,20 @@ case cannot see a regression at another tone, which only the `Large_` sweep sees
 
 `// The floor is the measured -18.6 dB with 1 dB of slack.`
 
-A regression floor, not the spec's 30 dB improvement target (`K_ALIAS_FLOOR_BOUND_DB`, characterized). -18.6 dB on the D6c DK chain, 9.0
-dB better than D6a's -9.6 dB and 20 dB short of the -38.3 dB C1 asked for. C1 says to report the
+A regression floor, not the spec's 30 dB improvement target (`K_ALIAS_FLOOR_BOUND_DB`, characterized). -18.6 dB on the phase 7 step 3 DK chain, 9.0
+dB better than phase 7 step 1's -9.6 dB and 20 dB short of the -38.3 dB C1 asked for. C1 says to report the
 number and loosen nothing, so this stays a floor at the measured value with 1 dB of slack.
 
-D6a Task 4's diagnosis still holds and the rebuild did not change it, only its arithmetic. The
+Phase 7 step 1 Task 4's diagnosis still holds and the rebuild did not change it, only its arithmetic. The
 worst line is an odd harmonic of the test tone folding about the oversampled domain's own
 sampling frequency, which lands it below 24 kHz there, so it is in band before any decimator
-sees it. At D6a's 8x the fold point was 384 kHz and it took the 21st harmonic of 18 kHz; at C1's
+sees it. At phase 7 step 1's 8x the fold point was 384 kHz and it took the 21st harmonic of 18 kHz; at C1's
 4x the fold point is 192 kHz and the 13th harmonic of a 15 kHz tone reaches it (13 x 15000 =
 195000 -> 195000 - 192000 = 3000 Hz), which is the -18.6 dB worst case. Halving the oversampling
 factor halved the harmonic order the fold needs, and a diode clipper's harmonics decay as 1/n,
 so the same mechanism reads about 6 dB louder.
 
-The D6c plan expected the clip block's feedback pole (Rf against Cf + 2 Cd = 59 pF, so 1/(2 pi
+The phase 7 step 3 plan expected the clip block's feedback pole (Rf against Cf + 2 Cd = 59 pF, so 1/(2 pi
 551k 59p) = 4.89 kHz at Drive 1 and 1/(2 pi 51k 59p) = 52.9 kHz at Drive 0) to attenuate the
 fold source by 23-37 dB. It does not, and the drive sweep is decisive: the pole moves 10.8x
 across the knob's travel, nearly 21 dB of first-order rolloff at any fixed frequency above both
@@ -128,7 +128,7 @@ to a weak one and none of it changes the mechanism.
 
 Moving a knob before every block is the path the plain loop misses: a wiper that has changed
 marks the block dirty and update_matrices_if_dirty() re-derives inside process(), which is where
-a solver would allocate if it were going to. This is the D6c instance of the trap D6b's
+a solver would allocate if it were going to. This is the phase 7 step 3 instance of the trap phase 7 step 2's
 DkCircuitPotentiometerUpdatePerformsNoHeapAllocation established, now on a shipping node rather
 than on a bare circuit. Both knobs sweep their full travel so every derivation sees a genuinely
 new matrix.

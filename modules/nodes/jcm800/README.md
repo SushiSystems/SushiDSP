@@ -42,9 +42,9 @@ and the 10 kΩ, so each grid sits at the 10 kΩ's top and Vgk is the drop across
 self-biasing against the whole 10.47 kΩ at 0.187584 mA, Vgk −3.928 V, and left its plate
 15.38 V from the supply. Re-solved on the 2203's wiring the pair draws 1.432 mA per half and its
 plate sits 117.4 V under the supply; the headroom toward the supply is `Ia·Ra`, the plate's own
-travel to B+, and the 147.4 V the DA5 diagnosis printed for this point was B+ − Vpk, which adds
+travel to B+, and the 147.4 V the phase 11 diagnosis printed for this point was B+ − Vpk, which adds
 the 30 V cathode to it. The cathode bias each stage carries replaces the single −1.5 V the module
-used for all four before DA4; that number matched no block's DC point.
+used for all four before phase 10; that number matched no block's DC point.
 
 `triode_stage_count()` and `grid_excursion_peak_volts()` read each stage's peak grid excursion
 in that order. Both are test hooks, like `set_power_tube_grid_bias_mismatch_volts()`; neither is
@@ -57,7 +57,7 @@ in the descriptor.
   cathodes (V1a gm 1.5025 mA/V, r_a 58.465 kΩ, µ 87.84; V2a gm 2.2682 mA/V, r_a 41.923 kΩ,
   µ 95.09), and `µ·R_a/(r_a + R_a + (µ + 1)·R_k)` for V1b's unbypassed 10 kΩ (gm 0.6812 mA/V,
   r_a 115.768 kΩ, µ 78.86), the cold clipper's 17.8 dB against the 35.6 dB the module gave it
-  until DA5 part 2; `jcm_v1b_cold`'s own AC sweep reads +16.89 dB at 1 kHz. The Miller pole on
+  until phase 11 part 2; `jcm_v1b_cold`'s own AC sweep reads +16.89 dB at 1 kHz. The Miller pole on
   each driven grid reads its stage's gain, so V1b's corner moves from 13.8 kHz to 60.0 kHz
   and V2a's to 12.5 kHz, the inverter's from 31.0 to 13.4 kHz.
 - **`K_PHASE_INVERTER.input_degeneration`, 1.888775, divided into the inverter's input.** The inverter is
@@ -72,7 +72,7 @@ in the descriptor.
 - **`K_PHASE_INVERTER_GAIN`, 61.927402.** One triode's full load-line gain,
   `µ·R_a/(r_a + R_a)` = 94.443529 × 82000/125055.615. It is the whole single-triode gain: the
   pair's split already lives in the degeneration factor, and halving it here would count that
-  split twice. It was 22.426327 on the deck's grounded grid leaks and 40 in D6a.
+  split twice. It was 22.426327 on the deck's grounded grid leaks and 40 in phase 7 step 1.
 - **`K_V1B_TREBLE_PEAKER_DIVIDER`, 0.680272, with a 3.34635 dB shelf at 873.541 Hz.** The 2203 feeds
   V1b's grid through a 470 kΩ resistor bypassed by 470 pF, into a 1 MΩ grid leak
   (`jcm_v1b_cold`). At mid frequencies that is 1 M/(470 k + 1 M); the 470 pF puts a zero at
@@ -88,7 +88,7 @@ in the descriptor.
 
 - **The stage gains are small-signal figures at the idle point.** Each is the Koren Jacobian
   on its load line, so a stage's gain does not move with its plate current as the real tube's
-  does; D6d replaces them stage by stage with a DK solve. V1b's cathode is unbypassed, so its
+  does; phase 7 step 4 replaces them stage by stage with a DK solve. V1b's cathode is unbypassed, so its
   grid-to-cathode window is wider than |Vk| by the cathode's own signal, and the model, like the
   5150's V2A, does not widen it.
 - **The phase inverter is one triode**, with the pair's tail degeneration divided into its input.
@@ -121,7 +121,7 @@ The module carries none of the three interstage scalars, `K_V1B_TO_V2A_ATTENUATI
 1/32, that would keep each grid inside its solver bound: they are not circuit values. `K_PREAMP_POT_MAX_ATTENUATION` stays because it is the preamp pot,
 and `K_POWER_TUBE_TO_TRANSFORMER_ATTENUATION` stays as the output trim from the EL34 plates to the
 transformer's units: the pair's full swing, `K_EL34`'s two headrooms summed (305.778 V), lands at
-the 2.0 the transformer stage received at full clip before DA5 part 2 (2 × 20 model volts × 0.05),
+the 2.0 the transformer stage received at full clip before phase 11 part 2 (2 × 20 model volts × 0.05),
 so the transformer and the sag stage see the range they were calibrated for. What replaced the
 staging is not staging: `K_PHASE_INVERTER.input_degeneration` is the pair's own tail feedback, derived
 above.
@@ -135,7 +135,7 @@ first column: grid No. 2 series resistor 1000 Ω, Vg1 −38 V, Vb 425 V, Va 420 
 zero signal and 2 × 120 mA at full, Raa 3.4 kΩ, Vi 27 Vrms, Wo 55 W. That is the 2203's power
 stage as `jcm_pp_ot_nfb` draws it, 1 kΩ screen stoppers off the plate supply, −38 V fixed bias,
 220 kΩ grid leaks, 5.6 kΩ grid stoppers, a 3.4 kΩ primary, with the datasheet's supply in
-place of the deck's 360 V, which the deck's README calls the D6a brief's figure.
+place of the deck's 360 V, which the deck's README calls the phase 7 step 1 brief's figure.
 
 | Field | Value | From |
 | --- | --- | --- |
@@ -152,9 +152,9 @@ their windows and reaches ±305.8 V: the conducting tube's 280 V and the cut-off
 The cut-off side saturates at 25.5/6.88 = 3.7 V of grid drive, which is the class-AB handover; past
 it one tube carries the signal alone. The repository's Koren EL34 fit reads gm 5.61 mA/V and
 Ip 40.7 mA at this point, against the datasheet's 30 mA and the 8.37 mA/V scaled from its printed
-transconductance, so the preset takes the datasheet and not the fit; the design's D6b section
+transconductance, so the preset takes the datasheet and not the fit; the design's phase 7 step 2 section
 already records that fit as running hot. The −20 V, gain 8, ceiling 20 preset the module carried
-until DA5 part 2 had been fitted to the golden files with no operating point behind it.
+until phase 11 part 2 had been fitted to the golden files with no operating point behind it.
 
 The V1b → V2a link is at unity, because neither the `jcm_*` decks nor the FMV sweep gives it a
 divider. V1b's plate reaches V2a's grid through a coupling cap alone.
@@ -172,7 +172,7 @@ measured 2026-09-07. These are measurements, not assertions; no test pins them.
 | Phase inverter | 18.9606 V |
 
 V1a, V1b and V2a stay below the 0.5 V knee of the Norman grid law `TriodeStage` carries since
-DA5 (the grid knee antialiasing design spec in the version history §3), V2a because V1b
+Phase 11 (the grid knee antialiasing design spec in the version history §3), V2a because V1b
 now drives it at the cold clipper's 7.77 rather than 60. The inverter's grid travels 19.0 V,
 where it travelled 63.6 V against the deck-biased pair's 15.38 V plate ceiling: with 117.4 V of
 headroom the pair's ceiling is reached at a fifth of the drive it took before, and the grid's
@@ -200,8 +200,8 @@ Measured 2026-09-07, all at 48 kHz with a 256-frame block:
 ## Known issue: the alias floor
 
 No test holds the alias-floor bound while the issue is open. The amp measures −23.4 dB at preamp 1.0 and −12 dBFS, against
-−43.4 dB before DA4 removed the level staging. Every stage clips at the level its own circuit
-puts it at, every stage's composite transfer is antialiased (DA5 part 4, `AntiderivativeAntialiaser`),
+−43.4 dB before phase 10 removed the level staging. Every stage clips at the level its own circuit
+puts it at, every stage's composite transfer is antialiased (phase 11 part 4, `AntiderivativeAntialiaser`),
 and what the 8× region still folds is the 19th harmonic the later stages make of the clipped
 waveform they receive. The −33.8 dB bound stands and is not relaxed; backlog entry B-87
 carries the item.
@@ -210,12 +210,12 @@ Measured through `measure::alias_floor()` at −12 dBFS, in the order the chain 
 
 | Build | Preamp 0.5 | Preamp 1.0 | Preamp 0.02 |
 | --- | --- | --- | --- |
-| Shockley knee (DA4) | −18.4 dB | −6.7 dB | −24.4 dB |
-| Norman grid law (DA5 part 1) | −11.2 dB | −15.1 dB | −24.6 dB |
-| Volt-true EL34 pair, cold clipper at 7.77, inverter at its 2203 bias (DA5 part 2) | −16.3 dB | −13.4 dB | −48.0 dB |
-| Every stage antialiased (DA5 part 4, ADAA alone) | −25.0 dB | −23.4 dB | −49.4 dB |
-| `Biquad` in double alone (DA5 part 4) | −16.3 dB | −13.4 dB | −78.0 dB |
-| Both, as shipped (DA5 part 4) | −24.9 dB | −23.4 dB | −78.4 dB |
+| Shockley knee (phase 10) | −18.4 dB | −6.7 dB | −24.4 dB |
+| Norman grid law (phase 11 part 1) | −11.2 dB | −15.1 dB | −24.6 dB |
+| Volt-true EL34 pair, cold clipper at 7.77, inverter at its 2203 bias (phase 11 part 2) | −16.3 dB | −13.4 dB | −48.0 dB |
+| Every stage antialiased (phase 11 part 4, ADAA alone) | −25.0 dB | −23.4 dB | −49.4 dB |
+| `Biquad` in double alone (phase 11 part 4) | −16.3 dB | −13.4 dB | −78.0 dB |
+| Both, as shipped (phase 11 part 4) | −24.9 dB | −23.4 dB | −78.4 dB |
 
 Part 1 cost the default setting 7.2 dB because the inverter's 10 kΩ source barely loads the
 Norman slope and the grid struck the deck-biased pair's 15.38 V ceiling. The corrected inverter
@@ -228,7 +228,7 @@ Part 4's two columns separate: the antialiaser buys 8.7 and 10.0 dB at the two h
 nothing at preamp 0.02, the double biquad buys 30 dB at preamp 0.02 and nothing at the hot ones,
 where the −48.0 dB had been the float biquads' rounding at 20 to 100 Hz and not a fold.
 
-The two losses on this page each moved the DA4 figure the wrong way:
+The two losses on this page each moved the phase 10 figure the wrong way:
 
 | Build | Alias floor |
 | --- | --- |
@@ -245,11 +245,11 @@ generate more distinct harmonics to fold, and the fundamental shrinks with them.
 ## Calibration
 
 `Jcm800::K_MASTER_UNITY_GAIN` is 0.2500494, re-measured on 2026-09-07 on the transformer whose
-secondary carries no mean (DA5 part 3). It puts a −12 dBFS 82 Hz sine at default knobs out at
+secondary carries no mean (phase 11 part 3). It puts a −12 dBFS 82 Hz sine at default knobs out at
 −6.000 dBFS, which is what `Jcm800DefaultSettingsPeakNearMinusSixDbfsForAMinusTwelveDbfsInput`
-pins; 82 Hz is the frequency all four amplifiers pin at (DA5 spec §6). It read 0.2534701 on the
+pins; 82 Hz is the frequency all four amplifiers pin at (phase 11 spec §6). It read 0.2534701 on the
 volt-true EL34 pair and the corrected inverter, 0.3105599 on the Norman grid law alone, 0.3101991
-on the Shockley knee and 3.5825659 in D5b against the staged chain.
+on the Shockley knee and 3.5825659 in phase 6 step 2 against the staged chain.
 
 ## Filter shapes and their rates
 
@@ -294,7 +294,7 @@ That is a deliberate simplification, not a per-node fact. V1b's grid is really f
 output impedance; and the phase inverter's from V2a's plate through its coupling cap. Every one
 of those is higher than 100 kOhm over most of its range, so the errors all run in the same
 direction: this model is brighter than the amp, never darker. None of them is available as a
-single number until D6d gives each block a real source impedance.
+single number until phase 7 step 4 gives each block a real source impedance.
 
 ### The treble peaker and the grid capacitance
 
@@ -307,7 +307,7 @@ circuit's sits higher than this one's.
 
 ### Miller poles
 
-Without the Miller poles, the D6a single 8x region let V1a/V1b's full 192 kHz-wide harmonic
+Without the Miller poles, the phase 7 step 1 single 8x region let V1a/V1b's full 192 kHz-wide harmonic
 spectrum reach V2a, the phase inverter and the EL34 pair, whose own clipping turned it into
 content past the 8x Nyquist that folded back into the audio band. A real 2203 has never had that
 bandwidth to give away.
@@ -349,14 +349,14 @@ derived at the oversampled rate, each from the gain of the stage whose grid it i
 pole is a property of this model's inverter, which is a single triode at `K_PHASE_INVERTER.gain`.
 A real 2203's inverter is a long-tailed pair, whose driven grid sees very little Miller
 multiplication because that half runs as a grounded-grid stage with no inverting plate-to-grid
-path. D6d should not inherit this pole when it replaces the inverter with the LTP.
+path. Phase 7 step 4 should not inherit this pole when it replaces the inverter with the LTP.
 
 ### The tone stack's rate
 
-The tone stack sits inside the single oversampled region (spec D6a.3: one region per node), so
+The tone stack sits inside the single oversampled region (spec phase 7 step 1 §3: one region per node), so
 its coefficients are derived at the oversampled rate. It is passive and linear today and gains
 nothing from the higher rate. It is inside because collapsing the two regions into one halves the
-node's latency, and because D6d turns it into a DK-method block whose solver does belong at 8x.
+node's latency, and because phase 7 step 4 turns it into a DK-method block whose solver does belong at 8x.
 
 ### Knob smoothing
 

@@ -50,7 +50,7 @@ namespace SushiDSP::tube_screamer_circuits
     ///
     /// kClipNodeFeedbackMiddle is the one node the reference does not have: it splits Rf into its
     /// fixed 51 kOhm part and its 500 kOhm rheostat part, which is how a three-terminal
-    /// DkNetlist::potentiometer expresses a two-terminal variable resistor (D6c plan, ruling 2).
+    /// DkNetlist::potentiometer expresses a two-terminal variable resistor (phase 7 step 3 plan, ruling 2).
     enum ClipNodeIndex : std::size_t
     {
         kClipNodeSource = 1,
@@ -76,7 +76,7 @@ namespace SushiDSP::tube_screamer_circuits
     /// 20 kHz; with the two junctions folded in it is 0.004 dB off across the whole sweep.
     /// SPICE varies its junction capacitance with the diode voltage and this one does not, so at
     /// the clipping excursion the pair is 8.9 pF rather than 8.0 and the feedback pole sits
-    /// 1.6 % low (D6c plan, ruling 3).
+    /// 1.6 % low (phase 7 step 3 plan, ruling 3).
     inline constexpr double K_DIODE_JUNCTION_FARADS = 4.0e-12;
 
     /// @brief Node numbering of docs/reference/spice/ts_tone, node for node; 0 is ground.
@@ -108,7 +108,7 @@ namespace SushiDSP::tube_screamer_circuits
     ///
     /// ts_tone.asc writes the upper section as 100k*(1 - LEVEL) while DkNetlist::potentiometer
     /// makes it ohms * position, so position is 1 - LEVEL and the reference's LEVEL = 1 is
-    /// position 0. The shipping Level control stays the calibrated dB output gain D5b defined and
+    /// position 0. The shipping Level control stays the calibrated dB output gain phase 6 step 2 defined and
     /// does not drive this pot; the pot is in the netlist so the block is the reference node for
     /// node, and so a later phase can expose it without re-deriving the circuit.
     inline constexpr double K_LEVEL_POT_POSITION = 0.0;
@@ -124,7 +124,7 @@ namespace SushiDSP::tube_screamer_circuits
     /// is D2, wired the other way, so v[1] is always -v[0] and the two branches are independent
     /// one-ports. The Jacobian is therefore diagonal, and DkCircuit zeroes the buffer before every
     /// call, so the off-diagonal entries are left alone. The pair is two branches rather than one
-    /// antiparallel branch so an asymmetric pair stays a value change (spec D6c).
+    /// antiparallel branch so an asymmetric pair stays a value change (spec phase 7 step 3).
     struct DiodePairPort
     {
             SiliconDiode diode{};
@@ -272,7 +272,7 @@ namespace SushiDSP::tube_screamer_circuits
     ///
     /// The drive pot is wired as the rheostat the pedal wires it as, its wiper tied to the
     /// summing junction, so the dead wiper-to-b section stamps nothing: both its terminals are
-    /// the same node (D6c plan, ruling 2).
+    /// the same node (phase 7 step 3 plan, ruling 2).
     /// @param netlist Receives the description; any previous contents are overwritten.
     /// @return The drive rheostat's index, for DkCircuit::set_potentiometer.
     inline std::size_t build_clip_block(ClipNetlist& netlist)
@@ -346,7 +346,7 @@ namespace SushiDSP::tube_screamer_circuits
     ///
     /// ts_clip.asc writes Rf as 51k + DRIVE*500k and the rheostat's live section is
     /// ohms * position, so the mapping is the identity and the reference's DRIVE steps compare
-    /// directly against knob values. No audio taper this phase (D6c plan, ruling 9).
+    /// directly against knob values. No audio taper this phase (phase 7 step 3 plan, ruling 9).
     /// @param drive Normalised Drive knob, 0 to 1.
     /// @return The wiper position.
     inline double drive_to_position(double drive)
@@ -359,7 +359,7 @@ namespace SushiDSP::tube_screamer_circuits
     /// ts_tone.asc measures TONE from the op-amp's + input, where the wiper leg only cuts
     /// treble, towards the - input, where it becomes the gain leg and boosts it, so TONE = 1 is
     /// bright and the mapping is the identity. Neither end stop is degenerate on the corrected
-    /// network, so the travel is the whole track. No audio taper this phase (D6c plan, ruling 9).
+    /// network, so the travel is the whole track. No audio taper this phase (phase 7 step 3 plan, ruling 9).
     /// @param tone Normalised Tone knob, 0 (dark) to 1 (bright).
     /// @return The wiper position.
     inline double tone_to_position(double tone)

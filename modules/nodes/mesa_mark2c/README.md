@@ -109,7 +109,7 @@ cathode is held at the idle `Vk` the dossier prints, including V4A's partially b
 V2B's 1 k under PULL DEEP, so a cathode that would rise with signal does not. And `Vgk = 0` stands
 in for the conduction limit rather than the grid being solved into conduction against its own
 source resistance. Both push the bottom slightly low, which makes the conduction-side headroom
-slightly generous; the D6d load-line solve replaces them stage by stage when it lands.
+slightly generous; the phase 7 step 4 load-line solve replaces them stage by stage when it lands.
 
 **Every coupling capacitor is a first-order section.** One capacitor into one resistance is one
 pole, so the five coupling links use `Biquad::set_first_order_high_pass` rather than the biquad
@@ -164,13 +164,13 @@ there while the line from 392 V to the printed 286 V carries 1.293 mA, dossier q
 disagreement, and a self-consistent solve would give gain 63.6 or 57.2 with degeneration 2.226 or
 2.183.
 
-Since DA5 part 2 `PentodeStage` is volt-true and the inverter's plate reaches both pairs' grids
+Since phase 11 part 2 `PentodeStage` is volt-true and the inverter's plate reaches both pairs' grids
 unscaled; the two grid-scale bridges of 0.0907030 and 0.0619348 are gone. What drives each pair is
 in "The output section" below.
 
 **Where each grid sits.** `grid_excursion_peak_volts()` measured at the default setting, a
 −12 dBFS 1 kHz sine, 200 blocks of 256 at 48 kHz, on the Norman grid law and the volt-true power
-stage of DA5. No solver
+stage of phase 11. No solver
 fence holds a grid any more; each stage runs until its own plate ceiling saturates, so the
 figures from V3B on are the plate swings divided by the gains, reached through the 0.5 V knee.
 
@@ -266,7 +266,7 @@ rolloff figure at all. Since 2026-09-21 one of them carries more than tone: the 
 corner sets the phase of the global feedback loop, and it is what the amplifier oscillated at when
 the loop was taken to the depth presence needs. `K_POWER_TUBE_TO_TRANSFORMER_ATTENUATION` maps the two pairs' full swings,
 weighted by `K_SIMUL_CLASS_PAIR_WEIGHT`, onto the 1.7453 the transformer stage received at full clip
-before DA5 part 2, so the transformer and the sag stage see the range they were calibrated for.
+before phase 11 part 2, so the transformer and the sag stage see the range they were calibrated for.
 
 **Grid leaks other than V1A's and V2A's are 1 MΩ.** The sheet draws a grid leak at the input
 jack and the 680 k shunt at V2A's grid (§3.6); V2B's 47 k (R103) is in the loop network's
@@ -276,10 +276,10 @@ Thevenin but the stage's solver still carries the 1 MΩ.
 V2B's coupling capacitor and the equaliser, ahead of the phase inverter, so turning it down takes
 drive out of the power section as the amp's does. `K_MASTER_UNITY_GAIN` is the pot fraction 0 dB
 stands for: 0.0038289 puts a −12 dBFS 82 Hz sine at default knobs out at −6.000 dBFS, the point
-all four amplifiers pin at (DA5 spec §6), and at that fraction the inverter's grid sits at 0.12 V
+all four amplifiers pin at (phase 11 spec §6), and at that fraction the inverter's grid sits at 0.12 V
 and the power section runs clean. While the control scaled the output, after the power section
 (until 2026-09-08), the constant was 0.2349335; it was 0.2402319 before the transformer's
-secondary stopped carrying a mean (DA5 part 3), 0.3343019 before the power stage became volt-true,
+secondary stopped carrying a mean (phase 11 part 3), 0.3343019 before the power stage became volt-true,
 and 0.6907759 when the pin sat at 1 kHz.
 
 ## The panel switches
@@ -315,7 +315,7 @@ controls they sit next to, because a saved preset addresses parameters by index.
   jacks as a real insert point, and the 60 W power switch.**
 - **DC at the extreme setting.** With every knob at its stop the settled output carried a DC term
   of −0.0506 (−25.9 dBFS) while `OutputTransformerStage` ran its tanh after its own low-frequency
-  rolloff and the rectification the tanh introduced was never blocked. Since DA5 part 3 the
+  rolloff and the rectification the tanh introduced was never blocked. Since phase 11 part 3 the
   stage's secondary carries no mean, as a real secondary winding does, and the same setting reads
   −0.00009 (−80.7 dBFS, 2026-09-07); `Medium_MesaMark2cSettled` bounds it at
   the −40 dBFS an ideal transformer gives and checks that it has stopped moving.

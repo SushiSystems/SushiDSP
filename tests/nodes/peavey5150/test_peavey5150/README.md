@@ -83,7 +83,7 @@ the test is named for what it measures.
 
 The two points are physical drive levels, not knob positions. The comparison was calibrated on
 the n\*sqrt(n) taper at pre gain 0.2, which passed 0.089443 of the pot; the exponential audio
-taper of DA5 passes that same fraction at (ln(1 + 80 \* 0.089443) / ln 81) = 0.4776, so the
+taper of phase 11 passes that same fraction at (ln(1 + 80 \* 0.089443) / ln 81) = 0.4776, so the
 quiet point moved with the taper and the drive it stands for did not.
 
 `// The gate is a factor of 2 against a measured 3.18.`
@@ -148,7 +148,7 @@ peak below 1.0f would prove only that the amp has headroom.
 
 The shipped calibration point, and the measurement that pins K_POST_GAIN_UNITY_GAIN: a -12 dBFS 82
 Hz sine into an untouched amp comes back out at about -6 dBFS, the frequency all four amplifiers
-pin at (DA5 spec section 6). The window is 1 dB either way (`K_CALIBRATION_BAND_DB`,
+pin at (phase 11 spec section 6). The window is 1 dB either way (`K_CALIBRATION_BAND_DB`,
 characterized). At 1 kHz the resonance shelf's lift below 330 Hz would put the low E on the
 output clamp, which is why the calibration sits at 82 Hz.
 
@@ -191,7 +191,7 @@ trip. A host compensates by this number, so it is pinned against the oversampler
 No test holds the alias floor while the issue is open: the test was a skipped body that
 asserted nothing, and the issue lives in the backlog.
 
-DA5 spec section 11's second acceptance for the 5150: pre gain 0.5 at -12 dBFS under -30 dB. It
-read +26.0 dB before DA5 part 1, -17.2 dB after it, -11.4 dB after part 2 and -26.8 dB with
+Phase 11 spec section 11's second acceptance for the 5150: pre gain 0.5 at -12 dBFS under -30 dB. It
+read +26.0 dB before phase 11 part 1, -17.2 dB after it, -11.4 dB after part 2 and -26.8 dB with
 every stage antialiased (part 4); the worst line is the 20 kHz tone's 19th harmonic folding
 about 384 kHz to 3995 Hz, made by stages fed an already-clipped waveform.

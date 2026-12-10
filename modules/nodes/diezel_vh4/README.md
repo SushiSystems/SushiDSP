@@ -168,7 +168,7 @@ triode's full load-line gain, not half of it, because the pair's split is alread
 and `input_degeneration` **1.888775**, which `diezel_vh4.cpp` divides the inverter's input by. Its tail is the 10.47 kΩ both
 cathodes share, `jcm_ltp`'s 470 Ω and 10 kΩ in series to ground, and its grid leaks return to
 their junction as the 2203's do, which is what puts the pair at 1.432 mA per half with 117.4 V of
-plate headroom where the deck's grounded leaks gave 0.188 mA and 15.4 V (DA5 part 2). A product
+plate headroom where the deck's grounded leaks gave 0.188 mA and 15.4 V (phase 11 part 2). A product
 module may not include another, so both modules read one preset in `modules/foundation/circuits/include/SushiDSP/foundation/circuits/`;
 the derivation lives beside it in `phase_inverter_presets.hpp`, from `jcm_ltp`'s 82 kΩ plate, its shared
 470 Ω + 10 kΩ tail and the Koren Jacobian at that pair's idle point. Before this the module derived
@@ -177,7 +177,7 @@ JCM800 by 6.5 dB on the same stage. Like everything else here, the numbers are a
 inherited with the stand-in rather than a VH4 figure.
 
 The `kPowerTubeGridScale` of 0.077160 that bridged the volt-true preamp into the bias-referenced
-`PentodeStage`'s grid units is gone since DA5 part 2; the inverter's plate reaches the EL34 grids
+`PentodeStage`'s grid units is gone since phase 11 part 2; the inverter's plate reaches the EL34 grids
 in volts.
 
 ### Where the plate swings come from
@@ -208,12 +208,12 @@ knobs untouched and a −12 dBFS 1 kHz sine in, they read (2026-09-07):
 | V4a | 1.1443 V |
 | Phase inverter | 15.9062 V |
 
-Since DA5 (the grid knee antialiasing design spec in the version history §3) no solver
+Since phase 11 (the grid knee antialiasing design spec in the version history §3) no solver
 fence holds a grid: V3a's 25.3 V is 180.8 V of headroom to the supply over its gain of 71.4, the
 point at which its plate ceiling has saturated, and the inverter's 15.9 V is its grid pulled
 through the 470 kΩ source into the 150 kΩ conducting slope of the Norman law, with its 117.4 V
 plate ceiling reached at 61.9 of gain. It read 13.4 V against the deck-biased pair's 15.38 V
-ceiling before DA5 part 2.
+ceiling before phase 11 part 2.
 
 That is the circuit rather than the model. §6 puts the midband product V1a × pot × V2a × V3a at
 2.7 × 10⁵ before the stack's loss and the −23.6 dB mix divider, and says in terms that "every stage
@@ -283,7 +283,7 @@ So the phase inverter here is one `TriodeStage` on the JCM800's four long-tailed
 and the output transformer and the sag stage carry the JCM800's constants unchanged.
 `K_POWER_TUBE_TO_TRANSFORMER_ATTENUATION` maps the pair's full swing, `K_DIEZEL_VH4_POWER_EL34`'s two
 headrooms summed (374.166 V), onto the 2.2222 the transformer stage received at full clip before
-DA5 part 2 (2 × 22.222 model volts × 0.05). All of it is a modelling choice with nothing VH4-specific
+Phase 11 part 2 (2 × 22.222 model volts × 0.05). All of it is a modelling choice with nothing VH4-specific
 behind it.
 
 ### The pair's DC and where it goes
@@ -297,7 +297,7 @@ capacitors and output transformer pass none of it to the speaker. This module ha
 capacitor between the inverter and the EL34 grids (§5 establishes none, and adding the 2203's
 0.022 µF into 230 kΩ moves the pair's mean from 4.5 to 6.4 % without curing it), so the mean
 reaches the grids as a shift of both tubes' operating points; `OutputTransformerStage` removes the
-pair's mean with its rolloff, and since DA5 part 3 its secondary carries no mean either, so the
+pair's mean with its rolloff, and since phase 11 part 3 its secondary carries no mean either, so the
 saturation's own rectification of the unequal halves, 0.021 of full scale here, the source of the
 0.0152 `IsDcStableAcrossManyBlocksAtHighGain` read at bass 0, does not reach the
 output. What remains at that setting is 0.0010, made where the ±1 output clamp cuts the unequal
@@ -313,7 +313,7 @@ is a high shelf at 4 kHz, which is Diezel's figure (S2), at the JCM800's ±9 dB,
 ### The power tube is an EL34
 
 `K_DIEZEL_VH4_POWER_EL34` (`modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/power_tube_presets.hpp`) is that row of the
-Philips EL34 datasheet in full, since DA5 part 2 made `PentodeStage` volt-true: page 3, "Class B,
+Philips EL34 datasheet in full, since phase 11 part 2 made `PentodeStage` volt-true: page 3, "Class B,
 two tubes in push-pull", the Vba 500 V column, Va 495 V, Vg2 400 V, Vg1 −36 V, Ia 2 × 30 mA at
 zero signal, Raa 4 kΩ, Vi 25.8 Vrms, Wo 70 W. The VH4 runs ~500 V on the OT primary (S7) and
 Diezel specifies 35 mA per tube (S3), so that row is the closest published operating point to this
@@ -349,7 +349,7 @@ is the corpus's Norman law, the same for every tube in it.
 
 ## Calibration
 
-`DiezelVh4::K_MASTER_UNITY_GAIN` uses the calibration point all four amplifiers share (DA5 spec §6):
+`DiezelVh4::K_MASTER_UNITY_GAIN` uses the calibration point all four amplifiers share (phase 11 spec §6):
 with every knob at its default and a −12 dBFS 82 Hz sine in, the output peaks at −6.00 dBFS.
 `DiezelVh4DefaultSettingsPeakNearMinusSixDbfsForAMinusTwelveDbfsInput` is the test that reads it.
 
@@ -357,9 +357,9 @@ The shipped value is one measurement. With the four staging factors removed on 2
 chain runs a great deal hotter into the power section than it did, so the constant fell from
 2.148178 to 0.816610; the phase inverter's tail degeneration and the power tubes' grid scale then
 moved it to 0.624524; copying the JCM800's four long-tailed-pair constants moved it again to
-0.627263, at which the test read −6.005 dBFS at 1 kHz; DA5's Norman grid law and the move of the
+0.627263, at which the test read −6.005 dBFS at 1 kHz; phase 11's Norman grid law and the move of the
 pin to 82 Hz, where this value read −1.04 dBFS, set it to 0.3543949; the volt-true power stage and
-the corrected inverter set it to 0.2365060; the transformer whose secondary carries no mean (DA5
+the corrected inverter set it to 0.2365060; the transformer whose secondary carries no mean (phase 11
 part 3), at which that value read −5.83 dBFS, set it to **0.2319680**. The measurement is direct: the
 constant multiplies the signal after the last nonlinearity, so it is set, the test run, and the
 constant scaled by the decibels the reading misses.
@@ -393,7 +393,7 @@ chain's own product rather than the shelf.
 `MixBusAttenuationIsApplied` measures at **−120 dBFS**, which is where this chain is still
 linear end to end: the same reading is 70.853 dB at −80, 72.965 at −100 and 73.114 at −120. At
 −80 dBFS the EL34 grids already carry 4.9 V, past the 4.1 V at which the cut-off tube's 35 V plate
-headroom saturates, so the pair is compressing there by 2.3 dB; before DA5 part 2 the reading was
+headroom saturates, so the pair is compressing there by 2.3 dB; before phase 11 part 2 the reading was
 60.862 dB at −80 and flat to −120. Its comment writes the cascade out factor by factor to the EL34
 grids, ×49062, each stage's own `Rg / (Rs + Rg)` grid divider on the row with its gain, and leaves
 one block measured: the EL34 pair, the transformer trim, the transformer and the sag stage are

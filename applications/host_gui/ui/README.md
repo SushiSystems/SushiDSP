@@ -99,7 +99,7 @@ where the HRTF came from.
 Where the cabinets, the listener and the microphones stand is the room scene's to edit. The panel
 only keeps them inside the shell when a dimension shrinks under one of them, and writes the whole
 arrangement through `RigController::set_room_arrangement`, which paces a drag. The design is
-the room acoustics design spec in the version history §9.2 and §14, decision DE6.
+the room acoustics design spec in the version history §9.2 and §14, decision phase 14 step 6.
 
 ## `scene_camera.hpp` and `scene_interaction.hpp`
 

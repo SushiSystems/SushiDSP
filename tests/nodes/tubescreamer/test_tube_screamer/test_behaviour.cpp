@@ -72,7 +72,7 @@ namespace
     constexpr double K_CROSSING_RELATIVE_BOUND = 0.05;
 
     /// @brief Characterized: the group delay the two DK blocks add past the oversampler's latency,
-    /// in samples (README, the D6c plan task 8).
+    /// in samples (README, the phase 7 step 3 plan task 8).
     constexpr std::uint32_t K_MAX_BLOCK_GROUP_DELAY_SAMPLES = 4u;
 
     /// @brief Characterized: the bright tone must carry at least this multiple of the dark tone's

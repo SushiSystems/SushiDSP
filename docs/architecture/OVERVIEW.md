@@ -68,7 +68,7 @@ library that composes `math`/`circuits` kernels behind one `AudioNode` implement
 exposes exactly one `NodeDescriptor`. `cabinet` is the impulse-response convolution, a node of its
 own that follows the amplifier. `routing` supplies the rig graph's own
 `SplitterNode`/`MixerNode`/`PanNode` as ordinary products rather than `RigGraph` special
-cases; `capture` and `room` are DS/D-phase modules the same way. `node_registry` is the one
+cases; `capture` and `room` (phases 12 and 14) are phase modules the same way. `node_registry` is the one
 module allowed to depend on every product at once, `node_registry()` and `make_node()` are
 the id-to-instance catalog every host in `applications/` builds a rig from today. Adding a product
 adds one entry there; the host GUI still names products by id in

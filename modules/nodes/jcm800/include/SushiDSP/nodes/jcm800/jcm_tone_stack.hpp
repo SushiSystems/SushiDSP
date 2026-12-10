@@ -34,7 +34,7 @@
 namespace SushiDSP
 {
     /// @brief The Marshall Bass/Mid/Treble tone stack, approximated as three cascaded shelf/peak
-    /// filters (a documented simplification of the passive DK-method network — see the D4 plan's
+    /// filters (a documented simplification of the passive DK-method network — see the phase 5 plan's
     /// Architecture section). 0.5 on any control is flat/unity.
     class JcmToneStack
     {

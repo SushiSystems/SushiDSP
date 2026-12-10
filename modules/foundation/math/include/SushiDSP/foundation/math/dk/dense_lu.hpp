@@ -232,7 +232,7 @@ namespace SushiDSP::dk
     };
 
     /// @brief Closed-form 2x2 LU with partial pivoting; N = 2 is the shape of every triode block
-    /// and of the D6c clip stage's diode pair, so it is the hot Jacobian size in the tree.
+    /// and of the phase 7 step 3 clip stage's diode pair, so it is the hot Jacobian size in the tree.
     template <> class DenseLu<2>
     {
         public:

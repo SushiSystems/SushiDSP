@@ -39,7 +39,7 @@
 namespace TestSupport
 {
     /// @brief One stage inside its own 8x region, the input scaled to a peak grid drive in volts and
-    /// the output back to full scale, as the DA5 diagnosis measures a stage.
+    /// the output back to full scale, as the phase 11 diagnosis measures a stage.
     /// @tparam Stage Any type with float process_sample(float) and void reset().
     template <typename Stage> class OversampledStageNode : public SushiDSP::AudioNode
     {

@@ -87,7 +87,7 @@ checked on a verification grid of 524288 points. It measures a passband ripple o
 [0, 0.4], a stopband of -100.48 dB over [0.5, 256.0], a polyphase DC sum spread of 5.62e-06 and a
 linear-interpolation bound of 1.1471e-06.
 
-`HALF_WIDTH` is 34. The plan called for 32, and the DR1+DR2 plan's Task 1.1 ruling grew it to
+`HALF_WIDTH` is 34. The plan called for 32, and the phase 15 steps 1 and 2 plan's Task 1.1 ruling grew it to
 clear -100 dB with margin
 (`2026-09-05-dr1-dr2-resampler-and-dd3.md`).
 The latency floor is 0.7083 ms per stage at 48.0 kHz.
@@ -128,10 +128,10 @@ compile-time-maximum array and factorise only the leading block it filled.
 
 `DkCircuit` implements the nodal DK method (Holters and Zoelzer) with the trapezoidal rule, as
 transcribed in the
-D6b plan. `prepare()`
+Phase 7 step 2 plan. `prepare()`
 runs the derivation once. After that each sample costs one Newton solve on the N-dimensional
 nonlinear port plus the five small matrix products of the state-space update. Potentiometers are
-re-derived and not carried as Newton branches (D6b plan, ruling 3), which is what makes a knob
+re-derived and not carried as Newton branches (phase 7 step 2 plan, ruling 3), which is what makes a knob
 cost nothing per sample.
 
 The caller supplies the glue between the branch vector and its device models as a
@@ -145,7 +145,7 @@ includes a circuit model: `DkCircuit` stays in `SushiDSP/math` with no dependenc
 `process_sample()`, `update_matrices_if_dirty()` and everything they reach allocate nothing, take
 no lock, make no syscall and throw nothing. Every state is clamped each sample and a non-finite
 sample restores the previous state, so the block cannot emit a non-finite output whatever is fed
-to it (D6b plan, ruling 10). Warm-starting Newton from the previous sample's port voltages keeps
+to it (phase 7 step 2 plan, ruling 10). Warm-starting Newton from the previous sample's port voltages keeps
 it at one to three iterations on an oversampled path.
 
 `HasCurrentsForUpdate` exists so that a port can stamp something other than f(v) at the converged
@@ -154,9 +154,9 @@ the solved port voltage v and the port impedance matrix F, which together are th
 memoryless map from p to i that the block's linear part sees. Antiderivative antialiasing is the
 reason the hook exists
 (`2026-08-26-aaa-audio-quality-design.md`,
-Model corrections D6c C2).
+Model corrections phase 7 step 3 C2).
 
-The reactive companion conductance `Gx` follows the D6b plan's "Reactive companion" section.
+The reactive companion conductance `Gx` follows the phase 7 step 2 plan's "Reactive companion" section.
 
 A failed solve restores the lowest-residual iterate, which is generally not where the models were
 last evaluated, so `nonlinear_current_` has to be brought back into step with
@@ -164,7 +164,7 @@ last evaluated, so `nonlinear_current_` has to be brought back into step with
 The convergence gate keeps failures under 0.01 % of samples, so the extra evaluation is off the
 critical path.
 
-`derive()` is cheap enough to run whenever a knob moved. At the worst D6d shape
+`derive()` is cheap enough to run whenever a knob moved. At the worst phase 7 step 4 shape
 (`node_count_ + I = 13`, S = 4, N = 10, O = 1) the LU factorisation is about 13^3/3 = 730
 multiply-adds and the thirteen unit-vector solves about 13 * 13^2 = 2200. The nine matrix products
 are row and column differences and not dense multiplies, so together they are under a thousand
@@ -175,7 +175,7 @@ would save noise, and the rank-two update is far harder to keep correct.
 A nullor's row in the augmented system is its nullator (V(p) - V(q) = 0, right-hand side zero) and
 its column is its norator (an unknown current into the driven pair). Unlike a source, the two are
 different node pairs, which is exactly why an op-amp cannot be spelled with `voltage_source()`
-(D6c plan, ruling 1).
+(phase 7 step 3 plan, ruling 1).
 
 Every nullor puts a zero on the diagonal: its row touches only the sensed nodes and its column
 only the driven ones. `DenseLu`'s partial pivoting takes the largest magnitude in each column and

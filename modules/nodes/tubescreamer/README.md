@@ -46,15 +46,15 @@ latency.
 reference circuit than the plain port does, so the smaller alias floor it would buy costs more
 total error than it saves, see
 the aaa audio quality design spec in the version history,
-"Model corrections D6c C2, The verdict". Wiring it in would need one more line in `reset()`
+"Model corrections phase 7 step 3 C2, The verdict". Wiring it in would need one more line in `reset()`
 (`clip_port_.reset()`) beyond the declaration already present. The measured gap is 14 dB. The
 reset line is needed because the ADAA port keeps a sample interval of history, and `DkCircuit`
 is handed the port per sample and does not own it, so `DkCircuit::reset()` cannot clear it.
 
 ## Dependencies
 
-Links only `SushiDSP::sushi_dsp` (`modules/nodes/tubescreamer/CMakeLists.txt`), this is the D3
-product the design spec uses to validate the shared DK solver core before JCM800 (§9, D3), as
+Links only `SushiDSP::sushi_dsp` (`modules/nodes/tubescreamer/CMakeLists.txt`), this is the phase 4
+product the design spec uses to validate the shared DK solver core before JCM800 (§9, phase 4), as
 the simpler single-nonlinear-stage circuit.
 
 ## Implementation notes
@@ -69,7 +69,7 @@ port carrying the pair current `h(v) = i(v) - i(-v)`, and `DkCircuit`'s residual
 linear part is stamped with. That is exactly the shape Holters' stateful ADAA needs, and the
 substitution `dp = (1 - F[0][0] h'(v)) dv` integrates it in closed form, so no lookup table is
 required. The derivation, the deliberate omission of Holters' delay compensation and what that
-costs are in spec `2026-08-26-aaa-audio-quality-design.md`, Model corrections (D6c C2).
+costs are in spec `2026-08-26-aaa-audio-quality-design.md`, Model corrections (phase 7 step 3 C2).
 
 The port has a cadence contract: the owning node calls `reset()` whenever it resets its circuit,
 because the history in the port is the circuit's state as much as `DkCircuit`'s own.
@@ -107,19 +107,19 @@ all.
 
 Wiper positions are a control-rate concern. `set_potentiometer` marks nothing dirty when the
 value has not moved, so a still knob costs nothing and a moved one costs one re-derivation per
-block (D6b plan, ruling 3).
+block (phase 7 step 2 plan, ruling 3).
 
 ### Volts inside the oversampled loop
 
 The oversampled loop works in volts in and volts out: the DK blocks are the real circuit, and
-`K_FULL_SCALE_VOLTS` is what 0 dBFS means at the instrument jack (spec D5b.5). The D6a 20 Hz input
+`K_FULL_SCALE_VOLTS` is what 0 dBFS means at the instrument jack (spec phase 6 step 2 §5). The phase 7 step 1 20 Hz input
 biquad is gone. The clip block's own 1 uF into 510 kOhm is the pedal's real input high-pass, at
 0.31 Hz.
 
 ### Cascading the clip and tone blocks
 
 The clip stage's probe is its op-amp's output node, which has zero output impedance, so the tone
-block cannot load it. Cascading the two within one sample is exact, not an approximation (D6c
+block cannot load it. Cascading the two within one sample is exact, not an approximation (phase 7 step 3
 plan, ruling 8).
 
 ### The Level ramp

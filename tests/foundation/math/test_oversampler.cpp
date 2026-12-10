@@ -52,10 +52,10 @@ namespace
     /// Pi to double precision, spelled out so the tests do not depend on M_PI being visible.
     constexpr double K_PI = 3.14159265358979323846;
 
-    /// Spec D6a: every image and alias is at least this far below the tone, in decibels.
+    /// Spec phase 7 step 1: every image and alias is at least this far below the tone, in decibels.
     constexpr double K_SPEC_REJECTION_DB = -90.0;
 
-    /// Spec D6a: the 20 kHz round trip droops by at most this much, in decibels.
+    /// Spec phase 7 step 1: the 20 kHz round trip droops by at most this much, in decibels.
     constexpr double K_SPEC_DROOP_DB = 0.1;
 
     /// The block size of the block-wise round trips, in base-rate frames.

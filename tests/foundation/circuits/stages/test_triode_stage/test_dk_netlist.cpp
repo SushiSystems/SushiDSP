@@ -72,7 +72,7 @@ namespace
         }
     }
 
-    /// @brief One instance of the D6c/D6d product-node pattern, wrapping a DK block.
+    /// @brief One instance of the phase 7 step 3 and 4 product-node pattern, wrapping a DK block.
     ///
     /// This adapter is the template every DK-based product module will follow: the block itself
     /// is solved entirely in double, and float appears only at the AudioNode boundary, where the
@@ -216,13 +216,14 @@ namespace
     /// @brief Largest solver variable at the bias point, the plate-to-cathode voltage, rounded up in volts.
     constexpr double K_NEWTON_ITERATE_VOLTS = 273.0;
 
-    /// @brief The spec ceiling for the share of samples whose Newton iteration fails, in percent (spec D6b.4).
+    /// @brief The spec ceiling for the share of samples whose Newton iteration fails, in percent
+    /// (spec phase 7 step 2 §4).
     constexpr double K_NON_CONVERGED_PERCENT = 0.01;
 
-    /// @brief The spec ceiling for the transient null against LTspice, in decibels (spec D6b.4).
+    /// @brief The spec ceiling for the transient null against LTspice, in decibels (spec phase 7 step 2 §4).
     constexpr double K_TRANSIENT_NULL_DB = -60.0;
 
-    /// @brief The spec band for the AC match against LTspice, in decibels (spec D6b.4).
+    /// @brief The spec band for the AC match against LTspice, in decibels (spec phase 7 step 2 §4).
     constexpr double K_AC_BAND_DB = 0.5;
 
     /// @brief Passes of the 20 ms reference block that run before the compared pass.

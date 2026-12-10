@@ -80,7 +80,7 @@ everywhere, and identical to the Shockley law for `|v| <= v_max`.
 The two tangents are not each other's mirror image, and must not be. The reverse tangent continues
 a diode that is not conducting, so it carries -Is and a conductance of `(Is/(n*Vt))*exp(-40)`,
 while the forward one carries hundreds of megamperes per volt. Mirroring the forward tangent put a
-step from -2.5 nA to -593 MA at the lower knee (D6c C2).
+step from -2.5 nA to -593 MA at the lower knee (phase 7 step 3 C2).
 
 A DK solver wants the current and its derivative at the same voltage, so `current_and_jacobian()`
 carries the law and `current()` and `jacobian()` forward to it.
@@ -91,7 +91,7 @@ line integrates to the quadratic matched to it in value there, so the antideriva
 wherever the current is C^0. Its constant of integration is the Shockley branch's own and cancels
 in any difference of two evaluations, which is the only way antiderivative antialiasing reads it
 (`2026-08-26-aaa-audio-quality-design.md`,
-Model corrections D6c C2). An antiparallel pair wants both quantities at both polarities, so
+Model corrections phase 7 step 3 C2). An antiparallel pair wants both quantities at both polarities, so
 pairing them costs one exponential per side where separate calls would cost two, exactly as
 `current_and_jacobian()` pairs the Newton quantities.
 

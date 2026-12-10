@@ -85,7 +85,7 @@ position this test uses, not a threshold: the control passes signal below it too
 
 The shipped calibration point, and what pins MesaMark2c::K_MASTER_UNITY_GAIN: a -12 dBFS 82 Hz sine
 into an untouched amp comes back out at about -6 dBFS, the frequency all four amplifiers pin at
-(DA5 spec section 6). The window is 1 dB either way (`K_CALIBRATION_BAND_DB`, characterized).
+(phase 11 spec section 6). The window is 1 dB either way (`K_CALIBRATION_BAND_DB`, characterized).
 
 ### `MesaMark2cDryLatencyIsOneOversampledRegion`
 

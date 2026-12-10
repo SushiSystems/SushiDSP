@@ -85,7 +85,7 @@ namespace
     /// Characterized: the first version of the test used this figure.
     constexpr double K_CLEAN_END_THD_CEILING_PERCENT = 5.0;
 
-    /// @brief The level a -12 dBFS 82 Hz sine reaches at default settings, in dBFS (DA5 spec
+    /// @brief The level a -12 dBFS 82 Hz sine reaches at default settings, in dBFS (phase 11 spec
     /// section 6).
     constexpr double K_CALIBRATION_PEAK_DBFS = -6.0;
 

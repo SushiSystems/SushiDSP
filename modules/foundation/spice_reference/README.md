@@ -36,5 +36,5 @@ fourth-order Butterworth.
 `band_limit` applies the same filter shape and cutoff to the reference and to the circuit under
 test, so the band-limiting cannot flatter either signal. It removes the top octave, where
 LTspice's variable-step integrator and the fixed-step trapezoidal rule of `DkCircuit` are known
-to disagree (D6b plan, Risks:
+to disagree (phase 7 step 2 plan, Risks:
 the d6b dk circuit core plan in the version history).

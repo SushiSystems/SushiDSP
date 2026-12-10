@@ -47,8 +47,8 @@ schematics, their sources and the questions they leave open.
 **golden file**: one second of mono float32 rendered by one node at one sample rate, stored
 under the unit's `goldens/` folder and compared against a fresh render at −80 dB RMS residual.
 
-**phase**: a step of the roadmap in `docs/design/SUSHIDSP/README.md`, under Phases, named by a prefix and a
-number, such as `D4`, `DS2` or `DE`.
+**phase**: a step of the roadmap in `docs/design/SUSHIDSP/README.md`, under Phases, named by its integer, with
+an optional step, such as `phase 5`, `phase 12 step 2` or `phase 14`.
 
 **stand-in**: a constant nobody has published, listed in its module README's stand-in table
 with the value that holds its place and what would settle it.

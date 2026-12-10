@@ -262,7 +262,7 @@ namespace
     }
 
     /// @brief Times the room's own share of one block in a JCM800-into-room `RigGraph`, the
-    /// shape DE7's decision is made against. Plan Task 29 step 5; over 2.0 ms opens DE7.
+    /// shape phase 14 step 7's decision is made against. Plan Task 29 step 5; over 2.0 ms opens phase 14 step 7.
     SushiDSP::bench::Result measure_room_beside_jcm800()
     {
         SushiDSP::RigGraph graph(K_BLOCK_SIZE, 8);

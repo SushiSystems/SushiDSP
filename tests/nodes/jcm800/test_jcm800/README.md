@@ -8,7 +8,7 @@
 
 The master level whose linear multiplier is exactly 1.0. Master is a dB control whose 0 dB
 reference is K_MASTER_UNITY_GAIN, so the tests that want "master at 1.0 linear"
-ask for this and keep measuring the same signal - including across the D5b recalibration
+ask for this and keep measuring the same signal - including across the phase 6 step 2 recalibration
 of that reference, which is why it is derived from the constant rather than written out as a
 number.
 
@@ -30,7 +30,7 @@ bounds it and the drive reaches it.
 
 `// The preamp knob never costs level; 1 % is sag drift.`
 
-The claim is not 6 dB between preamp 0.1 and 1.0. DA4 removed the interstage staging scalars
+The claim is not 6 dB between preamp 0.1 and 1.0. Phase 10 removed the interstage staging scalars
 and gave the chain the losses the decks document, and the cascade saturates below preamp 0.1, so
 the knob moves output level by 5.3 % rather than 6 dB: 0.201164 RMS at 0.1 against 0.211904 at
 1.0, measured 2026-09-07. What survives is that the knob never costs level, so that is what is
@@ -45,7 +45,7 @@ A quiet note and a loud note must come out at different levels; the failure this
 is the amp degenerating into a fixed-amplitude square-wave generator. Measured 2026-09-07 at
 preamp 0.02, near the bottom of the knob where the cascade is not yet fully saturated: a 0.01
 input peaks at 0.007612 and a 0.251 input at 0.123296, a factor of 16.2 (5.95 before the cold
-clipper's gain and the inverter's bias were corrected in DA5 part 2). The knob is read at 0.02
+clipper's gain and the inverter's bias were corrected in phase 11 part 2). The knob is read at 0.02
 rather than at the minimum, where preamp_attenuation(0) is exactly zero and there is no output
 to compare. The floor of 2 (`K_LEVEL_TRACKING_RATIO_FLOOR`) is characterized: a clamped square
 wave reads 1.
@@ -97,7 +97,7 @@ The first version drove a constant 0.1; the sine keeps the drive of the sibling 
 
 Spec section 4's second acceptance criterion after the 2026-09-07 ruling: THD must not fall as
 the gain knob rises, within 1.0 percentage point across its travel. The old claim was a strictly
-monotonic rise from a clean bottom, which DA4 ended: with the interstage staging scalars gone,
+monotonic rise from a clean bottom, which phase 10 ended: with the interstage staging scalars gone,
 V2a and the phase inverter clip at every setting and the metric saturates. Measured 2026-09-07
 at a 0.2 input, master at 0 dB: 15.998 % at preamp 0.02, 42.812 % at 0.1, then 44.586, 44.803,
 44.862, 44.893, 44.920, 44.942, 44.959, 44.974 and 44.986 % at 1.0. The sweep never falls; it
@@ -124,10 +124,10 @@ set_power_tube_grid_bias_mismatch_volts(0), so the gate is the comparison betwee
 than a hand-copied number a later change could silently invalidate.
 
 The direction has reversed twice. The corrected long-tailed-pair factor of 2026-09-07 made the
-mismatch raise the second harmonic by 1.78e-5 (0.007257050 against 0.007239286); DA5 part 2,
+mismatch raise the second harmonic by 1.78e-5 (0.007257050 against 0.007239286); phase 11 part 2,
 with the offset in real volts on a volt-true pair and the inverter at its 2203 bias, has it
 lowering the second harmonic again: 0.007392797 as shipped against 0.007536265 zeroed, a
-difference of -1.435e-4 at preamp 0.5, 0.2 input, as the pre-DA4 chain did (2.17 % against 2.93
+difference of -1.435e-4 at preamp 0.5, 0.2 input, as the pre-phase 10 chain did (2.17 % against 2.93
 %). Which way the handover asymmetry adds to the preamp's asymmetry depends on the phase the
 chain delivers, so the sign is a property of the shipped chain and is pinned as such.
 
@@ -154,7 +154,7 @@ the sag stage's startup transient.
 
 `// The latency is one Oversampler8x round trip.`
 
-D6a.3 collapses V1a..sag into a single 8x region, so the reported latency is one Oversampler8x
+Phase 7 step 1 §3 collapses V1a..sag into a single 8x region, so the reported latency is one Oversampler8x
 round trip - not two. A host compensates by this number, so it is pinned against the oversampler
 itself rather than against a literal.
 
@@ -184,20 +184,20 @@ do not promise one.
 
 No test holds the alias floor while the issue is open: the test was a skipped body that
 asserted nothing, and the issue lives in the backlog. The
-bound it would hold is the D5b baseline of -3.8 dB less 30 dB, -33.8 dB.
+bound it would hold is the phase 6 step 2 baseline of -3.8 dB less 30 dB, -33.8 dB.
 
-D5b baseline, measured by Task 2 of the D6a plan at commit eec6499 with the 15-tap Hamming
-halfbands: TubeScreamer drive=1 -8.3 dB, Jcm800 preamp=10 -3.8 dB. Spec D6a requires the pre-DK
+Phase 6 step 2 baseline, measured by Task 2 of the phase 7 step 1 plan at commit eec6499 with the 15-tap Hamming
+halfbands: TubeScreamer drive=1 -8.3 dB, Jcm800 preamp=10 -3.8 dB. Spec phase 7 step 1 requires the pre-DK
 chain to improve by >= 30 dB once the oversampler is replaced.
 
-Measured after D6a Task 4 replaced the halfbands with the >= 90 dB Parks-McClellan designs:
+Measured after phase 7 step 1 Task 4 replaced the halfbands with the >= 90 dB Parks-McClellan designs:
 TubeScreamer -9.6 dB (1.3 dB better), Jcm800 -32.0 dB (28.2 dB better). Both assertions
 therefore still fail, and deliberately so - the bar is the spec's and is not to be lowered here.
 What the redesign fixed is resampling aliasing; what remains is the nonlinearities' own
 aliasing, which no anti-imaging filter can touch:
 
 - Jcm800 came within 1.8 dB of the target, so its floor was filter-dominated. The rest is
-  expected to fall to the post-cab clamp (deferred to D6d) and the two-region topology with the
+  expected to fall to the post-cab clamp (deferred to phase 7 step 4) and the two-region topology with the
   tone stack between them (Task 5).
 - TubeScreamer barely moved, so its floor was never filter-dominated. A per-tone sweep at 48
   kHz puts the worst alias at 6.0 kHz for an 18 kHz tone: that is the 21st harmonic of 18 kHz
@@ -207,17 +207,17 @@ aliasing, which no anti-imaging filter can touch:
   dB at drive 0.5, -9.6 dB at drive 1). Closing this needs an antialiased nonlinearity (ADAA) or
   a higher oversampling factor, neither in Task 4.
 
-Measured again after D6a Task 5 collapsed the JCM800 into a single 8x region. Collapsing it
+Measured again after phase 7 step 1 Task 5 collapsed the JCM800 into a single 8x region. Collapsing it
 alone made the floor worse, not better - -20.4 dB - because region A's decimator had silently
 been band-limiting V1b's output before the later clipping stages saw it. Restoring the
 interstage bandwidth the model was actually missing (the 12AX7's Miller input capacitance, in
-jcm800.cpp) took it to -43.4 dB, 39.6 dB better than D5b and clear of the spec bar. DA4 then
+jcm800.cpp) took it to -43.4 dB, 39.6 dB better than phase 6 step 2 and clear of the spec bar. Phase 10 then
 removed the JCM800's level staging and the floor went to -6.7 dB, so that case is skipped as a
 known issue and its own comment carries the reason. The TubeScreamer's floor is aliasing
-generated inside the oversampled domain, and D6c's rebuild moved it to -18.6 dB without reaching
+generated inside the oversampled domain, and phase 7 step 3's rebuild moved it to -18.6 dB without reaching
 the bar, so it stays a regression floor. The case's own comment carries that number.
 
--43.4 dB before DA4. Two D6a changes had got it there, pulling in opposite directions: Task 4's
+-43.4 dB before phase 10. Two phase 7 step 1 changes had got it there, pulling in opposite directions: Task 4's
 >= 90 dB halfbands took the resampling aliasing out (-3.8 -> -32.0 dB), Task 5's single 8x
 region cost 11.6 dB of that back because region A's decimator had been acting as an unplanned
 interstage band-limit, and the Miller grid poles took that bandwidth away again for a physical

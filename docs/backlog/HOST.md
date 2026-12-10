@@ -7,7 +7,7 @@
 | B-29 | P2 | open | Remove `SlotGraph::add_branch` | neither `SlotGraph` nor `RigController` carries it; it has no caller since the splitter picker went |  |  |  | 2026-10-19 |
 | B-30 | P2 | open | Carry surviving nodes across a rebuild | `SlotGraph::publish()` keeps the nodes a structural edit leaves in place, so the room's tail survives the edit and the node set is built once per edit |  |  |  | 2026-10-19 |
 | B-31 | P2 | open | Keep a stereo branch stereo through a mixer | a `PortLayout` can say eight slots of two channels and `MixerNode` keeps its inputs' width |  |  |  | 2026-10-19 |
-| B-32 | P2 | open | Export OGG, DS5 | a take leaves the host as OGG; a five-minute stereo take is 115 MB of float today |  |  |  | 2026-10-19 |
+| B-32 | P2 | open | Export OGG, phase 12 step 5 | a take leaves the host as OGG; a five-minute stereo take is 115 MB of float today |  |  |  | 2026-10-19 |
 | B-33 | P2 | open | Test the units that have no test file | `tools/testing/untested_units.txt` is empty |  |  |  | 2026-10-19 |
 | B-34 | P2 | blocked | Take the untested-unit exception from the package checker | the list is read from `tools/settings.py` by the package's `check_test_mirror`, and `tools/testing/untested_units.txt` is gone | sushicore RW-189 |  |  | 2026-10-19 |
 | B-35 | P2 | open | Read a take's own sample rate | a clip carries its take's rate over the rig's into `VariRateReader` |  |  |  | 2026-10-19 |

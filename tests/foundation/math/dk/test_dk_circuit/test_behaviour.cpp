@@ -125,7 +125,7 @@ namespace
         netlist.output(3, 0);
     }
 
-    /// @brief Builds the widest shape D6d instantiates and returns the index of its potentiometer.
+    /// @brief Builds the widest shape phase 7 step 4 instantiates and returns the index of its potentiometer.
     /// See tests/foundation/math/dk/test_dk_circuit/README.md.
     std::size_t build_widest_shape(SushiDSP::dk::DkNetlist<4, 2, 2, 1>& netlist)
     {

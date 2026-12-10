@@ -16,7 +16,7 @@ which the Tube Screamer block tests use unchanged.
 
 `/// @brief Tests that the jcm_v1a stage settles at the hand-computed bias point.`
 
-Spec D6b.4 acceptance: the operating point of the jcm_v1a stage.
+Spec phase 7 step 2 §4 acceptance: the operating point of the jcm_v1a stage.
 
 Hand solution (independent of DkCircuit, two-variable reduction plus bisection on Ip): Kirchhoff
 gives Vgk = -Ip\*Rk and Vpk = 360 - Ip\*(Rp + Rk) with Rk = 2.7k, Rp = 100k, so the whole bias
@@ -50,7 +50,7 @@ This test is Large_: about one million DK solves at 384 kHz.
 
 `// The stimulus set is a sweep and three bursts at 384 kHz.`
 
-Spec D6b.4: \<= 0.01 % non-converged, zero NaN, over the full stimulus set. The set is a
+Spec phase 7 step 2 §4: \<= 0.01 % non-converged, zero NaN, over the full stimulus set. The set is a
 2-second sweep 20 Hz -> 20 kHz at -12 dBFS scaled to volts by K_FULL_SCALE_VOLTS, plus a 1 kHz
 burst at 0.05 V, 0.5 V and 5 V (well past grid conduction), all at 384 kHz.
 
@@ -172,10 +172,10 @@ solver's four-iteration tolerance.
 
 `// V5A alone folds under -60 dB at 6 V and under -40 dB at 24 V.`
 
-DA5 spec section 11's first acceptance: the 5150's V5A stage alone in an 8x region, its 2.0 V
+Phase 11 spec section 11's first acceptance: the 5150's V5A stage alone in an 8x region, its 2.0 V
 window driven 3x and 12x past, folds under -60 dB and -40 dB. On the Norman grid law it measured
 -81.2 dB at 6 V and -53.7 dB at 24 V on 2026-09-07, and -102.4 and -79.8 dB once the stage's
-composite transfer was antialiased (DA5 part 4); the room-temperature Shockley knee read -37.3
+composite transfer was antialiased (phase 11 part 4); the room-temperature Shockley knee read -37.3
 dB and -13.7 dB at the same drives.
 
 The spec's acceptance is the worst of the 1 to 20 kHz tones, and the worst of a set is under a bound

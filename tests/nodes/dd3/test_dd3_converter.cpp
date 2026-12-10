@@ -188,7 +188,7 @@ namespace
 
 TEST(Small_Dd3Converter, Dd3ConverterQuantisesOnItsExactCodeBoundaries)
 {
-    // step = 2 * 2.5 / 4096 = 5/4096 = 1.220703125e-3 V exactly  (DR1+DR2 plan, N8).
+    // step = 2 * 2.5 / 4096 = 5/4096 = 1.220703125e-3 V exactly  (phase 15 steps 1 and 2 plan, N8).
     using Converter = SushiDSP::dd3::Dd3Converter;
     EXPECT_DOUBLE_EQ(Converter::K_STEP_VOLTS, 1.220703125e-3);
     EXPECT_DOUBLE_EQ(Converter::quantise(0.0), 0.0);

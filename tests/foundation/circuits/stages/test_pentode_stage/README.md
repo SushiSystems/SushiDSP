@@ -36,7 +36,7 @@ The push-pull composite el34_a(u) - el34_b(-u) is odd in u while both grids stay
 windows: the two tubes are the same function of their input. Since the grid law is referenced to
 the cathode, two halves with different bias voltages have different windows and the composite
 acquires an even part once the drive reaches the nearer window; a cathode-bias difference is a
-real handover asymmetry, where the bias-referenced stage of DA4 cancelled it exactly. Measured
+real handover asymmetry, where the bias-referenced stage of phase 10 cancelled it exactly. Measured
 2026-09-07: an even part of exactly 0 at equal bias, and 3.411 V for -38 V against -25 V at 60 V
 of drive, on an odd reference of 183.5 V.
 
@@ -46,10 +46,10 @@ of drive, on an odd reference of 183.5 V.
 
 `// The EL34 folds under -80 dB at 8 V.` and `// The EL34 folds under -50 dB at 38 V.`
 
-DA5 spec section 11's third acceptance, in the real volts the stage now takes: the 2203's EL34
+Phase 11 spec section 11's third acceptance, in the real volts the stage now takes: the 2203's EL34
 alone in an 8x region, driven to the 8 V that one model volt of the old stage stood for and to
 its whole 38 V window, folds under -80 dB and -50 dB. Measured 2026-09-07: -88.1 dB at 8 V and
--55.1 dB at 38 V, and -101.2 and -84.4 dB once antialiased (DA5 part 4), where the
+-55.1 dB at 38 V, and -101.2 and -84.4 dB once antialiased (phase 11 part 4), where the
 bias-referenced stage read -49.7 dB at one model volt.
 The sweep is 20 tones of one second and one analysis frame, rendered through the stage's 8x region,
 so no input of it is smaller without leaving the claim: the spec's acceptance is the worst of the

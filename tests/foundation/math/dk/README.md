@@ -75,9 +75,9 @@ is too tight for either start.
 
 The netlist, its component constants and the triode glue live in
 `modules/foundation/circuit_blocks/include/SushiDSP/foundation/circuit_blocks/jcm_v1a_netlist.hpp`,
-shared with the D6b stage test and the RT-safety traps. `build_jcm_v1a(netlist, true)` appends
+shared with the phase 7 step 2 stage test and the RT-safety traps. `build_jcm_v1a(netlist, true)` appends
 the series RC that takes the block from the SPICE stage's six reactive states to the seven the
-D6b budget is written against.
+Phase 7 step 2 budget is written against.
 
 ### `measure_dk_circuit`
 

@@ -116,9 +116,9 @@ namespace SushiDSP
             static const ParameterTable<TubeScreamer, 4>& parameters();
 
             /// @brief Linear output gain at 0 dB on the Level knob, a -3.17 dB trim. Re-calibrated in
-            /// D6c against the measured DK chain at 4x, where a -12 dBFS 82 Hz sine came out at
-            /// -7.94 dBFS; D5b's 1.1078783 belonged to the memoryless clipper and the low-pass /
-            /// high-pass crossfade that stood in for the tone control before D6c netlisted it. It
+            /// Phase 7 step 3 against the measured DK chain at 4x, where a -12 dBFS 82 Hz sine came out at
+            /// -7.94 dBFS; phase 6 step 2's 1.1078783 belonged to the memoryless clipper and the low-pass /
+            /// high-pass crossfade that stood in for the tone control before phase 7 step 3 netlisted it. It
             /// multiplies the signal after the last nonlinearity, so it scales the output and
             /// nothing else.
             static constexpr float K_LEVEL_UNITY_GAIN = 0.6942987f;

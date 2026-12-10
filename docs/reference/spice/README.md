@@ -14,9 +14,9 @@ volume removed. Each block README lists the judgment calls behind its netlist.
 docs/reference/spice/
   README.md              this file
   models/
-    12ax7_koren.sub      Koren triode + Norman grid current (D6b Triode12AX7)
-    el34_koren.sub       Koren pentode + Norman grid current (D6b PentodeEL34)
-    d1n914.sub           .model D1N914 (D6b SiliconDiode)
+    12ax7_koren.sub      Koren triode + Norman grid current (phase 7 step 2 Triode12AX7)
+    el34_koren.sub       Koren pentode + Norman grid current (phase 7 step 2 PentodeEL34)
+    d1n914.sub           .model D1N914 (phase 7 step 2 SiliconDiode)
   <block>/
     <block>.asc          the schematic
     README.md            components, values, probe, stepped control, judgment calls
@@ -28,20 +28,20 @@ The eight blocks, each with its own README:
 
 | Block | Circuit |
 | --- | --- |
-| [`ts_clip`](ts_clip/README.md) | Tube Screamer, spec D6c |
-| [`ts_tone`](ts_tone/README.md) | Tube Screamer, spec D6c |
-| [`jcm_v1a`](jcm_v1a/README.md) | JCM800 2203, spec D6d |
-| [`jcm_v1b_cold`](jcm_v1b_cold/README.md) | JCM800 2203, spec D6d |
-| [`jcm_cf`](jcm_cf/README.md) | JCM800 2203, spec D6d |
-| [`jcm_fmv`](jcm_fmv/README.md) | JCM800 2203, spec D6d |
-| [`jcm_ltp`](jcm_ltp/README.md) | JCM800 2203, spec D6d |
-| [`jcm_pp_ot_nfb`](jcm_pp_ot_nfb/README.md) | JCM800 2203, spec D6d |
+| [`ts_clip`](ts_clip/README.md) | Tube Screamer, spec phase 7 step 3 |
+| [`ts_tone`](ts_tone/README.md) | Tube Screamer, spec phase 7 step 3 |
+| [`jcm_v1a`](jcm_v1a/README.md) | JCM800 2203, spec phase 7 step 4 |
+| [`jcm_v1b_cold`](jcm_v1b_cold/README.md) | JCM800 2203, spec phase 7 step 4 |
+| [`jcm_cf`](jcm_cf/README.md) | JCM800 2203, spec phase 7 step 4 |
+| [`jcm_fmv`](jcm_fmv/README.md) | JCM800 2203, spec phase 7 step 4 |
+| [`jcm_ltp`](jcm_ltp/README.md) | JCM800 2203, spec phase 7 step 4 |
+| [`jcm_pp_ot_nfb`](jcm_pp_ot_nfb/README.md) | JCM800 2203, spec phase 7 step 4 |
 
 ## Device models
 
 The `.sub` files use the same equations and the same parameter values as the C++ models in
-D6b, so a null test measures the *solver*, not model disagreement. Parameters are spec
-D6b.3 verbatim:
+Phase 7 step 2, so a null test measures the *solver*, not model disagreement. Parameters are spec
+Phase 7 step 2 §3 verbatim:
 
 | Model | Parameters |
 |-------|------------|
@@ -50,7 +50,7 @@ D6b.3 verbatim:
 | `D1N914` | Is = 2.52 nA, N = 1.752, Rs = 0.568 Ω, Cjo = 4 pF |
 
 Both tubes use Norman's soft grid-current law
-`Ig = Ig0 * ln(1 + exp((Vgk - 0.5) / 0.15))` with **`Ig0 = 1 uA`**. D6b's C++ models must use
+`Ig = Ig0 * ln(1 + exp((Vgk - 0.5) / 0.15))` with **`Ig0 = 1 uA`**. Phase 7 step 2's C++ models must use
 that same scale factor; a different `Ig0` shifts every grid-conduction knee and the null
 tests will blame the solver for it.
 
@@ -119,10 +119,10 @@ block is regenerated:
   `jcm_pp_ot_nfb` fails to find an operating point or aborts with a timestep-too-small
   error, this is the first suspect. The usual fixes, in order of preference: give the screen
   node a `.ic`, add `startup` to the source, or clamp the divisor in the `.sub`
-  (`limit(V(G2,K), 1, 1e6)`) -- but if the divisor is clamped, D6b's C++ `PentodeEL34` must
+  (`limit(V(G2,K), 1, 1e6)`) -- but if the divisor is clamped, phase 7 step 2's C++ `PentodeEL34` must
   clamp it identically or the null test will measure the clamp instead of the solver.
-- **The `ts_tone` topology**, which is reconstructed from D6c's prose rather than traced
-  from a board. It should be monotonic between 300 Hz and 2 kHz with no notch (D6c's
+- **The `ts_tone` topology**, which is reconstructed from phase 7 step 3's prose rather than traced
+  from a board. It should be monotonic between 300 Hz and 2 kHz with no notch (phase 7 step 3's
   acceptance criterion). `jcm_fmv` was reconstructed the same way and its treble-pot return
   node was found wrong on 2026-09-06 (commit b3badb1); the corrected deck shows the
   characteristic mid scoop at noon and reads 0 dB at 10 Hz.

@@ -6,16 +6,16 @@ Design-time scripts. Nothing here runs in CI or at build time; their outputs are
   Needs `numpy` and `scipy` (`pip install numpy scipy`). Run from the repo root:
   `python tools/dsp/design_halfband.py > modules/foundation/math/include/SushiDSP/foundation/math/halfband_coefficients.hpp`
   (write the file without a BOM). The band edges and stopband targets live in the script's
-  `STAGES` table; the rationale is spec D6a.3 and the D6a plan's "Rulings" section.
+  `STAGES` table; the rationale is spec phase 7 step 1 §3 and the phase 7 step 1 plan's "Rulings" section.
 - `design_resampler.py`, regenerates `modules/foundation/math/include/SushiDSP/foundation/math/resampler_design.hpp`, the six
   constants that describe the prototype's shape, and `modules/foundation/math/source/resampler_kernel.hpp`, the
   Kaiser-windowed-sinc table the arbitrary-ratio resampler polyphase-interpolates against.
   Needs `numpy` and `scipy` (`pip install numpy scipy`). Run from the repo root:
   `python tools/dsp/design_resampler.py`
   (it writes both files itself, without a BOM). `HALF_WIDTH`, `PHASES`, `CUTOFF` and `BETA` live at the top
-  of the script; the design targets are the DR1+DR2 plan's N1 and the spec's "New shared
+  of the script; the design targets are the phase 15 steps 1 and 2 plan's N1 and the spec's "New shared
   brick" section, and `HALF_WIDTH`'s value (34, not the originally planned 32) is fixed by the
-  DR1+DR2 plan's Task 1.1 controller ruling on the stopband conflict.
+  Phase 15 steps 1 and 2 plan's Task 1.1 controller ruling on the stopband conflict.
 - `convert_hrtf.py`, converts a measured HRTF database into `assets/hrtf/sadie2_ku100_48k.hrtf`,
   the flat binary `SushiDSP::HrtfSetLoader` reads. Needs `numpy` and `scipy`, plus `netCDF4` or
   `h5py` for a SOFA input (`pip install numpy scipy netCDF4`); a WAV release needs neither. Run
@@ -40,7 +40,7 @@ Design-time scripts. Nothing here runs in CI or at build time; their outputs are
 
 The reference input is SADIE II, University of York, Neumann KU100 subject, 48 kHz. Nothing in
 the C++ tree reads SOFA or HDF5. The script runs once on a developer's machine, and the module
-reads only the file it writes. The byte layout is fixed by the DE plan's Task 2 and by
+reads only the file it writes. The byte layout is fixed by the phase 14 plan's Task 2 and by
 the room acoustics design spec in the version history section 9.3.
 
 Each direction is stored as a minimum-phase pair plus a separate interaural delay, so the

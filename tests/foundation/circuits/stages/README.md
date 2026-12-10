@@ -26,7 +26,7 @@ source and leak, and dossier question 6 leaves the pair's DC point open.
 A push-pull pair driven through asymmetric clipping delivers a square whose two halves are not
 equally long, and a saturating core compresses the taller half more than the shorter, so the
 saturated waveform carries a mean even after the rolloff has removed the square's own. A
-transformer's secondary sees d(flux)/dt and passes no mean at all (DA5 spec section 14).
+transformer's secondary sees d(flux)/dt and passes no mean at all (phase 11 spec section 14).
 
 Stimulus: a 220 Hz square of amplitude 2.2 at 40 % duty, two seconds at 48 kHz, the mean taken
 over the second second. With the saturation as the last element the stage read -0.063500

@@ -124,19 +124,19 @@ decides whether the effects loop sees the master volume, which this module does 
 to node X below R52 470 Ω, which fixes Vgk at −2·Ia·470 and closes the Koren model on the tail.
 The solve gives Vgk −1.174528 V, and the pair's gain 63.512682, its tail degeneration 1.914527
 and its `PlateSwing` all follow from that one point; the arithmetic is under "The pair's
-operating point, its gain and its tail degeneration" below. Until DA5 the bias was a chosen
+operating point, its gain and its tail degeneration" below. Until phase 11 the bias was a chosen
 −2.0 V.
 
 **The output transformer and the sag stage.** §5 leaves the primary impedance and turns ratio
 **not established** (open question 2), so `OutputTransformerStage` and `PowerSupplySagStage` carry
 the corpus's stand-in constants (60 Hz, 8 kHz, 0.3 drive; 0.3 sag over 50 ms). `K_POWER_TUBE_TO_TRANSFORMER_ATTENUATION` is the output trim from the
 6L6GC plates to the transformer's units: the pair's full swing, the preset's two headrooms summed
-(392.428 V), lands at the 2.0833 the transformer stage received at full clip before DA5 part 2
+(392.428 V), lands at the 2.0833 the transformer stage received at full clip before phase 11 part 2
 (2 × 20.833 model volts × 0.05), so the transformer and the sag stage see the range they were
 calibrated for. The **screen sag** §5 argues for, one shared 400 Ω feeding four screens, is not
 modelled as a shared node; the generic sag stage stands in for it.
 
-**The power tubes.** Since DA5 part 2 `PentodeStage` is volt-true, and `K_PEAVEY5150_POWER6_L6_GC`
+**The power tubes.** Since phase 11 part 2 `PentodeStage` is volt-true, and `K_PEAVEY5150_POWER6_L6_GC`
 (`modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/power_tube_presets.hpp`) describes one push-pull *side*, the two
 6L6GCs in parallel there, on the RCA 6L6-GC sheet's class AB₁ fixed-bias point (S7: 450 V plate,
 400 V screen, −37 V, 2 × 58 mA at zero signal, Raa 5600 Ω, 55 W) doubled. Four tubes making twice
@@ -221,7 +221,7 @@ N through C30, whose shunt the module does not model, so the AC tail sits below 
 leak's return to node X also bootstraps R50 against the tail's own signal; the degeneration keeps
 the plain form because R48 100 kΩ, not R50, sets the grid's signal.
 
-The module carried a chosen −2.0 V bias until DA5 (Ia 0.9614 mA, gain 56.5186, degeneration
+The module carried a chosen −2.0 V bias until phase 11 (Ia 0.9614 mA, gain 56.5186, degeneration
 1.90500, swing 87.486 / 131.561 V). Both points solve the pair on the 91 kΩ average while the
 driven half, V4B, actually sits on R46's 82 kΩ; the average is a modelling choice, not a dossier
 figure.
@@ -231,7 +231,7 @@ The two are one split, counted once. The first ruling of 2026-09-07 used
 stage gain, which counted the pair's split twice and left the power tubes about 20 dB low; the
 module review caught it.
 
-**The power-grid scale bridge, removed.** Until DA5 part 2 `PentodeStage` was not volt-true and
+**The power-grid scale bridge, removed.** Until phase 11 part 2 `PentodeStage` was not volt-true and
 a `kPowerTubeGridScale` of 3.4722 / 55 = 0.0631313 bridged the volt-true preamp into its grid
 units. The stage now takes real volts and the bridge is gone; the pair is driven by the circuit's
 own grid-leak divider `K_PHASE_INVERTER_TO_POWER_TUBE_ATTENUATION` 0.8617 alone.
@@ -246,7 +246,7 @@ the volt-true power stage:
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0.2302 V | 0.9390 V | 27.0407 V | 11.3859 V | 7.1229 V | 27.3660 V | 27.9728 V | 17.9026 V |
 
-No solver fence holds a grid since DA5; each stage runs until its plate ceiling saturates, and the
+No solver fence holds a grid since phase 11; each stage runs until its plate ceiling saturates, and the
 figures from V2A on are the swings over the gains. Six of the eight stages square both half-cycles
 at the shipped default, and the tail degeneration does not change that: at the default setting the
 pair is driven nine times past its own window. The circuit says the same in two independent places:
@@ -267,7 +267,7 @@ blocks of 256:
 
 The readings are taken at 0.02, not at 0.00. `pre_gain_attenuation()` is exactly zero at n = 0,
 so the bottom of VR2's travel mutes the amplifier; 0.02 passes 0.00115 of the pot node. Before
-DA5, on the Shockley knee and the `n·√n` taper, the two rows read 25.652 % and 1.340 %.
+Phase 11, on the Shockley knee and the `n·√n` taper, the two rows read 25.652 % and 1.340 %.
 
 `Peavey5150HasACleanEndAtMinimumGain` asserts the nominal figure alone. A 20 mV guitar sits 46 dB
 above the −80 dBV nominal §6 prints for this channel, so the −40 dBFS reading is recorded and
@@ -317,7 +317,7 @@ it.
 **The PRE GAIN pot law.** `pre_gain_attenuation()` is an exponential audio taper,
 (b^n − 1)/(b − 1) with b = ((1 − m)/m)² = 81 for a midpoint fraction m of 0.10, the datasheet
 figure for a 10 % "A" taper: 0 at n = 0, 0.00115 (−58.8 dB) at 0.02, 0.00690 (−43.2 dB) at 0.10,
-0.100 (−20.0 dB) at noon and 1 wide open. The `n·√n` law it replaces in DA5 (spec §6, decision 7)
+0.100 (−20.0 dB) at noon and 1 wide open. The `n·√n` law it replaces in phase 11 (spec §6, decision 7)
 sat at −30.0 dB at 0.10 and −9.0 dB at noon, 8 to 11 dB hotter than an audio pot across the middle
 of the knob, so the first half of the travel changed little. The midpoint fraction is the one
 constant of the law; the corpus's `audio_taper_pot()` still carries `n·√n`.
@@ -349,9 +349,9 @@ Two points are measured rather than derived, and each is pinned by the test that
 - **`K_POST_GAIN_UNITY_GAIN = 0.1710120`**: the linear trim on the finished signal. Re-measured
   2026-09-07 by `Peavey5150DefaultSettingsPeakNearMinusSixDbfsForAMinusTwelveDbfsInput`, which is
   also the test that pins it: an untouched amp turns a −12 dBFS 82 Hz sine into a −6.00 dBFS peak,
-  the point all four amplifiers pin at (DA5 spec §6). It read 0.1730211 before the transformer's
-  secondary stopped carrying a mean (DA5 part 3) and 0.2400876 before the power stage became
-  volt-true. Until DA5 the pin sat at 1 kHz, at 0.6114945; the resonance shelf lifts everything below 330 Hz, so at 82 Hz that value put the low
+  the point all four amplifiers pin at (phase 11 spec §6). It read 0.1730211 before the transformer's
+  secondary stopped carrying a mean (phase 11 part 3) and 0.2400876 before the power stage became
+  volt-true. Until phase 11 the pin sat at 1 kHz, at 0.6114945; the resonance shelf lifts everything below 330 Hz, so at 82 Hz that value put the low
   E on the output clamp, 10 dB RMS louder than the JCM800 at the same default. It read 0.7038242
   with the level staging in the chain, 0.6020224 once that came out, 0.6771799 with the first tail
   degeneration and the grid-scale bridge, and 0.6660669 with the coupling capacitors at their own

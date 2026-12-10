@@ -67,7 +67,7 @@ namespace
     /// @brief The tone stack's level at 1 kHz for the cost of a source and a load is above this, in decibels; the dossier section 4.1 gives it for both decks.
     constexpr double K_MINIMUM_LEVEL_COST_DB = 1.0;
 
-    /// @brief The quiet floor at every knob at zero, in decibels, as the DA spec states it.
+    /// @brief The quiet floor at every knob at zero, in decibels, as the phase 9 spec states it.
     constexpr double K_QUIET_FLOOR_DB = -60.0;
 
     /// @brief Measures a section's steady-state gain by projecting its output onto the drive.

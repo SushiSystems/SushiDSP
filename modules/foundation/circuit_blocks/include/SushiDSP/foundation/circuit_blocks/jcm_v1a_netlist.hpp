@@ -78,7 +78,7 @@ namespace SushiDSP::test_circuits
     /// @brief The optional RC tail: a second coupling stage into the next grid's leak resistor.
     ///
     /// Not part of the SPICE block. It exists so a caller can ask for the same circuit with one
-    /// more reactive state, which is the shape the D6b performance budget is written against.
+    /// more reactive state, which is the shape the phase 7 step 2 performance budget is written against.
     inline constexpr double K_TAIL_SERIES_OHMS = 470.0e3;
     inline constexpr double K_TAIL_COUPLING_FARADS = 0.022e-6;
     inline constexpr double K_TAIL_LOAD_OHMS = 1.0e6;

@@ -67,7 +67,7 @@ proves only that the amp has headroom.
 
 The shipped calibration point, and the test that pins DiezelVh4::K_MASTER_UNITY_GAIN: a -12 dBFS 82
 Hz sine into an untouched amp comes back out at about -6 dBFS, the frequency all four amplifiers
-pin at (DA5 spec section 6).
+pin at (phase 11 spec section 6).
 
 `// The first blocks hold the startup transient.`
 

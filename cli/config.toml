@@ -20,5 +20,5 @@
 # ccache_exe = "C:/path/ccache.exe"  # pin the compiler cache the memory gate uses; also SD_CCACHE
 
 [tool]
-# Default executable this CLI's future `sd run` targets (host app, D1+).
+# Default executable this CLI's future `sd run` targets (host app, phase 2 onward).
 target_bin = "sushidsp_host"

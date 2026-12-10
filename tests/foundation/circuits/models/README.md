@@ -144,10 +144,10 @@ once rescaled to this \~7e9 magnitude.
 
 `// The pair's total current is 2 Is sinh(w / nVt).`
 
-The D6c clip stage's nonlinear port is v[0] = w, v[1] = -w across one pair, so the pair's total
+The phase 7 step 3 clip stage's nonlinear port is v[0] = w, v[1] = -w across one pair, so the pair's total
 current is Is(e^(w/nVt) - 1) - Is(e^(-w/nVt) - 1) = 2 Is sinh(w / nVt) and its conductance is
 jacobian(w) + jacobian(-w). n\*Vt = 1.752 \* 0.025864 = 0.045313728 V, so 1/(n\*Vt) =
-22.068367449. Values computed at double precision in the D6c plan:
+22.068367449. Values computed at double precision in the phase 7 step 3 plan:
 
 ```text
 w = 0.2  : i = 2.080515143e-7 A,  di/dw = 4.592704262e-6 S
@@ -195,7 +195,7 @@ entry points that forward to it.
 Below the lower knee the model continues the reverse-biased diode it actually is: a current that
 stays at -Is and a conductance of (Is/(n\*Vt))\*exp(-40), some 34 orders of magnitude under the
 forward tangent's. The two tangents are not each other's mirror image, and the earlier code that
-made them one put a step from -2.5 nA to -593 MA right here (D6c C2).
+made them one put a step from -2.5 nA to -593 MA right here (phase 7 step 3 C2).
 
 ## `test_triode12_ax7.cpp`
 
@@ -258,7 +258,7 @@ Vgk =  1.0 : argument = 3.33333333333333, ln(1+exp) = 3.36838574941280
 `// At Vgk = 0 the softplus argument is kp / mu = 6 for any plate voltage, so E1 <= Vpk s / kp with s = ln(1 + e^6) <= 6.01. Ip, gm and gp then stay under the power law of that E1 and go to zero with Vpk: the definition is C1 at Vpk = 0. Each bound carries the rounding budget of the model.`
 
 Approaching Vpk = 0 from above, plate current and both of its derivatives go to zero, so the
-piecewise definition is C1 and not a slope discontinuity like the D5b clamp was.
+piecewise definition is C1 and not a slope discontinuity like the phase 6 step 2 clamp was.
 
 ### `Small_Triode12Ax7Joint.AgreesWithTheSeparateEntryPoints`
 

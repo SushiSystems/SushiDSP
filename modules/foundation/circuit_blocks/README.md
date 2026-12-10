@@ -22,7 +22,7 @@ boundary, which is the rule every product node follows.
 
 ## jcm_v1a_netlist.hpp
 
-Three consumers build the JCM800 2203 V1a block: the D6b stage test, the RT-safety traps and the
+Three consumers build the JCM800 2203 V1a block: the phase 7 step 2 stage test, the RT-safety traps and the
 benchmark. The header describes it once, with the component values named instead of spelled as
 literals at each call site.
 

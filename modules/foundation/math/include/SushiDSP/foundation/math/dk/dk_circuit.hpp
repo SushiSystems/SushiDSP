@@ -212,7 +212,7 @@ namespace SushiDSP::dk
 
                 if constexpr (N > 0)
                 {
-                    // p[n] = D x[n-1] + E u[n]  (D6b plan, Per sample).
+                    // p[n] = D x[n-1] + E u[n]  (phase 7 step 2 plan, Per sample).
                     for (std::size_t row = 0; row < N; ++row)
                     {
                         double accumulator = 0.0;
@@ -250,7 +250,7 @@ namespace SushiDSP::dk
                                 }
                                 system.currents_and_jacobian(v, branch_current, model_jacobian);
 
-                                // r(v) = v - p - F f(v)  (D6b plan, Newton on the nonlinear port).
+                                // r(v) = v - p - F f(v)  (phase 7 step 2 plan, Newton on the nonlinear port).
                                 for (std::size_t row = 0; row < N; ++row)
                                 {
                                     double accumulator = v[row] - open_circuit[row];
@@ -296,13 +296,13 @@ namespace SushiDSP::dk
                     }
                 }
 
-                // y[n] = G x[n-1] + H u[n] + K i[n]  (D6b plan, Per sample).
+                // y[n] = G x[n-1] + H u[n] + K i[n]  (phase 7 step 2 plan, Per sample).
                 for (std::size_t row = 0; row < O; ++row)
                 {
                     outputs[row] = output_from_state(row, state_, inputs, true);
                 }
 
-                // x[n] = A x[n-1] + B u[n] + C i[n]  (D6b plan, Per sample).
+                // x[n] = A x[n-1] + B u[n] + C i[n]  (phase 7 step 2 plan, Per sample).
                 for (std::size_t row = 0; row < S; ++row)
                 {
                     double accumulator = 0.0;
@@ -424,7 +424,8 @@ namespace SushiDSP::dk
 
             /// @brief The nonlinear branch currents from the most recent sample.
             ///
-            /// D6d reads this to feed a power-supply-sag block one sample late (D6b plan, ruling 7).
+            /// Phase 7 step 4 reads this to feed a power-supply-sag block one sample late
+            /// (phase 7 step 2 plan, ruling 7).
             /// @return i[n], in the order the nonlinear branches were added.
             const std::array<double, N>& nonlinear_currents() const
             {
@@ -589,7 +590,7 @@ namespace SushiDSP::dk
                         upper < K_MINIMUM_POT_OHMS ? K_MINIMUM_POT_OHMS : upper;
                 }
 
-                // S = Nres' Gres Nres + Nx' Gx Nx  (D6b plan, Nodal system).
+                // S = Nres' Gres Nres + Nx' Gx Nx  (phase 7 step 2 plan, Nodal system).
                 for (std::size_t index = 0; index < netlist_.resistor_count_; ++index)
                 {
                     stamp_conductance(netlist_.resistors_[index], 1.0 / resistor_ohms_[index]);
@@ -599,7 +600,7 @@ namespace SushiDSP::dk
                     stamp_conductance(netlist_.reactive_[index], gx_[index]);
                 }
 
-                // Asys = [ S Nu' ; Nu 0 ]  (D6b plan, Nodal system).
+                // Asys = [ S Nu' ; Nu 0 ]  (phase 7 step 2 plan, Nodal system).
                 for (std::size_t index = 0; index < I; ++index)
                 {
                     const std::size_t row = nodes + index;

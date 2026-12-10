@@ -66,7 +66,7 @@ namespace SushiDSP::dd3
     /// fitted, because the window is a knife edge in it: 0.98 would put the delay path
     /// +3.18 dB at 7 kHz. The published window bounds it to 0.9431071-0.9665162 and this is
     /// the midpoint. Derivation, interval and provenance:
-    /// the dd3 spx90 design spec in the version history, DR2 model corrections.
+    /// the dd3 spx90 design spec in the version history, phase 15 step 2 model corrections.
     inline constexpr double K_EMITTER_FOLLOWER_GAIN = 0.9548116;
 
     /// @brief The band edge both schematic legends and the published response name, 7 kHz.
@@ -74,7 +74,7 @@ namespace SushiDSP::dd3
     /// Every section prewarps its bilinear corner here instead of at its own f0. That holds
     /// the delay path's 7 kHz point to a 0.005 dB spread over 48, 96 and 192 kHz, against
     /// 1.339 dB per-section, and leaves 1.794 dB of margin to the published -3 dB limit at
-    /// 48 kHz against 0.366 dB. See the same DR2 model-corrections section.
+    /// 48 kHz against 0.366 dB. See the same phase 15 step 2 model-corrections section.
     inline constexpr double K_PASSBAND_EDGE_HZ = 7000.0;
 
     /// @brief Emphasis zero, 1/(2*pi*(R7+R8)*C4) with R7 47K, R8 10K, C4 0.0047u.

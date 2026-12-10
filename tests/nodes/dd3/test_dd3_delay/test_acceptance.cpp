@@ -343,7 +343,7 @@ namespace
     constexpr double K_BATTERY_SECONDS = K_BATTERY_SWEEP_SECONDS + 3.0 * K_BATTERY_BURST_SECONDS +
                                          K_BATTERY_STEP_SECONDS + K_BATTERY_SILENCE_SECONDS;
 
-    /// @brief The D6b stimulus battery, in full-scale sample units rather than volts.
+    /// @brief The phase 7 step 2 stimulus battery, in full-scale sample units rather than volts.
     ///
     /// A 2 s logarithmic 20 Hz to 20 kHz sweep at -12 dBFS, three 1 kHz bursts at 0.05, 0.5 and
     /// 1.0 full scale, a DC step, and digital silence.

@@ -96,7 +96,7 @@ that must be a pure cost change, so both forms must walk identical iterates.
 
 ## `test_oversampler.cpp`
 
-The rejection and droop limits are the spec levels of D6a, named in the file
+The rejection and droop limits are the spec levels of phase 7 step 1, named in the file
 (`K_SPEC_REJECTION_DB` = -90 dB, `K_SPEC_DROOP_DB` = 0.1 dB), not tolerances of the arithmetic.
 The halfband stages are checked against the direct form with a derived bound: the float
 accumulator sums (taps - 1)/4 + 1 pair terms, each with the rounding of its pair sum and of its
@@ -108,7 +108,7 @@ the designs are held by `test_halfband_coefficients.cpp`.
 
 `// A tone's images sit at k*f_base +- f.`
 
-Spec D6a: image rejection >= 90 dB at 0.3\*f_base and beyond. A tone's images sit at k\*f_base
+Spec phase 7 step 1: image rejection >= 90 dB at 0.3\*f_base and beyond. A tone's images sit at k\*f_base
 +- f; every line in the 8x spectrum other than the tone must be >= 90 dB down.
 
 ### `AliasesOfAnOutOfBandToneAreBelowTheSpecRejection`
@@ -147,7 +147,7 @@ for both classes.
 
 An instance that has processed a burst and then been reset must produce bit-identical output to
 a never-used instance, on the halfband upsampler and downsampler and on both oversamplers.
-Oversampler4x is here because it is what every shipping D6c node runs; TubeScreamer::reset() is
+Oversampler4x is here because it is what every shipping phase 7 step 3 node runs; TubeScreamer::reset() is
 only as good as this. The oversamplers' buffers are internal and reused, so the oversampled block
 is copied out before it is decimated.
 
@@ -276,7 +276,7 @@ kernel of absolute sum two passes through.
 
 `// The delay is 34 samples of the lower rate, counted in source samples and rounded.`
 
-DR1+DR2 plan N1, as the Task 1.1 ruling widened it: the delay is
+Phase 15 steps 1 and 2 plan N1, as the Task 1.1 ruling widened it: the delay is
 K_RESAMPLER_HALF_WIDTH_ZERO_CROSSINGS = 34 divided by min(source, target) seconds at every ratio.
 One row per pair of rates; the seconds are held to four rounded operations in double.
 

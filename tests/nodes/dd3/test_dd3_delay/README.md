@@ -45,7 +45,7 @@ follows the knob through tau = 0.594 ms (28.5 samples), and the last reading is 
 
 ### `Medium_Dd3DelayBattery` (row table)
 
-The D6b battery, 5.0 s long, at feedback 0.0, 0.5 and 1.0 (the last of which is past
+The phase 7 step 2 battery, 5.0 s long, at feedback 0.0, 0.5 and 1.0 (the last of which is past
 self-oscillation) in every mode. HOLD gets two runs: one from a cold ring, and one entered halfway
 (`LongToHold`) so that what it freezes is real content rather than the zeros reset() left. Each
 row is one run of 240000 samples, so one row is one medium test.

@@ -96,7 +96,7 @@ something a host should compensate.
   the real gate array wraps instead is dossier §5 question 3, and it is a one-line change in
   `Dd3Converter`.
 - **Oversampling of the analog chain.** The Sallen–Key cascades, the companders and the emphasis
-  shelves all run at the host rate (plan Ruling 7). DR2's acceptance battery
+  shelves all run at the host rate (plan Ruling 7). Phase 15 step 2's acceptance battery
   (`tests/nodes/dd3/test_dd3_delay/test_acceptance.cpp`) prints the alias floor that leaves, so the
   deferral carries a number.
 - **The DD-3A and everything after it.** Deleting Q2, C1 0.027 → 0.047 µF, deleting C18 and

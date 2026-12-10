@@ -12,7 +12,7 @@ cosh(w / nVt); holding the diode voltage w under 14 mV keeps it within 5 % of th
 value, and at the highest gain here (107.6) that means an input under 0.0143 / 106.6 = 1.34e-4
 V. 1e-4 V is used for all three settings.
 
-Closed-form values from the D6c plan, in dB:
+Closed-form values from the phase 7 step 3 plan, in dB:
 
 ```text
        100 Hz    1000 Hz
@@ -41,7 +41,7 @@ Spec's Newton acceptance, on this block's own material: a 2 s sweep 20 Hz -> 20 
 in volts (0.251 \* K_FULL_SCALE_VOLTS = 0.502 V), then 1 kHz bursts at 0.05 V, 0.5 V and 5 V, all
 at 384 kHz with the drive pot wide open, which is the hardest setting.
 
-The D6c plan instrumented this block at 2.7 Newton iterations per solve on average and 4 worst
+The phase 7 step 3 plan instrumented this block at 2.7 Newton iterations per solve on average and 4 worst
 case, but it did that on a 0.5 V stimulus, and the 5 V burst is harder than anything the plan
 measured. One run before the session was interrupted saw the eight-iteration budget exhausted on
 57 of 1 056 000 samples, 0.0054 %, inside the spec's 0.01 % but past the plan's "4 worst case".
@@ -56,7 +56,7 @@ residual Newton solves is the same function and the extra misses are not a harde
 are a different state trajectory arriving at harder open-circuit voltages. The measured rate is
 0.0105 % against the plain port's 0.0054 %, which is past the spec's 0.01 % gate. That miss is
 recorded rather than accommodated - it is one of the two reasons the shipping node still holds a
-DiodePairPort (spec 2026-08-26-aaa-audio-quality-design.md, Model corrections D6c C2).
+DiodePairPort (spec 2026-08-26-aaa-audio-quality-design.md, Model corrections phase 7 step 3 C2).
 
 ### `clip_transient_null_residual_db`
 
@@ -68,7 +68,7 @@ Templated so the antialiased port is held against the same reference at the same
 Antiderivative antialiasing evaluates the pair current half a sample early inside the feedback
 loop, which is a real change to the modelled circuit; the honest place to see what it costs is
 this residual, not an argument (spec 2026-08-26-aaa-audio-quality-design.md, Model corrections
-D6c C2).
+Phase 7 step 3 C2).
 
 `// One pre-roll pass matches LTspice's own start.`
 
@@ -78,13 +78,13 @@ block starting from zero state has LTspice's initial condition exactly, and the 
 20 whole cycles of the 1 kHz stimulus. Replaying it ONCE therefore reproduces LTspice's own
 first 20 ms, and the second pass is the comparison window. Replaying it more converges this
 block to the periodic steady state while the reference is still on its turn-on transient, and
-the null gets worse - see the pre-roll table in the D6c plan. This is why jcm_v1a's eight passes
+the null gets worse - see the pre-roll table in the phase 7 step 3 plan. This is why jcm_v1a's eight passes
 are wrong here: that block has a 360 V rail and a bias point.
 
 Both signals are low-passed at 10 kHz by the same 4th-order Butterworth before comparison, so
 the band-limiting cannot flatter either one; the top octave is where LTspice's variable-step
 integrator and our fixed-step trapezoidal rule are known to disagree (spec Risks). Computed
-while writing the D6c plan with exactly this procedure: -80.3 / -73.7 / -76.0 dB.
+while writing the phase 7 step 3 plan with exactly this procedure: -80.3 / -73.7 / -76.0 dB.
 
 ### `DkTsClipBlockAdaaPortFallsShortOfTheLtspiceTransientReferenceByItsOwnBandLimiting`
 
@@ -102,7 +102,7 @@ recover it either.
 Recovering the null needs Holters' delay compensation, which discretises the block at two thirds
 of the run rate and would move every corner of the linear part by 1.5x, breaking
 DkTsClipBlockSmallSignalResponseMatchesItsClosedForm. That is the open decision recorded in spec
-2026-08-26-aaa-audio-quality-design.md, Model corrections (D6c C2), and it is why TubeScreamer
+2026-08-26-aaa-audio-quality-design.md, Model corrections (phase 7 step 3 C2), and it is why TubeScreamer
 still holds a DiodePairPort. The bound here is a regression floor on the measured numbers, not
 an acceptance.
 
@@ -161,7 +161,7 @@ what has to come back.
 
 Converts one signal from the LTspice grid to the shipping run rate.
 
-`Resampler` is the tree's committed arbitrary-ratio converter (DR1), which matters here because
+`Resampler` is the tree's committed arbitrary-ratio converter (phase 15 step 1), which matters here because
 1 MHz to 192 kHz is 24/125 and no halfband cascade reaches it. It is zero phase, so output time
 t carries input time t and nothing has to be shifted back afterwards, and its kernel time-scales
 with the ratio, so decimating moves its cutoff to 96 kHz and the reference arrives band-limited
@@ -181,7 +181,7 @@ the stimulus once and compared on the replay, exactly as the reference-rate case
 
 `// Both ports null against LTspice decimated to 192 kHz.`
 
-The decision measurement for D6c C2. The reference-rate case nulls at 1 MHz, where a clipped
+The decision measurement for phase 7 step 3 C2. The reference-rate case nulls at 1 MHz, where a clipped
 corner carries almost no aliasing and antialiasing can only spend its half-sample delay and its
 corner attenuation; it therefore says nothing about whether antialiasing helps at the rate the
 pedal actually runs. This case asks the question that decides: decimate LTspice's 1 MHz
@@ -190,7 +190,7 @@ a 4x model can represent, then null both ports against it there.
 
 Whichever port comes back closer is the one that models the circuit better at the rate it ships
 at. The verdict and its numbers are in spec 2026-08-26-aaa-audio-quality-design.md, Model
-corrections (D6c C2).
+corrections (phase 7 step 3 C2).
 
 `// Which port wins is printed, not asserted.`
 
@@ -272,7 +272,7 @@ Closed form of the corrected network, in dB:
 The old netlist read -30.43 dB at 100 Hz and -34.38 dB at 1 kHz at noon, and moved level rather
 than corner with the knob; these numbers check that the correction is in the block.
 
-The 0.25 dB tolerance is the sweep measurement's own accuracy - D6a puts its worst error above
+The 0.25 dB tolerance is the sweep measurement's own accuracy - phase 7 step 1 puts its worst error above
 20 Hz at 0.17 dB - not the block's. The block is linear, so any drive level measures the same
 response; -40 dBFS is what measure::frequency_response uses.
 
@@ -314,12 +314,12 @@ separates the corrected netlist from the one it replaced.
 
 `// The real network cannot notch above 723 Hz.`
 
-The D5b/D6a tone control crossfaded a Butterworth low-pass against a Butterworth high-pass, both
+The phase 6 step 2 and phase 7 step 1 tone control crossfaded a Butterworth low-pass against a Butterworth high-pass, both
 at 720 Hz, so at noon the two cancelled and left a full null at 720 Hz. The real network cannot
 notch: above the passive filter's 723 Hz corner it falls monotonically at every setting. The
 closed form is checked at 1e-9 dB, which is what pins the shape; the measured sweep is checked
 at 0.25 dB, its own accuracy, which is what pins that this block is that shape. A null like
-D6a's is tens of dB deep and fails the loose gate as readily as the tight one.
+Phase 7 step 1's is tens of dB deep and fails the loose gate as readily as the tight one.
 
 ### `DkTsToneBlockStaysFiniteAtThePosition` and `DkTsToneBlockNeverFallsBackToNanAtThePosition`
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-10 — docs: Rewrote the letter-coded phase names (D6b, DA5, DR2, DS5) in pages and comments to the integer phases of `SUSHIDSP` (`docs/reference/spice/README.md`).
+- 2026-12-10 — docs: Moved the four design topics to the six sections with phases numbered from 1, removed the commit backlog line from the agent block, required sushicore 0.23.0 (`docs/design/`, `AGENTS.md`, `tools/settings.py`).
 - 2026-12-08 — tools: Made the HRTF converter write the download folder as `$DOWNLOAD`, a placeholder the docs truth check reads alike on Linux and Windows (`tools/dsp/convert_hrtf.py`, `assets/hrtf/README.md`).
 - 2026-12-06 — cli: Made sd build clean a tree whose packages moved to other digests before it compiles, so no object keeps old headers; needs sushicore 0.22.0 (`cli/sushidsp/services/library_packages.py`).
 - 2026-12-02 — build: Asked the installed sushicore package for its cmake folder when the configure did not pass it, so a configure from a preset finds the test support module without the CLI (`cmake/SushiDSPDependencies.cmake`).

@@ -141,7 +141,7 @@ namespace
     /// Characterized (README).
     constexpr double K_HISTORY_SHIFT_RELATIVE_BOUND = 1.0e-6;
 
-    /// @brief The closed-form small-signal response of the clip stage (D6c plan).
+    /// @brief The closed-form small-signal response of the clip stage (phase 7 step 3 plan).
     ///
     /// The nullator forces V(inv) = V(in) and draws no current, so V(in) is the Cin/Rin high-pass
     /// alone; the Rg + Cg leg then draws s*Cg/(1 + s*Cg*Rg) times that out of the summing
@@ -605,7 +605,7 @@ namespace
         }
     }
 
-    /// @brief The shipping run rate of the D6c chain: 48 kHz at the 4x oversampling factor.
+    /// @brief The shipping run rate of the phase 7 step 3 chain: 48 kHz at the 4x oversampling factor.
     constexpr double K_SHIPPING_RUN_RATE = 384000.0;
 
     /// @brief Samples dropped from the head of each decimated signal before nulling.

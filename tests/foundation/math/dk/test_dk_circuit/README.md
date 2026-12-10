@@ -14,15 +14,15 @@ impulse response is short.
 
 ### `WidestShapeStepsToAFiniteOutputWithoutFallbacks`
 
-`/// @brief Tests that every DkCircuit shape D6c and D6d need compiles, prepares and steps.`
+`/// @brief Tests that every DkCircuit shape phase 7 steps 3 and 4 need compiles, prepares and steps.`
 
-Compile-and-smoke gate for the three DkCircuit shapes D6c and D6d instantiate. The other cases of
+Compile-and-smoke gate for the three DkCircuit shapes phase 7 steps 3 and 4 instantiate. The other cases of
 this file and the circuit blocks' own tests hold the numerical validation; this case only proves
 every shape compiles, prepares and steps.
 
-`// This is the widest shape D6d instantiates.`
+`// This is the widest shape phase 7 step 4 instantiates.`
 
-The widest D6d-style shape: four states, a two-branch nonlinear port, two sources (signal plus
+The widest phase 7 step 4-style shape: four states, a two-branch nonlinear port, two sources (signal plus
 supply rail), one probe, and a potentiometer to drive re-derivation.
 
 ### `MatchesItsDifferenceEquationSampleForSample`
@@ -91,12 +91,12 @@ The envelope decays as exp(-zeta\*w0\*t), one time constant every 76.8 samples a
 
 The circuit solves v = Vs - Rs\*Is\*(exp(v/Vt) - exp(-v/Vt)). Node 1 = source, node 2 = the
 diode node, Rs from 1 to 2, and TWO antiparallel SiliconDiode branches from 2 to ground - a
-pair, not a single symmetric element, so D6c can make it asymmetric later. Using SiliconDiode
+pair, not a single symmetric element, so phase 7 step 3 can make it asymmetric later. Using SiliconDiode
 with n = 1 and the same Vt reproduces that law exactly except for its -1 offsets, which cancel
 between the two antiparallel branches.
 
-D6b's DiodeClipperCircuit is not here, as a second, independently written
-implementation to agree with. D6c's plan (the d6c tubescreamer on dk plan in the version history, Task 10)
+Phase 7 step 2's DiodeClipperCircuit is not here, as a second, independently written
+implementation to agree with. Phase 7 step 3's plan (the d6c tubescreamer on dk plan in the version history, Task 10)
 retired it: it ran four fixed float Newton
 iterations with no convergence test and drifted up to 2.8 mV from the root at high slew, so
 agreeing with it was a weaker claim than agreeing with the equation. Bisecting the scalar
@@ -223,7 +223,7 @@ prepare() must say so rather than derive nonsense.
 `// The netlist lives in modules/foundation/circuit_blocks/include/SushiDSP/foundation/circuit_blocks/jcm_v1a_netlist.hpp.`
 
 The netlist, its component constants and the triode glue live in
-modules/foundation/circuit_blocks/include/SushiDSP/foundation/circuit_blocks/jcm_v1a_netlist.hpp, shared with the D6b stage test and the benchmark.
+modules/foundation/circuit_blocks/include/SushiDSP/foundation/circuit_blocks/jcm_v1a_netlist.hpp, shared with the phase 7 step 2 stage test and the benchmark.
 
 ### `PotentiometerUpdatePerformsNoHeapAllocation`
 

@@ -41,7 +41,7 @@
 
 namespace
 {
-    /// @brief Holds one tone of the 1 to 20 kHz sweep at one drive, with the bound DA5 spec section
+    /// @brief Holds one tone of the 1 to 20 kHz sweep at one drive, with the bound phase 11 spec section
     /// 11 sets for that drive.
     struct AliasFloorRow
     {
