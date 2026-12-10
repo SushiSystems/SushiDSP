@@ -17,6 +17,10 @@ concurrency:
   group: nightly
   cancel-in-progress: false
 
+env:
+  # Every pip install of every job reads the sushicore version this file pins.
+  PIP_CONSTRAINT: ${{ github.workspace }}/.github/constraints.txt
+
 jobs:
   ci:
     uses: ./.github/workflows/ci.yml

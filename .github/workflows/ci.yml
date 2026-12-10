@@ -24,6 +24,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  # Every pip install of every job reads the sushicore version this file pins.
+  PIP_CONSTRAINT: ${{ github.workspace }}/.github/constraints.txt
   # The suites never link the SDL2 host or the GUI; building them here costs time for no test.
   SD_DEFINES: -D SUSHIDSP_BUILD_SDL2=OFF
 

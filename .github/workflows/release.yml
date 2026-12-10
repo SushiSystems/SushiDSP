@@ -11,6 +11,10 @@ on:
   push:
     tags: ["v*"]
 
+env:
+  # Every pip install of every job reads the sushicore version this file pins.
+  PIP_CONSTRAINT: ${{ github.workspace }}/.github/constraints.txt
+
 jobs:
   nightly:
     uses: ./.github/workflows/nightly.yml
