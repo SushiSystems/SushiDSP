@@ -15,7 +15,7 @@ DI in ─▶ input buffer (JFET/op-amp, unity gain) ─▶ high-pass (input cap)
 
 **Parameters (`NodeDescriptor`):** Drive, Tone, Level. All smoothed, click-free. **Cost target:** one Newton–Raphson nonlinear stage × 8×, **< 0.2 ms per 256-block on one core** (far cheaper than JCM800, one nonlinear stage vs. ~6).
 
-## As built in D5b
+## As built in phase 6 step 2
 
 **Parameters** are four, not three: Drive, Tone, Level (dB), Input trim (dB), indexed via
 `TubeScreamer::set_parameter(std::uint16_t, float)`, each a `SmoothedParameter` stepped once per

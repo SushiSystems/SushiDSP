@@ -1,6 +1,6 @@
 # The timeline path: bars, clips and playback speed
 
-The DT phase (spec
+Phase 13 (spec
 the arrangement view design spec in the version history,
 plan the arrangement view plan in the version history)
 put musical time under the studio path. Before it, a take started at transport frame 0 and the

@@ -1,7 +1,7 @@
 # SushiProfiler adoption and the logging gaps: plan
 
 **Status:** Open — planned 2026-10-26; every task is written and none is built; the first build, the ASIO sites and the owner's own runs close it.
-**Implements:** SUSHIDSP#DP
+**Implements:** SUSHIDSP 16
 
 **Goal:** Carry out what [`SPEC.md`](SPEC.md) finds. Section and question numbers below are that
 file's: `§3` is its section 3, `Q6` its question 6, `A9`, `B16`, `SLG-2`, `SPG-1` its rows.

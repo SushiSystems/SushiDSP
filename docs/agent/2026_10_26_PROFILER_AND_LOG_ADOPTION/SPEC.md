@@ -1,11 +1,11 @@
 # SushiProfiler adoption and the logging gaps
 
 **Status:** Open — analysis written 2026-10-26; section 9 holds the decisions; the code is written and waits for the first build.
-**Implements:** SUSHIDSP#DP
+**Implements:** SUSHIDSP 16
 
 ## 1. What this is
 
-An analysis of where SushiDSP stands against SushiProfiler v0.1.0 (design phase P7: the benchmark
+An analysis of where SushiDSP stands against SushiProfiler v0.1.0 (design phase 9: the benchmark
 harness on a budget timeline, solver counters, checks in place of hand-timed tests) and against
 SushiLog (code that should log and does not). It writes no code. `PLAN.md` holds the tasks.
 
@@ -464,7 +464,7 @@ writes and the GUI reads, or a live read from SushiProfiler (SPG-5).
 that reaches `RigController`. (b) Leave the test. (c) Quarantine it under `KNOWN_ISSUES.md`.
 
 **Q18. The design record.** `docs/design/SUSHIDSP/README.md` has no phase for this. (a) Add a phase
-row to it, so this folder can say `**Implements:**`. (b) Leave the work under `**Designs:**` (ruled (a); the phase is DP).
+row to it, so this folder can say `**Implements:**`. (b) Leave the work under `**Designs:**` (ruled (a); the phase is 16).
 
 **Q19. When a gap in another repository blocks a task.** SLG-1 to SLG-8 are the owner's to build in
 SushiLog; SPG-1 to SPG-8 are SushiProfiler's. For each, SushiDSP can wait, use the workaround

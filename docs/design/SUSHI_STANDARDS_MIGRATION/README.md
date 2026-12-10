@@ -1,6 +1,6 @@
 # Sushi Systems Programming Standards Migration
 
-**Status:** Open — P1 built, P2 under way, P3 not started
+**Status:** Open — phase 1 built, phase 2 building, phase 3 planned
 **About:** Bringing the repository to the Sushi Systems programming standards: tooling, module tiers, code style and comments.
 **Modules:** none
 
@@ -11,11 +11,15 @@ tooling and code style follow no shared standard. The migration has to keep the 
 all 969 baseline unit tests and the host applications passing at every step, so it is a phased
 rollout.
 
-## Decision
+## Solution
 
 The repository moves onto the SushiSkills rules in three phases: tooling and documentation layout
 first, then the module tier restructuring, then code style and comment compliance. Each phase
 lands with its tests green.
+
+## Literature review
+
+None.
 
 ## Design
 
@@ -100,14 +104,14 @@ The work folder of phase 1 is in the version history.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| P1 | Foundational tooling and documentation layout | built |
-| P2 | Module tier restructuring: the checker's half has landed, `src/` and `include/SushiDSP/` have not moved | building |
-| P3 | Code style and comment compliance | planned |
+| 1 | Foundational tooling and documentation layout | built |
+| 2 | Module tier restructuring: the checker's half has landed, `src/` and `include/SushiDSP/` have not moved | building |
+| 3 | Code style and comment compliance | planned |
 
 ### Work
 
 <!-- work:begin -->
-- [2026_10_12_SUSHI_STANDARDS_MIGRATION](../../agent/2026_10_12_SUSHI_STANDARDS_MIGRATION/SPEC.md): P2
+- [2026_10_12_SUSHI_STANDARDS_MIGRATION](../../agent/2026_10_12_SUSHI_STANDARDS_MIGRATION/SPEC.md): 2
 <!-- work:end -->
 
 ## Open questions

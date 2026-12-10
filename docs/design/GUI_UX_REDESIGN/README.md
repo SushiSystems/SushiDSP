@@ -1,6 +1,6 @@
 # Host GUI/UX redesign
 
-**Status:** Open — P1 built; P2 built except the Pitch field, which is drawn disabled
+**Status:** Open — phase 1 built; phase 2 building, the Pitch field drawn disabled
 **About:** The standalone host window: the device panel, the transport, the rig chain editor and the workspace.
 **Modules:** applications/host_gui
 
@@ -25,7 +25,7 @@ AmpliTube reference (`image7.png`-`image11.png`) actually shows: the four left-r
 choose between a straight run and two- or three-way parallel racks, they are not something
 you drop mid-chain.
 
-## Decision
+## Solution
 
 - Phase 1 rebuilds the main window in full to an AmpliTube-5-style layout; the old arrangement is
   not adjusted incrementally.
@@ -40,6 +40,10 @@ you drop mid-chain.
 - Phase 2 makes the chain type a topology choice for the whole rig, not a routing node inserted
   at the cursor. The maintainer confirmed that switching between split types may discard branch
   gear, and that the two 2-way presets stay two distinct buttons.
+
+## Literature review
+
+None.
 
 ## Design
 
@@ -372,8 +376,8 @@ is layout and interaction only.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| P1 | Audio-device panel, main window layout, splitter automation, transport bar, mini-DAW panel, cabinet node | built |
-| P2 | Rig chain editor and workspace redesign: resizable workspace, chain types, gear browser grid. The Pitch field of the bottom bar is drawn disabled until the track pitch-shift plan lands | building |
+| 1 | Audio-device panel, main window layout, splitter automation, transport bar, mini-DAW panel, cabinet node | built |
+| 2 | Rig chain editor and workspace redesign: resizable workspace, chain types, gear browser grid. The Pitch field of the bottom bar is drawn disabled until the track pitch-shift plan lands | building |
 
 The plans that built each part are in
 the record. The manual acceptance and the

@@ -1,6 +1,6 @@
 # Room
 
-**Status:** Open — P4 under way, the low-band built-room loss unresolved
+**Status:** Open — phase 4 building, the low-band built-room loss unresolved
 **About:** The room a cabinet is heard in: the shell, its finishes and its furnishings, and the node that renders them.
 **Modules:** modules/nodes/room, modules/nodes/room_scenes
 
@@ -49,7 +49,7 @@ The last row is the closest to a TOKI room: concrete shell, furniture doing the 
 Korean row gives the order of contribution: of the desk, the bed and the sofa the bed is the
 largest single step (0.76 to 0.58 s), the desk the smallest (0.81 to 0.76 s).
 
-## Decision
+## Solution
 
 - Furniture is an equivalent absorption area per band, not geometry. The scene sums it, and the
   one number `m_f = A_f / (4 V)` is read by the Eyring decay, the image-source taps and the modal
@@ -62,6 +62,14 @@ largest single step (0.76 to 0.58 s), the desk the smallest (0.81 to 0.76 s).
   `RoomScene::built_room_loss` flag, which adds `K_BUILT_ROOM_LOSS` to every face. The starter
   scene sets it and a bare scene does not. The measured figures behind the constant are in
   the record.
+
+## Literature review
+
+- C. Díaz and A. Pedrero, "The reverberation time of furnished rooms in dwellings", *Applied
+  Acoustics*, 2005, pp. 945-956. Reverberation time measured in 11 687 Spanish rooms, 11 457 of
+  them furnished bedrooms and living rooms, all with heavy walls, ceilings and floor coverings.
+  Taken: the decay time of a furnished room against its volume, one of the figures that bound the
+  furnished-room case of the tier 1 tests (first row of "What the measurements say").
 
 ## Design
 
@@ -242,10 +250,10 @@ What this leaves out is under "What this does not do": a furnishing casts no sha
 
 | Id | Phase | State |
 | --- | --- | --- |
-| P1 | Furniture table, scene field, `MediumAbsorption`, the three consumers, tier 1 tests | built |
-| P2 | Preset keys and `furnishings` JSON, the layered panel with its furnishing and patch lists | built |
-| P3 | Coverings as materials, finish rows, `starter_scene()` as what a fresh slot loads | built |
-| P4 | Tier 2 comparison against Motus and BRAS CR2, the built room's loss, the module README and known issues. Done from 500 Hz up; below 500 Hz the two rooms disagree | building |
+| 1 | Furniture table, scene field, `MediumAbsorption`, the three consumers, tier 1 tests | built |
+| 2 | Preset keys and `furnishings` JSON, the layered panel with its furnishing and patch lists | built |
+| 3 | Coverings as materials, finish rows, `starter_scene()` as what a fresh slot loads | built |
+| 4 | Tier 2 comparison against Motus and BRAS CR2, the built room's loss, the module README and known issues. Done from 500 Hz up; below 500 Hz the two rooms disagree | building |
 
 The task order is
 the room furnishings plan in the version history.

@@ -18,9 +18,9 @@ DI in ─▶ input/bright cap ─▶ [V1a 12AX7] ─▶ coupling cap (tightness 
 - **Power-supply sag:** rectifier + reservoir RC → dynamic B+.
 - **Cabinet:** measured 4×12 IR via partitioned convolution partitioned convolution, mic-model pre-filter, swappable IR.
 
-## As built in D4
+## As built in phase 5
 
-The section above records the intended design. What D4 actually shipped is simpler in five
+The section above records the intended design. What phase 5 actually shipped is simpler in five
 places, each a deliberate scope decision rather than an omission:
 
 - **Triode stages** are not a WDF sub-tree with Koren/Norman plate and grid equations. `TriodeStage`
@@ -48,7 +48,7 @@ amount and oversample factor are compile-time constants.
 
 **Parameters (`NodeDescriptor`):** Preamp, Master, Bass, Middle, Treble, Presence; advanced: bias, sag_amount, cabinet_ir, oversample_factor. All smoothed, click-free. **Cost target:** Newton–Raphson × 8× × ~6 nonlinear stages, **< 1.0 ms per 256-block on one core**.
 
-## As built in D5b
+## As built in phase 6 step 2
 
 - **Parameters** are eight, not six: Preamp, Master (dB), Bass, Middle, Treble, Presence,
   Input trim (dB), Output (dB). Master, Input trim and Output are calibrated in decibels via
@@ -63,20 +63,20 @@ amount and oversample factor are compile-time constants.
   the previous engine once the audio thread has moved past it. `latency_samples()` reports the
   oversampler's latency plus the active cabinet's partition size, and moves after `set_cabinet()`
  , a host should re-read it whenever the cabinet changes.
-- **Output limiter removed.** The soft-knee limiter added after D4 is gone; the output stage is
+- **Output limiter removed.** The soft-knee limiter added after phase 5 is gone; the output stage is
   a plain clamp to full scale. Calibration (input trim + the −6 dBFS default operating point)
   is what keeps normal playing levels off the clamp, not a limiter.
 
-## As built in D6a
+## As built in phase 7 step 1
 
 - **One 8× region, not two.** The sag stage and `JcmToneStack` now run inside the same
   oversampled region as V1a/V1b/V2a/PI, instead of the chain being split into two oversampled
   regions with a base-rate gap between them. **This raises the reported latency, it does not
-  halve it:** at D5b each `Oversampler8x` round trip cost 12 base-rate samples and the amp ran
+  halve it:** at phase 6 step 2 each `Oversampler8x` round trip cost 12 base-rate samples and the amp ran
   two regions, for 24 in total; one region built from the new 115/27/15-tap halfbands costs 65,
   so the amp goes 24 → 65 base-rate samples, about 0.85 ms more latency at 48 kHz, and a
   host-visible behaviour change.
-- **Where the alias floor actually came from.** The D5b baseline is −3.8 dB at `preamp = 10`
+- **Where the alias floor actually came from.** The phase 6 step 2 baseline is −3.8 dB at `preamp = 10`
   (two regions, 15-tap stages). The new halfbands alone, still with two regions, take it to
   −32.0 dB. Collapsing to a single region then *regresses* it to −20.4 dB: the intermediate
   decimate/interpolate pair that the collapse removes was itself filtering some of what the
@@ -90,17 +90,17 @@ amount and oversample factor are compile-time constants.
   brighter). At the stage gains involved this puts the corner at 13 804 Hz (V1b, |A| = 60),
   13 804 Hz (V2a, |A| = 60) and 19 576 Hz (PI, |A| = 40). Adding these three poles is what takes
   the measured alias floor the rest of the way, from −20.4 dB to −43.4 dB at `preamp = 10`, past
-  the D6a acceptance target of ≥ 30 dB improvement over the D5b baseline of −3.8 dB. Their audible
+  the phase 7 step 1 acceptance target of ≥ 30 dB improvement over the phase 6 step 2 baseline of −3.8 dB. Their audible
   cost is a whole-amp treble rolloff (preamp 0.6, knobs centred): −0.06 dB at 1 kHz, −1.33 dB at
   5 kHz, −4.64 dB at 10 kHz, −8.76 dB at 15 kHz. The bias-mismatch asymmetry re-measures at
-  2.17 % second harmonic active vs. 2.93 % zeroed, up from 1.77 % / 2.45 % before D6a: the
+  2.17 % second harmonic active vs. 2.93 % zeroed, up from 1.77 % / 2.45 % before phase 7 step 1: the
   absolute figures moved because the drive reaching the power stage changed, while the
   mismatch's own effect, it removes about 0.76 pp of second harmonic, is unchanged.
-- Since DA0 the four stage classes live in `modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/`, owned by the
+- Since phase 9 step 0 the four stage classes live in `modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/`, owned by the
   core, so any amplifier module can use them; `modules/nodes/jcm800` keeps only `JcmToneStack` and
   `Jcm800`.
 
-## As built in DA4
+## As built in phase 10
 
 `TriodeStage` gained a seven-argument constructor that gives its plate a two-sided `tanh` ceiling
 set by how far the real plate can swing toward the supply and toward the bottom of its load line
@@ -116,7 +116,7 @@ inverter is a long-tailed pair, so its grid-cathode window is the input divided 
 degeneration `1 + (R_tail ∥ Z_shunt) / Z_k` of the spec's section 4
 (the triode plate swing design spec in the version history), not the full swing a
 common-cathode stage would see; and `PentodeStage`'s grid is not volt-true, so the link from a preamp stage's volts into its
-grid carries a derived `kPowerTubeGridScale` bridge until `PentodeStage` is rebuilt in DA5. Every
+grid carries a derived `kPowerTubeGridScale` bridge until `PentodeStage` is rebuilt in phase 11. Every
 coupling capacitor moved to `Biquad::set_first_order_high_pass`, the numerically stable one-pole
 shape for a physical RC link, in place of the second-order `set_high_pass`, which is unsafe below
 a `cutoff_hz / sample_rate` of `1e-4`. Because the dossiers' own dividers run this hot, "no grid on
@@ -125,9 +125,9 @@ README documents instead is a clean end at minimum gain, non-decreasing THD acro
 a −6 dBFS ± 1 dB default peak. The JCM800's alias floor regressed to −6.7 dB against the −33.8 dB
 bound as a result and is carried as backlog entry B-87. The
 2026-09-07 diagnosis measured the source as the grid-conduction knee rather than the plate
-ceiling or the level; the DA5 spec below carries the repair.
+ceiling or the level; the phase 11 spec below carries the repair.
 
-## As built in DA5, part 1, the grid law
+## As built in phase 11, part 1, the grid law
 
 `TriodeStage`'s grid-conduction diode is the Norman law `Ig = IG0 · softplus((Vgk − VGAMMA) / VTG)`
 with IG0 1 µA, VGAMMA 0.5 V and VTG 0.15 V, read from `Triode12AX7` through a `GridConductionLaw`
@@ -148,7 +148,7 @@ the −33.8 dB bound, which the spec's antialiasing part (decision 2, held for a
 and the volt-true `PentodeStage` (decision 3) still own, with the JCM800's V1b gain and inverter
 bias (decision 4).
 
-## As built in DA5, part 2, the volt-true power stage and the 2203's corrections
+## As built in phase 11, part 2, the volt-true power stage and the 2203's corrections
 
 `PentodeStage` takes the six arguments `TriodeStage` takes, in real volts: its grid conducts on
 the Norman law of `PentodeEL34` (`K_PENTODE_EL34_GRID_CONDUCTION`), referenced to the cathode, so an
@@ -159,7 +159,7 @@ Shockley pair and the saturation drive, and every preset stands on a datasheet r
 Philips EL34 sheet's class B push-pull point at −38 V, 3.4 kΩ and 2 × 30 mA (swing 25.5 / 280.3 V,
 gain 6.88), the VH4's is the same sheet's 500 V row at Diezel's 35 mA, the 5150's and the IIC+'s
 6L6GCs are the RCA sheet's class AB₁ row, and the IIC+'s outer pair is Mesa's 25 W split as a
-class A stage. The bias-invariance the D4 section above records does not hold here: a cathode-bias
+class A stage. The bias-invariance the phase 5 section above records does not hold here: a cathode-bias
 difference between two halves moves their handover, and the modules keep the input-referred offset
 they had, converted through the deleted grid scales (JCM800 0.24 V, 5150 0.4752 V). The JCM800's
 gains are the Koren Jacobian at each idle point (V1a 55.43, V1b 7.774 unbypassed, V2a 67.00), its
@@ -174,7 +174,7 @@ IIC+ defaults read the same with the power stage made linear, so what shows ther
 fold, which the old clamp had masked by re-squaring the output; the antialiasing part (decision 2)
 owns it. Unity constants at 82 Hz: JCM800 0.2534701, 5150 0.1730211, IIC+ 0.2402319, VH4 0.2365060.
 
-## As built in DA5, part 3, the transformer's secondary and the 16× measurement
+## As built in phase 11, part 3, the transformer's secondary and the 16× measurement
 
 `OutputTransformerStage`'s output carries no mean: a one-pole running mean of the saturated signal,
 tracked in double a decade under the rolloff's corner, is subtracted after the tanh, because a
@@ -188,7 +188,7 @@ and −13.3 to −27.3 (VH4) at 1.9 to 2.0× the CPU, the 5150 alone taking 5.19
 the clean settings' floor at either rate is `Biquad`'s float rounding (−48.0 dB at 8×, −78.0 with
 double state), not a fold.
 
-## As built in DA5, part 4, the antiderivative of the composite stage, and the double biquad
+## As built in phase 11, part 4, the antiderivative of the composite stage, and the double biquad
 
 `TriodeStage` and `PentodeStage` return the output of an `AntiderivativeAntialiaser`: first-order
 ADAA of the composite grid-and-plate transfer, evaluated in the grid's coordinate as
@@ -207,15 +207,15 @@ cannot see, so dependencies's −33.8 dB stays a known issue. The cost at the bu
 
 ## Amplifier family
 
-The DA phase (plans the high gain amps part1 plan in the version history and
+Phase 9 (plans the high gain amps part1 plan in the version history and
 the high gain amps part2 plan in the version history) grew the
 single JCM800 into four sibling amplifier modules sharing the stage classes above.
 
 | Module | Channel | Dossier | Module path | Status |
 | --- | --- | --- | --- | --- |
-| JCM800 | Marshall JCM800 2203, one channel |, | `modules/nodes/jcm800/` | White-box, see "As built" above. DA4: plate-swing chain. |
-| Peavey 5150 | Block-letter 1992 5150, lead channel | the peavey 5150 design dossier research note in the version history | `modules/nodes/peavey5150/` | White-box against the dossier's schematic set. DA4: plate-swing chain. |
-| Mesa/Boogie Mark IIC+ | Lead mode | the mesa mark iic plus design dossier research note in the version history | `modules/nodes/mesa_mark2c/` | White-box against the dossier's schematic set. DA4: plate-swing chain. |
-| Diezel VH4 | Channel 3 ("Mega") | the diezel vh4 design dossier research note in the version history | `modules/nodes/diezel_vh4/` | Documented approximation: the gain chain is a reverse-engineering drawing, the tone stack's interconnection is a reconstruction, and the power section is built from prose alone. DA4: plate-swing chain. |
+| JCM800 | Marshall JCM800 2203, one channel |, | `modules/nodes/jcm800/` | White-box, see "As built" above. Phase 10: plate-swing chain. |
+| Peavey 5150 | Block-letter 1992 5150, lead channel | the peavey 5150 design dossier research note in the version history | `modules/nodes/peavey5150/` | White-box against the dossier's schematic set. Phase 10: plate-swing chain. |
+| Mesa/Boogie Mark IIC+ | Lead mode | the mesa mark iic plus design dossier research note in the version history | `modules/nodes/mesa_mark2c/` | White-box against the dossier's schematic set. Phase 10: plate-swing chain. |
+| Diezel VH4 | Channel 3 ("Mega") | the diezel vh4 design dossier research note in the version history | `modules/nodes/diezel_vh4/` | Documented approximation: the gain chain is a reverse-engineering drawing, the tone stack's interconnection is a reconstruction, and the power section is built from prose alone. Phase 10: plate-swing chain. |
 
 Each module's own README lists exactly where its model departs from its dossier.

@@ -1,7 +1,7 @@
 # The room path: one cabinet in one room
 
-`modules/nodes/room` is the DE phase's module: one `AudioNode`, `sushidsp.room`, mono in and two
-channels out, declaring `PortLayout{1, 2}` on the routing DS0 built. It puts the cabinet in a
+`modules/nodes/room` is phase 14's module: one `AudioNode`, `sushidsp.room`, mono in and two
+channels out, declaring `PortLayout{1, 2}` on the routing phase 12 step 0 built. It puts the cabinet in a
 shoebox room and hands back what a head or a microphone hears there. Spec
 the room acoustics design spec in the version history,
 plan

@@ -1,6 +1,6 @@
 # SushiDSP design
 
-**Status:** Open — the core, four amplifiers and the studio, timeline and room paths are built; D6, D7, DR3 and DR4 are open
+**Status:** Open — phases 7 and 8 planned; phases 11, 14, 15 and 16 building; the rest built
 **About:** The standalone amp and pedal simulation framework: the rig graph, the DSP math library, the amplifiers and the studio, timeline and room paths.
 **Modules:** modules/foundation/core, modules/foundation/math, modules/foundation/circuits, modules/foundation/circuit_blocks, modules/foundation/io, modules/foundation/device, modules/catalog/node_registry, modules/nodes/routing, modules/nodes/jcm800, modules/nodes/tubescreamer, modules/nodes/dd3, modules/nodes/diezel_vh4, modules/nodes/mesa_mark2c, modules/nodes/peavey5150, modules/nodes/cabinet, modules/nodes/capture, modules/nodes/microphone, modules/session/rig_preset
 
@@ -28,7 +28,7 @@ SushiDSP has no consumer beyond its own standalone host and its own VST3/CLAP pl
                      └───────────────────────────────────┘
 ```
 
-## Decision
+## Solution
 
 **Repository decision (owner):** SushiDSP drops the SushiEngine/SushiRuntime layering entirely. It is a fully independent repository and library with zero dependency on any other SushiStack project. Every product (amp, pedal, cabinet) is packaged as a `NodeDescriptor` (see the rig graph) so the rig, the standalone host, and the VST3/CLAP wrapper all consume products identically, with zero product-specific code in any of them.
 
@@ -79,6 +79,10 @@ SushiDSP is in SushiHub's catalog (`cli/sushihub/catalog.toml` in the SushiStack
 2. **`sushicore`**: the shared CLI presentation layer (themed console output, layered `config.toml`/`config.local.toml` loading, workspace-root discovery) that `sr`/`se`/`sa`/`sb` already build on. `cli/sushidsp/console.py` and `cli/sushidsp/config.py` are thin wrappers over `sushicore.build_console`/`sushicore.config_base.ToolConfig`, matching those CLIs' shape exactly (see any of them for the pattern). `cli/pyproject.toml` lists `sushicore` as an ordinary pip dependency, which `python -m pip install -e ./cli` resolves from PyPI.
 
 None of this touches `sushi_dsp`'s C++ link graph. A checkout of this repo with no SushiStack workspace around it still configures and builds with plain `cmake`/`ctest`, `sd`'s commands (`configure`/`build`/`test`) are POSIX/Windows subprocess wrappers around those, and `sushicore`'s console degrades to an unthemed default (not a crash) when no `cli/config.toml` is reachable (see `console.py`'s lazy-build docstring).
+
+## Literature review
+
+None.
 
 ## Design
 
@@ -190,7 +194,7 @@ From these modules, two consumers are built by generic (non-product-specific) co
 - **`AudioDevice`**: injected output backend. First implementation SDL2; WASAPI-exclusive/ASIO/CoreAudio/ALSA/PipeWire later, each behind the same seam.
 - **Standalone host**: a generic app that opens an `AudioDevice`, lets the user build/edit a rig from the registered `NodeDescriptor`s, and runs it with a simple parameter UI. Rig presets save/load as portable `{descriptor.id, {param_id → value}}` lists.
 - **VST3 / CLAP wrapper**: one generic adapter: maps host process-block → rig graph `process()`; the rig itself (not a single product) is what the plugin hosts, so the plugin's own UI is the rig editor. Built with the CLAP/VST3 SDK (or iPlug2). Depends on **SushiDSP only**: zero external runtime dependency.
-- **Command/param plumbing**: a lock-free SPSC ring carries parameter changes, rig-edit commands, and events from the control/UI thread to the RT thread; SushiDSP provides its own generic `SpscRing<T>`. **As built in D5b:** `RigGraph` owns an `SpscRing<ParameterChange>`; `RigGraph::push_parameter_change` is the control-thread-facing producer (used by `RigController` in `applications/host_gui`), and `RigGraph::process` drains the ring at the top of every block before running any node, dispatching each change to the target node's `AudioNode::set_parameter(std::uint16_t, float)`. Nodes recompute derived coefficients on the audio thread only when their `SmoothedParameter` actually moved that block, so an idle knob costs nothing.
+- **Command/param plumbing**: a lock-free SPSC ring carries parameter changes, rig-edit commands, and events from the control/UI thread to the RT thread; SushiDSP provides its own generic `SpscRing<T>`. **As built in phase 6 step 2:** `RigGraph` owns an `SpscRing<ParameterChange>`; `RigGraph::push_parameter_change` is the control-thread-facing producer (used by `RigController` in `applications/host_gui`), and `RigGraph::process` drains the ring at the top of every block before running any node, dispatching each change to the target node's `AudioNode::set_parameter(std::uint16_t, float)`. Nodes recompute derived coefficients on the audio thread only when their `SmoothedParameter` actually moved that block, so an idle knob costs nothing.
 
 ### Repository, modules and packaging
 
@@ -210,7 +214,7 @@ sushidsp/
     mesa_mark2c/               the amplifier family amp: lead mode, five-band graphic EQ (its own README)
     diezel_vh4/                the amplifier family amp: channel 3, documented approximation (its own README)
     tubescreamer/              the Tube Screamer pedal: WDF/DK clipping stage, tone stack, depends only on core+math
-    dd3/                       DR2 delay: variable-rate loop, 12-bit ring, NE570 compander (its own README)
+    dd3/                       the DD-3 delay of phase 15 step 2: variable-rate loop, 12-bit ring, NE570 compander (its own README)
   applications/
     host/                      the standalone rig host (SDL2, AudioDevice, rig editor UI)
     plugin/                    the VST3/CLAP rig wrapper
@@ -225,28 +229,28 @@ sushidsp/
 - **`SushiDSP::jcm800`, `SushiDSP::peavey5150`, `SushiDSP::mesa_mark2c`, `SushiDSP::diezel_vh4`, `SushiDSP::tubescreamer`, `SushiDSP::dd3`**: product libs, each depending only on `sushi_dsp`. Fully separable; a product can graduate to its own repo with no code change, because it couples to the core only through headers and to consumers only through its `NodeDescriptor`.
 - **Exported & namespaced**: SushiDSP ships install/export rules producing `SushiDSP::*` targets and a `SushiDSPConfig.cmake`.
 
-Tests: `TEST(<unit>, …)` for FFT/convolution/filter/WDF-solver numerical correctness (golden-vector), rig compile/recompile, RT-safety (no-alloc trap); per-product physical-plausibility tests (DC stability, frequency response, THD sweep) in their module. Perceptual A/B validation against real hardware captures is deferred, no reference captures available yet. **As built in D6a:** `modules/foundation/signal_measure/` is a test-side-only measurement library (`render`, `thd`, `alias_floor`, `frequency_response`, `null_test`) that every product's plausibility and alias-floor test builds on, so those numbers come from one audited implementation instead of each test computing its own FFT/THD by hand. The golden files, one folder per unit under `tests/<tier>/<module>/goldens/`, replace the old five-sample-snapshot regression tests with 1-second rendered `.f32` files at 48 kHz and 96 kHz, compared at −80 dB RMS residual; regenerate them with `SUSHIDSP_REGENERATE_GOLDEN=1 sd test --label medium` and add a row to `modules/foundation/golden_compare/README.md` recording why. A SPICE reference corpus is staged under `docs/reference/spice/` (netlist-directive `.asc` files, Koren/Norman `.sub` models, `tools/spice/export.py`, `modules/foundation/spice_reference/include/SushiDSP/foundation/spice_reference/spice_csv.hpp`) but nothing has been simulated yet, LTspice is not installed in this environment, so producing the golden CSVs (`python tools/spice/export.py --all`, then commit) is a user-side step, not something this repo's tests currently check against.
+Tests: `TEST(<unit>, …)` for FFT/convolution/filter/WDF-solver numerical correctness (golden-vector), rig compile/recompile, RT-safety (no-alloc trap); per-product physical-plausibility tests (DC stability, frequency response, THD sweep) in their module. Perceptual A/B validation against real hardware captures is deferred, no reference captures available yet. **As built in phase 7 step 1:** `modules/foundation/signal_measure/` is a test-side-only measurement library (`render`, `thd`, `alias_floor`, `frequency_response`, `null_test`) that every product's plausibility and alias-floor test builds on, so those numbers come from one audited implementation instead of each test computing its own FFT/THD by hand. The golden files, one folder per unit under `tests/<tier>/<module>/goldens/`, replace the old five-sample-snapshot regression tests with 1-second rendered `.f32` files at 48 kHz and 96 kHz, compared at −80 dB RMS residual; regenerate them with `SUSHIDSP_REGENERATE_GOLDEN=1 sd test --label medium` and add a row to `modules/foundation/golden_compare/README.md` recording why. A SPICE reference corpus is staged under `docs/reference/spice/` (netlist-directive `.asc` files, Koren/Norman `.sub` models, `tools/spice/export.py`, `modules/foundation/spice_reference/include/SushiDSP/foundation/spice_reference/spice_csv.hpp`) but nothing has been simulated yet, LTspice is not installed in this environment, so producing the golden CSVs (`python tools/spice/export.py --all`, then commit) is a user-side step, not something this repo's tests currently check against.
 
 ## Phases
 
 | Id | Phase | State |
 | --- | --- | --- |
-| D0 | Skeleton and math kernels: repo, `sd` CLI, `sushi_dsp` target, `AudioNode`, rig graph, `NodeDescriptor`, transient pool, FFT and filters with golden-vector tests | built |
-| D1 | Device seam and standalone host: `AudioDevice` (SDL2), RT-safe callback, `SpscRing`, a generic host with a minimal rig editor | built |
-| D2 | WDF/DK solver core: shared nonlinear-circuit infrastructure, partitioned convolution, oversampling | built |
-| D3 | Tube Screamer (`modules/nodes/tubescreamer`), chosen before the JCM800 as the simpler single-nonlinear-stage circuit | built |
-| D4 | JCM800 (`modules/nodes/jcm800`): white-box chain and cabinet convolution | built |
-| D5 | Rig recompile and presets: free-graph editing, atomic-swap recompile, portable rig-preset save and load | built |
-| D6 | VST3/CLAP wrapper: `applications/plugin` hosts the rig graph as a DAW plugin with its own rig-editor UI | planned |
-| D7 | Hardening and packaging: namespaced export and Config finalized, perceptual A/B validation once reference captures exist | planned |
-| DA | High-gain amplifiers: three sibling amp modules (`peavey5150`, `mesa_mark2c`, `diezel_vh4`) on the shared stage classes | built |
-| DA4 | Plate-swing `TriodeStage`, spec the triode plate swing design spec in the version history | built |
-| DA5 | The grid knee, antialiasing and the volt-true power stage, spec the grid knee antialiasing design spec in the version history; the -33.8 dB alias bound stays a known issue | building |
-| DS | Stereo, tracks and playback; see [the parallel tracks](PARALLEL_TRACKS.md) | built |
-| DT | The arrangement view | built |
-| DE | Room acoustics; DE7 and DE8 are not built | building |
-| DR | Delay and reverb; DR3 and DR4 are not built | building |
-| DP | The stack profiler and the logging gaps: the `profile` front, zones and counters in the block path, a benchmark on a timeline with checks, a counter and a record for every place the audio thread fails silently, and the status enums of a refused cabinet or HRTF set | building |
+| 1 | Skeleton and math kernels: repo, `sd` CLI, `sushi_dsp` target, `AudioNode`, rig graph, `NodeDescriptor`, transient pool, FFT and filters with golden-vector tests | built |
+| 2 | Device seam and standalone host: `AudioDevice` (SDL2), RT-safe callback, `SpscRing`, a generic host with a minimal rig editor | built |
+| 3 | WDF/DK solver core: shared nonlinear-circuit infrastructure, partitioned convolution, oversampling | built |
+| 4 | Tube Screamer (`modules/nodes/tubescreamer`), chosen before the JCM800 as the simpler single-nonlinear-stage circuit | built |
+| 5 | JCM800 (`modules/nodes/jcm800`): white-box chain and cabinet convolution | built |
+| 6 | Rig recompile and presets: free-graph editing, atomic-swap recompile, portable rig-preset save and load | built |
+| 7 | VST3/CLAP wrapper: `applications/plugin` hosts the rig graph as a DAW plugin with its own rig-editor UI | planned |
+| 8 | Hardening and packaging: namespaced export and Config finalized, perceptual A/B validation once reference captures exist | planned |
+| 9 | High-gain amplifiers: three sibling amp modules (`peavey5150`, `mesa_mark2c`, `diezel_vh4`) on the shared stage classes | built |
+| 10 | Plate-swing `TriodeStage`, spec the triode plate swing design spec in the version history | built |
+| 11 | The grid knee, antialiasing and the volt-true power stage, spec the grid knee antialiasing design spec in the version history; the -33.8 dB alias bound stays a known issue | building |
+| 12 | Stereo, tracks and playback; see [the parallel tracks](PARALLEL_TRACKS.md) | built |
+| 13 | The arrangement view | built |
+| 14 | Room acoustics; steps 7 and 8 are not built | building |
+| 15 | Delay and reverb; steps 3 and 4 are not built | building |
+| 16 | The stack profiler and the logging gaps: the `profile` front, zones and counters in the block path, a benchmark on a timeline with checks, a counter and a record for every place the audio thread fails silently, and the status enums of a refused cabinet or HRTF set | building |
 
 The dates and commits of the landed phases are in
 the record. The states above are read
@@ -255,10 +259,10 @@ from the status text of each phase, not verified against the tree; the owner con
 ### Work
 
 <!-- work:begin -->
-- [2026_10_13_TRACK_RIGS_AND_PLUGIN](../../agent/2026_10_13_TRACK_RIGS_AND_PLUGIN/SPEC.md): D6
-- [2026_10_26_PROFILER_AND_LOG_ADOPTION](../../agent/2026_10_26_PROFILER_AND_LOG_ADOPTION/SPEC.md): DP
+- [2026_10_13_TRACK_RIGS_AND_PLUGIN](../../agent/2026_10_13_TRACK_RIGS_AND_PLUGIN/SPEC.md): 7
+- [2026_10_26_PROFILER_AND_LOG_ADOPTION](../../agent/2026_10_26_PROFILER_AND_LOG_ADOPTION/SPEC.md): 16
 <!-- work:end -->
 
 ## Open questions
 
-- **DR2 shipped without a single measured number.** The build was locked while the DD-3 was written, so the 0.15 ms benchmark budget is unjudged, every acceptance row is unrun, and the pinned `dd3_48k.f32` and `dd3_96k.f32` were not yet committed, which failed the two regression cases. The changelog's DR2 "Not yet measured" paragraph names the three commands that close this.
+- **Phase 15 step 2 shipped without a single measured number.** The build was locked while the DD-3 was written, so the 0.15 ms benchmark budget is unjudged, every acceptance row is unrun, and the pinned `dd3_48k.f32` and `dd3_96k.f32` were not yet committed, which failed the two regression cases. The changelog's "Not yet measured" paragraph on the DD-3 names the three commands that close this.

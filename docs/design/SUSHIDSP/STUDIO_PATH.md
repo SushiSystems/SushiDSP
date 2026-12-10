@@ -1,6 +1,6 @@
 # The studio path: channels, takes and the transport
 
-The DS phase (spec
+Phase 12 (spec
 the stereo tracks design spec in the version history,
 plan the stereo tracks plan in the version history)
 made the graph channel-aware, added a capture module beside the products, and gave the standalone
