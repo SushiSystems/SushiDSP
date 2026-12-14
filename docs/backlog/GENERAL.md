@@ -11,3 +11,4 @@
 | B-10 | P2 | decision | Choose how a track removal stays atomic | a generation counter the callback reads once per block, or a refusal of the removal while the transport runs, is chosen and built |  |  |  | 2026-10-19 |
 | B-76 | P2 | decision | Decide whether `Wdf` stays | `Wdf` has a production user, or it leaves the library |  |  |  | 2026-10-19 |
 | B-83 | P3 | open | Decide whether the workspace clang label in config.py can be reached | Config._clang_candidates keeps or drops its workspace_home entry, with a test that reaches it |  | `cli/sushidsp/config.py` |  | 2026-11-06 |
+| B-124 | P3 | decision | Delete tools/testing/untested_units.txt, which no checker reads any more | The file is gone and check_unlinked reports nothing for it |  | `tools/testing/untested_units.txt` |  | 2026-12-14 |
