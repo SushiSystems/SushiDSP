@@ -63,7 +63,7 @@ def _cleans(project) -> int:
 
 
 @pytest.mark.medium
-def test_a_moved_package_cleans_the_tree_before_the_build(project):
+def test_a_moved_package_leaves_the_tree_uncleaned(project):
     project.configure_tree("Debug")
     assert project_svc.build(BuildType.debug, workspace=project.workspace) == 0
     first = _cleans(project)
@@ -71,7 +71,7 @@ def test_a_moved_package_cleans_the_tree_before_the_build(project):
     project.packages.package_digests["sushilog"] = "abd"
     assert project_svc.build(BuildType.debug, workspace=project.workspace) == 0
 
-    assert _cleans(project) == first + 1
+    assert _cleans(project) == first
 
 
 @pytest.mark.medium

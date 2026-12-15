@@ -20,7 +20,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
-from sushicore.provision.sushi_packages import DigestRecord
 
 
 def _ensure_sushicore() -> None:
@@ -114,7 +113,6 @@ class Project:
         (tree / "CMakeCache.txt").write_text(
             f"CMAKE_BUILD_TYPE:STRING={build_type}\nCMAKE_GENERATOR:INTERNAL=Ninja\n",
             encoding="utf-8")
-        DigestRecord.for_module("sushidsp").save(tree, self.packages.digests())
         return tree
 
     def plant_executable(self, stem: str, *folders: str, build_type: str = "Debug") -> Path:

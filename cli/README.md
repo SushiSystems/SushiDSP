@@ -147,9 +147,10 @@ in `env.py`'s result for every command. `build` records them in `.sushidsp_packa
 in the tree, and `sd run`, `sd host` and `sd test` read the file, so a program starts with the
 same folders the build linked.
 
-`build` also keeps the package digests the tree was built against in
-`.sushidsp_package_digests.json`. When the packages chosen next have other digests, it runs the
-tree's clean target first, so every object is compiled against the headers the link names.
+Each package reaches CMake through a folder of the module's own, which sushicore
+keeps as a copy of the chosen package: a file whose bytes did not change keeps its
+time, so a new digest compiles again only what includes a changed header, and the tree is never
+cleaned for it.
 
 ### tests/test_console_lazy.py
 
