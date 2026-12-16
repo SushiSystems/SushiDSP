@@ -1,43 +1,33 @@
 # Getting started with SushiDSP
 
-SushiDSP is a C++17 library of amplifier and pedal models. Each nonlinear stage is the
-circuit's own equations, solved per sample; none is a trained network. The core depends on the
-C++17 standard library and SIMD intrinsics and on nothing else. A graph of `AudioNode`s, the
-rig, chains the models in any order, the way a pedalboard does.
+SushiDSP models guitar amps and pedals by solving their circuits. A Tube Screamer here is the
+pedal's schematic, written as equations and solved for every sample, fast enough to run in real
+time. There's no neural network involved.
 
-The root [`README.md`](../../README.md) says which circuits are modelled and how the models are
-held in place.
+It's a C++17 library, and the core needs nothing but the standard library and SIMD intrinsics. You
+chain models the way you'd chain pedals on a board: add them to a rig and connect them in whatever
+order you like. [The README](../../README.md) lists the circuits that are modelled so far.
 
-## First run
-
-`sd` is the repository's CLI, the Python package under `cli/`. [`INSTALL.md`](INSTALL.md) gives
-the standalone route and the SushiHub route; `cli/pyproject.toml` names the Python and
-`sushicore` versions it needs.
+## Try it
 
 ```bash
+git clone https://github.com/SushiSystems/SushiDSP.git
+cd SushiDSP
 python -m pip install -e ./cli
-sd setup --dry-run   # report what is missing and what would be written
-sd setup             # provision it and write the tool paths to cli/config.local.toml
-sd doctor            # report whether this machine can build
-sd build             # configure if needed, then build every target
-sd test              # build if needed, then run the unit suite
-sd host              # build if needed, then start the standalone host GUI
+sd setup
+sd host
 ```
 
-The build needs CMake 3.20 or newer and a C++17 compiler, on Windows or Linux.
-`cli/sushistack.deps.toml` lists what `sd setup` provisions.
+The last command builds the project and opens the host app. If something is missing, `sd doctor`
+tells you what. [Install](INSTALL.md) has the requirements.
 
-Every build action goes through `sd`; `cmake` and `ctest` are not called by hand.
-[`COMMAND_LINE_INTERFACE.md`](../guides/COMMAND_LINE_INTERFACE.md) describes each command,
-and [`cli/README.md`](../../cli/README.md) the package itself.
-
-## The API reference
+## When you start writing code
 
 ```bash
-sd docs      # writes build/docs/api-site/html/
+sd build     # build every target
+sd test      # run the unit tests
+sd docs      # build the API reference into build/docs/api-site/html/
 ```
 
-## Where to go next
-
-[`docs/README.md`](../README.md) is the manual index.
-[`docs/CONTRIBUTING.md`](../CONTRIBUTING.md) is the page to read before changing anything.
+[The CLI guide](../guides/COMMAND_LINE_INTERFACE.md) covers the rest of the commands. If you want
+to change SushiDSP itself, read [CONTRIBUTING](../CONTRIBUTING.md) first.
