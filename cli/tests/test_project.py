@@ -419,6 +419,20 @@ def test_docs_runs_doxygen_on_the_doxyfile_and_exits_with_its_code(project):
     assert project.commands == [[str(doxygen), ".config/doxygen/Doxyfile"]]
 
 
+def test_docs_creates_the_parent_of_the_doxygen_output_folder_in_a_fresh_clone(project):
+    """Doxygen creates api-site itself and not build/docs above it, which no clone has."""
+    doxyfile = project.root / ".config" / "doxygen" / "Doxyfile"
+    doxyfile.parent.mkdir(parents=True)
+    doxyfile.write_text("", encoding="utf-8")
+    doxygen = project.root / "doxygen"
+    doxygen.write_text("", encoding="utf-8")
+    project.workspace.config.doxygen_exe = str(doxygen)
+
+    project_svc.docs(workspace=project.workspace)
+
+    assert (project.root / "build" / "docs").is_dir()
+
+
 class _FailingShardRunner(RecordingRunner):
     """A runner whose ctest leaves the files of a run in which one case of one shard failed."""
 

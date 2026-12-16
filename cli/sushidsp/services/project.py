@@ -488,6 +488,7 @@ def docs(workspace: Workspace | None = None) -> int:
     space.console.header("Doxygen Generation")
     root, cfg = space.root, space.config
     doxyfile = root / ".config" / "doxygen" / "Doxyfile"
+    (root / "build" / "docs").mkdir(parents=True, exist_ok=True)
     return space.driver.doxygen(cfg, doxyfile, root,
                                 env=space.build_env(_build_dir(root, K_DEFAULT_TYPE)),
                                 install_hint=_DOXYGEN_HINT)
