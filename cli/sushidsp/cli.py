@@ -12,6 +12,7 @@ commands and the entry point come from sushicore.
 
 from __future__ import annotations
 
+from importlib.util import find_spec
 from collections.abc import Callable, Sequence
 from typing import Any, NoReturn, Optional, Protocol
 
@@ -290,6 +291,17 @@ def make_app(console_provider: Callable[[], Any] = console.current) -> typer.Typ
         project_root=find_project_root,
         group_cls=group,
     )
+
+    if find_spec("sushicore.map") is not None:
+        from sushicore.map import register_map_command
+
+        register_map_command(
+            app,
+            program=K_PROGRAM,
+            panel=K_BUILD,
+            project_root=find_project_root,
+            group_cls=group,
+        )
     app.command(
         "check",
         rich_help_panel=K_BUILD,

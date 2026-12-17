@@ -23,7 +23,7 @@ from sushidsp.cli import app
 
 K_DISTRIBUTION = "sushidsp-cli"
 K_SUBCOMMANDS = ["docs bundle"]
-K_SUSHICORE_GROUPS = ("backlog", "design")
+K_SUSHICORE_GROUPS = ("backlog", "design", "map")
 K_ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*m")
 K_GIT = (
     "git", "-c", "user.name=tests", "-c", "user.email=tests@example.invalid",
