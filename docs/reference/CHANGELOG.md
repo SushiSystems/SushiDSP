@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-17 — cli: Raised sushicore to 0.25.8 with the other repositories of the stack (`cli/pyproject.toml`).
 - 2026-12-17 — cli: Raised sushicore to 0.25.7, the first release that carries `sd map` (`cli/pyproject.toml`).
 - 2026-12-17 — cli: Added `sd map`, which opens a zoomable map of the repository's modules and answers who depends on whom (`cli/`).
 - 2026-12-15 — cli: Dropped the stale-object clean on a package digest change, whose sushicore API 0.25.1 removed; the CLI imported it and failed to start (`library_packages.py`).
