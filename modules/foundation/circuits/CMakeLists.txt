@@ -19,8 +19,10 @@ add_library(sushi_dsp_circuits STATIC
 )
 add_library(SushiDSP::sushi_dsp_circuits ALIAS sushi_dsp_circuits)
 sushidsp_apply_optimization_flags(sushi_dsp_circuits)
+sushidsp_apply_lto(sushi_dsp_circuits)
 sushidsp_apply_warning_flags(sushi_dsp_circuits)
 sushidsp_apply_sanitizers(sushi_dsp_circuits)
+sushi_precompile_headers(sushi_dsp_circuits)
 target_include_directories(sushi_dsp_circuits PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
 )

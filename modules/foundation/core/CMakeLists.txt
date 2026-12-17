@@ -16,6 +16,7 @@ add_library(sushi_dsp_core STATIC
 )
 add_library(SushiDSP::sushi_dsp_core ALIAS sushi_dsp_core)
 sushidsp_apply_optimization_flags(sushi_dsp_core)
+sushidsp_apply_lto(sushi_dsp_core)
 sushidsp_apply_warning_flags(sushi_dsp_core)
 sushidsp_apply_sanitizers(sushi_dsp_core)
 target_include_directories(sushi_dsp_core PUBLIC

@@ -3,16 +3,22 @@
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.29)
+
+include(cmake/SushiDSPDependencies.cmake)
+sushidsp_find_sushicore_modules()
+include(SushiBuild)
+sushi_vcpkg_disable_applocal()
+sushi_toolchain_bootstrap()
+
 project(SushiDSP VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
-# Lets tooling type-check one file without a build: clang-tidy, editors, and agents running
-# `clang -fsyntax-only` against a single translation unit.
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+
+sushi_build_policy()
+sushi_pin_abi()
 
 # The static libraries are linked into the CLAP module, a shared library, and into the PIE test
 # programs. Those links fail on any object that is not position-independent.
@@ -39,12 +45,10 @@ option(SUSHIDSP_BUILD_GUI "Build the ImGui rig GUI (applications/host_gui); need
 option(SUSHIDSP_BUILD_PLUGIN "Build the CLAP plugin (applications/plugin)" ON)
 
 include(cmake/SushiDSPCompilerFlags.cmake)
-sushidsp_set_runtime_and_debug_info()
 include(cmake/CompilerWarnings.cmake)
 include(cmake/Sanitizers.cmake)
 include(cmake/SushiDSPTests.cmake)
 include(cmake/SushiDSPLayers.cmake)
-include(cmake/SushiDSPDependencies.cmake)
 include(cmake/SushiDSPProducts.cmake)
 
 sushidsp_find_log()
@@ -60,3 +64,4 @@ sushidsp_add_plugin()
 
 enable_testing()
 add_subdirectory(tests)
+sushi_vcpkg_deploy_runtime()

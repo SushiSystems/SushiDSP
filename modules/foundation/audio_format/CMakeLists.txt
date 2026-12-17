@@ -9,6 +9,7 @@ add_library(sushi_dsp_audio_format STATIC
 )
 add_library(SushiDSP::sushi_dsp_audio_format ALIAS sushi_dsp_audio_format)
 sushidsp_apply_optimization_flags(sushi_dsp_audio_format)
+sushidsp_apply_lto(sushi_dsp_audio_format)
 sushidsp_apply_warning_flags(sushi_dsp_audio_format)
 sushidsp_apply_sanitizers(sushi_dsp_audio_format)
 target_include_directories(sushi_dsp_audio_format PUBLIC

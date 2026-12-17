@@ -13,6 +13,7 @@ add_library(sushi_dsp_io STATIC
 )
 add_library(SushiDSP::sushi_dsp_io ALIAS sushi_dsp_io)
 sushidsp_apply_optimization_flags(sushi_dsp_io)
+sushidsp_apply_lto(sushi_dsp_io)
 sushidsp_apply_warning_flags(sushi_dsp_io)
 sushidsp_apply_sanitizers(sushi_dsp_io)
 target_include_directories(sushi_dsp_io PUBLIC

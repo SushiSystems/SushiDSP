@@ -50,3 +50,5 @@ set_target_properties(sushidsp_clap PROPERTIES
     SUFFIX ".clap"
 )
 sushidsp_apply_optimization_flags(sushidsp_clap)
+sushidsp_apply_lto(sushidsp_clap)
+sushi_precompile_headers(sushidsp_clap)

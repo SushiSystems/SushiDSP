@@ -46,7 +46,9 @@ add_library(room STATIC
 add_library(SushiDSP::room ALIAS room)
 target_link_libraries(room PUBLIC SushiDSP::sushi_dsp_core SushiDSP::sushi_dsp_log SushiDSP::sushi_dsp_math SushiDSP::sushi_dsp_profile)
 sushidsp_apply_optimization_flags(room)
+sushidsp_apply_lto(room)
 sushidsp_apply_sanitizers(room)
+sushi_precompile_headers(room REUSE_FROM sushidsp_nodes_pch)
 target_include_directories(room PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
 )

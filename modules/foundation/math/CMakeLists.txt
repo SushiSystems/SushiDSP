@@ -16,8 +16,10 @@ add_library(sushi_dsp_math STATIC
 )
 add_library(SushiDSP::sushi_dsp_math ALIAS sushi_dsp_math)
 sushidsp_apply_optimization_flags(sushi_dsp_math)
+sushidsp_apply_lto(sushi_dsp_math)
 sushidsp_apply_warning_flags(sushi_dsp_math)
 sushidsp_apply_sanitizers(sushi_dsp_math)
+sushi_precompile_headers(sushi_dsp_math)
 target_include_directories(sushi_dsp_math PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
 )

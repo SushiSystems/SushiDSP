@@ -108,3 +108,5 @@ studio, timeline and room paths. See [the design](../design/SUSHIDSP/README.md).
 
 **Sushi standards migration**: bringing the repository to the Sushi Systems programming standards. See
 [the design](../design/SUSHI_STANDARDS_MIGRATION/README.md).
+
+**build throughput**: SushiBuild policy adoption, non-test LTO scoping, vcpkg dependency reuse, shared PCH and unity test batching. See [the design](../design/BUILD_THROUGHPUT/README.md).

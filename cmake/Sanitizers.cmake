@@ -19,18 +19,24 @@
 set(SUSHIDSP_SANITIZE "" CACHE STRING "Sanitizer build: empty, address (ASan+UBSan) or thread (TSan)")
 set_property(CACHE SUSHIDSP_SANITIZE PROPERTY STRINGS "" address thread)
 
+set(_sushidsp_mapped_sanitize "")
 if(SUSHIDSP_SANITIZE STREQUAL "address")
-    set(SUSHIDSP_SANITIZER_FLAGS -fsanitize=address,undefined -fno-omit-frame-pointer
-        -fno-sanitize-recover=undefined)
+    set(_sushidsp_mapped_sanitize "address,undefined")
 elseif(SUSHIDSP_SANITIZE STREQUAL "thread")
-    set(SUSHIDSP_SANITIZER_FLAGS -fsanitize=thread)
+    set(_sushidsp_mapped_sanitize "thread")
 elseif(NOT SUSHIDSP_SANITIZE STREQUAL "")
     message(FATAL_ERROR "SUSHIDSP_SANITIZE is '${SUSHIDSP_SANITIZE}'; it must be empty, address or thread")
 endif()
 
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU"
+   AND NOT MSVC
+   AND NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+    set(SUSHIDSP_CORE_SANITIZE "${_sushidsp_mapped_sanitize}" CACHE INTERNAL "" FORCE)
+    sushi_sanitizers(sushidsp OPTION SUSHIDSP_CORE_SANITIZE)
+endif()
+
 function(sushidsp_apply_sanitizers target)
-    if(SUSHIDSP_SANITIZER_FLAGS AND CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-        target_compile_options(${target} PRIVATE ${SUSHIDSP_SANITIZER_FLAGS})
-        target_link_options(${target} PRIVATE ${SUSHIDSP_SANITIZER_FLAGS})
+    if(TARGET sushidsp_sanitizers)
+        target_link_libraries(${target} PRIVATE sushidsp_sanitizers)
     endif()
 endfunction()

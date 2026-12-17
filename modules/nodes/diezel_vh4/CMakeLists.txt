@@ -10,7 +10,9 @@ add_library(diezel_vh4 STATIC
 add_library(SushiDSP::diezel_vh4 ALIAS diezel_vh4)
 target_link_libraries(diezel_vh4 PUBLIC SushiDSP::sushi_dsp_circuits SushiDSP::sushi_dsp_core SushiDSP::sushi_dsp_math SushiDSP::sushi_dsp_profile)
 sushidsp_apply_optimization_flags(diezel_vh4)
+sushidsp_apply_lto(diezel_vh4)
 sushidsp_apply_sanitizers(diezel_vh4)
+sushi_precompile_headers(diezel_vh4 REUSE_FROM sushidsp_nodes_pch)
 target_include_directories(diezel_vh4 PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
 )

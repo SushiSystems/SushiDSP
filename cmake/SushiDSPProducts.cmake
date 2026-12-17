@@ -41,8 +41,14 @@ function(sushidsp_add_foundation)
 endfunction()
 
 # Adds the product nodes and the catalogue. They have no SDL2 dependency, and the test suite links
-# them whatever SUSHIDSP_BUILD_SDL2 says.
+# them whatever SUSHIDSP_BUILD_SDL2 says. One donor PCH matches the shared compile flags and
+# transitive definitions of every compiled node library so they reuse a single precompiled header.
 function(sushidsp_add_nodes)
+    sushi_precompile_headers_donor(sushidsp_nodes_pch LINK SushiDSP::sushi_dsp_core)
+    sushidsp_apply_optimization_flags(sushidsp_nodes_pch)
+    sushidsp_apply_lto(sushidsp_nodes_pch)
+    sushidsp_apply_sanitizers(sushidsp_nodes_pch)
+
     add_subdirectory(modules/nodes/tubescreamer)
     add_subdirectory(modules/nodes/jcm800)
     add_subdirectory(modules/catalog/node_registry)

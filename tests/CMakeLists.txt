@@ -11,27 +11,25 @@
 # timeout. `sd test --label <size>` selects a size. The case count of each size comes from the
 # listed sources when CMake configures, so a new test file or case needs a configure.
 #
-# GoogleTest is sourced via FetchContent rather than vcpkg's
-# find_package(GTest CONFIG REQUIRED) that sushiblas uses: SushiDSP has no
-# vcpkg triplet wired up yet, and FetchContent keeps this repo buildable
-# standalone.
+# GoogleTest is resolved from an installed package (vcpkg or system) first and falls back to
+# FetchContent when absent so standalone checkouts remain self-contained.
 # ============================================================================
 
-cmake_minimum_required(VERSION 3.22)
+cmake_minimum_required(VERSION 3.29)
 
-include(FetchContent)
-FetchContent_Declare(
-    googletest
-    GIT_REPOSITORY https://github.com/google/googletest.git
-    GIT_TAG        v1.14.0
-)
-set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
-FetchContent_MakeAvailable(googletest)
-
-# sushi_test_support() of the sushicore package, whose cmake folder the call below puts on
-# CMAKE_MODULE_PATH.
-sushidsp_find_sushicore_modules()
-include(SushiTestSupport)
+find_package(GTest CONFIG QUIET)
+if(NOT GTest_FOUND)
+    include(FetchContent)
+    FetchContent_Declare(
+        googletest
+        GIT_REPOSITORY https://github.com/google/googletest.git
+        GIT_TAG        v1.14.0
+    )
+    set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+    FetchContent_MakeAvailable(googletest)
+else()
+    message(STATUS "Found GTest: ${GTest_DIR}")
+endif()
 
 add_executable(sushidsp_tests
     main.cpp
@@ -535,6 +533,22 @@ set(SUSHIDSP_QUARANTINED_TESTS "")
 # suite with no prefix, so no test of the binary runs until it is named.
 # cmake/SushiDSPTests.cmake holds the registration.
 sushidsp_register_sized_tests(sushidsp_tests "${SUSHIDSP_QUARANTINED_TESTS}")
+
+# Precompile standard headers plus <gtest/gtest.h> once for sushidsp_tests after shard counting
+# has read the source list. Compile-check units and units carrying per-source COMPILE_DEFINITIONS
+# skip the shared PCH so header self-sufficiency checks stay honest and Clang sees matching flags.
+get_target_property(_sd_test_sources sushidsp_tests SOURCES)
+set(_sd_test_pch_skip "")
+foreach(_sd_src IN LISTS _sd_test_sources)
+    get_source_file_property(_sd_src_defs "${_sd_src}" COMPILE_DEFINITIONS)
+    if(_sd_src MATCHES "(^|/)compile_[^/]+\\.cpp$" OR _sd_src_defs)
+        list(APPEND _sd_test_pch_skip "${_sd_src}")
+    endif()
+endforeach()
+sushi_precompile_headers(sushidsp_tests
+    EXTRA <gtest/gtest.h>
+    SKIP ${_sd_test_pch_skip}
+)
 # The benchmark program: one executable built from every unit's benchmark_<name>.cpp, run by
 # `sd bench` and never by `sd test`. Each file registers its own cases; benchmark_main.cpp
 # runs them.
@@ -576,4 +590,6 @@ target_link_libraries(sushidsp_bench PRIVATE
     SushiDSP::room_scenes
 )
 sushidsp_apply_optimization_flags(sushidsp_bench)
+sushidsp_apply_lto(sushidsp_bench)
 sushidsp_apply_sanitizers(sushidsp_bench)
+sushi_precompile_headers(sushidsp_bench)

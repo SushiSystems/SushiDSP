@@ -30,17 +30,17 @@ function(sushidsp_find_profiler)
 endfunction()
 
 # Puts the cmake folder of the installed sushicore package on CMAKE_MODULE_PATH, where
-# include(SushiTestSupport) looks. The CLI passes the folder itself; a configure from
+# include(SushiBuild) looks. The CLI passes the folder itself; a configure from
 # CMakePresets.json asks the Python interpreter's sushicore for it, so no machine path is kept.
 function(sushidsp_find_sushicore_modules)
     foreach(folder IN LISTS CMAKE_MODULE_PATH)
-        if(EXISTS "${folder}/SushiTestSupport.cmake")
+        if(EXISTS "${folder}/SushiBuild.cmake")
             return()
         endif()
     endforeach()
     find_package(Python 3.11 QUIET COMPONENTS Interpreter)
     if(NOT Python_Interpreter_FOUND)
-        message(FATAL_ERROR "include(SushiTestSupport) needs the sushicore package, and no "
+        message(FATAL_ERROR "include(SushiBuild) needs the sushicore package, and no "
                             "Python 3.11 interpreter was found to ask for its cmake folder")
     endif()
     execute_process(
@@ -50,19 +50,31 @@ function(sushidsp_find_sushicore_modules)
         ERROR_VARIABLE error
         RESULT_VARIABLE result
         OUTPUT_STRIP_TRAILING_WHITESPACE)
-    if(NOT result EQUAL 0 OR NOT EXISTS "${folder}/SushiTestSupport.cmake")
+    if(NOT result EQUAL 0 OR NOT EXISTS "${folder}/SushiBuild.cmake")
         message(FATAL_ERROR "${Python_EXECUTABLE} has no sushicore package with "
-                            "SushiTestSupport.cmake; install the CLI with pip install -e ./cli. "
+                            "SushiBuild.cmake; install the CLI with pip install -e ./cli. "
                             "${error}")
     endif()
     message(STATUS "Found the sushicore CMake modules: ${folder}")
     set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${folder}" PARENT_SCOPE)
 endfunction()
 
-# Fetches SDL2 as a static library when SUSHIDSP_BUILD_SDL2 is on. SDL2 drives audio only; its
-# Wayland protocol objects collide with GLFW's at link time, so Wayland is off.
+# Provides SDL2 through sushidsp_sdl2_library when SUSHIDSP_BUILD_SDL2 is on: uses the installed
+# package (vcpkg or system) first and falls back to FetchContent when absent.
 function(sushidsp_fetch_sdl2)
     if(NOT SUSHIDSP_BUILD_SDL2)
+        return()
+    endif()
+    find_package(SDL2 CONFIG QUIET)
+    if(TARGET SDL2::SDL2-static)
+        add_library(sushidsp_sdl2_library INTERFACE)
+        target_link_libraries(sushidsp_sdl2_library INTERFACE SDL2::SDL2-static)
+        message(STATUS "Found SDL2 (static): ${SDL2_DIR}")
+        return()
+    elseif(TARGET SDL2::SDL2)
+        add_library(sushidsp_sdl2_library INTERFACE)
+        target_link_libraries(sushidsp_sdl2_library INTERFACE SDL2::SDL2)
+        message(STATUS "Found SDL2: ${SDL2_DIR}")
         return()
     endif()
     FetchContent_Declare(
@@ -75,6 +87,8 @@ function(sushidsp_fetch_sdl2)
     set(SDL_TEST OFF CACHE BOOL "" FORCE)
     set(SDL_WAYLAND OFF CACHE BOOL "" FORCE)
     FetchContent_MakeAvailable(SDL2)
+    add_library(sushidsp_sdl2_library INTERFACE)
+    target_link_libraries(sushidsp_sdl2_library INTERFACE SDL2-static)
 endfunction()
 
 # Provides nlohmann::json, which the tests need whatever SUSHIDSP_BUILD_GUI says:
@@ -95,18 +109,41 @@ function(sushidsp_provide_json)
     FetchContent_MakeAvailable(json)
 endfunction()
 
-# Fetches GLFW and Dear ImGui and defines the imgui target over ImGui's core and its GLFW and
-# OpenGL 3 backends.
+# Provides GLFW and Dear ImGui (with GLFW and OpenGL 3 backends) through the imgui target:
+# prefers prebuilt packages (vcpkg or system) and falls back to FetchContent when absent.
 function(sushidsp_fetch_imgui)
-    FetchContent_Declare(
-        glfw
-        GIT_REPOSITORY https://github.com/glfw/glfw.git
-        GIT_TAG        3.4
-    )
-    set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-    set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-    set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
-    FetchContent_MakeAvailable(glfw)
+    find_package(imgui CONFIG QUIET)
+    if(TARGET imgui::imgui)
+        get_target_property(_sd_imgui_incs imgui::imgui INTERFACE_INCLUDE_DIRECTORIES)
+        set(_sd_imgui_has_backends FALSE)
+        foreach(_sd_inc IN LISTS _sd_imgui_incs)
+            if(EXISTS "${_sd_inc}/imgui_impl_glfw.h" AND EXISTS "${_sd_inc}/imgui_impl_opengl3.h")
+                set(_sd_imgui_has_backends TRUE)
+                break()
+            endif()
+        endforeach()
+        if(_sd_imgui_has_backends)
+            add_library(imgui INTERFACE)
+            target_link_libraries(imgui INTERFACE imgui::imgui)
+            message(STATUS "Found Dear ImGui (with GLFW and OpenGL3 backends): ${imgui_DIR}")
+            return()
+        endif()
+    endif()
+
+    find_package(glfw3 CONFIG QUIET)
+    if(NOT TARGET glfw)
+        FetchContent_Declare(
+            glfw
+            GIT_REPOSITORY https://github.com/glfw/glfw.git
+            GIT_TAG        3.4
+        )
+        set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+        set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+        set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
+        FetchContent_MakeAvailable(glfw)
+    else()
+        message(STATUS "Found GLFW: ${glfw3_DIR}")
+    endif()
 
     FetchContent_Declare(
         imgui
