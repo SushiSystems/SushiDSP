@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-17 — dependencies: Raised SushiLog to 0.5.3, the version the other repositories of the stack pin (`cli/sushistack.deps.toml`, `NOTICE.md`).
 - 2026-12-17 — cli: Raised sushicore to 0.25.8 with the other repositories of the stack (`cli/pyproject.toml`).
 - 2026-12-17 — cli: Raised sushicore to 0.25.7, the first release that carries `sd map` (`cli/pyproject.toml`).
 - 2026-12-17 — cli: Added `sd map`, which opens a zoomable map of the repository's modules and answers who depends on whom (`cli/`).

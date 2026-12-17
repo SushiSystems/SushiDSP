@@ -26,8 +26,8 @@
 depends_on = ["sushilog", "sushiprofiler"]
 
 [sushisystems.sushilog]
-version = "v0.5.2"
-commit = "79128e8ceea0a81751fa19801e0b1130e94d8659"
+version = "v0.5.3"
+commit = "473a594bffeeaac5fdceff2bfc8deb515b3126d2"
 
 [sushisystems.sushiprofiler]
 version = "v0.5.2"
