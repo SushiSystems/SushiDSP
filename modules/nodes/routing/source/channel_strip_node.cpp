@@ -27,7 +27,8 @@
  * @author Mustafa Garip
  */
 
-// M_PI requires _USE_MATH_DEFINES before any <cmath>.
+// _USE_MATH_DEFINES makes MSVC's <cmath> declare M_PI; the guard below covers a precompiled
+// header that already included <cmath> before this define.
 #define _USE_MATH_DEFINES
 #include <SushiDSP/nodes/routing/channel_strip_node.hpp>
 
@@ -35,6 +36,10 @@
 #include <cmath>
 #include <cstddef>
 #include <memory>
+
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
 
 namespace SushiDSP
 {
