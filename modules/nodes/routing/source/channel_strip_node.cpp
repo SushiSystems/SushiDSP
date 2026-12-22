@@ -27,8 +27,7 @@
  * @author Mustafa Garip
  */
 
-// _USE_MATH_DEFINES makes MSVC's <cmath> declare M_PI; the guard below covers a precompiled
-// header that already included <cmath> before this define.
+// MSVC declares M_PI only under _USE_MATH_DEFINES; the guard below covers a PCH's <cmath>.
 #define _USE_MATH_DEFINES
 #include <SushiDSP/nodes/routing/channel_strip_node.hpp>
 
