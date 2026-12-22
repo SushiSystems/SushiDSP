@@ -2,7 +2,7 @@
 # SushiDSP - https://github.com/SushiSystems/SushiDSP
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""sd's help screen groups its commands under three headings and carries examples."""
+"""sd's help screen groups its commands under four headings and carries examples."""
 
 from __future__ import annotations
 
@@ -20,12 +20,11 @@ pytestmark = pytest.mark.small
 
 K_GROUPS = {
     "Build": [
-        "configure", "build", "test", "bench", "run", "clean", "check", "docs", "backlog",
-        "design",
-        "map",
+        "configure", "build", "test", "bench", "run", "clean", "check", "docs",
     ],
     "Environment": ["config", "env", "setup", "doctor", "link", "unlink"],
     "Application": ["host"],
+    "Records": ["backlog", "design", "map"],
 }
 K_ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*m")
 
@@ -65,7 +64,7 @@ def _commands_by_heading(page: str) -> dict[str, list[str]]:
     return grouped
 
 
-def test_root_help_lists_the_three_groups():
+def test_root_help_lists_the_four_groups():
     lines = [line.rstrip() for line in _run("--help").splitlines()]
     positions = [lines.index(heading) for heading in K_GROUPS]
     assert positions == sorted(positions)
