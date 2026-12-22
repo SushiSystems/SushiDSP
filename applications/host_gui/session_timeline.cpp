@@ -178,12 +178,12 @@ bool SessionTimeline::publish_lane(std::size_t track, std::vector<ClipPlacement>
             return false;
         }
 
-        // The take is read frame for frame against the session's rate (B-114).
+        // The take is read frame for frame against the session's rate.
         if (std::abs(take->sample_rate() - sample_rate_) > 0.5)
         {
             SD_LOG_WARN(K_HOST_GUI_LOG_CATEGORY,
                         "take '{}' was recorded at {} Hz and the session runs at {} Hz; the clip "
-                        "plays at {} % of its speed (B-114)",
+                        "plays at {} % of its speed",
                         placement.path, take->sample_rate(), sample_rate_,
                         100.0 * sample_rate_ / take->sample_rate());
         }

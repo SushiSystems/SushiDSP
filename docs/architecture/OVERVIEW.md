@@ -72,8 +72,7 @@ cases; `capture` and `room` (phases 12 and 14) are phase modules the same way. `
 module allowed to depend on every product at once, `node_registry()` and `make_node()` are
 the id-to-instance catalog every host in `applications/` builds a rig from today. Adding a product
 adds one entry there; the host GUI still names products by id in
-`applications/host_gui/ui/panel_library.cpp`, `ui/gear_filter.cpp` and `topology_applier.cpp`, which
-backlog entry B-73 records. The plugin in `applications/plugin`
+`applications/host_gui/ui/panel_library.cpp`, `ui/gear_filter.cpp` and `topology_applier.cpp`. The plugin in `applications/plugin`
 draws from the same catalog through the host's `RigController`. `rig_preset` serializes
 a rig (descriptor id plus parameter values) to and from JSON. This is the dependency rule
 design spec §8 states for `modules/`; what is verified here is that `modules/catalog/node_registry/`

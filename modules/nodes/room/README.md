@@ -297,8 +297,8 @@ decay against the measured one:
 
 The tests bound 500 Hz to 2 kHz: within a fifth for Motus, within a quarter for CR2. Below
 500 Hz the two rooms disagree, Motus wanting less loss and CR2 more, so no single figure fits
-both there; backlog entry B-18 carries that
-figure and `docs/design/ROOM/README.md` section 11 the evidence.
+both there; `docs/design/ROOM/README.md`
+section 11 holds the evidence.
 
 ## Which thread runs what
 
@@ -694,7 +694,6 @@ The room at its limits renders 27 pairs in 1.280 ms, with a 4x12's 28 element ta
 of every microphone pair. A microphone added to one cabinet costs 0.033 ms. The last row is the
 cabinet section's gate, set at 2.67 ms, half the block, and it does not pass: three JCM800
 amplifiers alone cost 2.03 ms, so the gate leaves the room 0.64 ms.
-Backlog entry B-9 carries it.
 
 ## Sizes fixed at `prepare()`
 

@@ -120,8 +120,7 @@ lists; copy the file into one of them, or add the build folder to `CLAP_PATH`.
 
 The plugin compiles `rig_controller.cpp`, `slot_graph.cpp`, `session_timeline.cpp`,
 `rig_persistence.cpp` and `rig_topology.cpp` from `applications/host_gui` by source list, the
-way `tests/CMakeLists.txt` does. Backlog entry B-52 turns that list into
-a library.
+way `tests/CMakeLists.txt` does.
 
 ## Dependencies
 
