@@ -5,6 +5,7 @@
 
 # Finds the installed packages and fetches the third-party libraries the products need. Each
 # function provides one dependency; the root build file and cmake/SushiDSPProducts.cmake call them.
+# A copy that merely lies on PATH, such as a conda one, is never taken for an installed package.
 
 include(FetchContent)
 
@@ -65,7 +66,7 @@ function(sushidsp_fetch_sdl2)
     if(NOT SUSHIDSP_BUILD_SDL2)
         return()
     endif()
-    find_package(SDL2 CONFIG QUIET)
+    find_package(SDL2 CONFIG QUIET NO_SYSTEM_ENVIRONMENT_PATH)
     # The shared library comes first: a static one defines the Wayland protocol symbols GLFW also does.
     if(TARGET SDL2::SDL2)
         add_library(sushidsp_sdl2_library INTERFACE)
@@ -97,7 +98,7 @@ endfunction()
 # The installed package is the first choice (cli/sushistack.deps.toml declares it, so
 # `hub install` and `sd setup` provide it); the fetch is the fallback for a machine that has none.
 function(sushidsp_provide_json)
-    find_package(nlohmann_json 3.11 QUIET)
+    find_package(nlohmann_json 3.11 CONFIG QUIET NO_SYSTEM_ENVIRONMENT_PATH)
     if(nlohmann_json_FOUND)
         return()
     endif()
@@ -113,7 +114,7 @@ endfunction()
 # Provides GLFW and Dear ImGui (with GLFW and OpenGL 3 backends) through the imgui target:
 # prefers prebuilt packages (vcpkg or system) and falls back to FetchContent when absent.
 function(sushidsp_fetch_imgui)
-    find_package(imgui CONFIG QUIET)
+    find_package(imgui CONFIG QUIET NO_SYSTEM_ENVIRONMENT_PATH)
     if(TARGET imgui::imgui)
         get_target_property(_sd_imgui_incs imgui::imgui INTERFACE_INCLUDE_DIRECTORIES)
         set(_sd_imgui_has_backends FALSE)
@@ -131,7 +132,7 @@ function(sushidsp_fetch_imgui)
         endif()
     endif()
 
-    find_package(glfw3 CONFIG QUIET)
+    find_package(glfw3 CONFIG QUIET NO_SYSTEM_ENVIRONMENT_PATH)
     if(NOT TARGET glfw)
         FetchContent_Declare(
             glfw

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-23 — cmake: Fixed SDL2, GLFW, Dear ImGui and nlohmann/json being taken from a copy that only lies on `PATH`, such as a conda one (`cmake/SushiDSPDependencies.cmake`).
+
 ## v0.2.0 — 2026-12-23
 
 - 2026-12-23 — tests: Merged the two tests of the room's corner bass, which held one bound at two render lengths, into one (`test_standing_waves.cpp`).
