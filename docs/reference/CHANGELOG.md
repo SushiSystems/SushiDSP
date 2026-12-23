@@ -2,13 +2,12 @@
 
 ## Unreleased
 
+## v0.2.0 — 2026-12-23
+
 - 2026-12-23 — cli: Added `sd package`, which installs a release build of the host and the plugin and archives it with every licence text (`cmake/SushiDSPPackage.cmake`).
 - 2026-12-23 — cmake: Added `SUSHIDSP_DISTRIBUTION`, which builds a tree `sd package` may archive: no ASIO SDK, no profiler, pinned libraries (`CMakeLists.txt`).
 - 2026-12-23 — ci: Made a version tag publish the Windows and Linux archives with the documentation bundle, and a run started by hand rehearse it (`release.yml`).
 - 2026-12-23 — cmake: Fixed SDL2, GLFW, Dear ImGui and nlohmann/json being taken from a copy that only lies on `PATH`, such as a conda one (`cmake/SushiDSPDependencies.cmake`).
-
-## v0.2.0 — 2026-12-23
-
 - 2026-12-23 — tests: Merged the two tests of the room's corner bass, which held one bound at two render lengths, into one (`test_standing_waves.cpp`).
 - 2026-12-23 — tests: Moved the long numerical tests, which touch no device, from large to medium so that CI runs them (`test_standing_waves.cpp`, `test_seam.cpp`, `test_output.cpp`, `test_dk_netlist.cpp`, `test_metronome.cpp`).
 - 2026-12-23 — docs: Corrected the CMake version, the linked Sushi libraries, the modelled circuits and the known limits (`README.md`, `INSTALL.md`, `INTRODUCTION.md`, `FAQ.md`, `API_REFERENCE.md`).
