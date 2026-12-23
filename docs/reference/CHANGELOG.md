@@ -63,6 +63,7 @@
 - 2026-12-23 — host_gui: Split the window into the settings, the view of the rig and the caretaker of a session; `Workspace` only puts them together (`ui/workspace.cpp`).
 - 2026-12-23 — host_gui: Moved the reading and the writing of the master strip out of the project file's unit (`master_codec.hpp`).
 - 2026-12-23 — host_gui: Fixed a project refused halfway leaving a session that held parts of both; the session is now put back (`session_file.cpp`).
+- 2026-12-23 — host_gui: Fixed a saved project counting as changed after a device that did not open (`session_caretaker.cpp`).
 - 2026-12-23 — docs: Wrote the recorder page of the host's design, phases 7 to 12 (`docs/design/GUI_UX_REDESIGN/RECORDER.md`).
 - 2026-12-23 — docs: Wrote why the rack units have circuits of their own (`docs/design/SUSHIDSP/RACK_UNITS.md`).
 - 2026-12-23 — docs: Wrote the look, the rig model, the studio, the effects loop and the shipped rooms into their design topics (`docs/design/GUI_UX_REDESIGN/README.md`, `docs/design/ROOM/README.md`).

@@ -67,7 +67,11 @@ void SessionCaretaker::take_over(Session& session, std::uint32_t count_in_bars)
 
 void SessionCaretaker::let_go()
 {
-    was_saved_ = session_ != nullptr && !project_->has_unsaved_work();
+    if (session_ == nullptr)
+    {
+        return;
+    }
+    was_saved_ = !project_->has_unsaved_work();
     freezer_.reset();
     presets_.reset();
     project_.reset();

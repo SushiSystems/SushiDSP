@@ -146,6 +146,20 @@ TEST_F(Small_SessionCaretaker, SavedWorkIsStillSavedAtTheRateOfTheNextDevice)
     EXPECT_FALSE(caretaker_.project().has_unsaved_work());
 }
 
+TEST_F(Small_SessionCaretaker, SavedWorkIsStillSavedAfterADeviceThatDidNotOpen)
+{
+    take_over(session_);
+    ASSERT_TRUE(caretaker_.project().save(K_PATH, error_)) << error_;
+    Session next({44100.0, 64, 2}, catalogue(), files());
+
+    // The device between the two never gave a session.
+    caretaker_.let_go();
+    caretaker_.let_go();
+    take_over(next);
+
+    EXPECT_FALSE(caretaker_.project().has_unsaved_work());
+}
+
 TEST_F(Small_SessionCaretaker, UnsavedWorkIsStillUnsavedAfterAnotherDeviceOpens)
 {
     take_over(session_);

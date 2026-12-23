@@ -62,7 +62,8 @@ class SessionCaretaker
         /// @param session The session; it stays alive until let_go().
         void take_over(Session& session, std::uint32_t count_in_bars);
 
-        /// @brief Lets go of the session, before another device takes it apart.
+        /// @brief Lets go of the session, before another device takes it apart; without one it does
+        /// nothing.
         void let_go();
 
         /// @brief Returns the project the session is.
