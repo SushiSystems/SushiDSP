@@ -291,9 +291,10 @@ the phase bounded across a long starved run.
 
 `tools/dsp/design_resampler.py` writes this file together with
 `modules/foundation/math/include/SushiDSP/foundation/math/resampler_design.hpp`; a hand edit is lost at the next run. The tool
-versions, the measurements and the half-width ruling are recorded once, under `resampler_design.hpp`
-in the [header README](../include/SushiDSP/README.md). The same section records how the comments
-in the two committed files differ from what the generator writes.
+versions, the measurements and the half-width ruling are recorded once, in
+[the `resampler_design.hpp` notes](#modulesfoundationmathincludesushidspfoundationmathresampler_designhpp)
+above. The same section records how the comments in the two committed files differ from what the
+generator writes.
 
 ### `modules/foundation/math/source/streaming_convolution.cpp`
 
