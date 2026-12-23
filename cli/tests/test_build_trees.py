@@ -100,12 +100,12 @@ def test_a_stopped_gate_refuses_the_build_before_any_command(project):
 
 
 @pytest.mark.medium
-def test_the_configure_carries_both_launcher_entries(project):
+def test_the_configure_carries_every_launcher_entry(project):
     assert project_svc.build(None, workspace=project.workspace) == 0
 
     configure = _configure_of(project)
     expected = build_admission.launcher_defines(project.build_dir, "")
-    assert len(expected) == 2
+    assert len(expected) == 3
     for entry in expected:
         assert configure[configure.index(entry) - 1] == "-D"
 
