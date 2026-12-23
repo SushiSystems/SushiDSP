@@ -1,6 +1,5 @@
 # Names the manual may write that the source cannot hold. One regular expression per line, ' # reason' after it.
 applications/plugin # design intent named by the design spec; the folder does not exist yet
-cli/config\.local\.toml # a developer's git-ignored local configuration file
 contract/describe\.schema\.json # owned by SushiHub, not this repository
 docs/reference/DOCS_BUNDLE\.md # owned by SushiCore, not this repository
 assets/ir/default_4x12\.wav # named as absent in KNOWN_ISSUES.md; the tree does not hold it
