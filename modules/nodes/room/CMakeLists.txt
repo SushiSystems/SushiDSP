@@ -19,6 +19,7 @@ add_library(room STATIC
     source/ambisonic_encoder.cpp
     source/room_scene.cpp
     source/starter_scene.cpp
+    source/room_preset.cpp
     source/early_reflection_renderer.cpp
     source/late_reverb.cpp
     source/modal_bank.cpp

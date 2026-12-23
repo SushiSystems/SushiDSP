@@ -30,6 +30,7 @@
 #include <SushiDSP/nodes/room/room_arrangement.hpp>
 
 #include <algorithm>
+#include <cmath>
 
 #include <SushiDSP/nodes/room/starter_scene.hpp>
 
@@ -53,6 +54,46 @@ namespace SushiDSP::Room
                                 {
                                     return entry.id == id;
                                 });
+        }
+        /// @brief Holds how far from every wall a moved item is kept, in metres.
+        constexpr double K_WALL_MARGIN_M = 0.1;
+
+        /// @brief Brings a coordinate inside a room's span, a margin away from both walls.
+        double inside(double value, double span) noexcept
+        {
+            return std::clamp(value, K_WALL_MARGIN_M, span - K_WALL_MARGIN_M);
+        }
+
+        /// @brief Brings a position inside a room.
+        room::Vec3 inside(const room::Vec3& position, const room::Vec3& size) noexcept
+        {
+            return {inside(position.x, size.x), inside(position.y, size.y),
+                    inside(position.z, size.z)};
+        }
+
+        /// @brief Carries a pose along with a body that moved, keeping its place and its facing
+        /// relative to that body.
+        /// @param pose The pose to carry.
+        /// @param from Where the body stood.
+        /// @param to Where the body stands now.
+        Pose carried(const Pose& pose, const Pose& from, const Pose& to) noexcept
+        {
+            const double turn = to.yaw_rad - from.yaw_rad;
+            const double x = pose.position.x - from.position.x;
+            const double y = pose.position.y - from.position.y;
+            return Pose{{to.position.x + std::cos(turn) * x - std::sin(turn) * y,
+                         to.position.y + std::sin(turn) * x + std::cos(turn) * y,
+                         to.position.z + pose.position.z - from.position.z},
+                        pose.yaw_rad + turn};
+        }
+
+        /// @brief Returns the squared distance between two points, in square metres.
+        double distance_squared(const room::Vec3& a, const room::Vec3& b) noexcept
+        {
+            const double x = a.x - b.x;
+            const double y = a.y - b.y;
+            const double z = a.z - b.z;
+            return x * x + y * y + z * z;
         }
     } // namespace
 
@@ -277,6 +318,41 @@ namespace SushiDSP::Room
             }
         }
         return true;
+    }
+
+    void move_into(Arrangement& arrangement, const room::RoomScene& scene)
+    {
+        const std::vector<SourcePlacement> before = arrangement.sources();
+        const room::Vec3& size = scene.dimensions;
+        arrangement.set_shell(scene);
+        arrangement.set_listener(Pose{scene.listener_position, scene.listener_yaw_rad});
+
+        const Pose first{scene.source_position, scene.source_yaw_rad};
+        for (std::size_t index = 0; index < before.size(); ++index)
+        {
+            Pose moved = index == 0 ? first : carried(before[index].pose, before[0].pose, first);
+            moved.position = inside(moved.position, size);
+            arrangement.move_source(before[index].id, moved);
+        }
+
+        const std::vector<MicrophonePlacement> microphones = arrangement.microphones();
+        for (MicrophonePlacement microphone : microphones)
+        {
+            const auto nearest = std::min_element(
+                before.begin(), before.end(),
+                [&microphone](const SourcePlacement& a, const SourcePlacement& b)
+                {
+                    return distance_squared(a.pose.position, microphone.pose.position) <
+                           distance_squared(b.pose.position, microphone.pose.position);
+                });
+            if (nearest != before.end())
+            {
+                microphone.pose = carried(microphone.pose, nearest->pose,
+                                          arrangement.find_source(nearest->id)->pose);
+            }
+            microphone.pose.position = inside(microphone.pose.position, size);
+            arrangement.update_microphone(microphone);
+        }
     }
 
     bool shells_equal(const room::RoomScene& left, const room::RoomScene& right) noexcept

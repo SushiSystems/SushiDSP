@@ -194,14 +194,11 @@ namespace
         for_each_target(visitor, {44100.0, 48000.0, 96000.0, 192000.0}, {1.0, 2.0, 3.0, 4.0}, {0.0, 5.0, 30.0});
     }
 
-    /// @brief Calls the visitor with the targets of the continuity case: every material but the
-    /// doorway at the two rates 48 and 96 kHz, the 96 kHz one being where the original sweep of the
-    /// full set read its worst move (0.128), at orders one and four and behind 0 and 30 m of air:
-    /// 112 targets of the 672 in for_every_target(). A bound that holds on all 672 holds on any
-    /// subset, so K_SMALL_NUDGE_MOVE and K_LARGE_NUDGE_MOVE are not touched.
-    void for_every_continuity_target(const TargetVisitor& visitor)
+    /// @brief Calls the visitor with every material but the doorway at one rate, at orders one and
+    /// four and behind 0 and 30 m of air: 56 targets, a subset of for_every_target()'s.
+    void for_every_continuity_target(const TargetVisitor& visitor, double rate)
     {
-        for_each_target(visitor, {48000.0, 96000.0}, {1.0, 4.0}, {0.0, 30.0});
+        for_each_target(visitor, {rate}, {1.0, 4.0}, {0.0, 30.0});
     }
 
     /// @brief Returns the target with one band raised by the given decibels.
@@ -309,6 +306,17 @@ namespace
     class Small_BandResponseFitDip : public ::testing::TestWithParam<DipRow>
     {
     };
+
+    /// @brief Holds one sample rate the continuity of the fit is checked at.
+    struct RateRow
+    {
+            const char* name;
+            double rate;
+    };
+
+    class Small_BandResponseFitContinuity : public ::testing::TestWithParam<RateRow>
+    {
+    };
 } // namespace
 
 TEST(Small_BandResponseFit, BandResponseFitClearsOneDecibelForEveryMaterialToEveryOrder)
@@ -355,10 +363,14 @@ INSTANTIATE_TEST_SUITE_P(
                       DipRow{"OfAGarageWall", {-0.05f, -0.19f, -0.76f, -3.11f, -11.50f, -3.49f}}),
     row_name<DipRow>);
 
-TEST(Small_BandResponseFit, BandResponseFitMovesCoefficientsContinuouslyWithTheTarget)
+TEST_P(Small_BandResponseFitContinuity, BandResponseFitMovesCoefficientsContinuouslyWithTheTarget)
 {
-    for_every_continuity_target(expect_fit_moves_continuously);
+    for_every_continuity_target(expect_fit_moves_continuously, GetParam().rate);
 }
+
+INSTANTIATE_TEST_SUITE_P(Rates, Small_BandResponseFitContinuity,
+                         ::testing::Values(RateRow{"At48Kilohertz", 48000.0}, RateRow{"At96Kilohertz", 96000.0}),
+                         row_name<RateRow>);
 
 TEST(Small_BandResponseFit, BandResponseFitGivesTheSameFitAndTheSameStepsOnASecondCall)
 {

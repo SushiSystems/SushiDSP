@@ -85,16 +85,26 @@ namespace
             std::size_t swap;
     };
 
+    /// @brief Returns the steady render of the microphone scene, which every fade starts from,
+    /// made once.
+    const std::vector<float>& steady_microphone_render()
+    {
+        static const std::vector<float> steady =
+            render(*prepared_node(microphone_scene(), K_LISTENER_MICROPHONE),
+                   tone(K_RENDER_BLOCKS * K_BLOCK));
+        return steady;
+    }
+
     /// @brief Renders the microphone's tone through a node that moves from the microphone scene
-    /// to another, and through a steady node for each. A scene equal to the first needs no second
-    /// steady node.
+    /// to another, and through a steady node for the other. A scene equal to the first needs no
+    /// second steady node.
     FadeRenders render_fade(const RoomScene& scene_b, bool same_scene)
     {
         const RoomScene scene_a = microphone_scene();
         const std::vector<float> input = tone(K_RENDER_BLOCKS * K_BLOCK);
         FadeRenders renders;
         renders.swap = static_cast<std::size_t>(K_SWAP_BLOCK) * K_BLOCK;
-        renders.steady_a = render(*prepared_node(scene_a, K_LISTENER_MICROPHONE), input);
+        renders.steady_a = steady_microphone_render();
         renders.steady_b =
             same_scene ? renders.steady_a
                        : render(*prepared_node(scene_b, K_LISTENER_MICROPHONE), input);
@@ -155,8 +165,14 @@ namespace
     }
 } // namespace
 
+/// @brief Makes the steady render every move starts from once for the cases.
 class Medium_RoomNodeCrossfade : public ::testing::TestWithParam<MoveRow>
 {
+    protected:
+        static void SetUpTestSuite()
+        {
+            steady_microphone_render();
+        }
 };
 
 TEST_P(Medium_RoomNodeCrossfade, RoomNodeRendersTheOldSceneUntilThePublishIsAdopted)

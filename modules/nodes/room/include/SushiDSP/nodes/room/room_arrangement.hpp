@@ -217,6 +217,14 @@ namespace SushiDSP::Room
             std::vector<MicrophonePlacement> microphones_;
     };
 
+    /// @brief Moves everything an arrangement holds into another room. The first cabinet and the
+    /// listener take the poses the scene gives; the other cabinets keep their place beside the
+    /// first, each microphone keeps its place against the cabinet nearest to it, and whatever would
+    /// stand past a wall is brought inside.
+    /// @param arrangement The arrangement to move.
+    /// @param scene The room to move into; its microphone is not taken.
+    void move_into(Arrangement& arrangement, const room::RoomScene& scene);
+
     /// @brief Reports whether two scenes describe the same room and the same cabinet geometry,
     /// whatever stands where: every field a pose-free design reads.
     /// @param left One scene.

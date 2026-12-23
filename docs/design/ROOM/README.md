@@ -1,6 +1,6 @@
 # Room
 
-**Status:** Open — phase 4 building, the low-band built-room loss unresolved
+**Status:** Open — phases 1-5 to be verified
 **About:** The room a cabinet is heard in: the shell, its finishes and its furnishings, and the node that renders them.
 **Modules:** modules/nodes/room, modules/nodes/room_scenes
 
@@ -11,7 +11,8 @@ furniture, so the room a musician plays in, with a bed, a desk and a wardrobe, c
 described, and the default scene decays about three times longer than the furnished rooms it
 stands for. This document records the design that closes the gap. The physics of the module as
 built is in [`modules/nodes/room/README.md`](../../../modules/nodes/room/README.md), and the room node
-as it stands, one cabinet in one room, is [the room path](PATH.md).
+as it stands, one cabinet in one room, is [the room path](PATH.md). The rooms a person can take
+ready-made are [the shipped rooms](SHIPPED_ROOMS.md).
 
 A user builds a garage, a bathroom, a living room or a bedroom in three layers, and the module
 renders the decay, the early reflections and the standing waves that room really has:
@@ -254,6 +255,7 @@ What this leaves out is under "What this does not do": a furnishing casts no sha
 | 2 | Preset keys and `furnishings` JSON, the layered panel with its furnishing and patch lists | built |
 | 3 | Coverings as materials, finish rows, `starter_scene()` as what a fresh slot loads | built |
 | 4 | Tier 2 comparison against Motus and BRAS CR2, the built room's loss, the module README and known issues. Done from 500 Hz up; below 500 Hz the two rooms disagree | building |
+| 5 | Shipped rooms, larger shells and several rooms in one rig | built |
 
 The task order is
 the room furnishings plan in the version history.

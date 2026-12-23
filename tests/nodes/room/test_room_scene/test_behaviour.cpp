@@ -305,15 +305,34 @@ TEST(Small_RoomScene, RoomSceneRefusesADimensionOutsideItsBounds)
     EXPECT_FALSE(too_small.is_valid(reason));
     EXPECT_NE(reason.find('x'), std::string::npos);
     EXPECT_NE(reason.find("1.5"), std::string::npos);
-    EXPECT_NE(reason.find("12"), std::string::npos);
+    EXPECT_NE(reason.find("40"), std::string::npos);
 
     RoomScene too_large = SushiDSP::test::garage_scene();
-    too_large.dimensions.x = 15.0;
+    too_large.dimensions.x = 41.0;
     reason.clear();
     EXPECT_FALSE(too_large.is_valid(reason));
     EXPECT_NE(reason.find('x'), std::string::npos);
     EXPECT_NE(reason.find("1.5"), std::string::npos);
-    EXPECT_NE(reason.find("12"), std::string::npos);
+    EXPECT_NE(reason.find("40"), std::string::npos);
+}
+
+TEST(Small_RoomScene, RoomSceneTakesALongRoomWhoseShortestSideIsWithinItsBound)
+{
+    RoomScene hall = SushiDSP::test::garage_scene();
+    hall.dimensions.x = 40.0;
+
+    std::string reason;
+    EXPECT_TRUE(hall.is_valid(reason)) << reason;
+}
+
+TEST(Small_RoomScene, RoomSceneRefusesARoomWhoseShortestSideIsOverItsBound)
+{
+    RoomScene cavern = SushiDSP::test::garage_scene();
+    cavern.dimensions = {20.0, 20.0, 12.5};
+
+    std::string reason;
+    EXPECT_FALSE(cavern.is_valid(reason));
+    EXPECT_NE(reason.find("shortest"), std::string::npos) << reason;
 }
 
 TEST(Small_RoomScene, RoomSceneRefusesAPoseOutsideTheRoom)

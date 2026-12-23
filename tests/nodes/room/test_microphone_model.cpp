@@ -419,12 +419,20 @@ TEST_P(Small_MicrophoneTable, NamesItsTransducerAndItsCitation)
     EXPECT_STRNE(preset.citation, "");
 }
 
+TEST_P(Small_MicrophoneTable, ItsCurveIsZeroDecibelsAtOneKilohertz)
+{
+    const SushiDSP::room::MicrophonePreset& preset = SushiDSP::room::microphone_preset(GetParam());
+
+    ASSERT_EQ(SushiDSP::room::K_BAND_CENTRES_HZ[3], 1000.0);
+    EXPECT_EQ(preset.on_axis_db[3], 0.0f);
+}
+
 INSTANTIATE_TEST_SUITE_P(Kinds, Small_MicrophoneTable, ::testing::ValuesIn(all_kinds()), kind_name);
 
 TEST(Small_MicrophoneModel, UnknownKeyIsNotFoundAndLeavesTheKindAlone)
 {
     MicrophoneKind untouched = MicrophoneKind::FlatCondenser;
-    EXPECT_FALSE(SushiDSP::room::find_microphone("sm57", untouched));
+    EXPECT_FALSE(SushiDSP::room::find_microphone("no_such_microphone", untouched));
     EXPECT_EQ(untouched, MicrophoneKind::FlatCondenser);
 }
 

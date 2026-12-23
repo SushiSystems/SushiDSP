@@ -39,9 +39,21 @@ namespace SushiDSP::room
         /// @brief Holds pi.
         constexpr double K_PI = 3.14159265358979323846;
 
+        /// @brief Says how a curve was read: README.md, "Microphones".
+        constexpr const char* K_CHART = "published response chart, read to 0.5 dB";
+
         /// @brief Holds the shipped microphones, ordered as MicrophoneKind.
         constexpr std::array<MicrophonePreset, K_MICROPHONE_KIND_COUNT> K_PRESETS = {
-            K_MICROPHONE_FLAT_CARDIOID};
+            K_MICROPHONE_FLAT_CARDIOID,
+            MicrophonePreset{"MS 57", PolarPattern::Cardioid,
+                             {-3.0f, -1.0f, -0.5f, 0.0f, 0.5f, 2.0f}, K_CHART, "ms57", "dynamic"},
+            MicrophonePreset{"DM 421", PolarPattern::Cardioid,
+                             {0.0f, 0.0f, 0.0f, 0.0f, 2.0f, 7.0f}, K_CHART, "dm421", "dynamic"},
+            MicrophonePreset{"E 960", PolarPattern::Supercardioid,
+                             {-3.0f, -1.0f, 0.0f, 0.0f, 0.0f, 4.5f}, K_CHART, "e960", "dynamic"},
+            MicrophonePreset{"4083 Ribbon", PolarPattern::FigureEight,
+                             {0.0f, 0.5f, -0.5f, 0.0f, 1.0f, 1.0f}, K_CHART, "ribbon4083",
+                             "ribbon"}};
 
         /// @brief Holds the pressure share of each PolarPattern in enumeration order.
         constexpr std::array<double, 4> K_PRESSURE_SHARE = {1.0, 0.5, 0.366, 0.0};

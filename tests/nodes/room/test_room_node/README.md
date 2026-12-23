@@ -105,7 +105,7 @@ what the taps leave of the field, so a move steps its coefficients on the networ
 state, 3 % in the second section here. Spec 5.3 and the README's crossfade section carry the
 figures.
 
-The publish is applied before block 64, not 200. The taps read a ring of 8397 frames, 33 blocks, so a swap at 16384 frames has settled their filters; the tail's network runs on through the swap with the coefficients as its only difference, and it is no louder at 64 blocks than at 200. Each render is 72 blocks where it was 400. The residual is read in dBFS, as before; the figures above were measured at block 200.
+The publish is applied before block 64, not 200. The taps read a ring of 8397 frames, 33 blocks, so a swap at 16384 frames has settled their filters; the tail's network runs on through the swap with the coefficients as its only difference, and it is no louder at 64 blocks than at 200. Each render is 72 blocks, and `SetUpTestSuite` makes the steady one that every move starts from. The residual is read in dBFS; the figures above were measured at block 200.
 
 ### `RoomNodeCrossfadesAPublishWithoutAStep`
 
@@ -232,7 +232,7 @@ step between the octaves is recorded; it is the reference's own change across th
 deficit, and no bound of physics. Measured 2026-09-09 before the shared reference: 7.7 dB in the
 garage at one pose.
 
-The `Large_` cases render 32768 frames at six poses of each room: the slowest decay of 1.9 s leaves 10^(-6 \* 0.68 / 1.9) = 0.7 % of the energy past the render, 0.03 dB, where the earlier render was 65536 frames. A band's mean power is the band's energy by Parseval, so the coarser bins do not move it. The `Medium_` cases average the same six poses of the garage over 16384 frames, 0.36 dB of truncation; the bound of 2 dB is the specified one. The octave holds about 115 modes whose widths overlap their spacing, so the rendered power carries cross terms of neighbouring modes that the design's sum leaves out, and they scatter from pose to pose: the first two poses read 2.37 dB on 2026-11-10, and the six together are what the bound was set for.
+The `Large_` cases render 32768 frames at six poses of each room: the slowest decay of 1.9 s leaves 10^(-6 \* 0.68 / 1.9) = 0.7 % of the energy past the render, 0.03 dB. A band's mean power is the band's energy by Parseval, so the coarser bins do not move it. The `Medium_` cases average the same six poses of the garage over 16384 frames, 0.36 dB of truncation, and read one render that `SetUpTestSuite` makes for both; the bound of 2 dB is the specified one. The octave holds about 115 modes whose widths overlap their spacing, so the rendered power carries cross terms of neighbouring modes that the design's sum leaves out, and they scatter from pose to pose: the first two poses read 2.37 dB on 2026-11-10, and the six together are what the bound was set for.
 
 ### `RoomNodeSwitchesTheModalLayerOffUnderTheLayerLimit`
 
@@ -240,7 +240,8 @@ The `Large_` cases render 32768 frames at six poses of each room: the slowest de
 
 f_s under 40 Hz gives a design with count zero and a crossover of zero, so the node's output is
 the geometric bricks alone: the early renderer's channel 0 plus the tail, sample for sample, on
-both outputs, with the crossovers bypassed.
+both outputs, with the crossovers bypassed. `SetUpTestSuite` builds the design's set once for the
+cases that read it.
 
 ### `RoomNodeReportsTheLoweredCrossoverWhenTheModesDoNotFit`
 

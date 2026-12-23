@@ -24,6 +24,6 @@ seam. No measured HRTF asset ships, so every rig runs the spherical-head fallbac
 empties the tail.
 
 Measured at 48 kHz in 256-frame blocks on a Release build, the node costs 0.238 ms per block for
-the ears and 0.113 ms for the microphone, 4.47 % and 2.11 % of one core; the JCM800 with a room
+the ears and 0.113 ms for the microphone, 4.47 % and 2.11 % of one core; the JMC 80 with a room
 after it costs 0.893 ms. [`modules/nodes/room/README.md`](../../../modules/nodes/room/README.md) carries the
 class-by-class record, the thread rules and every approximation named as such.

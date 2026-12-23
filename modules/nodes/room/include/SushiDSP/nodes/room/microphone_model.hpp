@@ -54,11 +54,15 @@ namespace SushiDSP::room
     /// microphone_model.cpp. A new microphone is one more name here and one more row there.
     enum class MicrophoneKind : std::uint8_t
     {
-        FlatCondenser = 0
+        FlatCondenser = 0,
+        Ms57,
+        Dm421,
+        E960,
+        Ribbon4083
     };
 
     /// @brief Counts the shipped microphones.
-    inline constexpr std::size_t K_MICROPHONE_KIND_COUNT = 1;
+    inline constexpr std::size_t K_MICROPHONE_KIND_COUNT = 5;
 
     /// @brief Holds one shipped microphone: what it is called, how it transduces, the pattern it
     /// starts with and its transcribed on-axis curve.
@@ -70,10 +74,10 @@ namespace SushiDSP::room
             /// @brief Stores the pattern a microphone of this kind starts with.
             PolarPattern pattern;
 
-            /// @brief Stores the on-axis response per band, in decibels, from the maker's sheet.
+            /// @brief Stores the on-axis response per band, in decibels over its 1 kHz level.
             std::array<float, K_BAND_COUNT> on_axis_db;
 
-            /// @brief Names the sheet the curve was transcribed from.
+            /// @brief Says where the curve was read from.
             const char* citation;
 
             /// @brief Names the microphone as a preset file spells it.

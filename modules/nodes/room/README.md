@@ -12,14 +12,11 @@ alone.
 describe each layer of one cabinet heard at one receiver, which is what every pair of the
 environment renders.
 
-Intent, the physics behind each solver and the acceptance list live in
-the room acoustics design spec in the version history;
-the task order is
-the room acoustics plan in the version history.
-This file records what the code in this directory does. `docs/design/ROOM/PATH.md` places the
-module in the tree and §9 carries its roadmap rows;
-the backlog's Room area holds what the phase
-knowingly left open.
+Intent, the physics behind each solver and the acceptance list live in the room acoustics design
+spec in the version history; the task order is the room acoustics plan in the version history. This
+file records what the code in this directory does. `docs/design/ROOM/PATH.md` places the module in
+the tree and §9 carries its roadmap rows; the backlog's Room area holds what the phase knowingly
+left open.
 
 ## Which class owns what
 
@@ -160,23 +157,27 @@ pressure per band, the air, and the capsule's pattern and proximity boost at tha
 distance and direction. `EarlyTapSet::direct_count` says how many leading taps those are: 7, 14
 or 28 for a microphone, one for the ears.
 
-The shares follow the model the far field already has. A cone's effective radius shrinks above
-the breakup frequency, and the centre element carries the centre disc's part of that shrinking
-piston's area: a seventh at 125 Hz, half at 4 kHz. The shares of a cabinet sum to one in every
-band, so on axis and far away the elements add up to the far field's unit gain
+The shares follow the model the far field already has. A cone's effective radius shrinks above the
+breakup frequency, and the centre element carries the centre disc's part of that shrinking piston's
+area: a seventh at 125 Hz, half at 4 kHz. The shares of a cabinet sum to one in every band, so on
+axis and far away the elements add up to the far field's unit gain
 (`DriverFieldAddsUpToOneOverTheDistanceFarOnAxis`). Close in, a capsule on the dust cap is nearest
 the element that holds the highs, one at the cone's edge is nearest the ring, and one between two
 cones takes two arrivals that comb (`DriverFieldIsBrighterOnTheDustCapThanAtTheConesEdge`). An
-element is never heard from nearer than 2 cm, and one behind the baffle plane takes the rear
-shelf.
+element is never heard from nearer than 2 cm, and one behind the baffle plane takes the rear shelf.
 
 ## What a scene has to clear
 
-`RoomScene::is_valid` bounds each dimension to [1.5, 12] m, holds the source, the listener and
-the microphone inside the box, holds each patch inside its own face, and refuses a room whose
-reverberation runs past `K_MAX_DECAY_SECONDS`, 12 s. That last bound is one chord change per bar at
-60 bpm, four seconds, with the previous chord 20 dB down when the next one lands; spec §4.1
-carries the derivation.
+`RoomScene::is_valid` bounds each dimension to [1.5, 40] m and the shortest of the three to 12 m,
+which sizes the reflections' rings, holds the source, the listener and the microphone inside the
+box, holds each patch inside its own face, and refuses a room whose reverberation runs past
+`K_MAX_DECAY_SECONDS`, 12 s. That last bound is one chord change per bar at 60 bpm, four seconds,
+with the previous chord 20 dB down when the next one lands; spec §4.1 carries the derivation.
+
+`room_preset(kind)` returns one of the seven shipped rooms, and `room_kind_of(shell, kind)` finds
+the one a shell equals. `Room::move_into` puts another shell round everything placed, each thing
+moved inside it. [`SHIPPED_ROOMS`](../../../docs/design/ROOM/SHIPPED_ROOMS.md) says what each is
+built of.
 
 `RoomScene` cannot ask `EyringDecay` for a decay time, since `EyringDecay` reads `RoomScene`, so
 the bound reaches the scene as a floor on the mean absorption that the scene computes itself:
@@ -199,7 +200,7 @@ and why it carries no doorway. What a fresh room slot and a preset with no `"roo
 is `starter_scene()`, the next section.
 
 The panel prints the reason `is_valid` writes, so a refused drag says which band, which value and
-which floor without any change to `DrawRoomPanel` or `RigController`.
+which floor without any change to `RoomInspector` or `RigController`.
 
 ## Furniture, coverings and the starter scene
 
@@ -295,10 +296,9 @@ decay against the measured one:
 | 2 kHz | 1.958 s | 2.029 s | 1.036 | 1.741 s | 2.084 s | 1.197 |
 | 4 kHz | 1.508 s | 1.584 s | 1.051 | 1.563 s | 1.588 s | 1.016 |
 
-The tests bound 500 Hz to 2 kHz: within a fifth for Motus, within a quarter for CR2. Below
-500 Hz the two rooms disagree, Motus wanting less loss and CR2 more, so no single figure fits
-both there; `docs/design/ROOM/README.md`
-section 11 holds the evidence.
+The tests bound 500 Hz to 2 kHz: within a fifth for Motus, within a quarter for CR2. Below 500 Hz
+the two rooms disagree, Motus wanting less loss and CR2 more, so no single figure fits both there;
+`docs/design/ROOM/README.md` section 11 holds the evidence.
 
 ## Which thread runs what
 
@@ -674,10 +674,10 @@ cabinet at (0.4, 0.5, 0.5) and the listener at (5.4, 3.4, 2.0), every layer runn
 | `EarlyReflectionRenderer::render`, a microphone's 111 taps | 97.3 | 0.47 % | 0.025 ms |
 | `ModalBank::process` | 171.9 | 0.83 % | 0.044 ms |
 | `BinauralDecoder::process` | 368.4 | 1.77 % | 0.094 ms |
-| JCM800 into `RoomNode` | 3683.2 | 17.68 % | 0.943 ms |
+| JMC 80 into `RoomNode` | 3683.2 | 17.68 % | 0.943 ms |
 | the room's share of that chain | 858.6 | 4.12 % | 0.220 ms |
 | `RoomNode`, three cabinets, ears and eight microphones | 5002.0 | 24.01 % | 1.280 ms |
-| three JCM800 into that room | 13915.6 | 66.80 % | 3.562 ms |
+| three JMC 80 into that room | 13915.6 | 66.80 % | 3.562 ms |
 
 The swap row is a bound and not a working figure: it republishes a scene on every block, which
 nothing does. A slider drag republishes at 30 Hz, one block in six at this rate and block size,
@@ -692,7 +692,7 @@ runs the taps one lane after another to the same samples.
 
 The room at its limits renders 27 pairs in 1.280 ms, with a 4x12's 28 element taps at the head
 of every microphone pair. A microphone added to one cabinet costs 0.033 ms. The last row is the
-cabinet section's gate, set at 2.67 ms, half the block, and it does not pass: three JCM800
+cabinet section's gate, set at 2.67 ms, half the block, and it does not pass: three JMC 80
 amplifiers alone cost 2.03 ms, so the gate leaves the room 0.64 ms.
 
 ## Sizes fixed at `prepare()`
@@ -772,21 +772,20 @@ fallback at the next `prepare()`.
 
 ## What the phase left open
 
-Twelve backlog entries belong to
-this module, each with its figure and its exit: below 500 Hz the built room's loss fits neither
-measured room, reading 0.75 times Motus's decay and 2.1 times CR2's at 125 Hz; the bed, desk, bookcase and kilim
-rows rest on a derivation or an analogue, since no measurement of them was found; the measured
-HRTF's third-order decoder misses the near ear by up to 5.1 dB above 5 kHz; four of the spec's fourteen material rows are
-untranscribed; the SM57 preset has no
-measured curve; modal damping at a gypsum boundary is about 30 % wrong; the FDN's own modes below
-f_s are crossed out rather than corrected; the raw octave step at the seam is recorded and not
-bounded; `BandResponseFit` stops at eight steps on about three fits in five; a structural rig edit
-rebuilds the node and empties its tail; a compensated ears
-set's tail floors at zero delay and lands 7.6 ms after its direct sound; and nothing between the
-node and the device bounds the output, which the decay gate narrows rather than closes. Two more,
-the
-converter's unweighted diffuse-field average and the tail's output filter stepping on its running
-state, were written when the change that caused them landed.
+Twelve backlog entries belong to this module, each with its figure and its exit: below 500 Hz the
+built room's loss fits neither measured room, reading 0.75 times Motus's decay and 2.1 times CR2's
+at 125 Hz; the bed, desk, bookcase and kilim rows rest on a derivation or an analogue, since no
+measurement of them was found; the measured HRTF's third-order decoder misses the near ear by up to
+5.1 dB above 5 kHz; four of the spec's fourteen material rows are untranscribed; the four close-up
+stage microphones follow published response charts read to 0.5 dB, at one distance and on axis, and none
+was measured here; modal damping at a gypsum boundary is about 30 % wrong; the FDN's
+own modes below f_s are crossed out rather than corrected; the raw octave step at the seam is
+recorded and not bounded; `BandResponseFit` stops at eight steps on about three fits in five; a
+structural rig edit rebuilds the node and empties its tail; a compensated ears set's tail floors at
+zero delay and lands 7.6 ms after its direct sound; and nothing between the node and the device
+bounds the output, which the decay gate narrows rather than closes. Two more, the converter's
+unweighted diffuse-field average and the tail's output filter stepping on its running state, were
+written when the change that caused them landed.
 
 ## Implementation notes
 

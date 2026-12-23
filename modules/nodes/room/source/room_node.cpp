@@ -52,6 +52,9 @@ namespace SushiDSP::room
     {
         constexpr float K_DEFAULT_DIRECT_DELAY = 0.0f;
 
+        /// @brief Names when a cabinet's direct sound arrives, in the order the parameter counts.
+        constexpr const char* K_ARRIVAL_NAMES[] = {"At once", "After its flight"};
+
         /// @brief Counts the receivers behind one cabinet at the limits.
         constexpr std::uint32_t K_RECEIVERS =
             static_cast<std::uint32_t>(Room::Arrangement::K_MAX_RECEIVERS);
@@ -399,7 +402,7 @@ namespace SushiDSP::room
     {
         static const ParameterTable<RoomNode, 1> table{{{
             {{"direct_delay", "Direct delay", 0.0f, 1.0f, K_DEFAULT_DIRECT_DELAY, ParamKind::Choice,
-              ""},
+              "", K_ARRIVAL_NAMES},
              [](RoomNode& n, float v)
              {
                  n.direct_delay_.store(std::clamp(std::round(v), 0.0f, 1.0f),

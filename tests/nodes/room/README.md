@@ -29,11 +29,11 @@ targets are one band cut with its neighbours flat; the third is the reference ga
 path through the 4x12, whose 2 kHz octave the array null pulls down. Measured: 0.20, 0.45 and
 0.10 dB.
 
-`BandResponseFitMovesCoefficientsContinuouslyWithTheTarget` took 0.43 s (Debug, 2026-11-10) over 672 targets,
-13 fits each. It now visits 112 of them: the 14 materials at 48 and 96 kHz (the original sweep read its
-worst move, 0.128, at 96 kHz), orders one and four and 0 and 30 m of air. The bounds
-`K_SMALL_NUDGE_MOVE` and `K_LARGE_NUDGE_MOVE` held over all 672 and so hold over any subset; they are not
-touched. At 49 microseconds a fit the case is estimated at 0.07 s and is `Small_BandResponseFit`.
+`BandResponseFitMovesCoefficientsContinuouslyWithTheTarget` visits 112 of the 672 targets with 13 fits
+each: the 14 materials, orders one and four, 0 and 30 m of air, in one case for 48 kHz and one for
+96 kHz, where the full sweep read its worst move, 0.128. The bounds `K_SMALL_NUDGE_MOVE` and
+`K_LARGE_NUDGE_MOVE` held over all 672 targets and so hold over any subset. A fit takes 70 microseconds
+in Debug, so a case takes about 0.05 s and the suite is `Small_BandResponseFitContinuity`.
 
 ## `test_cabinet_directivity.cpp`
 
@@ -765,7 +765,7 @@ inside it.
 
 ## `benchmark_room_node.cpp`
 
-### `measure_room_beside_jcm800`
+### `measure_room_beside_jmc80`
 
 `// The room's share is the chain less the amplifier alone.`
 

@@ -253,6 +253,14 @@ namespace SushiDSP::room
             }
         }
 
+        const double shortest = std::min({dimensions.x, dimensions.y, dimensions.z});
+        if (shortest > K_MAX_SHORTEST_DIMENSION)
+        {
+            reason = "the shortest dimension, " + std::to_string(shortest) + ", is over " +
+                     std::to_string(K_MAX_SHORTEST_DIMENSION);
+            return false;
+        }
+
         if (!pose_inside(source_position, dimensions, "source", reason) ||
             !pose_inside(listener_position, dimensions, "listener", reason) ||
             !pose_inside(microphone_position, dimensions, "microphone", reason))

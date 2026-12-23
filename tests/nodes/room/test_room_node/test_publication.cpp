@@ -92,7 +92,7 @@ TEST(Small_RoomNodePorts, RoomNodeOwnsOnePortForTheListenerAndOnePerMicrophone)
 TEST(Small_RoomNodeScenePublication, RoomNodeRefusesAnInvalidSceneBeforePrepare)
 {
     SushiDSP::room::RoomScene invalid = microphone_scene();
-    invalid.dimensions.x = 15.0;
+    invalid.dimensions.x = 41.0;
     SushiDSP::room::RoomNode fresh;
     const double dimension_before = fresh.scene().dimensions.x;
     std::string reason;
@@ -107,7 +107,7 @@ TEST(Medium_RoomNodeScenePublication, RoomNodeRefusesAnInvalidSceneAndKeepsTheOl
     std::unique_ptr<SushiDSP::room::RoomNode> node = prepared_node(valid, K_LISTENER_MICROPHONE);
 
     SushiDSP::room::RoomScene invalid = valid;
-    invalid.dimensions.x = 15.0;
+    invalid.dimensions.x = 41.0;
     std::string reason;
     EXPECT_FALSE(publish_scene(*node, invalid, reason));
     EXPECT_FALSE(reason.empty());

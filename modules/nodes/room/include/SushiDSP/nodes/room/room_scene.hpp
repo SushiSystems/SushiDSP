@@ -73,7 +73,11 @@ namespace SushiDSP::room
             static constexpr double K_MIN_DIMENSION = 1.5;
 
             /// @brief Bounds a shoebox dimension from above, in metres.
-            static constexpr double K_MAX_DIMENSION = 12.0;
+            static constexpr double K_MAX_DIMENSION = 40.0;
+
+            /// @brief Bounds the shortest of the three dimensions from above, in metres. The
+            /// reflections end at a time the shortest side sets, so this bound sizes their rings.
+            static constexpr double K_MAX_SHORTEST_DIMENSION = 12.0;
 
             /// @brief Bounds the reverberation time a scene may ask the module to render, in
             /// seconds. Spec section 4.1.

@@ -515,13 +515,23 @@ namespace
     constexpr long K_MAX_LAG_FRAMES = 60;
 } // namespace
 
-TEST(Medium_RoomNodeEarsDirectSound, RoomNodeEarsHearNothingBeforeTheAlignmentDelay)
+/// @brief Renders the dead room's direct sound once, before the cases that read it.
+class Medium_RoomNodeEarsDirectSound : public ::testing::Test
+{
+    protected:
+        static void SetUpTestSuite()
+        {
+            static_cast<void>(direct_sound());
+        }
+};
+
+TEST_F(Medium_RoomNodeEarsDirectSound, RoomNodeEarsHearNothingBeforeTheAlignmentDelay)
 {
     EXPECT_EQ(peak_of(direct_sound().ears[0], 0, K_SILENT_FRAMES), 0.0);
     EXPECT_EQ(peak_of(direct_sound().ears[1], 0, K_SILENT_FRAMES), 0.0);
 }
 
-TEST(Medium_RoomNodeEarsDirectSound, RoomNodeEarsHearThePeakAtTheCompensatedDelay)
+TEST_F(Medium_RoomNodeEarsDirectSound, RoomNodeEarsHearThePeakAtTheCompensatedDelay)
 {
     const double direct = compensated_direct_frames(K_EARS_DISTANCE_M);
     const long peak = nearest_peak(direct_sound().ears[0], direct, K_PEAK_WINDOW_FRAMES, 1e-3f);
@@ -529,7 +539,7 @@ TEST(Medium_RoomNodeEarsDirectSound, RoomNodeEarsHearThePeakAtTheCompensatedDela
     EXPECT_NEAR(static_cast<double>(peak), direct, K_PEAK_FRAME_TOLERANCE);
 }
 
-TEST(Medium_RoomNodeEarsDirectSound, RoomNodeLeftEarHearsTheDirectSoundThroughTheHrirPair)
+TEST_F(Medium_RoomNodeEarsDirectSound, RoomNodeLeftEarHearsTheDirectSoundThroughTheHrirPair)
 {
     ASSERT_GT(reference_peak(), K_AUDIBLE_PEAK);
     EXPECT_LT(peak_difference(direct_sound().ears[0], direct_sound().reference_left, 0,
@@ -537,7 +547,7 @@ TEST(Medium_RoomNodeEarsDirectSound, RoomNodeLeftEarHearsTheDirectSoundThroughTh
               K_REFERENCE_RELATIVE_TOLERANCE * reference_peak());
 }
 
-TEST(Medium_RoomNodeEarsDirectSound, RoomNodeRightEarHearsTheDirectSoundThroughTheHrirPair)
+TEST_F(Medium_RoomNodeEarsDirectSound, RoomNodeRightEarHearsTheDirectSoundThroughTheHrirPair)
 {
     ASSERT_GT(reference_peak(), K_AUDIBLE_PEAK);
     EXPECT_LT(peak_difference(direct_sound().ears[1], direct_sound().reference_right, 0,
@@ -545,13 +555,13 @@ TEST(Medium_RoomNodeEarsDirectSound, RoomNodeRightEarHearsTheDirectSoundThroughT
               K_REFERENCE_RELATIVE_TOLERANCE * reference_peak());
 }
 
-TEST(Medium_RoomNodeEarsDirectSound, RoomNodeEarsAgreeForASourceInTheMedianPlane)
+TEST_F(Medium_RoomNodeEarsDirectSound, RoomNodeEarsAgreeForASourceInTheMedianPlane)
 {
     EXPECT_LT(peak_difference(direct_sound().ears[0], direct_sound().ears[1], 0, K_DIRECT_WINDOW),
               K_EAR_SYMMETRY_RELATIVE_TOLERANCE * reference_peak());
 }
 
-TEST(Medium_RoomNodeEarsDirectSound, RoomNodeEarsHearTheFloorImageAfterTheDirectWindow)
+TEST_F(Medium_RoomNodeEarsDirectSound, RoomNodeEarsHearTheFloorImageAfterTheDirectWindow)
 {
     EXPECT_NEAR(static_cast<double>(onset(direct_sound().ears[0], K_DIRECT_WINDOW,
                                           K_DIRECT_RENDER_FRAMES, K_FLOOR_ONSET_FRACTION)),

@@ -40,6 +40,10 @@ namespace SushiDSP
     {
         /// @brief Holds the index of the last pattern the "pattern" parameter counts.
         constexpr float K_LAST_PATTERN = 3.0f;
+
+        /// @brief Names the patterns, in the order the parameter counts them.
+        constexpr const char* K_PATTERN_NAMES[] = {"Omni", "Cardioid", "Supercardioid",
+                                                   "Figure eight"};
     } // namespace
 
     MicrophoneNode::MicrophoneNode()
@@ -73,7 +77,8 @@ namespace SushiDSP
     const ParameterTable<MicrophoneNode, 4>& MicrophoneNode::parameters()
     {
         static const ParameterTable<MicrophoneNode, 4> table{{{
-            {{"pattern", "Pattern", 0.0f, K_LAST_PATTERN, 1.0f, ParamKind::Choice, ""},
+            {{"pattern", "Pattern", 0.0f, K_LAST_PATTERN, 1.0f, ParamKind::Choice, "",
+              K_PATTERN_NAMES},
              [](MicrophoneNode& n, float v)
              {
                  n.pattern_ = static_cast<Pattern>(

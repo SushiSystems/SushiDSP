@@ -126,19 +126,19 @@ namespace
     /// mode under f_s / 2 left out, the rest summed as the section's white-noise gain
     /// 2 / (1 - r^2) times b0^2 and psi^2 at the cabinet and the receiver, through the low
     /// half at the mode's frequency, times fs / 2 over the octave's width.
-    double modal_pose_power(const SushiDSP::room::RoomRenderSet& set, const RoomScene& scene)
+    double modal_pose_power(const SushiDSP::room::ModalDesign& design, const RoomScene& scene)
     {
-        const double crossover = set.crossover_hz;
+        const double crossover = design.crossover_hz;
         const std::vector<SushiDSP::room::ModalSolver::Mode> modes =
             SushiDSP::room::ModalSolver::enumerate(scene, crossover);
         double sum = 0.0;
-        for (std::size_t index = 0; index < modes.size() && index < set.modal.count; ++index)
+        for (std::size_t index = 0; index < modes.size() && index < design.count; ++index)
         {
             if (modes[index].frequency_hz < 0.5 * crossover)
             {
                 continue;
             }
-            const SushiDSP::room::ModalDesign::Mode& mode = set.modal.modes[index];
+            const SushiDSP::room::ModalDesign::Mode& mode = design.modes[index];
             const double psi = static_cast<double>(mode.source_gain) * mode.source_gain *
                                static_cast<double>(mode.ear_gain[0]) * mode.ear_gain[0];
             sum += mode.section[0] * mode.section[0] * 2.0 / (1.0 - mode.section[4]) * psi *
@@ -170,8 +170,8 @@ namespace
     std::array<OctavePower, 2> seam_octaves(const RoomScene& room, std::size_t poses,
                                             std::uint32_t frames)
     {
-        const SushiDSP::room::HrtfSet hrtf = SushiDSP::room::SphericalHeadHrtf::build(K_SAMPLE_RATE);
         const SushiDSP::room::DiffuseField field(room);
+        const double eyring_hz = SushiDSP::room::EyringDecay::schroeder_frequency_hz(room);
         const SushiDSP::room::Vec3 length = room.dimensions;
         std::array<OctavePower, 2> octaves{};
         for (std::size_t index = 0; index < poses; ++index)
@@ -182,17 +182,17 @@ namespace
             scene.listener_position = {pose[3] * length.x, pose[4] * length.y, pose[5] * length.z};
             scene.microphone_position = scene.listener_position;
             scene.microphone_pattern = SushiDSP::room::PolarPattern::Omni;
-            const std::unique_ptr<SushiDSP::room::RoomRenderSet> set =
-                SushiDSP::room::build_render_set(scene, hrtf, K_SAMPLE_RATE,
-                                                 SushiDSP::room::ListenerKind::Microphone);
-            const double crossover = set->crossover_hz;
+            const auto design =
+                std::make_unique<SushiDSP::room::ModalDesign>(SushiDSP::room::ModalSolver::design(
+                    scene, K_SAMPLE_RATE, eyring_hz, SushiDSP::room::ListenerKind::Microphone));
+            const double crossover = design->crossover_hz;
             std::unique_ptr<SushiDSP::room::RoomNode> node =
                 prepared_node(scene, K_LISTENER_MICROPHONE);
             const std::vector<double> power =
                 power_spectrum_db(render(*node, impulse(frames)), frames);
             const double weight = static_cast<double>(poses);
             octaves[0].rendered += seam_band_power(power, frames, 0.5 * crossover, crossover) / weight;
-            octaves[0].expected += modal_pose_power(*set, scene) / weight;
+            octaves[0].expected += modal_pose_power(*design, scene) / weight;
             octaves[1].rendered +=
                 seam_band_power(power, frames, crossover, 2.0 * crossover) / weight;
             octaves[1].expected += geometric_reference_power(field, crossover, frames) / weight;
@@ -210,14 +210,6 @@ namespace
     double geometric_level_db(const std::array<OctavePower, 2>& octaves)
     {
         return 10.0 * std::log10(octaves[1].rendered / octaves[1].expected);
-    }
-
-    /// @brief Returns the garage's octaves over the medium render, made once.
-    const std::array<OctavePower, 2>& medium_garage_octaves()
-    {
-        static const std::array<OctavePower, 2> octaves =
-            seam_octaves(SushiDSP::test::garage_scene(), K_MEDIUM_POSES, K_MEDIUM_FRAMES);
-        return octaves;
     }
 
     /// @brief Names one of the three reference rooms.
@@ -324,17 +316,29 @@ namespace
     constexpr std::size_t K_CROSSOVER_OPERATIONS = 2;
 } // namespace
 
-TEST(Medium_RoomNodeSeam, RoomNodeCarriesTheDesignedModalLevelInTheOctaveUnderTheCrossover)
+/// @brief Renders the garage at the six poses once for the cases that read its two octaves.
+class Medium_RoomNodeSeam : public ::testing::Test
+{
+    protected:
+        static void SetUpTestSuite()
+        {
+            octaves_ = seam_octaves(SushiDSP::test::garage_scene(), K_MEDIUM_POSES, K_MEDIUM_FRAMES);
+        }
+
+        static inline std::array<OctavePower, 2> octaves_;
+};
+
+TEST_F(Medium_RoomNodeSeam, RoomNodeCarriesTheDesignedModalLevelInTheOctaveUnderTheCrossover)
 {
     // The modal octave is held to the design's own figure at the pose.
-    const double level_db = modal_level_db(medium_garage_octaves());
+    const double level_db = modal_level_db(octaves_);
     RecordProperty("garage_modal_against_design_db", level_db);
     EXPECT_NEAR(level_db, 0.0, K_SEAM_BAND_DB);
 }
 
-TEST(Medium_RoomNodeSeam, RoomNodeCarriesTheDiffuseFieldLevelInTheOctaveOverTheCrossover)
+TEST_F(Medium_RoomNodeSeam, RoomNodeCarriesTheDiffuseFieldLevelInTheOctaveOverTheCrossover)
 {
-    const double level_db = geometric_level_db(medium_garage_octaves());
+    const double level_db = geometric_level_db(octaves_);
     RecordProperty("garage_geometric_against_reference_db", level_db);
     EXPECT_NEAR(level_db, 0.0, K_SEAM_BAND_DB);
 }
@@ -406,25 +410,40 @@ TEST(Small_RoomNodeCrossover, RoomNodeReportsEyringsFigureBeforePrepare)
                      SushiDSP::room::EyringDecay::schroeder_frequency_hz(small));
 }
 
-TEST(Medium_RoomNodeDeadRoom, RoomNodeSwitchesTheModalLayerOffUnderTheLayerLimit)
+/// @brief Builds the dead room's render set once for the cases that read it.
+class Medium_RoomNodeDeadRoom : public ::testing::Test
+{
+    protected:
+        static void SetUpTestSuite()
+        {
+            set_ = dead_room_set();
+        }
+
+        static void TearDownTestSuite()
+        {
+            set_.reset();
+        }
+
+        static inline std::unique_ptr<SushiDSP::room::RoomRenderSet> set_;
+};
+
+TEST_F(Medium_RoomNodeDeadRoom, RoomNodeSwitchesTheModalLayerOffUnderTheLayerLimit)
 {
     // f_s under 40 Hz gives a design with count zero and a crossover of zero.
     ASSERT_LT(SushiDSP::room::EyringDecay::schroeder_frequency_hz(dead_room_scene()),
               K_LAYER_OFF_HZ);
-    const std::unique_ptr<SushiDSP::room::RoomRenderSet> set = dead_room_set();
-    EXPECT_EQ(set->modal.count, 0u);
-    EXPECT_EQ(set->crossover_hz, 0.0f);
+    EXPECT_EQ(set_->modal.count, 0u);
+    EXPECT_EQ(set_->crossover_hz, 0.0f);
 }
 
-TEST(Medium_RoomNodeDeadRoom, RoomNodeRendersTheGeometricBricksAloneWithTheLayerOff)
+TEST_F(Medium_RoomNodeDeadRoom, RoomNodeRendersTheGeometricBricksAloneWithTheLayerOff)
 {
     // The node applies the tail's level after the network: rounding alone separates them.
-    const std::unique_ptr<SushiDSP::room::RoomRenderSet> set = dead_room_set();
     std::unique_ptr<SushiDSP::room::RoomNode> node =
         prepared_node(dead_room_scene(), K_LISTENER_MICROPHONE);
     const std::vector<float> input = tone(K_COMPOSITION_BLOCKS * K_BLOCK);
     const std::vector<float> heard = render(*node, input);
-    const std::vector<float> expected = bricks_alone(*set, input);
+    const std::vector<float> expected = bricks_alone(*set_, input);
     const std::size_t compared = input.size() - K_ALIGN_FRAMES;
     const double peak = peak_of(expected, 0, compared);
     ASSERT_GT(peak, 0.0);

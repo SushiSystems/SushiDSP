@@ -411,7 +411,8 @@ TEST(Small_LateReverb, UnitLinesCarryAnImpulseToTheLeftEarEveryOtherFrameWithout
 TEST(Small_LateReverb, DecaysAtTheRateItsFiltersAsk)
 {
     const FdnDesign design = make_design(K_MID_LINES, decay_gains(K_MID_LINES, 1.0));
-    const Rendering out = impulse_response(design, 96000);
+    // At 1.3 s 78 dB of the decay is behind, 18 dB under the threshold the estimate reads.
+    const Rendering out = impulse_response(design, 62400);
     EXPECT_NEAR(schroeder_t60(out.left), 1.0, K_T60_TOLERANCE_SECONDS);
 }
 

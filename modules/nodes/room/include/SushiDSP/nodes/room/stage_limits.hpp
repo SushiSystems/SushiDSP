@@ -44,14 +44,27 @@ namespace SushiDSP::Room
     /// ear's ITD, 2.7 ms at 48 kHz against Woodworth's 0.66 ms.
     inline constexpr std::uint32_t K_ITD_MARGIN_FRAMES = 128;
 
+    /// @brief Holds the square of the longest straight path a room allows: the diagonal of the
+    /// longest, widest box whose third side is at its own bound.
+    inline constexpr double K_LONGEST_PATH_SQUARED_M2 =
+        2.0 * room::RoomScene::K_MAX_DIMENSION * room::RoomScene::K_MAX_DIMENSION +
+        room::RoomScene::K_MAX_SHORTEST_DIMENSION * room::RoomScene::K_MAX_SHORTEST_DIMENSION;
+
+    static_assert((K_IMAGE_ORDER + 1u) * (K_IMAGE_ORDER + 1u) *
+                          room::RoomScene::K_MAX_SHORTEST_DIMENSION *
+                          room::RoomScene::K_MAX_SHORTEST_DIMENSION >=
+                      K_LONGEST_PATH_SQUARED_M2,
+                  "the direct sound across the longest room must fit the reflections' ring");
+
     /// @brief Returns the frames the longest crossover time the scene bounds allow takes at one
-    /// rate: (order + 1) * K_MAX_DIMENSION / c, 8397 at 48 kHz.
+    /// rate: (order + 1) * K_MAX_SHORTEST_DIMENSION / c, 8397 at 48 kHz.
     /// @param sample_rate The rate in hertz.
     /// @return The frame count, rounded up.
     inline std::uint32_t max_early_delay_frames(double sample_rate) noexcept
     {
         const double seconds = static_cast<double>(K_IMAGE_ORDER + 1u) *
-                               room::RoomScene::K_MAX_DIMENSION / room::K_SPEED_OF_SOUND;
+                               room::RoomScene::K_MAX_SHORTEST_DIMENSION /
+                               room::K_SPEED_OF_SOUND;
         return static_cast<std::uint32_t>(std::ceil(seconds * sample_rate));
     }
 } // namespace SushiDSP::Room

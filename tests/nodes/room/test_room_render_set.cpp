@@ -316,7 +316,7 @@ TEST_F(Small_RoomRenderSetGarage, MicrophoneFirstTapEncodesTheOmnidirectionalCha
 TEST(Medium_RoomRenderSet, BuildRenderSetRefusesAnInvalidSceneAndNamesTheDimension)
 {
     RoomScene scene = SushiDSP::test::garage_scene();
-    scene.dimensions.x = 15.0;
+    scene.dimensions.x = 41.0;
     EXPECT_NE(refusal_message(scene).find("dimension x"), std::string::npos)
         << refusal_message(scene);
 }
@@ -324,8 +324,8 @@ TEST(Medium_RoomRenderSet, BuildRenderSetRefusesAnInvalidSceneAndNamesTheDimensi
 TEST(Medium_RoomRenderSet, BuildRenderSetRefusesAnInvalidSceneAndNamesTheLimit)
 {
     RoomScene scene = SushiDSP::test::garage_scene();
-    scene.dimensions.x = 15.0;
-    EXPECT_NE(refusal_message(scene).find("12.0"), std::string::npos) << refusal_message(scene);
+    scene.dimensions.x = 41.0;
+    EXPECT_NE(refusal_message(scene).find("40.0"), std::string::npos) << refusal_message(scene);
 }
 
 TEST(Medium_RoomRenderSet, BuildRenderSetRefusesAnHrtfSetThatDoesNotFit)
