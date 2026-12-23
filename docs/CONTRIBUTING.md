@@ -120,10 +120,10 @@ All tests build into one binary, `sushidsp_tests`, from `tests/CMakeLists.txt`.
 - CI runs the sizes by stage. A pull request runs `python -m sushicore.tools check .`, the build on
   Linux and Windows, `small` and `medium` tests on both, and `small` again under
   `--sanitize address`; `gate` is the check `main` requires. A push to `main` adds the
-  ThreadSanitizer lane. `nightly.yml` adds `sd bench`, and `release.yml` runs nightly before it
-  packages. A size says what a test touches and not how long it takes:
+  ThreadSanitizer lane. `nightly.yml` adds `sd bench`, and `release.yml` publishes the
+  archives of `sd package` only after nightly passes. A size says what a test touches and not how long it takes:
   a long computation is cut into `Medium_` cases, so CI runs it. A `large` test would run on no runner,
-  and before a release with `sd test --label large --filter '*Large_*'` on a machine with the device. A change meant to cost nothing keeps the golden
+  only before a release, with `sd test --label large --filter '*Large_*'` on a machine with the device. A change meant to cost nothing keeps the golden
   files bit-identical.
 
 ## 6. Commit messages
