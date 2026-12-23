@@ -1,5 +1,25 @@
 # Install SushiDSP
 
+## Download a build
+
+From v0.2.0 on, each release on the [releases page](https://github.com/SushiSystems/SushiDSP/releases)
+carries the host app and the CLAP plugin, already built: a `.zip` for 64-bit Windows and a `.tar.gz`
+for 64-bit Linux, each with a `.sha256` file beside it. The processor needs AVX2 and FMA.
+
+1. Unpack the archive into a folder you can write to. The app keeps your settings, presets and
+   recordings beside itself, so `Program Files` is the wrong place.
+2. Start `sushidsp_host_gui`.
+3. For the plugin, copy `SushiDSP.clap` from the `plugin` folder into a folder your DAW scans.
+   [The plugin's README](../../applications/plugin/README.md) lists the folders.
+
+On Windows the archive holds the Visual C++ runtime for the app. The plugin uses the one your DAW
+or Windows already has; if the DAW can't load it, install Microsoft's Visual C++ Redistributable for
+x64. The downloads have no ASIO driver support, because Steinberg's licence doesn't let us hand it out.
+To use ASIO, build SushiDSP yourself with the SDK in place. On Linux the
+archive is built on Ubuntu 24.04 and needs a glibc at least as new, and it exports WAV but no MP3.
+
+## Build it yourself
+
 You need Git, Python 3.11 or newer, CMake 3.29 or newer and a C++17 compiler. Windows and Linux
 both work. SushiDSP links two other Sushi libraries, SushiLog and SushiProfiler; the steps below
 fetch and build them for you.

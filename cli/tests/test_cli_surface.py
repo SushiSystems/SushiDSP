@@ -123,10 +123,21 @@ def test_docs_bundle_is_a_subcommand_of_docs_and_asks_for_a_release():
 
 @pytest.mark.small
 def test_the_command_set_is_the_documented_one():
-    """sd answers to the fourteen commands its guide describes and sushicore's two groups."""
+    """sd answers to the commands its guide describes and to sushicore's own groups."""
     assert _visible_commands() == sorted([
         "configure", "build", "test", "bench", "clean", "docs", "check", "run", "host",
-        "config", "env", "setup", "doctor", "link", "unlink", *K_SUSHICORE_GROUPS])
+        "config", "env", "package", "setup", "doctor", "link", "unlink", *K_SUSHICORE_GROUPS])
+
+
+@pytest.mark.medium
+def test_package_is_the_shared_command_with_its_options():
+    """package is the command sushicore declares once, listed with the build commands."""
+    command = typer.main.get_command(app).commands["package"]
+
+    assert command.callback.__module__ == "sushicore.provision.package_command"
+    assert command.rich_help_panel == cli.K_BUILD
+    options = {name for parameter in command.params for name in parameter.opts}
+    assert {"--build-dir", "--prefix", "--no-archive", "--force"} <= options
 
 
 @pytest.mark.medium

@@ -13,7 +13,7 @@ licence was read from the licence file in the fetched source.
 
 | Component | Where | Source | Version | Licence |
 | --- | --- | --- | --- | --- |
-| SDL | fetched by `cmake/SushiDSPDependencies.cmake`; linked by `applications/host` | https://github.com/libsdl-org/SDL | release-2.30.0 | zlib, Copyright (C) 1997-2024 Sam Lantinga |
+| SDL | fetched by `cmake/SushiDSPDependencies.cmake`; linked by `applications/host` and `applications/host_gui` | https://github.com/libsdl-org/SDL | release-2.30.0 | zlib, Copyright (C) 1997-2024 Sam Lantinga |
 | nlohmann/json | found as an installed package by `cmake/SushiDSPDependencies.cmake` (declared in `cli/sushistack.deps.toml`), fetched when absent | https://github.com/nlohmann/json | v3.11.3 | MIT, Copyright (c) 2013-2022 Niels Lohmann |
 | SushiLog | resolved by `sd` from `cli/sushistack.deps.toml`; linked by `modules/foundation/log` | https://github.com/SushiSystems/SushiLog | v0.5.3 | Apache License 2.0, which covers every SushiLog version, Copyright (c) 2026-present Mustafa Garip & Sushi Systems |
 | SushiProfiler | resolved by `sd` from `cli/sushistack.deps.toml`; linked by `modules/foundation/profile` | https://github.com/SushiSystems/SushiProfiler | v0.5.2 | Apache License 2.0, Copyright (c) 2026-present Mustafa Garip & Sushi Systems |
@@ -64,7 +64,18 @@ None recorded. No source file in the tree carries an upstream copyright line.
 
 ## Redistributed binaries
 
-None. The repository tracks no executable or library.
+The repository tracks no executable and no library. The archive `sd package` makes holds these beside
+SushiDSP's own programs, and the text of each licence under `licenses/`:
+
+| Component | Where | Source | Version | Licence |
+| --- | --- | --- | --- | --- |
+| `libmp3lame.dll` | the Windows archive | LAME, unmodified; the table above names the source archive | 3.100 | LGPL-2.0-or-later; it is loaded dynamically, so another build of it can take its place |
+| `sushilog.dll`, `lib/libsushilog.so` | the archive | SushiLog | v0.5.3 | Apache License 2.0 |
+| `msvcp140.dll`, `vcruntime140.dll`, `vcruntime140_1.dll` | the Windows archive | the redist folder of the Visual Studio 2022 that built it | that of the toolchain | Microsoft Visual Studio Distributable Code terms |
+| SDL, GLFW, Dear ImGui, nlohmann/json, dr_libs | linked into the host | the tables above | the tables above | the tables above |
+| CLAP, nlohmann/json | compiled into the plugin | the tables above | the tables above | the tables above |
+
+The archive holds no part of the ASIO SDK: `sd package` refuses to archive a build that has it.
 
 ## Third-party data
 

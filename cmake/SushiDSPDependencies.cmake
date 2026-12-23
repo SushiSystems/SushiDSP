@@ -5,7 +5,8 @@
 
 # Finds the installed packages and fetches the third-party libraries the products need. Each
 # function provides one dependency; the root build file and cmake/SushiDSPProducts.cmake call them.
-# A copy that merely lies on PATH, such as a conda one, is never taken for an installed package.
+# A fetched project is EXCLUDE_FROM_ALL, which keeps its install rules out of `sd package`, and a
+# copy that merely lies on PATH, such as a conda one, is never taken for an installed package.
 
 include(FetchContent)
 
@@ -83,6 +84,7 @@ function(sushidsp_fetch_sdl2)
         SDL2
         GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
         GIT_TAG release-2.30.0
+        EXCLUDE_FROM_ALL
     )
     set(SDL_SHARED OFF CACHE BOOL "" FORCE)
     set(SDL_STATIC ON CACHE BOOL "" FORCE)
@@ -106,6 +108,7 @@ function(sushidsp_provide_json)
         json
         GIT_REPOSITORY https://github.com/nlohmann/json.git
         GIT_TAG        v3.11.3
+        EXCLUDE_FROM_ALL
     )
     set(JSON_BuildTests OFF CACHE BOOL "" FORCE)
     FetchContent_MakeAvailable(json)
@@ -138,6 +141,7 @@ function(sushidsp_fetch_imgui)
             glfw
             GIT_REPOSITORY https://github.com/glfw/glfw.git
             GIT_TAG        3.4
+            EXCLUDE_FROM_ALL
         )
         set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
         set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
@@ -176,6 +180,7 @@ function(sushidsp_fetch_clap)
         clap
         GIT_REPOSITORY https://github.com/free-audio/clap.git
         GIT_TAG        1.2.2
+        EXCLUDE_FROM_ALL
     )
     FetchContent_MakeAvailable(clap)
 endfunction()

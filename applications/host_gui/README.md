@@ -265,7 +265,8 @@ The frame loop collects finished imports and places them as clips.
 `host_folders()` names the folders beside the executable: `assets/ir/default_4x12.wav`,
 `assets/hrtf/`, `assets/fonts/`, the presets, the recordings, the projects, the import cache, the frozen
 tracks and the copy of unsaved work. `CMakeLists.txt`
-copies the three asset folders next to the binary after a build. Without an impulse response a
+copies the three asset folders next to the binary after a build, and `cmake/SushiDSPPackage.cmake`
+installs them beside it in a package. Without an impulse response a
 cabinet passes the amplifier's raw sound on to its microphones, without an HRTF set the room keeps
 the spherical-head response it builds for itself, and without the fonts the window uses ImGui's own. Each folder's `README.md` says what
 belongs in it.

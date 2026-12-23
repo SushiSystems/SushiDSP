@@ -1,0 +1,15 @@
+# refused_package.cmake.in
+# SushiDSP - https://github.com/SushiSystems/SushiDSP
+# Copyright (c) 2026-present Mustafa Garip & Sushi Systems
+# Licensed under the Apache License 2.0. See LICENSE.
+
+# The CPack configuration of a tree whose archive may not be handed out.
+
+message(FATAL_ERROR [==[
+SushiDSP makes no archive of this tree:
+  - @SUSHIDSP_PACKAGE_OBSTACLE_LINES@
+A tree that can be archived is built with
+  sd build --type release -D SUSHIDSP_BUILD_ASIO=OFF -D SD_ENABLE_PROFILER=OFF
+  sd package --build-dir build/default-release
+With --no-archive, `sd package` installs any tree for your own use.
+]==])

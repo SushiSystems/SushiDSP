@@ -106,6 +106,36 @@ sd clean --all --yes      # remove build/ whole
 configured with another generator, or for another source folder, is refused with a message that
 names `sd clean`, because CMake cannot change either in place.
 
+## `sd package`
+
+Installs a built tree into a folder and archives it: `sushidsp_host_gui` with the libraries and
+assets it needs, `SushiDSP.clap` in a `plugin` folder, `LICENSE`, `NOTICE.md` and the licence text of every
+component inside. The command comes from sushicore, builds nothing and compiles nothing.
+
+```bash
+sd build --type release -D SUSHIDSP_BUILD_ASIO=OFF -D SD_ENABLE_PROFILER=OFF
+sd package --build-dir build/default-release
+```
+
+The archive is `build/default-release/packages/SushiDSP-<version>-<system>-<processor>`, a `.zip` on
+Windows and a `.tar.gz` on Linux, with its `.sha256` beside it.
+
+- `--build-dir <folder>`, the built tree. Default: `build/default-debug`, which makes no archive.
+- `--prefix <folder>`, where the files are installed. Default: `build/dist`. The folder is emptied
+  first; one that holds files the command did not put there is refused.
+- `--force`, empties such a folder anyway.
+- `--no-archive`, installs and stops, which works on any tree and gives a copy for your own use.
+
+Only a tree that may be handed out is archived. The command installs, then stops and names the
+reason when the tree is not a Release build, is built with the ASIO SDK, has the profiler on, lacks
+the host or the plugin, takes a library from an installed copy instead of the pinned fetch, or lacks
+the Visual C++ runtime. The `-D` values stay in the tree; build once more with both `ON` to get ASIO
+and the profiler back.
+
+`release.yml` runs the command on Windows and Linux for every version tag and attaches both
+archives to the GitHub release. Started by hand, it builds the same files as artifacts of
+the run and publishes nothing.
+
 ## `sd config`
 
 Prints the resolved configuration, every field `Config` carries (compiler, generator,

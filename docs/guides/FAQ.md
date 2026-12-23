@@ -18,6 +18,13 @@ Windows or Linux, Git, Python 3.11 or newer, CMake 3.29 or newer and a C++17 com
 gives the prerequisites, and [the `sd` command line](COMMAND_LINE_INTERFACE.md) says how `sd`
 finds a compiler.
 
+## Can I use it without building it?
+
+Yes. The [releases page](https://github.com/SushiSystems/SushiDSP/releases) carries the host app and
+the CLAP plugin for Windows and Linux. [Install](../getting_started/INSTALL.md) says how to start
+them and what the downloads leave out. `sd package` makes the same archive of your own build, as
+[the `sd` command line](COMMAND_LINE_INTERFACE.md) describes.
+
 ## How do I get and build it?
 
 ```bash

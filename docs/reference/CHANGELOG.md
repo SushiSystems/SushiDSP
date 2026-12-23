@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-23 — cli: Added `sd package`, which installs a release build of the host and the plugin and archives it with every licence text (`cmake/SushiDSPPackage.cmake`).
 - 2026-12-23 — cmake: Fixed SDL2, GLFW, Dear ImGui and nlohmann/json being taken from a copy that only lies on `PATH`, such as a conda one (`cmake/SushiDSPDependencies.cmake`).
 
 ## v0.2.0 — 2026-12-23

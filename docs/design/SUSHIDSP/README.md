@@ -198,7 +198,13 @@ From these modules, two consumers are built by generic (non-product-specific) co
 
 ### Repository, modules and packaging
 
-SushiDSP is a standalone repository with a developer CLI **`sd`** (`sd configure` / `sd build` / `sd test`, growing `sd run` / `sd plugin` as those targets land). It is in SushiHub's catalog (`hub add sushidsp` / `hub link sushidsp <path>`, alias `sd`), which buys the shared CLI presentation layer (`sushicore`, CLI membership) and dependency-fragment aggregation (`cli/sushistack.deps.toml`), not a code dependency: the `sushi_dsp` core target itself still links nothing beyond the C++17 standard library and SIMD intrinsics (the goals/dependencies), and building/testing this repo standalone (outside any SushiStack workspace) works unchanged.
+SushiDSP is a standalone repository with a developer CLI **`sd`** (`sd configure` / `sd build` / `sd test` / `sd package`, growing `sd run` / `sd plugin` as those targets land). It is in SushiHub's catalog (`hub add sushidsp` / `hub link sushidsp <path>`, alias `sd`), which buys the shared CLI presentation layer (`sushicore`, CLI membership) and dependency-fragment aggregation (`cli/sushistack.deps.toml`), not a code dependency: the `sushi_dsp` core target itself still links nothing beyond the C++17 standard library and SIMD intrinsics (the goals/dependencies), and building/testing this repo standalone (outside any SushiStack workspace) works unchanged.
+
+#### Binary package
+
+`sd package`, sushicore's shared command, installs a built tree and archives it; `cmake/SushiDSPPackage.cmake` holds what goes in. The archive carries the host at its root, because the host reads its assets and keeps its files beside itself, and the plugin as one file, because a DAW does not search the plugin's folder for libraries. The libraries come from the link graph, so a new shared dependency ships without an edit.
+
+An archive is for other people's machines, so a tree that may not be handed out is refused with the reasons: the ASIO SDK's licence forbids it, the profiler would tie the plugin to a second library, and an installed copy of a dependency has neither the pinned version nor a licence text in the tree. `--no-archive` installs any tree for private use. The public archives come from `release.yml`, whose runners have no ASIO SDK.
 
 #### Layout
 

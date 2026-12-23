@@ -13,6 +13,7 @@ commands and the entry point come from sushicore.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from typing import Any, NoReturn, Optional, Protocol
 
 import typer
@@ -23,6 +24,7 @@ from sushicore.docs_bundle import ApiSource, register_docs_commands
 from sushicore.entry import run as run_app
 from sushicore.provision.commands import ModuleProvision, register_provision_commands
 from sushicore.provision.machine_actions import MachineActions
+from sushicore.provision.package_command import register_package_command
 from sushicore.root_options import register_root_options
 from sushicore.testing import (TestLabel, all_option, filter_option, jobs_option, label_option,
                                repeat_option)
@@ -266,6 +268,7 @@ def make_app(console_provider: Callable[[], Any] = console.current) -> typer.Typ
         app, lambda ctx: project_svc.clean_target(ctx.obj), program=K_PROGRAM, panel=K_BUILD,
         names=project_svc.K_CLEAN_TREE_NAMES,
         build_types=[build_type.value for build_type in BuildType], whole_build=True)
+    register_package_command(app, replace(module_provision(), panel=K_BUILD))
     register_docs_commands(
         app,
         program=K_PROGRAM,
