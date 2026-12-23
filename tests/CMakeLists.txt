@@ -12,12 +12,14 @@
 # listed sources when CMake configures, so a new test file or case needs a configure.
 #
 # GoogleTest is resolved from an installed package (vcpkg or system) first and falls back to
-# FetchContent when absent so standalone checkouts remain self-contained.
+# FetchContent when absent so standalone checkouts remain self-contained. A copy that only lies
+# beside a program on PATH, such as a conda one, is never taken, nor one older than the pinned
+# release.
 # ============================================================================
 
 cmake_minimum_required(VERSION 3.29)
 
-find_package(GTest CONFIG QUIET)
+find_package(GTest 1.14 CONFIG QUIET NO_SYSTEM_ENVIRONMENT_PATH)
 if(NOT GTest_FOUND)
     include(FetchContent)
     FetchContent_Declare(

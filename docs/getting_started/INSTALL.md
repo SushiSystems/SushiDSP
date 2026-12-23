@@ -10,14 +10,18 @@ git clone https://github.com/SushiSystems/SushiDSP.git
 cd SushiDSP
 python -m pip install -e ./cli
 sd setup
+python -m pip install ~/.sushisystems/sources/*/*/cli
 sd build
 sd test
 ```
 
 `pip` installs `sd`, the command you'll use for everything here, along with `sushicore` from PyPI
 at the version `cli/pyproject.toml` pins. `sd setup` downloads what's listed in
-`cli/sushistack.deps.toml` and remembers where your tools are. The first build also downloads
-GoogleTest.
+`cli/sushistack.deps.toml` and remembers where your tools are. The second `pip` line installs `sl` and
+`sp`, the commands of SushiLog and SushiProfiler, because `sd build` builds each library through its
+own command. PowerShell expands no `*` there, so name the two `cli` folders `sd setup` made under
+`~/.sushisystems/sources/`. The first build also downloads GoogleTest when no installed copy is
+found.
 
 If `sd` can't find your compiler, [the CLI guide](../guides/COMMAND_LINE_INTERFACE.md) explains
 where it looks.
