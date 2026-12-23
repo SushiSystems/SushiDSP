@@ -78,7 +78,8 @@ namespace
     }
 } // namespace
 
-AudioEngine::AudioEngine(OpenDevice open) : open_(std::move(open))
+AudioEngine::AudioEngine(OpenDevice open, MakeSession make)
+    : open_(std::move(open)), make_(std::move(make))
 {
 
 }
@@ -166,10 +167,8 @@ void AudioEngine::prepare(const DeviceChoice& choice)
                                  " output channels to the device's " +
                                  std::to_string(routing_.device_outputs));
     }
-    session_ = std::make_unique<Session>(
-        SushiDSP::PrepareInfo{format_.sample_rate, format_.block_size, routing_.rig_channels},
-        SushiDSP::registry_node_catalogue(), SushiDSP::host::disk_audio_files(),
-        make_background_take_reader);
+    session_ = make_(
+        SushiDSP::PrepareInfo{format_.sample_rate, format_.block_size, routing_.rig_channels});
     session_->timeline().recorder().remember_input(K_REMEMBERED_SECONDS);
     publish_latency();
     renderer_.prepare(format_.block_size);

@@ -39,7 +39,7 @@
 
 #include <imgui.h>
 
-#include <SushiDSP/session/rig_preset/node_catalogue.hpp>
+#include <SushiDSP/foundation/core/node_descriptor.hpp>
 
 #include "ui/gear_art.hpp"
 #include "ui/gear_view.hpp"
@@ -133,13 +133,18 @@ namespace ui
             return "Output";
         }
 
-        /// @brief Finds a parameter of the node in a slot.
-        const SushiDSP::ParameterDescriptor* parameter_in(const SlotSettings& slots, SlotId slot,
+        /// @brief Holds what a strip shows beside its settings.
+        struct StripReading
+        {
+                const SushiDSP::NodeDescriptor* node = nullptr; ///< Describes the strip's controls.
+                float peak = 0.0f; ///< Holds the linear peak its meter shows.
+        };
+
+        /// @brief Finds a parameter of a strip's node; nullptr without one.
+        const SushiDSP::ParameterDescriptor* parameter_in(const StripReading& reading,
                                                           const char* param_id)
         {
-            const SushiDSP::NodeDescriptor* node =
-                SushiDSP::registry_node_catalogue().find(slots.descriptor_id(slot).c_str());
-            return node != nullptr ? parameter_of(*node, param_id) : nullptr;
+            return reading.node != nullptr ? parameter_of(*reading.node, param_id) : nullptr;
         }
 
         /// @brief Draws a switch of one letter for a parameter that is on or off.
@@ -175,14 +180,15 @@ namespace ui
 
         /// @brief Draws a slider with its name on the left and its value on the right.
         void draw_sweep(const Canvas& canvas, const Rect& rect, SlotSettings& slots, SlotId slot,
-                        const char* param_id, const char* label, bool middle_out)
+                        const SushiDSP::ParameterDescriptor* param, const char* label,
+                        bool middle_out)
         {
-            const SushiDSP::ParameterDescriptor* param = parameter_in(slots, slot, param_id);
             if (param == nullptr)
             {
                 return;
             }
             const Palette& colors = palette();
+            const char* const param_id = param->id;
             float value = slots.get_parameter(slot, param_id);
             char reading[24];
             if (middle_out)
@@ -211,11 +217,10 @@ namespace ui
 
         /// @brief Draws a strip's fader with the marks and the meter beside it and its level under
         /// it.
-        /// @param peak The linear peak the meter shows.
         void draw_level(const Canvas& canvas, const Rect& rect, SlotSettings& slots, SlotId slot,
-                        Color cap, float peak)
+                        Color cap, const StripReading& reading)
         {
-            const SushiDSP::ParameterDescriptor* param = parameter_in(slots, slot, "level");
+            const SushiDSP::ParameterDescriptor* param = parameter_in(reading, "level");
             if (param == nullptr)
             {
                 return;
@@ -232,7 +237,7 @@ namespace ui
                             {FontFace::Regular, 11.5f, colors.dim, Align::Right});
                 canvas.line({middle + 21.0f, y}, {middle + 29.0f, y}, colors.edge, 1.2f);
             }
-            level_meter(canvas, {middle + 33.0f, way.y, 6.0f, way.h}, peak);
+            level_meter(canvas, {middle + 33.0f, way.y, 6.0f, way.h}, reading.peak);
             float value = slots.get_parameter(slot, "level");
             ImGui::PushID(static_cast<int>(slot));
             if (fader(canvas, "level", way, cap, with_opacity(colors.edge, 0.0f), *param, value))
@@ -246,7 +251,8 @@ namespace ui
 
         /// @brief Draws one strip.
         void draw_strip(const Canvas& canvas, const Rect& rect, SlotSettings& slots,
-                        const MixerStrip& strip, float peak, bool far_row, StripEdits& edits)
+                        const MixerStrip& strip, const StripReading& reading, bool far_row,
+                        StripEdits& edits)
         {
             const Palette& colors = palette();
             const Color color = strip_color(strip.kind);
@@ -262,16 +268,17 @@ namespace ui
 
             const float sweeps = rect.y + 44.0f;
             draw_sweep(canvas, {inner.x, sweeps, inner.w, 30.0f}, slots, strip.strip,
-                       strip.stereo ? "balance" : "pan", "Pan", true);
+                       parameter_in(reading, strip.stereo ? "balance" : "pan"), "Pan", true);
             draw_sweep(canvas, {inner.x, sweeps + 32.0f, inner.w, 30.0f}, slots, strip.strip,
-                       strip.stereo ? "width" : "delay", strip.stereo ? "Width" : "Delay", false);
+                       parameter_in(reading, strip.stereo ? "width" : "delay"),
+                       strip.stereo ? "Width" : "Delay", false);
 
             const float flags = rect.y + rect.h - 34.0f;
             const bool microphone = strip.microphone.has_value();
             const float level_end = far_row ? flags - 30.0f : flags - 6.0f;
             const float level_top = sweeps + 76.0f;
             draw_level(canvas, {inner.x, level_top, inner.w, level_end - level_top}, slots,
-                       strip.strip, color, peak);
+                       strip.strip, color, reading);
 
             const std::optional<SlotId> inverter =
                 microphone ? strip.microphone
@@ -336,6 +343,11 @@ namespace ui
         }
     } // namespace
 
+    MixerView::MixerView(const SushiDSP::NodeCatalogue& catalogue) : catalogue_(catalogue)
+    {
+
+    }
+
     void MixerView::draw(const Canvas& canvas, Vec2 size, SlotSettings& slots, MixerDesk& desk,
                          Page& page)
     {
@@ -382,10 +394,11 @@ namespace ui
                              {FontFace::Condensed, 16.0f, colors.dim});
                     for (const MixerStrip& entry : group.strips)
                     {
-                        const float peak =
-                            levels_[entry.strip].update(desk.take_strip_peak(entry.strip));
+                        const StripReading reading{
+                            catalogue_.find(slots.descriptor_id(entry.strip).c_str()),
+                            levels_[entry.strip].update(desk.take_strip_peak(entry.strip))};
                         draw_strip(own, {x, K_HEADING, strip, bottom - K_HEADING}, slots, entry,
-                                   peak, far_row, edits);
+                                   reading, far_row, edits);
                         x += strip + K_GAP;
                     }
                     if (group.flags.has_value())

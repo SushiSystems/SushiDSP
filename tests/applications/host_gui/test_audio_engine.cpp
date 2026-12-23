@@ -39,6 +39,7 @@
 
 #include "audio_engine.hpp"
 #include "rig_controller.hpp"
+#include "session.hpp"
 #include "applications/host_gui/rig_steps.hpp"
 
 namespace
@@ -47,6 +48,12 @@ namespace
 
     /// @brief Holds a level a float represents exactly.
     constexpr float K_LEVEL = 0.5f;
+
+    /// @brief Builds a session that reads each take within the call that names it.
+    std::unique_ptr<Session> make_session(const SushiDSP::PrepareInfo& info)
+    {
+        return std::make_unique<Session>(info);
+    }
 
     /// @brief Holds an engine on a device in memory: two inputs, two outputs.
     class Small_AudioEngine : public ::testing::Test
@@ -68,7 +75,8 @@ namespace
                           auto device = std::make_unique<SushiDSP::InMemoryAudioDevice>(format);
                           device_ = device.get();
                           return device;
-                      })
+                      },
+                      make_session)
             {
 
             }
@@ -94,7 +102,8 @@ TEST(Small_AudioEngineRefused, ADeviceThatDoesNotOpenLeavesTheReasonAndNoSession
         [](const DeviceChoice&) -> std::unique_ptr<SushiDSP::AudioDevice>
         {
             throw std::runtime_error("the driver is busy");
-        });
+        },
+        make_session);
     std::string note;
 
     EXPECT_FALSE(engine.connect(DeviceChoice(), note));

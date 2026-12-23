@@ -62,8 +62,12 @@ class AudioEngine final : public AudioLevels
         using OpenDevice =
             std::function<std::unique_ptr<SushiDSP::AudioDevice>(const DeviceChoice& choice)>;
 
+        /// @brief Builds an empty session prepared at a device's rate, block and width.
+        using MakeSession =
+            std::function<std::unique_ptr<Session>(const SushiDSP::PrepareInfo& info)>;
+
         /// @brief Builds an engine that plays nothing until connect().
-        explicit AudioEngine(OpenDevice open = open_audio_device);
+        AudioEngine(OpenDevice open, MakeSession make);
 
         /// @brief Stops the device before anything its callback reads goes away.
         ~AudioEngine();
@@ -142,6 +146,7 @@ class AudioEngine final : public AudioLevels
         void publish_output_gain() noexcept;
 
         OpenDevice open_;
+        MakeSession make_;
         SushiDSP::DeviceFormat format_{};
         Routing routing_;
         std::unique_ptr<Session> session_;

@@ -62,6 +62,7 @@
 - 2026-12-23 — plugin: Stopped compiling the timeline and the recorder, and dropped three module links it did not use (`applications/plugin/CMakeLists.txt`).
 - 2026-12-23 — host_gui: Split the window into the settings, the view of the rig and the caretaker of a session; `Workspace` only puts them together (`ui/workspace.cpp`).
 - 2026-12-23 — host_gui: Moved the reading and the writing of the master strip out of the project file's unit (`master_codec.hpp`).
+- 2026-12-23 — host_gui: Handed `AudioEngine` what builds its session and `MixerView` its catalogue, in place of the shipped ones each reached for (`audio_engine.hpp`, `ui/mixer_view.hpp`).
 - 2026-12-23 — host_gui: Fixed a project refused halfway leaving a session that held parts of both; the session is now put back (`session_file.cpp`).
 - 2026-12-23 — host_gui: Fixed a saved project counting as changed after a device that did not open (`session_caretaker.cpp`).
 - 2026-12-23 — docs: Wrote the recorder page of the host's design, phases 7 to 12 (`docs/design/GUI_UX_REDESIGN/RECORDER.md`).

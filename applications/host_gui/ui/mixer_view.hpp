@@ -31,6 +31,8 @@
 
 #include <map>
 
+#include <SushiDSP/session/rig_preset/node_catalogue.hpp>
+
 #include "mixer_desk.hpp"
 #include "slot_settings.hpp"
 #include "ui/canvas.hpp"
@@ -45,6 +47,11 @@ namespace ui
     class MixerView
     {
         public:
+            /// @brief Builds the view.
+            /// @param catalogue Tells the range of each control; it outlives the view.
+            explicit MixerView(const SushiDSP::NodeCatalogue& catalogue =
+                                   SushiDSP::registry_node_catalogue());
+
             /// @brief Draws the view and carries out its edits.
             /// @param size The view's size, the bar under it included.
             /// @param page The page on show; the bar's button turns back to the gear.
@@ -52,6 +59,8 @@ namespace ui
                       Page& page);
 
         private:
+            const SushiDSP::NodeCatalogue& catalogue_;
+
             /// @brief Holds the level each strip's meter shows, by the strip's slot.
             std::map<SlotId, FallingLevel> levels_;
     };

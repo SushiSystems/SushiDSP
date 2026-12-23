@@ -32,18 +32,23 @@
 #include <exception>
 #include <filesystem>
 #include <iostream>
+#include <memory>
 #include <string>
 #include <vector>
 
 #include <SushiDSP/foundation/log/log.hpp>
 #include <SushiDSP/foundation/profile/profile_session.hpp>
+#include <SushiDSP/session/rig_preset/node_catalogue.hpp>
 
 #include "audio_devices.hpp"
 #include "audio_engine.hpp"
+#include "audio_files.hpp"
 #include "file_drop_queue.hpp"
 #include "host_folders.hpp"
 #include "host_gui_log_category.hpp"
 #include "host_window.hpp"
+#include "session.hpp"
+#include "take_reader.hpp"
 #include "ui/workspace.hpp"
 
 namespace
@@ -58,11 +63,20 @@ namespace
         return program.u8string();
     }
 
+    /// @brief Builds the program's sessions: every product of the registry, takes on the disk and
+    /// a worker that reads them.
+    std::unique_ptr<Session> make_session(const SushiDSP::PrepareInfo& info)
+    {
+        return std::make_unique<Session>(info, SushiDSP::registry_node_catalogue(),
+                                         SushiDSP::host::disk_audio_files(),
+                                         make_background_take_reader);
+    }
+
     /// @brief Draws frames until the window is closed and nothing is left unsaved unasked.
     void run(const HostFolders& folders)
     {
         HostWindow window("SushiDSP", folders.fonts);
-        AudioEngine engine;
+        AudioEngine engine(open_audio_device, make_session);
         ui::Workspace workspace(folders, engine, asio_driver_names());
         std::vector<SushiDSP::host::FileDrop> drops;
         while (!workspace.is_finished())

@@ -32,6 +32,8 @@
 
 #include <gtest/gtest.h>
 
+#include <SushiDSP/session/rig_preset/node_catalogue.hpp>
+
 #include "applications/host_gui/ui/in_memory_screen.hpp"
 #include "applications/host_gui/ui/in_memory_slots.hpp"
 #include "ui/mixer_view.hpp"
@@ -115,6 +117,32 @@ TEST_F(Small_MixerView, ARigWithoutGearIsSaidToHaveNone)
     screen_.show();
 
     EXPECT_TRUE(screen_.shows("Put an amplifier in the chain first."));
+}
+
+TEST(Small_MixerViewCatalogue, AStripOfAnUnlistedProductShowsItsNameAndNoControl)
+{
+    const SushiDSP::InMemoryNodeCatalogue nothing_listed;
+    TestSupport::InMemorySlots slots;
+    slots.add(K_STRIP, "sushidsp.channel_strip");
+    OneStripDesk desk;
+    ui::MixerView view(nothing_listed);
+    ui::Page page = ui::Page::Mixer;
+    TestSupport::InMemoryScreen screen{[&](const ui::Canvas& canvas)
+                                       {
+                                           view.draw(canvas, K_VIEW, slots, desk, page);
+                                       }};
+
+    screen.show();
+
+    EXPECT_TRUE(screen.shows("MS 57"));
+    EXPECT_FALSE(screen.shows("Pan"));
+}
+
+TEST_F(Small_MixerView, AStripShowsThePanItsProductHas)
+{
+    screen_.show();
+
+    EXPECT_TRUE(screen_.shows("Pan"));
 }
 
 TEST_F(Small_MixerView, TheMuteOfAStripIsAParameterOfItsBus)

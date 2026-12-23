@@ -37,6 +37,7 @@
 #include "applications/host_gui/ui/in_memory_screen.hpp"
 #include "audio_engine.hpp"
 #include "host_folders.hpp"
+#include "session.hpp"
 #include "ui/workspace.hpp"
 
 namespace
@@ -70,6 +71,12 @@ namespace
         return std::make_unique<SushiDSP::InMemoryAudioDevice>(format);
     }
 
+    /// @brief Builds a session that reads each take within the call that names it.
+    std::unique_ptr<Session> make_session(const SushiDSP::PrepareInfo& info)
+    {
+        return std::make_unique<Session>(info);
+    }
+
     /// @brief Holds one run of the host: an engine, the workspace over it and its screen.
     struct HostRun
     {
@@ -79,7 +86,7 @@ namespace
 
             }
 
-            AudioEngine engine{open_in_memory};
+            AudioEngine engine{open_in_memory, make_session};
             ui::Workspace workspace;
             TestSupport::InMemoryScreen screen{
                 [this](const ui::Canvas&)
@@ -141,7 +148,7 @@ TEST_F(Medium_Workspace, TheLookOfTheLastRunIsWornAgain)
         first.screen.click("Hinoki");
     }
 
-    AudioEngine engine{open_in_memory};
+    AudioEngine engine{open_in_memory, make_session};
     const ui::Workspace second(no_folders(), engine, {}, files_);
 
     EXPECT_EQ(ui::theme(), ui::ThemeKind::Hinoki);

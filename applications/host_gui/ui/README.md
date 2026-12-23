@@ -217,6 +217,8 @@ as someone facing the baffle sees it.
 
 ## `mixer_model.hpp` and `mixer_view.hpp`
 
+`MixerView` reads the range of each control from the `NodeCatalogue` it is built with.
+
 `mixer_groups` turns the topology and its `HiddenSlots` into the groups the mixer shows, in drawing
 order: the cabinets, each room with its microphones, its far sum and its listener, the direct path
 and the master. A strip names the slot that holds its level and where its mute and solo live, which
