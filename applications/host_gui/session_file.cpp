@@ -83,6 +83,53 @@ namespace
         strip.rig_bypassed = true;
         return strip;
     }
+
+    /// @brief Replaces the session from a document; one that throws leaves it half replaced.
+    void replace_session(Session& session, const std::string& json_text)
+    {
+        const nlohmann::json document = nlohmann::json::parse(json_text);
+        // The timeline is read before the rig is touched, so a malformed one changes nothing.
+        const TimelinePlan timeline = timeline_from_json(upgraded_project(document));
+        session.rig(0).load_rig_from_json(json_text);
+        apply_timeline(timeline, session.info().sample_rate, session.timeline());
+        session.match_timeline();
+        session.master().set_settings(document.contains("master")
+                                          ? master_from_json(document.at("master"))
+                                          : default_master_settings());
+
+        if (!document.contains("track_rigs"))
+        {
+            // A preset of one rig: its rig is the first track's, and its lanes played beside it.
+            for (std::size_t index = 1; index < session.track_count(); ++index)
+            {
+                session.rig(index).load_rig_from_json(R"({"nodes":[]})");
+                session.set_strip(index, strip_of_lane(session, index));
+                session.set_preset_path(index, std::string());
+            }
+            session.set_strip(0, TrackStrip());
+            session.select(0);
+            session.touch_rigs();
+            return;
+        }
+
+        for (const nlohmann::json& row : document.at("track_rigs"))
+        {
+            const std::size_t index = row.value("index", std::size_t{0});
+            if (index >= session.track_count())
+            {
+                continue;
+            }
+            if (index > 0 && row.contains("rig"))
+            {
+                session.rig(index).load_rig_from_json(row.at("rig").dump());
+            }
+            session.set_strip(index, row.contains("strip") ? strip_from_json(row.at("strip"))
+                                                            : TrackStrip());
+            session.set_preset_path(index, row.value("preset_path", std::string()));
+        }
+        session.select(0);
+        session.touch_rigs();
+    }
 } // namespace
 
 std::string session_to_json(const Session& session)
@@ -111,48 +158,18 @@ std::string session_to_json(const Session& session)
 
 void session_from_json(Session& session, const std::string& json_text)
 {
-    const nlohmann::json document = nlohmann::json::parse(json_text);
-    // The timeline is read before the rig is touched, so a malformed one changes nothing.
-    const TimelinePlan timeline = timeline_from_json(upgraded_project(document));
-    session.rig(0).load_rig_from_json(json_text);
-    apply_timeline(timeline, session.info().sample_rate, session.timeline());
-    session.match_timeline();
-    session.master().set_settings(document.contains("master")
-                                      ? master_from_json(document.at("master"))
-                                      : default_master_settings());
-
-    if (!document.contains("track_rigs"))
+    const std::string before = session_to_json(session);
+    const std::size_t selected = session.selected();
+    try
     {
-        // A preset of one rig: its rig is the first track's, and its lanes played beside it.
-        for (std::size_t index = 1; index < session.track_count(); ++index)
-        {
-            session.rig(index).load_rig_from_json(R"({"nodes":[]})");
-            session.set_strip(index, strip_of_lane(session, index));
-            session.set_preset_path(index, std::string());
-        }
-        session.set_strip(0, TrackStrip());
-        session.select(0);
-        session.touch_rigs();
-        return;
+        replace_session(session, json_text);
     }
-
-    for (const nlohmann::json& row : document.at("track_rigs"))
+    catch (...)
     {
-        const std::size_t index = row.value("index", std::size_t{0});
-        if (index >= session.track_count())
-        {
-            continue;
-        }
-        if (index > 0 && row.contains("rig"))
-        {
-            session.rig(index).load_rig_from_json(row.at("rig").dump());
-        }
-        session.set_strip(index, row.contains("strip") ? strip_from_json(row.at("strip"))
-                                                        : TrackStrip());
-        session.set_preset_path(index, row.value("preset_path", std::string()));
+        replace_session(session, before);
+        session.select(selected);
+        throw;
     }
-    session.select(0);
-    session.touch_rigs();
 }
 
 void new_project(Session& session)

@@ -193,6 +193,19 @@ TEST_F(Small_SessionFile, AMalformedTimelineLeavesTheSessionAsItWas)
     EXPECT_EQ(session.timeline().musical_clock().beats_per_minute(), 97.0);
 }
 
+TEST_F(Small_SessionFile, AMalformedRigOfALaterTrackLeavesTheSessionAsItWas)
+{
+    nlohmann::json document = nlohmann::json::parse(two_track_document());
+    document["track_rigs"][1]["rig"]["nodes"] = "none";
+    Session session(K_INFO, catalogue());
+    TestSupport::append_slot(session.rig(0), "sushidsp.dt3");
+    const std::string before = session_to_json(session);
+
+    EXPECT_THROW(session_from_json(session, document.dump()), std::exception);
+
+    EXPECT_EQ(session_to_json(session), before);
+}
+
 TEST_F(Small_SessionFile, NewProjectLeavesOneTrackAndSelectsIt)
 {
     Session session(K_INFO, catalogue());

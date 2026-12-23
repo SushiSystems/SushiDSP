@@ -125,7 +125,6 @@ bool AudioEngine::connect(const DeviceChoice& choice, std::string& note_out)
                              "the session was refused at the new device's rate: {}; an empty one "
                              "plays",
                              error.what());
-                new_project(*session_);
             }
         }
         device_->start(

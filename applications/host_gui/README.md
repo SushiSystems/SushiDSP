@@ -395,6 +395,11 @@ with the click off; the loader applies those values when the `tempo` object is a
 
 The playback speed is part of `"tempo"`. A document without it plays at 1.0.
 
+### `session_file.cpp`
+
+`session_from_json` keeps the session as text before it replaces it, and puts it back when any part of the
+document is refused. Half a project on show could be saved over the file it came from.
+
 ### `rig_persistence.cpp`
 
 `load_from_json` sizes the scratch graph's buffer pool from the preset's own node count, plus

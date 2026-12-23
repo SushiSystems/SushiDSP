@@ -46,7 +46,8 @@ std::string session_to_json(const Session& session);
 
 /// @brief Replaces the session from a document session_to_json() wrote, or from a preset of one
 /// rig, whose lanes then become tracks that pass their audio by an empty rig.
-/// @throws std::runtime_error when the document is malformed or a rig in it is refused.
+/// @throws std::runtime_error when the document is malformed or a rig in it is refused; the session
+/// is then as it was.
 void session_from_json(Session& session, const std::string& json_text);
 
 /// @brief Empties the session into a new project: one track, no clip, an empty rig and a
