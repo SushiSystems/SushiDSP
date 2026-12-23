@@ -231,7 +231,7 @@ rendering the previous one. Parameter edits do not go that way: a knob writes th
 
 ## Panels
 
-A node's front panel comes from `ui::PanelLibrary`. `panel_for()` returns a hand-authored layout
+A node's front panel comes from `ui/panel_library.hpp`. `ui::panel_for()` returns a hand-authored layout
 for a node type when one exists: the panel's shape and colors, and a list of controls, each with its
 kind, centre and caption line in the panel's own units. A product without one gets a panel laid out
 from its parameters. A product that registers in `node_registry()` therefore draws something the day
@@ -241,13 +241,13 @@ whichever of the two it is handed; it knows no node types.
 ## Node catalogue
 
 `SlotGraph`, `RigPersistence` and `RigController` resolve a slot's descriptor id through a
-`SushiDSP::NodeCatalogue`, which each takes as its last constructor argument. The default is
+`SushiDSP::NodeCatalogue`, which each takes in its constructor. The default is
 `registry_node_catalogue()`, so the app behaves as it did when it read `node_registry()` directly;
 a test passes an `InMemoryNodeCatalogue` that lists only the products it names. The catalogue
 supplies the descriptor, whose `make()` builds the node, so no second port is needed. It must
 outlive the rig that reads it.
 
-`Session` takes the same catalogue as its last constructor argument and builds every track's rig on
+`Session` takes the same catalogue in its constructor and builds every track's rig on
 it. `BounceRequest::catalogue` carries one into the export's own session; null reads the node
 registry.
 
@@ -273,8 +273,8 @@ belongs in it.
 ## Dependencies
 
 Links `SushiDSP::sushi_dsp`, `SushiDSP::node_registry`, the product libraries it draws panels for
-(`tubedreamer`, `jmc80`, `capture`, `master`, `room`), `SushiDSP::rig_preset`, `SushiDSP::sushi_dsp_sdl2`,
-Dear ImGui, `nlohmann_json` and `opengl32`. `SushiDSP::sushi_dsp_asio` is linked and
+(`tubedreamer`, `jmc80`, `program_eq`, `fet_limiter`, `microphone`, `capture`, `master`, `room`),
+`SushiDSP::rig_preset`, `SushiDSP::sushi_dsp_sdl2`, Dear ImGui, `nlohmann_json` and `OpenGL::GL`. `SushiDSP::sushi_dsp_asio` is linked and
 `SUSHIDSP_HAVE_ASIO` defined only when that target exists, so a checkout without the ASIO SDK
 builds the same host on SDL2 alone.
 
@@ -351,8 +351,8 @@ is there, and `remove` deletes one.
 it through `BounceRequest::files`; each defaults to `DiskAudioFiles`, which wraps `Take::load`,
 `WavWriter` and the filesystem. `InMemoryAudioFiles` keeps the files in memory, writes the 16-bit
 value a WAV file of that encoding stores, and is what a test gives a session so that
-`place_clip`, the recorders and the export touch no file. `SlotGraph` takes the port as a last
-constructor argument too, and `RigController` passes it on; `set_cabinet` reads its impulse response
+`place_clip`, the recorders and the export touch no file. `SlotGraph` takes the port in its
+constructor too, and `RigController` passes it on; `set_cabinet` reads its impulse response
 through it, downmixes it to mono and conditions it with `IrLoader::prepare`.
 
 `TextFiles` is the port to the project file and a track's preset file. `read_text_file`,
@@ -402,12 +402,11 @@ The playback speed is part of `"tempo"`. A document without it plays at 1.0.
 `session_from_json` keeps the session as text before it replaces it, and puts it back when any part of the
 document is refused. Half a project on show could be saved over the file it came from.
 
-### `rig_persistence.cpp`
+### `preset_reader.cpp`
 
-`load_from_json` sizes the scratch graph's buffer pool from the preset's own node count, plus
-the one buffer of headroom `publish()` uses. `RigGraph::compile()` only asserts the pool's
-capacity, so a fixed guess would hand the audio thread null buffers on any preset larger than
-the guess.
+`ScratchRig` builds a preset's nodes apart from the rig on show, to read the values each node ends
+up with. It sizes its buffer pool from the preset's own node count plus one buffer, because
+`RigGraph::compile()` only asserts the pool's capacity.
 
 ### `rig_topology.cpp`
 
@@ -457,7 +456,7 @@ preset that names an unlisted type is still refused.
 
 ### `TopologyApplier`
 
-`roll_back` publishes the rig again when the rollback restored removed slots. The model it
+`RigTransaction::roll_back` publishes the rig again after every rollback. The model it
 publishes compiled once before the edit, so a failure there leaves the old graph playing;
 `roll_back` logs it as one `WARN` and returns.
 
@@ -555,7 +554,7 @@ the first track's rig, described under "Preset format", and adds the timeline an
 | --- | --- |
 | `"format_version"` | 2 |
 | `"sample_rate"` | The rate the frames below count at, in Hz |
-| `"track_count"`, `"tracks"` | One row a lane: `"index"`, `"name"`, `"color"`, `"clips"` and `"choices"` |
+| `"track_count"`, `"tracks"` | One row a lane: `"index"`, `"name"`, `"color"`, `"path"`, `"gain"`, `"pan"`, `"muted"`, `"soloed"`, `"clips"` and `"choices"`; `"path"` is read only when `"clips"` is absent |
 | A clip | `"path"`, `"start_frame"`, `"take_offset"`, `"length_frames"`, `"level_db"`, `"fade_in_frames"`, `"fade_out_frames"` and `"layer"` |
 | A choice | `"begin_frame"`, `"end_frame"` and the `"layer"` heard between them |
 | `"span"` | The marked stretch: `"begin_frame"`, `"end_frame"`, `"looped"` and `"punched"`; absent when none is marked |
@@ -615,7 +614,7 @@ writes it back with those keys. A format 1 preset is read whole and compiled fir
 
 A format 1 room was a slot of the chain with `listener`, `level` and `mix` parameters. Loading
 one takes the room out of the chain, bridges what fed it to what it fed, and keeps it as a
-`LegacyRoom` for `RigController::take_legacy_room`. `TopologyApplier::migrate_legacy_room` turns
+`LegacyRoom` for `RigController::take_legacy_room`. `migrate_legacy_room()` turns
 that into a room of its own: the shell and the poses, the listener or one microphone as its
 receiver, the old level on that receiver's strip, and the cabinets muted, because the old chain
 ended in the room. A microphone's strip gets 3 dB more than the old level, since a centred strip is

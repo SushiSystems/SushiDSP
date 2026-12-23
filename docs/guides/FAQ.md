@@ -12,15 +12,15 @@ with the triode and pentode laws in the loop. No stage is a trained network, and
 fitted to a recording. The repository calls this a white box model.
 
 A graph of `AudioNode`s, the rig, chains the models in any order, the way a pedalboard does.
-The core depends on the C++17 standard library and SIMD intrinsics and on nothing else.
+The core depends on the C++17 standard library, SIMD intrinsics, SushiLog and SushiProfiler.
 [Getting started](../getting_started/INTRODUCTION.md) introduces the library, and the
 [glossary](../reference/GLOSSARY.md) fixes the words the manual uses.
 
 ## Which amplifiers and effects does SushiDSP model?
 
-Six circuits. The amplifiers are the JMC 80, the Mark IIK in lead
+Eight circuits. The amplifiers are the JMC 80, the Mark IIK in lead
 mode, the 5051 (lead channel) and the HV-4 (channel 3). The pedals are the
-Tube Dreamer and the DT-3. Cabinet impulse-response convolution, a room model and the
+Tube Dreamer and the DT-3, and the rack units are the Program EQ and the FET Limiter. Cabinet impulse-response convolution, a room model and the
 splitter, mixer and pan nodes that wire a rig together sit beside them.
 
 [Modules](../architecture/MODULES.md) lists each module with the id it registers under, such as
@@ -31,10 +31,10 @@ names are SushiDSP's own, and [`NOTICE.md`](../../NOTICE.md) says what they do n
 ## What do I need before I can build SushiDSP?
 
 - Windows or Linux.
-- A C++17 compiler and CMake 3.20 or newer.
+- A C++17 compiler and CMake 3.29 or newer.
 - Python 3.11 or later, for `sd`, the repository's CLI.
-- `sushicore`, which `python -m pip install -e ./cli` installs from PyPI at the version
-  `cli/pyproject.toml` pins.
+- `sushicore`, which `python -m pip install -e ./cli` installs from PyPI in a version
+  `cli/pyproject.toml` allows.
 
 `cli/sushistack.deps.toml` lists what `sd setup` provisions beyond those. GoogleTest comes
 through CMake FetchContent, so nothing has to be installed for the test suite.
@@ -48,6 +48,7 @@ Run these from the repository root:
 python -m pip install -e ./cli
 sd setup --dry-run   # report what is missing and what would be written
 sd setup             # provision it and write the tool paths to cli/config.local.toml
+python -m pip install ~/.sushisystems/sources/*/*/cli   # the commands sd build calls
 sd doctor            # report whether this machine can build
 sd build             # configure if needed, then build every target
 sd test              # build if needed, then run the unit suite
@@ -71,7 +72,7 @@ a fresh amplifier slot starts without one. The
 
 ## Which platforms and compilers does SushiDSP support?
 
-Windows and Linux, with a C++17 compiler and CMake 3.20 or newer. SushiDSP pins no toolchain.
+Windows and Linux, with a C++17 compiler and CMake 3.29 or newer. SushiDSP pins no toolchain.
 `sd` searches for a compiler in this order:
 
 1. An explicit `cxx`, set in a `config.local.toml` or as the `SD_CXX` environment variable.
@@ -88,7 +89,7 @@ contraction off for every toolchain. The detail is under "Compiler resolution or
 ## How do I use the models from my own host application?
 
 The three hosts under `applications/` show the pattern: each owns an `AudioDevice`, builds a `RigGraph`
-from `node_registry()`, and drives `process()` once per audio callback. Every product exposes one
+and drives `process()` once per audio callback. `applications/host/main.cpp` is the shortest. Every product exposes one
 `NodeDescriptor` (an id, a name, parameters, ports and a `make()` function), so a host
 instantiates a node through `make_node()` without naming its concrete class.
 
@@ -99,8 +100,9 @@ interfaces. `sd docs` writes the generated API reference to `build/docs/api-site
 
 ## Do I need SushiStack or the other Sushi Systems repositories?
 
-You need sushicore, which pip installs with `sd`. It supplies the `setup`, `doctor`, `link`,
-`unlink`, `config` and `env` commands.
+You need three of them, and the install steps fetch all three. pip installs sushicore with `sd`; it
+supplies the `setup`, `doctor`, `link`, `unlink`, `config` and `env` commands. `sd setup` fetches
+SushiLog and SushiProfiler, which the core links, and `sd build` builds them.
 
 SushiHub is optional: SushiDSP builds and tests without it, and
 [`INSTALL.md`](../getting_started/INSTALL.md) gives both ways in. `sd setup` provisions into the
@@ -123,17 +125,18 @@ Beside it the tree holds three standalone hosts: `applications/host`, a minimal 
 
 ## What does SushiDSP not do yet?
 
-`sd backlog list` lists each measured defect that is left open, with its figure
-and what closes it. Some that a first-time user meets:
+`sd backlog list` lists the open work, and each module's README says where its model departs from
+the circuit. What a first-time user meets:
 
-- The Mark IIK model has no clean setting; it limits at every input level.
-- The Mark IIK costs 1.852 ms for a 256-frame block against the 1.5 ms budget that block is
-  allowed at 48 kHz, so a rig that includes it can underrun at the smallest USB buffer.
 - The HV-4's phase inverter and power section use the JMC 80's figures as a stand-in.
-- A take leaves the host as WAV only; OGG export is deferred.
-- A 44.1 kHz WAV dropped on a 48 kHz rig plays 8.8 % slow, because a take's own sample rate is
-  never read. Imported mp3 files are not affected.
-- The ASIO host renders the rig in mono.
+- The Mark IIK is modelled in lead mode only, the 5051 on its lead channel and the HV-4 on channel 3.
+- The host exports a mix as WAV or MP3 and writes no OGG.
+- The plugin has no editor and there is no VST3 build.
+- `applications/host_asio` takes one guitar and runs a mono chain; a stereo output carries the same
+  signal on both sides.
+
+`sd bench Mark2k` times the Mark IIK on your machine against the 1.5 ms it is allowed for a
+256-frame block. Add any other model's name to time that one.
 
 ## How is SushiDSP licensed, and can I use it commercially?
 

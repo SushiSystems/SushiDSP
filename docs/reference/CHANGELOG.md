@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- 2026-12-23 — docs: Corrected the CMake version, the linked Sushi libraries, the modelled circuits and the known limits (`README.md`, `INSTALL.md`, `INTRODUCTION.md`, `FAQ.md`, `API_REFERENCE.md`).
+- 2026-12-23 — docs: Listed the foundation modules and corrected what each layer depends on (`MODULES.md`, `OVERVIEW.md`, `CONTRIBUTING.md`, `GLOSSARY.md`, `modules/foundation/README.md`).
+- 2026-12-23 — docs: Corrected the options of `sd test` and named `sd backlog`, `sd design` and `sd map` (`COMMAND_LINE_INTERFACE.md`).
+- 2026-12-23 — docs: Corrected the constructor, rollback and project file descriptions of the host and the counter name of the plugin (`applications/host_gui/README.md`, `applications/plugin/README.md`).
 - 2026-12-23 — tests: Fixed the tests building against a GoogleTest that only lies on `PATH`, such as a conda one (`tests/CMakeLists.txt`).
 - 2026-12-23 — docs: Added the step that installs `sl` and `sp`, which `sd build` runs, to the install page (`docs/getting_started/INSTALL.md`).
 - 2026-12-23 — cli: Raised sushicore to 0.27.0 with the other repositories of the stack (`cli/pyproject.toml`).

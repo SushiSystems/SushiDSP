@@ -50,9 +50,10 @@ side of them.
 - One logical change per commit. A refactor and a behaviour change together are hard to review
   and hard to revert.
 - Keep the layer boundaries. The foundation tier under `modules/foundation/` depends on the
-  C++17 standard library and SIMD intrinsics only, plus the same-tier edges listed in
+  C++17 standard library, SIMD intrinsics, SushiLog and SushiProfiler, plus the same-tier edges in
   `cmake/SushiDSPLayers.cmake`; an edge that table does not list fails to configure. A module
-  under `modules/nodes/` depends on the foundation and on no other node, device or host.
+  under `modules/nodes/` depends on the foundation and on no other node, device or host;
+  `room_scenes`, which only tests and the benchmark link, is the one exception.
   `sushicore.tools.layering.check_layering` checks the order of the four tiers under `modules/`.
 - A decision that narrows scope is written down in the design document or the work folder's
   plan. The WDF adaptor tree, deferred until a circuit needs it, is the pattern.
@@ -112,7 +113,7 @@ All tests build into one binary, `sushidsp_tests`, from `tests/CMakeLists.txt`.
   never regenerated to silence a failure whose cause is unknown.
 - A numerical test compares against a value derived independently of the implementation.
 - `sd test --label small` is the edit loop. Run `sd test --label small --label medium`, what a
-  pull request runs, before every commit, and `sd test` with every size before a change to
+  pull request runs, before every commit, and `sd test --all`, every size, before a change to
   the audio path lands.
 - A change to the audio path is timed before and after with `sd bench --type release`, and
   the figures go in the commit message.
@@ -121,7 +122,7 @@ All tests build into one binary, `sushidsp_tests`, from `tests/CMakeLists.txt`.
   `--sanitize address`; `gate` is the check `main` requires. A push to `main` adds the
   ThreadSanitizer lane. `nightly.yml` adds `sd bench`, and `release.yml` runs nightly before it
   packages. `large` tests run on no runner: before a release they are run with
-  `sd test --label large` on a machine with the device, and the proposal carries the output. A change meant to cost nothing keeps the golden
+  `sd test --label large --filter '*Large_*'` on a machine with the device, and the proposal carries the output. A change meant to cost nothing keeps the golden
   files bit-identical.
 
 ## 6. Commit messages

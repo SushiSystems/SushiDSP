@@ -22,7 +22,7 @@
 /**************************************************************************/
 
 /** @file rig_controller.hpp
- *  @brief Declares the host's rig facade over the slot graph, the timeline and the preset codec.
+ *  @brief Declares the host's rig facade over the slot graph and the preset codec.
  *  @author Mustafa Garip
  */
 

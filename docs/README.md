@@ -1,8 +1,8 @@
 # SushiDSP manual
 
 The manual index. The root [README.md](../README.md) says what SushiDSP is; this page reaches
-every document under `docs/` outside `agent/` and `archive/`, and every README kept beside the
-code.
+every document under `docs/` outside `agent/` and `archive/`, and leads to the READMEs kept
+beside the code.
 
 ## Manual
 
@@ -38,6 +38,8 @@ Each module's README is linked from [Modules](architecture/MODULES.md). The othe
 | README | Holds |
 | --- | --- |
 | [`applications/host_gui`](../applications/host_gui/README.md) | The standalone host: its classes, its files and what it looks for at startup |
+| [`applications/host`](../applications/host/README.md) | The device check: three seconds of a sine through two models |
+| [`applications/host_asio`](../applications/host_asio/README.md) | The command line host that plays a guitar on an ASIO driver |
 | [`applications/plugin`](../applications/plugin/README.md) | The CLAP plugin: the rig adapter, the shell and how its rig is chosen |
 | [`cli`](../cli/README.md) | The `sd` package: install, layout, configuration and tests |
 | [`assets/hrtf`](../assets/hrtf/README.md) | The bundled HRTF set, its source and its licence |
@@ -46,6 +48,7 @@ Each module's README is linked from [Modules](architecture/MODULES.md). The othe
 | [`tools/dsp`](../tools/dsp/README.md) | The scripts that generate filter tables, the HRTF asset and the room fixtures |
 | [`tools/spice`](../tools/spice/README.md) | The exporter that turns an LTspice run into the corpus CSVs |
 | [`golden_compare`](../modules/foundation/golden_compare/README.md) | The golden files and every regeneration of one |
+| [`tests`](../tests/README.md) | Where a unit's tests sit and the headers they share |
 | [`tests/nodes/room/fixtures`, BRAS](../tests/nodes/room/fixtures/built_room_loss/bras_cr2_reference.README.md) | Where `bras_cr2_reference.csv` comes from |
 | [`tests/nodes/room/fixtures`, Motus](../tests/nodes/room/fixtures/built_room_loss/motus_reference.README.md) | Where `motus_reference.csv` comes from |
 | [`third_party/dr_libs`](../third_party/dr_libs/README.md) | The vendored MP3 decoder and its version |

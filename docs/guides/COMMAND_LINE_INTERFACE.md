@@ -2,7 +2,7 @@
 
 SushiDSP is never built by calling `cmake` or `ctest` directly (`docs/CONTRIBUTING.md`). Every
 build action goes through `sd`, the Typer-based CLI in `cli/sushidsp/cli.py`. This guide covers
-its two root options, each of its fourteen subcommands and how it picks a compiler.
+its two root options, each of its subcommands and how it picks a compiler.
 
 ## Root options
 
@@ -53,12 +53,16 @@ without the flag keeps it. `-D VAR=` clears one; `sd clean --yes` starts over.
 Builds the tree if it isn't already, then runs `ctest`.
 
 - `--type` / `-t`, same values and default as `sd configure`.
-- `--label` / `-l small | medium | large`, the test size to run. Repeatable; without it every
-  size runs. `docs/CONTRIBUTING.md` says what each size allows.
-- `--filter` / `-f <regex>`, a `ctest -R` regex over the shard names,
-  `sushidsp_tests.<size>_shard_<i>of<N>`, applied inside the chosen sizes.
-- `--jobs` / `-j <count>`, how many tests run at once, passed to `ctest --parallel`. Without it
-  ctest decides and honours `CTEST_PARALLEL_LEVEL`.
+- `--label` / `-l small | medium | large | quarantined`, the test size to run. Repeatable; without
+  it `small` and `medium` run. `large` alone is refused: add `--filter` or `--all`.
+  `docs/CONTRIBUTING.md` says what each size allows.
+- `--all`, runs every size, the large tests included.
+- `--filter` / `-f <filter>`, a GoogleTest filter over the `Suite.Case` names, applied inside the
+  chosen sizes: patterns joined by `:`, then `-` and the patterns to leave out, as in
+  `'Small_*:Medium_*-*Slow*'`.
+- `--repeat` / `-r <count>`, reruns each test up to that many times and stops at the first failure.
+- `--jobs` / `-j <count>`, how many tests run at once, passed to `ctest --parallel`. Without it the
+  count is the hardware threads less four, and fewer when memory is short.
 - `--sanitize address | thread`, builds and tests the tree of that sanitizer, as
   `sd build --sanitize` does. Such a run judges no time limit, since the sanitizer slows every
   test; its oracle is the sanitizer's report.
@@ -121,7 +125,7 @@ toolchain's `bin` directory on `PATH`.
 ## `sd docs`
 
 Generates the API reference at `build/docs/api-site/html/` from the headers under
-`include/SushiDSP/`, starting from `docs/reference/API_REFERENCE.md`. Takes no flags, and
+`modules/foundation/`, starting from `docs/reference/API_REFERENCE.md`. It takes no flags and
 exits with Doxygen's code.
 
 `sd docs bundle --release X.Y.Z` writes the archive `docs.sushisystems.io` reads:
@@ -171,8 +175,8 @@ build first; without the tree it names `sd build` and exits 1.
 - `TARGET`, the executable's name. An exact match on the name or its stem wins; otherwise the
   first name containing `TARGET` runs. No match is one error line and exit code 1.
 - `--type` / `-t`, whose tree to look in. Default: `debug`.
-- `--pick`, lists the built examples with their description and prompts for one; `--all` lists
-  every executable under the tree. `--sort` is the old spelling of `--pick`, removed after
+- `--pick`, lists the built examples with their description and prompts for one; with `--all` the
+  list holds the test and benchmark programs too. `--sort` is the old spelling of `--pick`, removed after
   2027-03-25.
 - `-- <args>...`, everything after `--` reaches the executable unchanged:
   `sd run sushidsp_tests -- --gtest_filter='Jmc80.*'`.
@@ -213,6 +217,12 @@ Records this checkout in a SushiStack workspace's module registry.
 Removes this checkout from the workspace's module registry.
 
 - `--workspace <path>`, the workspace root to remove this checkout from.
+
+## `sd backlog`, `sd design` and `sd map`
+
+sushicore supplies these three. `sd backlog` reads and changes the list of open work,
+`sd design` the design topics under `docs/design/`, and `sd map` shows which module depends on
+which. Each prints its own subcommands with `--help`.
 
 ## Compiler resolution order
 

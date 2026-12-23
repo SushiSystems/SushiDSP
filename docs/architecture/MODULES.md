@@ -5,9 +5,32 @@ says which class owns which block, which constants and approximations the module
 where it departs from the design spec. This page links to those READMEs and states nothing
 else about a module.
 
-The tiers, lowest first, are `nodes`, `catalog` and `session`. A module may include its own
+The tiers, lowest first, are `foundation`, `nodes`, `catalog` and `session`. A module may include its own
 tier and the ones below it; `sushicore.tools.layering.check_layering` holds the order in
 `K_TIER_ORDER` and checks it.
+
+## `foundation`
+
+No product links a module marked for tests or benchmarks.
+
+| Module | What it is |
+| --- | --- |
+| [`audio_format`](../../modules/foundation/audio_format/README.md) | Hardware sample formats and device channel selection |
+| [`circuits`](../../modules/foundation/circuits/README.md) | Tone stacks, the equaliser, feedback, the clamp, the tube stages and the device models |
+| [`core`](../../modules/foundation/core/README.md) | The node and device interfaces, `RigGraph`, the real-time slots and the buffer pool |
+| [`device`](../../modules/foundation/device/README.md) | The ASIO and SDL2 audio devices |
+| [`io`](../../modules/foundation/io/README.md) | Impulse responses and WAV files |
+| [`log`](../../modules/foundation/log/README.md) | The front over SushiLog: the `SD_LOG` macros and the log project |
+| [`math`](../../modules/foundation/math/README.md) | Filters, FFT, convolution, resampling, oversampling and the scalar and nodal solvers |
+| [`profile`](../../modules/foundation/profile/README.md) | The front over SushiProfiler: the `SD_ZONE` macros and the profiling session |
+| [`allocation_trap`](../../modules/foundation/allocation_trap/README.md) | For tests: counts heap allocations |
+| [`benchmark_harness`](../../modules/foundation/benchmark_harness/README.md) | For benchmarks: the timing harness |
+| [`circuit_blocks`](../../modules/foundation/circuit_blocks/README.md) | For tests and benchmarks: the circuit blocks they build |
+| [`golden_compare`](../../modules/foundation/golden_compare/README.md) | For tests: the stimulus and the residual comparison of the golden files |
+| [`log_capture`](../../modules/foundation/log_capture/README.md) | For tests: collects every log record of a scope |
+| [`regression_test`](../../modules/foundation/regression_test/README.md) | For tests: the macro that writes a regression test |
+| [`signal_measure`](../../modules/foundation/signal_measure/README.md) | For tests: figures in dB or percent from a node or a signal |
+| [`spice_reference`](../../modules/foundation/spice_reference/README.md) | For tests: loads and compares the LTspice corpus |
 
 ## `nodes`
 
@@ -23,6 +46,7 @@ tier and the ones below it; `sushicore.tools.layering.check_layering` holds the 
 | [`amp5051`](../../modules/nodes/amp5051/README.md) | `sushidsp.amp5051` | 5051, lead channel |
 | [`microphone`](../../modules/nodes/microphone/README.md) | `sushidsp.microphone` | A microphone as a rig element: pattern, proximity, polarity and the room flag |
 | [`room`](../../modules/nodes/room/README.md) | `sushidsp.room` | One room holding up to three cabinets, a listener and up to eight microphones |
+| [`room_scenes`](../../modules/nodes/room_scenes/README.md) | none | For tests and the benchmark: the reference rooms |
 | [`routing`](../../modules/nodes/routing/README.md) | `sushidsp.splitter`, `sushidsp.mixer`, `sushidsp.pan`, `sushidsp.channel_strip`, `sushidsp.stereo_strip`, `sushidsp.bus` | The rig graph's routing nodes and the mixer's strips and buses |
 | [`program_eq`](../../modules/nodes/program_eq/README.md) | `sushidsp.program_eq` | Program EQ, a passive equalizer as a rack unit |
 | [`fet_limiter`](../../modules/nodes/fet_limiter/README.md) | `sushidsp.fet_limiter` | FET Limiter, a feedback limiter as a rack unit |

@@ -1,7 +1,7 @@
 # Architecture overview
 
 This page describes SushiDSP's layering as built, verified against the tree under
-`include/SushiDSP/`, `src/`, `modules/` and `applications/`. It is not the design spec: where a claim
+`modules/` and `applications/`. It is not the design spec: where a claim
 comes from intent rather than code, it says so and cites
 [`docs/design/SUSHIDSP/README.md`](../design/SUSHIDSP/README.md) by section instead of restating the intent
 as fact.
@@ -19,23 +19,24 @@ modules/nodes/         jmc80, tubedreamer, dt3, amp5051, mark2k, hv4,
                         program_eq, fet_limiter,
                         cabinet, microphone, room, routing, capture, master
   ↓
-include+src: core/     AudioNode, RigGraph, NodeDescriptor, BufferPool, AudioDevice,
-                        SpscRing, the portable graph plumbing
-  ↓
-include+src: math/     Biquad, Fft, Resampler, Oversampler, Wdf, dk/, the DSP kernels
-             circuits/ FmvToneStack, GraphicEqualizer, models/, stages/, reusable circuit blocks
+modules/foundation/    core/     AudioNode, RigGraph, NodeDescriptor, BufferPool, AudioDevice,
+                                 SpscRing, the portable graph plumbing
+                       math/     Biquad, Fft, Resampler, Oversampler, Wdf, dk/, the DSP kernels
+                       circuits/ FmvToneStack, GraphicEqualizer, models/, stages/, reusable circuit blocks
 ```
 
 `device/`, `io/` and `audio_format/` sit beside `core/` at the same tier: `device/` (
 `AsioAudioDevice`, `Sdl2AudioDevice`) implements `modules/foundation/core/include/SushiDSP/foundation/core/audio_device.hpp`; `io/` (`ir.hpp`,
 `ir_loader.hpp`, `wav_file.hpp`, `wav_writer.hpp`) and `audio_format/`
 (`asio_sample_converter.hpp`, `channel_selection.hpp`) supply device- and cabinet-adjacent
-utilities that products and hosts both use. None of the four sit above `core/` or `math/` in
-the dependency order; a lower tier never includes a higher one.
+utilities that products and hosts both use. Modules of this tier may depend on each other only along the
+edges `cmake/SushiDSPLayers.cmake` lists: `core/` on `io/`, `log/` and `profile/`, `io/` on `math/` and
+`log/`, `circuits/` on `math/` and `log/`, and `device/` on `core/`, `audio_format/`, `log/` and
+`profile/`. A lower tier never includes a higher one.
 
-`log/` (`logger.hpp`, `log.hpp`, the sinks) is the library's logger. It depends on the C++
-standard library only, and every module and host may include it. The audio thread never calls
-it; [`modules/foundation/README.md`](../../modules/foundation/README.md) says what it does instead.
+`log/` is the library's front over SushiLog: the `SD_LOG` macros and the `sushidsp` log project.
+`profile/` is its front over SushiProfiler. Every module and host may include them. The audio thread never
+logs; [`modules/foundation/README.md`](../../modules/foundation/README.md) says what it does instead.
 
 ## Core interfaces (`modules/foundation/core/include/SushiDSP/foundation/core/`)
 
@@ -58,9 +59,9 @@ actually checked into `modules/foundation/core/include/SushiDSP/foundation/core/
 `SmoothedParameter`, and `math/dk/` holds the DK-method nonlinear-circuit core:
 `DenseLu`, `DampedNewtonSolver`, `DkNetlist`, `DkCircuit<S, N, I, O>`. `circuits/` holds
 `fmv_tone_stack.hpp` and `graphic_equalizer.hpp` alongside `circuits/models/` (the device laws:
-`SiliconDiode`, `Triode12AX7`, `PentodeEL34`) and `circuits/stages/`. Everything in `math/` and
-`circuits/` depends on the C++ standard library only, never on `core/`, a product module pulls
-kernels down from here, never the reverse.
+`SiliconDiode`, `Triode12AX7`, `PentodeEL34`) and `circuits/stages/`. `math/` depends on the C++
+standard library only, and `circuits/` on `math/` and `log/`; neither depends on `core/`. A product
+module pulls kernels down from here, never the reverse.
 
 ## Products (`modules/`)
 
@@ -72,7 +73,7 @@ own that follows the amplifier. `routing` supplies the rig graph's own
 cases; `capture` and `room` (phases 12 and 14) are phase modules the same way. `master` holds what a
 stereo mix ends in and registers no node. `node_registry` is the one
 module allowed to depend on every product at once, `node_registry()` and `make_node()` are
-the id-to-instance catalog every host in `applications/` builds a rig from today. Adding a product
+the id-to-instance catalog the host GUI and the plugin build a rig from. Adding a product
 adds one entry there; the host GUI still names products by id in
 `applications/host_gui/ui/panel_library.cpp`, `gear_catalogue.cpp` and `topology_applier.cpp`. The plugin in `applications/plugin`
 draws from the same catalog through the host's `RigController`. `rig_preset` serializes
@@ -86,8 +87,9 @@ product modules and `cabinet`/`routing`/`capture`/`master`/`room` under `modules
 `applications/host` is a minimal SDL2-backed standalone host; `applications/host_asio` is the ASIO-backed
 counterpart; `applications/host_gui` is the full rig-editing GUI, with its own audio import, resampling
 and MP3-decode support classes alongside `RigController`, the chain model `RigTopology` and the UI
-tree under `applications/host_gui/ui/`. All three sit above `modules/` and `core/`: they own an `AudioDevice`,
-build a `RigGraph` from `node_registry()`, and drive `process()` per audio callback.
+tree under `applications/host_gui/ui/`. All three sit above `modules/`: they own an `AudioDevice`,
+build a `RigGraph` and drive `process()` per audio callback. The GUI builds its nodes from
+`node_registry()`; the other two name the Tube Dreamer and the JMC 80 in their `main.cpp`.
 `applications/plugin` is the fourth: a CLAP plugin that owns no device and renders one rig for a
 DAW, through `RigAdapter`, which knows no plugin format, and a CLAP shell around it.
 
@@ -114,7 +116,7 @@ allocation the audio path makes; the other three are held by review.
 ## What is spec-only, not yet built
 
 The following are described in `docs/design/SUSHIDSP/README.md` as intent and were not found under
-`include/`, `src/`, `modules/` or `applications/` during this review, read them from the spec, not as
+`modules/` or `applications/` during this review, read them from the spec, not as
 current fact:
 
 - A VST3 shell and a plugin editor (design spec §3, §8); the CLAP shell exists.

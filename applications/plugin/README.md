@@ -160,7 +160,7 @@ one `WARN` with the path or the reason. A failed `activate` and a state that wil
 each write one `ERROR` with the adapter's reason.
 
 The real-time path never logs. `RigAdapter` counts a block with the wrong channel count or frame
-count (`format_mismatch`), the parameter changes it skipped because the routing belonged to another
+count (`adapter_format_mismatch`), the parameter changes it skipped because the routing belonged to another
 graph (`stale_routing`), those that named an unknown id (`unknown_parameter`) and those a full
 queue dropped. The instance counts the blocks it answered with `CLAP_PROCESS_ERROR` (`bad_block`).
 The audio thread asks the host for a main-thread callback once in 512 blocks, and

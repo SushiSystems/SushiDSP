@@ -1,9 +1,9 @@
 # SushiDSP {#mainpage}
 
-A portable, dependency-free C++17 amp/pedal DSP framework, a rig graph of `AudioNode`s, white-box
-Wave Digital Filter circuit models, and the math library underneath them. No SushiRuntime, no SYCL,
-no game engine: the `sushi_dsp` core links nothing beyond the C++17 standard library and SIMD
-intrinsics, so a plugin built on it ships without a GPU toolchain.
+A portable C++17 amp/pedal DSP framework: a rig graph of `AudioNode`s, white-box circuit models
+solved from their nodal equations, and the math library underneath them. The `sushi_dsp` core links
+SushiLog and SushiProfiler beside the C++17 standard library, and no SushiRuntime, no SYCL and no
+game engine, so a plugin built on it ships without a GPU toolchain.
 
 This is the generated API reference. It documents what the headers say; the reasoning behind the
 design lives in the prose docs, and those are the better place to start:

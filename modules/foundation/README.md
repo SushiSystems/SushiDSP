@@ -11,14 +11,17 @@ on it, and it depends on nothing above itself.
 | [`core/`](core/README.md) | The node and device interfaces, `RigGraph`, the real-time slots, the buffer pool |
 | [`device/`](device/README.md) | The ASIO and SDL2 audio devices |
 | [`io/`](io/README.md) | Impulse responses and WAV files |
-| [`log/`](log/README.md) | The logger, its sinks, the `{}` formatter and the `SD_LOG` macros |
+| [`log/`](log/README.md) | The `SD_LOG` macros over SushiLog and the `sushidsp` log project |
 | [`math/`](math/README.md) | Filters, FFT, convolution, resampling, oversampling, the scalar and nodal solvers |
 | [`profile/`](profile/README.md) | The `SD_ZONE` macros over SushiProfiler, the profiling session and the names of the timelines, zones and counters |
+
+Eight more modules serve the tests and the benchmarks, and no product links them;
+[Modules](../../docs/architecture/MODULES.md) lists them.
 
 Dependencies between the modules of this tier are listed in
 [`cmake/SushiDSPLayers.cmake`](../../cmake/SushiDSPLayers.cmake). A module that depends on a
 sibling the table does not list fails to configure.
 
-The public headers of each module sit under its `include/SushiDSP/<module>/`, so a header keeps
-its include path `<SushiDSP/<module>/<name>.hpp>`. The files under `source/` are private to the
+The public headers of each module sit under its `include/SushiDSP/foundation/<module>/`, so a header's
+include path is `<SushiDSP/foundation/<module>/<name>.hpp>`. The files under `source/` are private to the
 module.

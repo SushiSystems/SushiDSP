@@ -19,7 +19,7 @@ design is
 | --- | --- |
 | The bar on top: preset name, step, save, open, tracks, settings | `TopBar`, `SettingsPanel`, `SettingsWindow` |
 | The middle, the chain and the selector while a rig is worked on | `RigView` |
-| The selected amplifier, rack unit or row of pedals | `draw_gear_view`, `gear_controls`, `gear_art`, `PanelLibrary` |
+| The selected amplifier, rack unit or row of pedals | `draw_gear_view`, `gear_controls`, `gear_art`, `panel_library` |
 | The rooms, when a cabinet is selected | `StudioView` and its parts, `RoomInspector` |
 | The mixer | `mixer_groups`, `mixer_view` |
 | The tuner | `tuner_view` |
@@ -134,7 +134,7 @@ wherever a pedal goes. `gear_filter.hpp` groups the entries of a tab and narrows
 ## `panel_library.cpp`
 
 The Mark IIK front panel has the knobs on the left and the graphic equalizer's faders on the
-right. The knobs sit in two rows because eight knobs across half of a 900x420 panel crowd.
+right. The knobs sit in two rows because eight knobs across half of a 1000x430 panel crowd.
 
 ## `chain_layout.hpp`
 

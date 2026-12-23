@@ -35,12 +35,13 @@ Source: `applications/host/main.cpp`
 
 ## Build
 
-Every build and test goes through `sd`, the Python package in `cli/`. CMake 3.20 or newer, on
+Every build and test goes through `sd`, the Python package in `cli/`. CMake 3.29 or newer, on
 Windows and Linux. Standalone, with Git and Python:
 
 ```bash
 python -m pip install -e ./cli
 sd setup
+python -m pip install ~/.sushisystems/sources/*/*/cli
 sd build
 sd test
 ```
@@ -52,11 +53,11 @@ has the prerequisites for both, and
 
 ## Status
 
-Six circuits are modelled: the JMC 80, the Mark IIK in lead mode, the
-5051 and the HV-4, the Tube Dreamer and the DT-3, with cabinet
-convolution, room acoustics, a standalone host GUI and a CLAP plugin beside them. The Mark IIK
-has no clean setting and the HV-4's power section is a stand-in; `sd backlog list` lists those
-and every other open item.
+Eight circuits are modelled. The amplifiers are the JMC 80, the Mark IIK in lead mode, the 5051 and
+the HV-4; the pedals are the Tube Dreamer and the DT-3; the rack units are the Program EQ and the
+FET Limiter. Cabinet convolution, room acoustics, a standalone host GUI and a CLAP plugin sit
+beside them. The HV-4's phase inverter and power section use the JMC 80's figures, as
+[its README](modules/nodes/hv4/README.md) says; `sd backlog list` lists the open work.
 
 ## Documentation
 

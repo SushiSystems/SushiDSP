@@ -28,8 +28,8 @@ modelling a circuit.
 **rig**: the user's chain of nodes, held as a `RigGraph` that sorts them topologically and
 runs them once per block.
 
-**tier**: one of the three folders under `modules/`: `nodes`, `catalog`, `session`, lowest
-first. A module includes its own tier and the ones below it.
+**tier**: one of the four folders under `modules/`: `foundation`, `nodes`, `catalog`, `session`,
+lowest first. A module includes its own tier and the ones below it.
 
 ## Models and their evidence
 
