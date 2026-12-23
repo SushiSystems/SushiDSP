@@ -14,9 +14,11 @@ for 64-bit Linux, each with a `.sha256` file beside it. The processor needs AVX2
 
 On Windows the archive holds the Visual C++ runtime for the app. The plugin uses the one your DAW
 or Windows already has; if the DAW can't load it, install Microsoft's Visual C++ Redistributable for
-x64. The downloads have no ASIO driver support, because Steinberg's licence doesn't let us hand it out.
-To use ASIO, build SushiDSP yourself with the SDK in place. On Linux the
-archive is built on Ubuntu 24.04 and needs a glibc at least as new, and it exports WAV but no MP3.
+x64. The app opens the ASIO driver your audio interface came with; pick it in the settings. The
+v0.2.0 download is the exception: it plays through Windows' own sound system only.
+
+On Linux the archive is built on Ubuntu 24.04 and needs a glibc at least as new, and it exports WAV
+but no MP3.
 
 ## Build it yourself
 

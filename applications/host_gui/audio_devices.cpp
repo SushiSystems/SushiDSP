@@ -30,28 +30,28 @@
 #include "audio_devices.hpp"
 
 #include <cstdint>
-#include <stdexcept>
 
-#include <SushiDSP/foundation/device/sdl2_audio_device.hpp>
-
-#if defined(SUSHIDSP_HAVE_ASIO)
 #include <SushiDSP/foundation/device/asio_audio_device.hpp>
-#endif
+#include <SushiDSP/foundation/device/asio_backends.hpp>
+#include <SushiDSP/foundation/device/asio_driver_catalogue.hpp>
+#include <SushiDSP/foundation/device/sdl2_audio_device.hpp>
 
 namespace
 {
     /// @brief Holds the format a device is asked for.
     constexpr double K_SAMPLE_RATE = 48000.0;
     constexpr std::uint32_t K_BLOCK = 256;
+
+    /// @brief Returns the ASIO drivers this build can open.
+    SushiDSP::AsioDriverCatalogue asio_drivers()
+    {
+        return SushiDSP::AsioDriverCatalogue(SushiDSP::make_asio_backends());
+    }
 } // namespace
 
 std::vector<std::string> asio_driver_names()
 {
-#if defined(SUSHIDSP_HAVE_ASIO)
-    return SushiDSP::AsioAudioDevice::enumerate_drivers();
-#else
-    return {};
-#endif
+    return asio_drivers().names();
 }
 
 std::unique_ptr<SushiDSP::AudioDevice> open_audio_device(const DeviceChoice& choice)
@@ -61,10 +61,6 @@ std::unique_ptr<SushiDSP::AudioDevice> open_audio_device(const DeviceChoice& cho
         return std::make_unique<SushiDSP::Sdl2AudioDevice>(
             SushiDSP::DeviceFormat{K_SAMPLE_RATE, K_BLOCK, 1, 2});
     }
-#if defined(SUSHIDSP_HAVE_ASIO)
     return std::make_unique<SushiDSP::AsioAudioDevice>(
-        choice.driver, SushiDSP::DeviceFormat{K_SAMPLE_RATE, K_BLOCK, 2, 2});
-#else
-    throw std::runtime_error("this build has no ASIO: '" + choice.driver + "' cannot be opened");
-#endif
+        asio_drivers().open(choice.driver), SushiDSP::DeviceFormat{K_SAMPLE_RATE, K_BLOCK, 2, 2});
 }

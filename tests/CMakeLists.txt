@@ -655,11 +655,17 @@ if(SUSHIDSP_BUILD_PLUGIN)
     target_link_libraries(sushidsp_tests PRIVATE clap)
 endif()
 
-# The ASIO backend's test needs the Steinberg SDK, and no driver.
-if(TARGET SushiDSP::sushi_dsp_asio)
-    target_sources(sushidsp_tests PRIVATE foundation/device/test_asio_audio_device.cpp)
-    target_link_libraries(sushidsp_tests PRIVATE SushiDSP::sushi_dsp_asio)
-endif()
+# The ASIO device is tested against a driver in memory, so these need no library and no hardware.
+target_sources(sushidsp_tests PRIVATE
+    foundation/device/compile_asio_backend.cpp
+    foundation/device/compile_asio_driver.cpp
+    foundation/device/compile_asio_driver_listener.cpp
+    foundation/device/compile_asio_driver_types.cpp
+    foundation/device/test_asio_audio_device.cpp
+    foundation/device/test_asio_backends.cpp
+    foundation/device/test_asio_callback_router.cpp
+    foundation/device/test_asio_driver_catalogue.cpp)
+target_link_libraries(sushidsp_tests PRIVATE SushiDSP::sushi_dsp_asio)
 
 # The views' tests draw into ImGui's draw lists; they open no window and need no graphics driver.
 if(TARGET imgui)

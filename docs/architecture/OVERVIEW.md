@@ -26,7 +26,7 @@ modules/foundation/    core/     AudioNode, RigGraph, NodeDescriptor, BufferPool
 ```
 
 `device/`, `io/` and `audio_format/` sit beside `core/` at the same tier: `device/` (
-`AsioAudioDevice`, `Sdl2AudioDevice`) implements `modules/foundation/core/include/SushiDSP/foundation/core/audio_device.hpp`; `io/` (`ir.hpp`,
+`AsioAudioDevice`, `Sdl2AudioDevice`) implements `modules/foundation/core/include/SushiDSP/foundation/core/audio_device.hpp`, and its `AsioBackend` is the port to the libraries that open ASIO drivers; `io/` (`ir.hpp`,
 `ir_loader.hpp`, `wav_file.hpp`, `wav_writer.hpp`) and `audio_format/`
 (`asio_sample_converter.hpp`, `channel_selection.hpp`) supply device- and cabinet-adjacent
 utilities that products and hosts both use. Modules of this tier may depend on each other only along the

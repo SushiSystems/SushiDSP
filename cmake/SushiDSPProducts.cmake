@@ -67,9 +67,9 @@ function(sushidsp_add_nodes)
     add_subdirectory(modules/nodes/cabinet)
 endfunction()
 
-# Adds the device module, which builds the SDL2 and ASIO backends, and the host applications over
-# them. The device module sets SUSHIDSP_ASIO_AVAILABLE in this function's scope when the ASIO SDK
-# is at ASIO_SDK_DIR on Windows; otherwise the ASIO host is skipped.
+# Adds the device module, which builds the SDL2 and ASIO devices, and the host applications over
+# them. The device module sets SUSHIDSP_ASIO_AVAILABLE in this function's scope when it built a
+# backend that opens ASIO drivers; otherwise the ASIO host is skipped.
 function(sushidsp_add_devices_and_hosts)
     add_subdirectory(modules/foundation/device)
     if(SUSHIDSP_BUILD_SDL2)
@@ -78,7 +78,7 @@ function(sushidsp_add_devices_and_hosts)
     if(SUSHIDSP_ASIO_AVAILABLE)
         add_subdirectory(applications/host_asio)
     else()
-        message(STATUS "ASIO SDK not found at ${ASIO_SDK_DIR} (or not on Windows) - sushi_dsp_asio target skipped")
+        message(STATUS "No ASIO backend in this build (not on Windows, or SUSHIDSP_BUILD_ASIO is off) - host_asio skipped")
     endif()
 endfunction()
 

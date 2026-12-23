@@ -95,6 +95,22 @@ function(sushidsp_fetch_sdl2)
     target_link_libraries(sushidsp_sdl2_library INTERFACE SDL2-static)
 endfunction()
 
+# Provides cwASIO::lib, an MIT-licensed implementation of the ASIO driver interface, on Windows when
+# SUSHIDSP_BUILD_ASIO is on. The project makes no releases, so a commit is pinned.
+function(sushidsp_fetch_cwasio)
+    if(NOT WIN32 OR NOT SUSHIDSP_BUILD_ASIO)
+        return()
+    endif()
+    FetchContent_Declare(
+        cwasio
+        GIT_REPOSITORY https://github.com/s13n/cwASIO.git
+        GIT_TAG        a7f1080f3b38df6cd750ffc042f883a24d17ad5d
+        EXCLUDE_FROM_ALL
+        SYSTEM
+    )
+    FetchContent_MakeAvailable(cwasio)
+endfunction()
+
 # Provides nlohmann::json, which the tests need whatever SUSHIDSP_BUILD_GUI says:
 # tests/CMakeLists.txt links it and compiles applications/host_gui/{RigController,Preset}.cpp.
 # The installed package is the first choice (cli/sushistack.deps.toml declares it, so

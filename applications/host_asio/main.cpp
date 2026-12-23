@@ -39,6 +39,8 @@
 #include <SushiDSP/nodes/cabinet/cabinet_node.hpp>
 #include <SushiDSP/foundation/core/rig_graph.hpp>
 #include <SushiDSP/foundation/device/asio_audio_device.hpp>
+#include <SushiDSP/foundation/device/asio_backends.hpp>
+#include <SushiDSP/foundation/device/asio_driver_catalogue.hpp>
 #include <SushiDSP/foundation/core/core_counter_report.hpp>
 #include <SushiDSP/foundation/core/counter_poll_thread.hpp>
 #include <SushiDSP/foundation/device/device_counter_report.hpp>
@@ -67,7 +69,8 @@ namespace
 
 int main(int argc, char** argv)
 {
-    const std::vector<std::string> drivers = SushiDSP::AsioAudioDevice::enumerate_drivers();
+    const SushiDSP::AsioDriverCatalogue catalogue(SushiDSP::make_asio_backends());
+    const std::vector<std::string> drivers = catalogue.names();
     if (drivers.empty())
     {
         std::fprintf(stderr, "No ASIO drivers are registered on this machine.\n");
@@ -132,7 +135,7 @@ int main(int argc, char** argv)
     std::unique_ptr<SushiDSP::AsioAudioDevice> device;
     try
     {
-        device = std::make_unique<SushiDSP::AsioAudioDevice>(driver_name, requested);
+        device = std::make_unique<SushiDSP::AsioAudioDevice>(catalogue.open(driver_name), requested);
     }
     catch (const std::exception& error)
     {

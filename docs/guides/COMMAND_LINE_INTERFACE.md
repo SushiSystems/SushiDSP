@@ -127,11 +127,11 @@ Windows and a `.tar.gz` on Linux, with its `.sha256` beside it.
 - `--no-archive`, installs and stops, which works on any tree and gives a copy for your own use.
 
 Only a tree that may be handed out is archived. `SUSHIDSP_DISTRIBUTION` makes one: it leaves out the
-ASIO SDK and the profiler, and fetches SDL2, GLFW, Dear ImGui and nlohmann/json at their pinned
+Steinberg ASIO SDK and the profiler, and fetches SDL2, GLFW, Dear ImGui and nlohmann/json at their pinned
 versions instead of taking an installed copy. The command installs, then stops and names the reason
 when the option is off, the tree is not a Release build, or the host, the plugin, a licence text or
 the Visual C++ runtime is missing. The option stays in the tree; build once more with
-`-D SUSHIDSP_DISTRIBUTION=OFF` to get ASIO and the profiler back.
+`-D SUSHIDSP_DISTRIBUTION=OFF` to get both back. ASIO drivers work either way, through cwASIO.
 
 `release.yml` runs the command on Windows and Linux for every version tag and attaches both
 archives to the GitHub release. Started by hand, it builds the same files as artifacts of

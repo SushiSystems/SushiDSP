@@ -21,6 +21,7 @@ licence was read from the licence file in the fetched source.
 | Dear ImGui | fetched by `cmake/SushiDSPDependencies.cmake`; linked by `applications/host_gui` | https://github.com/ocornut/imgui | v1.90.9 | MIT, Copyright (c) 2014-2024 Omar Cornut |
 | GoogleTest | fetched by `tests/CMakeLists.txt` | https://github.com/google/googletest | v1.14.0 | BSD-3-Clause, Copyright 2008, Google Inc. |
 | LAME | fetched by `cmake/SushiDSPLame.cmake`; built as `libmp3lame.dll` and linked dynamically by `applications/host_gui` | https://lame.sourceforge.io | 3.100 | LGPL-2.0-or-later, Copyright (c) 1999-2017 The LAME Project |
+| cwASIO | fetched by `cmake/SushiDSPDependencies.cmake` on Windows; linked by `modules/foundation/device` | https://github.com/s13n/cwASIO | commit a7f1080f3b38df6cd750ffc042f883a24d17ad5d | MIT, Copyright (c) 2024 Stefan Heinzmann |
 | CLAP | fetched by `cmake/SushiDSPDependencies.cmake`; headers used by `applications/plugin` | https://github.com/free-audio/clap | 1.2.2 | MIT, Copyright (c) 2021 Alexandre Bique |
 
 GoogleTest is fetched for the test suite and is not part of a shipped build.
@@ -50,13 +51,16 @@ The ASIO SDK is not tracked and not distributed with this repository; `.gitignor
 `third_party/asio/`. A developer who places the SDK there (ASIO SDK 2.3, from
 www.steinberg.net/en/company/developers.html) gets a Windows build that compiles three of its files
 into the `sushi_dsp_asio` library, which `applications/host_asio` and `applications/host_gui` link.
+`SUSHIDSP_BUILD_STEINBERG_ASIO=OFF` leaves them out. ASIO drivers open without the SDK too, through
+cwASIO, which holds none of Steinberg's code.
 
 The SDK is licensed by Steinberg Media Technologies GmbH under the proprietary Steinberg ASIO
-License or, alternatively, the GNU General Public License version 3. A build with ASIO falls
-under Steinberg's terms. No binary built with ASIO is distributed until a licence agreement
+License or, alternatively, the GNU General Public License version 3. A build with the SDK falls
+under Steinberg's terms. No binary built with the SDK is distributed until a licence agreement
 signed by Steinberg exists.
 
-ASIO is a registered trademark of Steinberg Media Technologies GmbH.
+ASIO is a registered trademark of Steinberg Media Technologies GmbH. SushiDSP uses the name only to
+say which drivers it works with; Steinberg has neither made nor endorsed it.
 
 ## Ported files
 
@@ -73,9 +77,10 @@ SushiDSP's own programs, and the text of each licence under `licenses/`:
 | `sushilog.dll`, `lib/libsushilog.so` | the archive | SushiLog | v0.5.3 | Apache License 2.0 |
 | `msvcp140.dll`, `vcruntime140.dll`, `vcruntime140_1.dll` | the Windows archive | the redist folder of the Visual Studio 2022 that built it | that of the toolchain | Microsoft Visual Studio Distributable Code terms |
 | SDL, GLFW, Dear ImGui, nlohmann/json, dr_libs | linked into the host | the tables above | the tables above | the tables above |
+| cwASIO | linked into the Windows host | the tables above | the tables above | the tables above |
 | CLAP, nlohmann/json | compiled into the plugin | the tables above | the tables above | the tables above |
 
-The archive holds no part of the ASIO SDK: `sd package` refuses to archive a build that has it.
+The archive holds no part of the Steinberg ASIO SDK: `sd package` refuses to archive a build that may have it.
 
 ## Third-party data
 

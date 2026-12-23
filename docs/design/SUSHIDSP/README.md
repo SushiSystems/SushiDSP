@@ -191,10 +191,16 @@ The first three products are `jmc80` (the amplifiers), `tubedreamer` (the Tube D
 
 From these modules, two consumers are built by generic (non-product-specific) code:
 
-- **`AudioDevice`**: injected output backend. First implementation SDL2; WASAPI-exclusive/ASIO/CoreAudio/ALSA/PipeWire later, each behind the same seam.
+- **`AudioDevice`**: injected output backend. SDL2 and ASIO are built; WASAPI-exclusive, CoreAudio, ALSA and PipeWire can follow, each behind the same seam. [ASIO drivers](#asio-drivers) says how the second reaches a driver.
 - **Standalone host**: a generic app that opens an `AudioDevice`, lets the user build/edit a rig from the registered `NodeDescriptor`s, and runs it with a simple parameter UI. Rig presets save/load as portable `{descriptor.id, {param_id → value}}` lists.
 - **VST3 / CLAP wrapper**: one generic adapter: maps host process-block → rig graph `process()`; the rig itself (not a single product) is what the plugin hosts, so the plugin's own UI is the rig editor. Built with the CLAP/VST3 SDK (or iPlug2). Depends on **SushiDSP only**: zero external runtime dependency.
 - **Command/param plumbing**: a lock-free SPSC ring carries parameter changes, rig-edit commands, and events from the control/UI thread to the RT thread; SushiDSP provides its own generic `SpscRing<T>`. **As built in phase 6 step 2:** `RigGraph` owns an `SpscRing<ParameterChange>`; `RigGraph::push_parameter_change` is the control-thread-facing producer (used by `RigController` in `applications/host_gui`), and `RigGraph::process` drains the ring at the top of every block before running any node, dispatching each change to the target node's `AudioNode::set_parameter(std::uint16_t, float)`. Nodes recompute derived coefficients on the audio thread only when their `SmoothedParameter` actually moved that block, so an idle knob costs nothing.
+
+#### ASIO drivers
+
+An ASIO driver comes with the audio interface; what a host needs is a library that finds, loads and calls it. Two exist. The Steinberg ASIO SDK may go into a distributed binary only under a signed agreement or the GPLv3. [cwASIO](https://github.com/s13n/cwASIO) is an independent implementation of the same driver interface under the MIT licence. Both therefore stand behind one port, `AsioBackend`, whose `AsioDriver` speaks no library's types, and `AsioAudioDevice` holds every decision above it.
+
+cwASIO comes first and is the one a download carries. It is young: a handful of contributors and no releases, so a commit is pinned, and a fork takes its place by changing that pin. The Steinberg adapter stays for a developer who has the SDK, as the reference to compare against: a build with both lists each driver twice. The adapter uses cwASIO's native interface, not its imitation of the SDK's functions, whose names would clash with the SDK's in one program.
 
 ### Repository, modules and packaging
 
@@ -204,7 +210,7 @@ SushiDSP is a standalone repository with a developer CLI **`sd`** (`sd configure
 
 `sd package`, sushicore's shared command, installs a built tree and archives it; `cmake/SushiDSPPackage.cmake` holds what goes in. The archive carries the host at its root, because the host reads its assets and keeps its files beside itself, and the plugin as one file, because a DAW does not search the plugin's folder for libraries. The libraries come from the link graph, so a new shared dependency ships without an edit.
 
-An archive is for other people's machines, so only a Release tree built with `SUSHIDSP_DISTRIBUTION` is archived. The option leaves out the ASIO SDK, whose licence forbids it, and the profiler, which would tie the plugin to a second library, and it fetches the linked libraries, because an installed copy has neither the pinned version nor a licence text in the tree. `--no-archive` installs any tree for private use. The public archives come from `release.yml`, whose runners have no ASIO SDK.
+An archive is for other people's machines, so only a Release tree built with `SUSHIDSP_DISTRIBUTION` is archived. The option leaves out the Steinberg ASIO SDK, whose licence asks for a signed agreement first, and the profiler, which would tie the plugin to a second library, and it fetches the linked libraries, because an installed copy has neither the pinned version nor a licence text in the tree. `--no-archive` installs any tree for private use. The public archives come from `release.yml`, whose runners have no copy of that SDK.
 
 #### Layout
 

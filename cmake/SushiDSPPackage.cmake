@@ -9,12 +9,12 @@
 
 include(FetchContent)
 
-# Turns off, in a distribution build, what an archive may not hold: the ASIO SDK, whose licence
-# forbids it, the profiler, which would tie the plugin to a second library, and the search for
+# Turns off, in a distribution build, what an archive may not hold: the Steinberg ASIO SDK, whose
+# licence asks for a signed agreement first, the profiler, which would tie the plugin to a second library, and the search for
 # installed copies of the libraries that are linked in. A macro, so the settings reach the caller.
 macro(sushidsp_apply_distribution)
     if(SUSHIDSP_DISTRIBUTION)
-        set(SUSHIDSP_BUILD_ASIO OFF)
+        set(SUSHIDSP_BUILD_STEINBERG_ASIO OFF)
         set(SD_ENABLE_PROFILER OFF)
         foreach(package IN ITEMS SDL2 glfw3 imgui nlohmann_json)
             set(CMAKE_DISABLE_FIND_PACKAGE_${package} ON)
@@ -88,6 +88,9 @@ function(_sushidsp_install_host)
     if(SUSHIDSP_LAME_AVAILABLE)
         _sushidsp_install_fetched_licence(LAME lame COPYING)
     endif()
+    if(TARGET cwASIO::lib)
+        _sushidsp_install_fetched_licence(cwASIO cwasio LICENSE)
+    endif()
 endfunction()
 
 # Installs the CLAP plugin as one file: a plugin host searches its own folders, not the plugin's.
@@ -132,7 +135,7 @@ function(sushidsp_add_package)
     endif()
     if(NOT SUSHIDSP_DISTRIBUTION)
         _sushidsp_add_package_obstacle(
-            "SUSHIDSP_DISTRIBUTION is off, so it may hold the ASIO SDK, the profiler or a library of unknown version")
+            "SUSHIDSP_DISTRIBUTION is off, so it may hold the Steinberg ASIO SDK, the profiler or a library of unknown version")
     endif()
     _sushidsp_install_host()
     _sushidsp_install_plugin()

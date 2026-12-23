@@ -154,6 +154,7 @@ target_link_libraries(sushidsp_host_gui PRIVATE
     SushiDSP::tubedreamer
     SushiDSP::jmc80
     SushiDSP::sushi_dsp_sdl2
+    SushiDSP::sushi_dsp_asio
     SushiDSP::rig_preset
     SushiDSP::capture
     SushiDSP::program_eq
@@ -169,10 +170,6 @@ target_link_libraries(sushidsp_host_gui PRIVATE
 sushidsp_apply_optimization_flags(sushidsp_host_gui)
 sushidsp_apply_lto(sushidsp_host_gui)
 sushi_precompile_headers(sushidsp_host_gui)
-if(TARGET SushiDSP::sushi_dsp_asio)
-    target_link_libraries(sushidsp_host_gui PRIVATE SushiDSP::sushi_dsp_asio)
-    target_compile_definitions(sushidsp_host_gui PRIVATE SUSHIDSP_HAVE_ASIO=1)
-endif()
 
 # The host resolves assets/ir/default_4x12.wav relative to its own executable, so the assets
 # directory has to sit beside the binary in the build tree too. The file itself is optional

@@ -23,82 +23,103 @@
 
 /**
  * @file asio_audio_device.hpp
- * @brief Declares the ASIO-backed audio device.
+ * @brief Declares the audio device that plays and records through an ASIO driver.
  * @author Mustafa Garip
+ * @see modules/foundation/device/README.md
  */
 
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <string>
 #include <vector>
 
 #include <SushiDSP/foundation/core/audio_device.hpp>
-#include <SushiDSP/foundation/core/rt_counter.hpp>
+#include <SushiDSP/foundation/audio_format/asio_sample_converter.hpp>
+#include <SushiDSP/foundation/device/asio_driver.hpp>
+#include <SushiDSP/foundation/device/asio_driver_listener.hpp>
+#include <SushiDSP/foundation/device/asio_driver_types.hpp>
 #include <SushiDSP/foundation/device/block_monitor.hpp>
 #include <SushiDSP/foundation/device/device_counters.hpp>
-#include <SushiDSP/foundation/audio_format/asio_sample_converter.hpp>
 
 namespace SushiDSP
 {
-    /// @brief ASIO-backed AudioDevice. The only class in SushiDSP that touches ASIO SDK
-    /// types - no ASIO header leaks past this class's own .cpp file, which is why every
-    /// SDK-typed member lives behind the opaque Impl below rather than in this header.
-    /// Windows-only; only built when the ASIO SDK is present (see CMakeLists.txt's
-    /// SUSHIDSP_BUILD_ASIO block). Duplex: reports genuine input_channels alongside
-    /// output_channels.
-    class AsioAudioDevice : public AudioDevice
+    /// @brief The AudioDevice over an AsioDriver, which it negotiates a format with and owns.
+    ///
+    /// It is duplex: format() reports the inputs beside the outputs. It names no ASIO library, so
+    /// the backend that opened the driver decides which one runs.
+    class AsioAudioDevice final : public AudioDevice, private AsioDriverListener
     {
         public:
-            /// @brief Lists the ASIO driver names currently registered on this machine.
-            /// @return Driver names, suitable for passing to the constructor.
-            static std::vector<std::string> enumerate_drivers();
+            /// @brief Takes an open driver and prepares its buffers.
+            /// @param driver Never null.
+            /// @param requested_format The rate and the block are requests, and format() tells what
+            /// the driver runs at. The channel counts select channels from the driver's first on.
+            /// @throws std::runtime_error when the driver has too few channels, no clock or a sample
+            /// type this library does not convert, or answers a call with an error.
+            AsioAudioDevice(std::unique_ptr<AsioDriver> driver, const DeviceFormat& requested_format);
 
-            /// @param driver_name An exact name from enumerate_drivers().
-            /// @param requested_format sample_rate/block_size are requests; the opened device's
-            /// actual negotiated format is returned by format() and may differ. input_channels/
-            /// output_channels select how many of the driver's hardware channels (starting from
-            /// channel 0) this device presents through AudioDevice.
-            /// @throws std::runtime_error if the driver cannot be loaded or initialized.
-            AsioAudioDevice(const std::string& driver_name, const DeviceFormat& requested_format);
-
-            /// @brief Stops the stream if running, releases the driver's buffers, and unloads it.
+            /// @brief Stops the stream if it runs, then unloads the driver.
             ~AsioAudioDevice() override;
 
             AsioAudioDevice(const AsioAudioDevice&) = delete;
             AsioAudioDevice& operator=(const AsioAudioDevice&) = delete;
+            AsioAudioDevice(AsioAudioDevice&&) = delete;
+            AsioAudioDevice& operator=(AsioAudioDevice&&) = delete;
 
-            /// @brief The negotiated format the driver actually opened with.
-            /// @return This device's DeviceFormat.
+            /// @brief Returns the format the driver runs at.
             DeviceFormat format() const override;
 
             /// @brief Starts the driver's real-time stream, invoking callback once per block.
             /// @param callback The per-block render callback.
-            /// @throws std::runtime_error if ASIOStart fails.
+            /// @throws std::runtime_error when the driver does not start.
             void start(DeviceCallback callback) override;
 
             /// @brief Stops the driver's real-time stream and releases the callback.
             void stop() override;
 
-            /// @brief Adds this device's counters to @p reporter.
+            /// @brief Adds this device's counters and its driver's to @p reporter.
             void add_counters_to(RtCounterReporter& reporter) const override;
 
             /// @brief Returns what the driver's thread counted; read it on the control thread.
             [[nodiscard]] const DeviceCounters& counters() const noexcept;
 
-            /// @brief Returns the buffer switches that arrived while no device was open.
-            [[nodiscard]] static const RtCounter& orphan_switches() noexcept;
-
         private:
-            /// @brief Holds every ASIO-SDK-typed member (buffer infos, the callback struct)
-            /// and the static SDK trampolines, so no ASIO header is needed to include this file.
-            struct Impl;
-            friend struct Impl;
+            /// @brief Runs one block: allocation-, lock-, syscall- and throw-free.
+            void on_buffer_switch(std::size_t half) noexcept override;
 
-            std::unique_ptr<Impl> impl_;
+            /// @brief Counts the message; reopening the driver is the host application's call.
+            void on_driver_message() noexcept override;
 
+            /// @brief Throws when the driver has fewer channels than format_ asks for.
+            void require_channels() const;
+
+            /// @brief Returns the requested block size, or the driver's preferred one when it refuses.
+            [[nodiscard]] std::uint32_t negotiate_block_size() const;
+
+            /// @brief Sets the requested rate when the driver can run at it, and returns its clock's.
+            [[nodiscard]] double negotiate_sample_rate() const;
+
+            /// @brief Returns the container every channel of @p direction shares.
+            [[nodiscard]] AsioSampleFormat read_sample_format(AsioDirection direction) const;
+
+            /// @brief Sizes everything the real-time thread writes to.
+            void allocate_scratch();
+
+            /// @brief Converts the driver's inputs to input_scratch_.
+            void read_inputs(std::size_t half) noexcept;
+
+            /// @brief Runs the callback, or fills output_scratch_ with silence without one.
+            void render() noexcept;
+
+            /// @brief Converts output_scratch_ to the driver's outputs.
+            void write_outputs(std::size_t half) noexcept;
+
+            /// @brief What was asked for until the constructor ends, and what runs from then on.
             DeviceFormat format_;
+
+            /// @brief The per-block render callback; empty while stopped.
             DeviceCallback callback_;
 
             /// @brief Counts the blocks the driver thread could not serve, the dropouts and the
@@ -108,25 +129,27 @@ namespace SushiDSP
             /// @brief Marks each block on the timeline and counts the dropouts.
             BlockMonitor monitor_;
 
-            AsioSampleFormat input_sample_format_;
-            AsioSampleFormat output_sample_format_;
+            /// @brief The container of every input channel.
+            AsioSampleFormat input_sample_format_ = AsioSampleFormat::Float32LSB;
 
-            std::vector<std::vector<float>> input_scratch_;  // [channel][frame], deinterleaved
-            std::vector<std::vector<float>> output_scratch_; // [channel][frame], deinterleaved
-            std::vector<const float*> input_scratch_pointers_;
-            std::vector<float*> output_scratch_pointers_;
+            /// @brief The container of every output channel.
+            AsioSampleFormat output_sample_format_ = AsioSampleFormat::Float32LSB;
 
+            /// @brief The driver's buffers, inputs first.
+            std::vector<AsioDoubleBuffer> buffers_;
+
+            std::vector<std::vector<float>> input_scratch_;  /**< [channel][frame]. */
+            std::vector<std::vector<float>> output_scratch_; /**< [channel][frame]. */
+            std::vector<const float*> input_pointers_;       /**< Into input_scratch_. */
+            std::vector<float*> output_pointers_;            /**< Into output_scratch_. */
+
+            /// @brief Whether the driver makes use of signal_output_ready().
+            bool signals_output_ = false;
+
+            /// @brief Whether the stream runs.
             bool running_ = false;
 
-            /// @brief Points at the one open device the ASIO free-function callbacks forward to.
-            /// @pre At most one AsioAudioDevice is open at a time (modules/foundation/device/README.md).
-            static AsioAudioDevice* active_instance_;
-
-            /// @brief Counts the buffer switches the driver sent while active_instance_ was null.
-            static RtCounter orphan_switches_;
-
-            /// @brief The real-time buffer-switch body. Allocation-, lock-, syscall- and
-            /// throw-free: every buffer it touches was sized in the constructor.
-            void on_buffer_switch(long buffer_index);
+            /// @brief The driver; declared last, so it is unloaded before anything it calls into goes.
+            std::unique_ptr<AsioDriver> driver_;
     };
 } // namespace SushiDSP

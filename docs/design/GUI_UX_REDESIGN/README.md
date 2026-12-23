@@ -74,7 +74,7 @@ the gear and the chain together, since a take is arranged and not dialled in.
 
 ### What phase 1 left in place
 
-- The device list comes from `SushiDSP::AsioAudioDevice::enumerate_drivers()` and SDL2.
+- The device list comes from `SushiDSP::AsioDriverCatalogue` and SDL2.
 - The transport, the metronome and the tap tempo keep their behaviour and stand in the bottom bar.
 
 ### What replaces phase 2

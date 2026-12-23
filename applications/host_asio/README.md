@@ -2,7 +2,8 @@
 
 `sushidsp_host_asio` plays a guitar through the Tube Dreamer and the JMC 80 on an ASIO driver
 until Enter is pressed. It takes the driver's name, `--input=L|R`, `--output=L|R|stereo` and an
-optional cabinet impulse response; run with no arguments, it lists the registered drivers.
+optional cabinet impulse response; run with no arguments, it lists the registered drivers. A driver
+listed with a library's name behind it, such as `(Steinberg SDK)`, opens through that library.
 
 ## `main.cpp`
 

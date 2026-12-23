@@ -275,9 +275,9 @@ belongs in it.
 
 Links `SushiDSP::sushi_dsp`, `SushiDSP::node_registry`, the product libraries it draws panels for
 (`tubedreamer`, `jmc80`, `program_eq`, `fet_limiter`, `microphone`, `capture`, `master`, `room`),
-`SushiDSP::rig_preset`, `SushiDSP::sushi_dsp_sdl2`, Dear ImGui, `nlohmann_json` and `OpenGL::GL`. `SushiDSP::sushi_dsp_asio` is linked and
-`SUSHIDSP_HAVE_ASIO` defined only when that target exists, so a checkout without the ASIO SDK
-builds the same host on SDL2 alone.
+`SushiDSP::rig_preset`, `SushiDSP::sushi_dsp_sdl2`, `SushiDSP::sushi_dsp_asio`, Dear ImGui, `nlohmann_json` and
+`OpenGL::GL`. A build without an ASIO backend lists no ASIO driver and offers the system's output
+alone; [the device module](../../modules/foundation/device/README.md) says which backends a build has.
 
 ## Notes by file
 
