@@ -39,11 +39,11 @@
 #include "rig_shape.hpp"
 #include "ui/geometry.hpp"
 
-/// @brief Writes a rig's shape as the "shape" object of a format 3 preset, every slot as its node
+/// @brief Writes a rig's shape as the "shape" object of a format 4 preset, every slot as its node
 /// id. A slot the preset does not hold is left out.
 nlohmann::json rig_shape_to_json(const RigShape& shape, const PresetIdBySlot& ids);
 
-/// @brief Reads the "shape" object of a format 2 or 3 preset. A node id the preset does not hold is
+/// @brief Reads the "shape" object of a format 2 to 4 preset. A node id the preset does not hold is
 /// left out; a slot that finds no place in a stage is dropped with a warning.
 /// @param format The preset's format.
 /// @param slots The slot of each node id.

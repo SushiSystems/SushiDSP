@@ -104,10 +104,9 @@ namespace
     }
 
     /// @brief Moves one bus's mute and solo flags to the inputs its feeders now hold. A feeder the
-    /// bus did not have starts muted when the set names it.
+    /// bus did not have starts with neither.
     void remap_flags(SlotId bus, const std::vector<SlotId>& before,
-                     const std::vector<SlotId>& after, const std::set<SlotId>& muted,
-                     RigTransaction& edit)
+                     const std::vector<SlotId>& after, RigTransaction& edit)
     {
         for (const char* kind : {"mute", "solo"})
         {
@@ -126,10 +125,6 @@ namespace
                     if (was != before.end() && index < K_BUS_INPUTS)
                     {
                         value = held[index];
-                    }
-                    else if (was == before.end() && std::string(kind) == "mute")
-                    {
-                        value = muted.count(after[input]) != 0 ? 1.0f : 0.0f;
                     }
                 }
                 if (value != held[input])
@@ -392,7 +387,7 @@ void TopologyApplier::place_hidden(const RigTopology& topology, RigTransaction& 
     }
     if (topology.has_di())
     {
-        ensure_slot(state_.di_strip, channel_strip_id(), edit);
+        ensure_optional_strip(state_.di_strip, channel_strip_id(), edit);
     }
     else
     {
@@ -402,7 +397,7 @@ void TopologyApplier::place_hidden(const RigTopology& topology, RigTransaction& 
     for (std::size_t room = 0; room < state_.rooms.size(); ++room)
     {
         ensure_slot(state_.rooms[room].room, room_id(), edit);
-        ensure_slot(state_.rooms[room].listener_strip, stereo_strip_id(), edit);
+        ensure_optional_strip(state_.rooms[room].listener_strip, stereo_strip_id(), edit);
         place_microphones(room, edit, request);
     }
 }
@@ -484,7 +479,6 @@ void TopologyApplier::connect(const RigTopology& topology, RigTransaction& edit)
     }
 
     std::set<SlotId> far_microphones;
-    std::set<SlotId> muted;
     for (const RoomSlots& slots : state_.rooms)
     {
         for (const MicrophoneSlots& microphone : slots.microphones)
@@ -494,12 +488,6 @@ void TopologyApplier::connect(const RigTopology& topology, RigTransaction& edit)
                 far_microphones.insert(microphone.microphone);
             }
         }
-        // A rig sounds as its cabinets do until its rooms and its direct path are brought in.
-        muted.insert(*slots.listener_strip);
-    }
-    if (state_.di_strip.has_value())
-    {
-        muted.insert(*state_.di_strip);
     }
 
     const RigWiring wiring = wire_rig(topology, state_, far_microphones);
@@ -510,9 +498,8 @@ void TopologyApplier::connect(const RigTopology& topology, RigTransaction& edit)
     edit.connect(wiring.edges);
 
     remap_flags(*state_.cabinet_bus, state_.cabinet_bus_feeders, wiring.cabinet_bus_feeders,
-                {}, edit);
-    remap_flags(*state_.amp_bus, state_.amp_bus_feeders, wiring.amp_bus_feeders, muted,
                 edit);
+    remap_flags(*state_.amp_bus, state_.amp_bus_feeders, wiring.amp_bus_feeders, edit);
     state_.cabinet_bus_feeders = wiring.cabinet_bus_feeders;
     state_.amp_bus_feeders = wiring.amp_bus_feeders;
     for (std::size_t room = 0; room < state_.rooms.size(); ++room)
@@ -520,12 +507,12 @@ void TopologyApplier::connect(const RigTopology& topology, RigTransaction& edit)
         RoomSlots& slots = state_.rooms[room];
         if (slots.bus.has_value())
         {
-            remap_flags(*slots.bus, slots.bus_feeders, wiring.bus_feeders[room], {}, edit);
+            remap_flags(*slots.bus, slots.bus_feeders, wiring.bus_feeders[room], edit);
         }
         if (slots.room_sum.has_value())
         {
             remap_flags(*slots.room_sum, slots.room_sum_feeders,
-                        wiring.room_sum_feeders[room], {}, edit);
+                        wiring.room_sum_feeders[room], edit);
         }
         slots.bus_feeders = wiring.bus_feeders[room];
         slots.room_sum_feeders = wiring.room_sum_feeders[room];
@@ -552,6 +539,16 @@ bool TopologyApplier::ensure_slot(std::optional<SlotId>& slot, const char* descr
     }
     slot = created;
     return true;
+}
+
+void TopologyApplier::ensure_optional_strip(std::optional<SlotId>& strip,
+                                            const char* descriptor_id, RigTransaction& edit)
+{
+    const bool had_one = strip.has_value();
+    if (ensure_slot(strip, descriptor_id, edit) && !had_one)
+    {
+        edit.switch_off(*strip);
+    }
 }
 
 void TopologyApplier::release_slot(std::optional<SlotId>& slot, RigTransaction& edit)

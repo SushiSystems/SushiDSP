@@ -160,6 +160,18 @@ namespace ui
         return press.clicked;
     }
 
+    bool power_button(const Canvas& canvas, const Rect& rect, bool on, const std::string& what)
+    {
+        const Press press = press_area(canvas, "power", rect);
+        tip(on ? "Switch " + what + " off. It is silent and not computed"
+               : "Switch " + what + " on");
+        const Palette& colors = palette();
+        canvas.fill(rect, face_of(press, on), 4.0f);
+        draw_icon(canvas.moved(rect.centre()).scaled(0.75f), Icon::Power, {0.0f, 0.0f},
+                  on ? colors.accent : colors.dim);
+        return press.clicked;
+    }
+
     bool text_button(const Canvas& canvas, const char* id, const Rect& rect,
                      const std::string& label, std::optional<Color> lit, const std::string& help)
     {

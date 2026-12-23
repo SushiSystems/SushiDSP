@@ -154,6 +154,11 @@ class TopologyApplier
         bool ensure_slot(std::optional<SlotId>& slot, const char* descriptor_id,
                          RigTransaction& edit);
 
+        /// @brief Makes a strip live as ensure_slot() does, and switches it off when the rig had
+        /// none in its place: a new rig sounds as its cabinets do.
+        void ensure_optional_strip(std::optional<SlotId>& strip, const char* descriptor_id,
+                                   RigTransaction& edit);
+
         /// @brief Removes a hidden slot when it is live, and forgets it.
         static void release_slot(std::optional<SlotId>& slot, RigTransaction& edit);
 

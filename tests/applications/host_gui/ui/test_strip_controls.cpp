@@ -49,7 +49,7 @@ namespace
                 session_.select(0);
             }
 
-            /// @brief Draws the three switches and the menu of the colours.
+            /// @brief Draws the four switches and the menu of the colours.
             void draw(const ui::Canvas& canvas)
             {
                 ui::draw_track_switches(canvas, {100.0f, 100.0f, 90.0f, 24.0f}, session_,
@@ -97,6 +97,16 @@ TEST_F(Small_StripControls, MuteAndSoloChangeTheirOwnTrackAlone)
     EXPECT_TRUE(session_.strip(1).soloed);
     EXPECT_FALSE(session_.strip(0).muted);
     EXPECT_FALSE(session_.strip(0).soloed);
+}
+
+TEST_F(Small_StripControls, ThePowerSwitchesItsOwnTrackOffAndLeavesItsMute)
+{
+    // The second of the four switches, each 20.25 wide with 3 between them.
+    screen_.click(ui::Vec2{133.0f, 112.0f});
+
+    EXPECT_TRUE(session_.strip(1).switched_off);
+    EXPECT_FALSE(session_.strip(1).muted);
+    EXPECT_FALSE(session_.strip(0).switched_off);
 }
 
 TEST_F(Small_StripControls, AColourPickedInTheMenuIsTheTracks)

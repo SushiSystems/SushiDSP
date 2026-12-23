@@ -80,10 +80,10 @@ a state load has just replaced every value anyway.
 `RigAdapter::save_state()` first writes every value the audio thread set back into the
 controller, so the preset carries the automation's last value.
 
-`RigController::nodes_of(slot)` names the nodes a slot became: none when it is bypassed, two when it
-is an amplifier whose effects loop is in use, one otherwise. A route holds up to two node handles,
-and the audio thread writes the value to each, so both halves of a split amplifier follow the
-automation.
+`RigController::nodes_of(slot)` names the nodes a slot became: none when it is bypassed, switched off
+or heard by nobody, two when it is an amplifier whose effects loop is in use, one otherwise. A route
+holds up to two node handles, and the audio thread writes the value to each, so both halves of a split
+amplifier follow the automation.
 
 A parameter that is a choice carries the names of its steps from the product's table. The shell
 writes a value of such a parameter as the step's name, `8:1` for a ratio, and reads the name back; any
@@ -138,8 +138,8 @@ type appears outside `clap_plugin.hpp`, `clap_plugin.cpp`, `clap_extensions.cpp`
 
 - It has no editor. A rig is built and edited in the standalone host and reaches the plugin as
   a preset.
-- It cannot add, remove, reorder or bypass a slot. A bypassed slot's parameters are listed and
-  saved, and are not heard.
+- It cannot add, remove, reorder, bypass or switch off a slot. The parameters of a slot that is not
+  computed are listed and saved, and are not heard.
 - It does not load a cabinet impulse response or an HRTF set by itself. A cabinet comes from the
   path the preset holds, so a preset moved to a machine without that file loses its cabinet. A
   room runs on its spherical-head response.

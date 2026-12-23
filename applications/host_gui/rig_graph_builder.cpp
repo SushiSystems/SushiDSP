@@ -30,13 +30,18 @@
 #include "rig_graph_builder.hpp"
 
 #include <cstddef>
+#include <cstdint>
+#include <map>
+#include <set>
 #include <stdexcept>
-#include <tuple>
+#include <utility>
+#include <vector>
 
 #include <SushiDSP/foundation/core/looped_amplifier.hpp>
 #include <SushiDSP/foundation/core/node_descriptor.hpp>
 
-#include "effects_loop_ports.hpp"
+#include "node_edges.hpp"
+#include "silent_node.hpp"
 
 RigGraphBuilder::RigGraphBuilder(const SushiDSP::PrepareInfo& info,
                                  const SushiDSP::NodeCatalogue& catalogue)
@@ -46,26 +51,35 @@ RigGraphBuilder::RigGraphBuilder(const SushiDSP::PrepareInfo& info,
 }
 
 std::unique_ptr<SushiDSP::RigGraph>
-RigGraphBuilder::build(const SlotStore& store, bool apply_bypass, NodesBySlot& nodes_out) const
+RigGraphBuilder::build(const SlotStore& store, bool as_played, NodesBySlot& nodes_out) const
 {
     nodes_out.clear();
 
-    const std::set<SlotId> looped = slots_with_loop(store);
+    const std::set<SlotStore::SlotId> looped = slots_with_loop(store);
+    const std::vector<NodeEdge> edges = node_edges(store, looped);
+    const std::set<NodeKey> idle =
+        as_played ? idle_nodes(store, looped, edges) : std::set<NodeKey>();
+    const std::size_t node_count = store.order().size() + looped.size();
     auto graph = std::make_unique<SushiDSP::RigGraph>(
-        info_.max_block, static_cast<std::uint32_t>(store.order().size() + looped.size() + 1));
+        info_.max_block, static_cast<std::uint32_t>(node_count + 1));
 
     std::map<NodeKey, SushiDSP::NodeHandle> live;
-    for (SlotId id : store.order())
+    for (const SlotStore::SlotId id : store.order())
     {
         const SlotStore::Slot& slot = *store.find(id);
-        if (apply_bypass && slot.bypassed)
+        if ((as_played && slot.bypassed) || idle.count({id, false}) != 0)
         {
             continue;
         }
-        const std::optional<SlotNodes> nodes = add_nodes(*graph, slot, looped.count(id) != 0);
+        std::optional<SlotNodes> nodes = add_nodes(*graph, slot, looped.count(id) != 0);
         if (!nodes.has_value())
         {
             continue;
+        }
+        if (nodes->power_amp.has_value() && idle.count({id, true}) != 0)
+        {
+            graph->remove_node(*nodes->power_amp);
+            nodes->power_amp.reset();
         }
         nodes_out[id] = *nodes;
         live[{id, false}] = nodes->main;
@@ -75,8 +89,28 @@ RigGraphBuilder::build(const SlotStore& store, bool apply_bypass, NodesBySlot& n
         }
     }
 
+    std::vector<NodeEdge> played;
+    for (const NodeEdge& edge : edges)
+    {
+        if (idle.count(edge.to) != 0)
+        {
+            continue;
+        }
+        if (idle.count(edge.from) != 0 && live.count(edge.from) == 0)
+        {
+            // Silence keeps the place of what rests, so a bus's flags stay with their feeders.
+            live[edge.from] = graph->add_node(std::make_unique<SilentNode>());
+        }
+        played.push_back(edge);
+    }
+    if (!idle.empty() && idle.size() == node_count)
+    {
+        // An empty graph would pass the rig's input on.
+        graph->add_node(std::make_unique<SilentNode>());
+    }
+
     // A slot with no node is bridged in either mode, as the bypassed ones are.
-    const std::vector<NodeEdge> resolved = bridged_edges(node_edges(store, looped), live);
+    const std::vector<NodeEdge> resolved = bridged_edges(played, live);
 
     // Fan-out is counted per output port, as RigGraph::connect() counts it.
     std::map<std::pair<NodeKey, std::uint32_t>, std::size_t> fan_out;
@@ -87,7 +121,7 @@ RigGraphBuilder::build(const SlotStore& store, bool apply_bypass, NodesBySlot& n
             ++fan_in[edge.to] > SushiDSP::RigGraph::K_MAX_FAN_IN_OUT)
         {
             throw std::runtime_error(
-                apply_bypass
+                as_played
                     ? "RigController::build_graph: bridging a bypassed slot would exceed the "
                       "graph's fan-in/fan-out limit"
                     : "RigController::build_graph: the rig's own edges exceed the graph's "
@@ -138,78 +172,4 @@ std::optional<SlotNodes> RigGraphBuilder::add_nodes(SushiDSP::RigGraph& graph,
     }
     nodes.main = graph.add_node(std::move(node));
     return nodes;
-}
-
-std::set<RigGraphBuilder::SlotId> RigGraphBuilder::slots_with_loop(const SlotStore& store)
-{
-    std::set<SlotId> result;
-    for (const SlotStore::Edge& edge : store.edges())
-    {
-        if (edge.to_port == K_LOOP_RETURN_PORT)
-        {
-            result.insert(edge.to);
-        }
-    }
-    return result;
-}
-
-std::vector<RigGraphBuilder::NodeEdge> RigGraphBuilder::node_edges(const SlotStore& store,
-                                                                   const std::set<SlotId>& looped)
-{
-    std::vector<NodeEdge> result;
-    result.reserve(store.edges().size());
-    for (const SlotStore::Edge& edge : store.edges())
-    {
-        const bool has_loop = looped.count(edge.from) != 0;
-        const bool is_send = has_loop && edge.from_port == K_LOOP_SEND_PORT;
-        result.push_back({{edge.from, has_loop && !is_send},
-                          {edge.to, edge.to_port == K_LOOP_RETURN_PORT},
-                          is_send ? 0u : edge.from_port});
-    }
-    return result;
-}
-
-std::vector<RigGraphBuilder::NodeEdge>
-RigGraphBuilder::bridged_edges(const std::vector<NodeEdge>& edges,
-                               const std::map<NodeKey, SushiDSP::NodeHandle>& live)
-{
-    std::vector<NodeEdge> result;
-    std::set<std::tuple<NodeKey, NodeKey, std::uint32_t>> seen;
-
-    for (const NodeEdge& edge : edges)
-    {
-        if (live.count(edge.from) == 0)
-        {
-            continue;
-        }
-
-        // Walk forward from edge.to through missing nodes until every live target is found.
-        std::vector<NodeKey> frontier{edge.to};
-        std::set<NodeKey> visited;
-        while (!frontier.empty())
-        {
-            const NodeKey current = frontier.back();
-            frontier.pop_back();
-            if (!visited.insert(current).second)
-            {
-                continue;
-            }
-            if (live.count(current) != 0)
-            {
-                if (seen.insert({edge.from, current, edge.from_port}).second)
-                {
-                    result.push_back({edge.from, current, edge.from_port});
-                }
-                continue;
-            }
-            for (const NodeEdge& next : edges)
-            {
-                if (next.from == current)
-                {
-                    frontier.push_back(next.to);
-                }
-            }
-        }
-    }
-    return result;
 }

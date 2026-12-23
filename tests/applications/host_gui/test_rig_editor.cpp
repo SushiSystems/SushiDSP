@@ -279,6 +279,51 @@ TEST_F(Small_RigEditor, AnotherEditorOpensTheRigWithTheSameChain)
     EXPECT_EQ(fresh.topology().cabinet_room(1), 1u);
 }
 
+TEST_F(Small_RigEditor, TheDirectPathOfANewRigIsSwitchedOnByItsBox)
+{
+    const SlotId direct = *editor_.hidden().di_strip;
+    ASSERT_TRUE(editor_.is_switched_off(direct));
+
+    editor_.toggle_direct_mute();
+
+    EXPECT_FALSE(editor_.is_switched_off(direct));
+    EXPECT_FALSE(editor_.is_direct_muted());
+}
+
+TEST_F(Small_RigEditor, ADirectPathMutedByItsBoxStaysOn)
+{
+    editor_.toggle_direct_mute();
+
+    editor_.toggle_direct_mute();
+
+    EXPECT_TRUE(editor_.is_direct_muted());
+    EXPECT_FALSE(editor_.is_switched_off(*editor_.hidden().di_strip));
+}
+
+TEST_F(Small_RigEditor, ARoomIsComputedWhileItsListenerIsOn)
+{
+    const SushiDSP::room::RoomHost* const before = editor_.room_node(0);
+
+    editor_.set_switched_off(*editor_.hidden().rooms[0].listener_strip, false);
+
+    EXPECT_EQ(before, nullptr);
+    EXPECT_NE(editor_.room_node(0), nullptr);
+}
+
+TEST_F(Small_RigEditor, ARoomThatIsNotComputedKeepsItsEditsAndTheyReachItsNode)
+{
+    SushiDSP::Room::Arrangement room = editor_.room(0);
+    SushiDSP::Room::Pose listener = room.listener();
+    listener.position.x += 0.25;
+    room.set_listener(listener);
+
+    editor_.arrange_room(0, room);
+    editor_.set_switched_off(*editor_.hidden().rooms[0].listener_strip, false);
+
+    ASSERT_NE(editor_.room_node(0), nullptr);
+    EXPECT_EQ(editor_.room_node(0)->arrangement().listener().position.x, listener.position.x);
+}
+
 TEST_F(Small_RigEditor, AMicrophoneRefusedForItsRoomLeavesAReason)
 {
     EXPECT_FALSE(editor_.add_microphone(7).has_value());

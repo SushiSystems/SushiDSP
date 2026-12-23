@@ -57,6 +57,8 @@ add_executable(sushidsp_host_gui
     slot_graph.cpp
     slot_store.cpp
     rig_graph_builder.cpp
+    node_edges.cpp
+    silent_node.cpp
     slot_cabinets.cpp
     slot_rooms.cpp
     topology_applier.cpp

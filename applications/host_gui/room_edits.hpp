@@ -55,7 +55,8 @@ class RoomEdits
         /// @pre room is below room_count().
         virtual SushiDSP::Room::Arrangement room(std::size_t room) const = 0;
 
-        /// @brief Returns the node that renders a room, or nullptr while it is bypassed.
+        /// @brief Returns the node that renders a room, or nullptr while nothing of the room is
+        /// heard.
         /// @pre room is below room_count().
         virtual const SushiDSP::room::RoomHost* room_node(std::size_t room) const = 0;
 

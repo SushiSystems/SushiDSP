@@ -95,11 +95,16 @@ void migrate_legacy_room(const LegacyRoom& legacy, TopologyApplier& applier, Rig
 
     // The old chain ended in the room, so the room was all it sounded like.
     const HiddenSlots& hidden = applier.hidden();
-    const std::optional<ui::SlotId>& heard = legacy.ears ? room.listener_strip : room.bus;
     for (std::size_t input = 0; has_cabinet && input < hidden.amp_bus_feeders.size(); ++input)
     {
-        rig.set_parameter(*hidden.amp_bus, ("mute_" + std::to_string(input)).c_str(),
-                          heard == hidden.amp_bus_feeders[input] ? 0.0f : 1.0f);
+        if (hidden.cabinet_bus == hidden.amp_bus_feeders[input])
+        {
+            rig.set_parameter(*hidden.amp_bus, ("mute_" + std::to_string(input)).c_str(), 1.0f);
+        }
+    }
+    if (has_cabinet && legacy.ears)
+    {
+        rig.set_switched_off(*room.listener_strip, false);
     }
 
     SD_LOG_INFO(K_HOST_GUI_LOG_CATEGORY,

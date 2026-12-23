@@ -112,6 +112,16 @@ TEST_F(Small_SlotRooms, AStoredArrangementIsGivenToTheNextNode)
     EXPECT_EQ(fresh.arrangement().listener().position.x, 2.75);
 }
 
+TEST_F(Small_SlotRooms, ASlotGivenAnArrangementHostsARoomBeforeItHasANode)
+{
+    const bool before = rooms_.hosts(8);
+
+    ASSERT_TRUE(rooms_.arrange(8, room_with_listener_at(2.25), nullptr, error_)) << error_;
+
+    EXPECT_FALSE(before);
+    EXPECT_TRUE(rooms_.hosts(8));
+}
+
 TEST_F(Small_SlotRooms, AMissingHrtfFileIsReportedAndNoPathIsKept)
 {
     EXPECT_FALSE(rooms_.load_hrtf("memory/none.hrtf", {{3, &node_}}, error_));

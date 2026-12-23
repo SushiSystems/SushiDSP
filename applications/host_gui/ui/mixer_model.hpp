@@ -85,6 +85,7 @@ namespace ui
             std::optional<SlotId> microphone; ///< Holds the microphone's slot, for a microphone.
             bool far = false;                 ///< True for a microphone on its room's far strip.
             std::optional<MixerFlags> flags;  ///< Holds the place of mute and solo.
+            std::optional<SlotId> power;      ///< Holds the slot of its power; none for the master.
     };
 
     /// @brief Holds the strips that share one bus.
@@ -93,6 +94,7 @@ namespace ui
             MixerGroupKind kind = MixerGroupKind::Master; ///< Holds what the strips share.
             std::size_t room = 0;            ///< Holds the room's number, for a Room group.
             std::optional<MixerFlags> flags; ///< Holds the mute and solo of the whole bus.
+            std::optional<SlotId> power;     ///< Holds the slot to switch off for the whole group.
             std::vector<MixerStrip> strips;  ///< Holds the strips, in the order they are drawn.
     };
 

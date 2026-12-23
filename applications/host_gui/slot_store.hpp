@@ -50,7 +50,8 @@ class SlotStore
                 std::string descriptor_id;               ///< Holds the product's id.
                 std::map<std::string, float> parameters; ///< Holds each parameter's value.
                 std::string cabinet_path;                ///< Holds the impulse response's file.
-                bool bypassed = false;                   ///< Marks the slot bypassed.
+                bool bypassed = false;                   ///< Marks the slot passed by.
+                bool switched_off = false;               ///< Marks the signal cut at the slot.
                 std::uint32_t input_channel = 0; ///< Holds the host channel a root slot reads.
         };
 

@@ -293,6 +293,7 @@ add_executable(sushidsp_tests
     ${CMAKE_SOURCE_DIR}/applications/host/sine_tone_node.cpp
     applications/host_gui/test_rig_controller/test_chain.cpp
     applications/host_gui/test_rig_controller/test_bypass.cpp
+    applications/host_gui/test_rig_controller/test_switched_off.cpp
     applications/host_gui/test_rig_controller/test_effects_loop.cpp
     applications/host_gui/test_rig_controller/test_preset.cpp
     applications/host_gui/test_rig_controller/test_cabinet.cpp
@@ -342,7 +343,9 @@ add_executable(sushidsp_tests
     applications/host_gui/test_preset_reader.cpp
     applications/host_gui/test_preset_writer.cpp
     applications/host_gui/test_remembered_settings.cpp
+    applications/host_gui/test_node_edges.cpp
     applications/host_gui/test_rig_graph_builder.cpp
+    applications/host_gui/test_silent_node.cpp
     applications/host_gui/test_rig_persistence.cpp
     applications/host_gui/test_rig_shape.cpp
     applications/host_gui/test_rig_transaction.cpp
@@ -401,6 +404,8 @@ add_executable(sushidsp_tests
     ${CMAKE_SOURCE_DIR}/applications/host_gui/slot_graph.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/slot_store.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/rig_graph_builder.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/node_edges.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/silent_node.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/slot_cabinets.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/slot_rooms.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/session_timeline.cpp
@@ -893,6 +898,7 @@ if(TARGET sushidsp_host_gui)
     find_package(OpenGL REQUIRED)
     target_sources(sushidsp_bench PRIVATE
         applications/host_gui/benchmark_session.cpp
+        applications/host_gui/benchmark_switched_off.cpp
         applications/host_gui/benchmark_take_reader.cpp
         applications/host_gui/ui/benchmark_tracks_view.cpp
         "$<FILTER:$<TARGET_OBJECTS:sushidsp_host_gui>,EXCLUDE,/main[.]cpp[.]>")

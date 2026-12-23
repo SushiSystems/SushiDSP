@@ -34,8 +34,8 @@
 
 #include "slot_snapshot.hpp"
 
-/// @brief Writes a slot's settings into an object: "type", "params", and "cabinet_ir" and
-/// "bypassed" when they are set. The slot's room is written by room_codec.hpp.
+/// @brief Writes a slot's settings into an object: "type", "params", and "cabinet_ir", "bypassed"
+/// and "switched_off" when they are set. The slot's room is written by room_codec.hpp.
 void write_slot(const SlotSnapshot& slot, nlohmann::json& object);
 
 /// @brief Reads what write_slot() wrote, with every numeric parameter the object holds, whether or

@@ -48,6 +48,10 @@ void write_slot(const SlotSnapshot& slot, nlohmann::json& object)
     {
         object["bypassed"] = true;
     }
+    if (slot.switched_off)
+    {
+        object["switched_off"] = true;
+    }
 }
 
 SlotSnapshot slot_from_json(const nlohmann::json& object)
@@ -66,5 +70,6 @@ SlotSnapshot slot_from_json(const nlohmann::json& object)
     }
     slot.cabinet_path = object.value("cabinet_ir", std::string());
     slot.bypassed = object.value("bypassed", false);
+    slot.switched_off = object.value("switched_off", false);
     return slot;
 }

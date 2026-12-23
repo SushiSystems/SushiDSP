@@ -35,7 +35,7 @@
 
 std::array<float, 2> strip_gains(const TrackStrip& strip, bool any_soloed) noexcept
 {
-    const bool audible = any_soloed ? strip.soloed : !strip.muted;
+    const bool audible = !strip.switched_off && (any_soloed ? strip.soloed : !strip.muted);
     if (!audible)
     {
         return {0.0f, 0.0f};
@@ -158,6 +158,11 @@ void Session::set_strip(std::size_t index, const TrackStrip& strip)
 {
     if (index < tracks_.size())
     {
+        if (tracks_[index].strip.switched_off && !strip.switched_off)
+        {
+            // The graph that stood still holds the tail of what it played last.
+            tracks_[index].rig->publish();
+        }
         tracks_[index].strip = strip;
         publish();
     }
@@ -285,6 +290,7 @@ void Session::publish()
         entry.gain_left.store(gains[0], std::memory_order_release);
         entry.gain_right.store(gains[1], std::memory_order_release);
         entry.rig_bypassed.store(tracks_[index].strip.rig_bypassed, std::memory_order_release);
+        entry.switched_off.store(tracks_[index].strip.switched_off, std::memory_order_release);
         entry.rig.store(tracks_[index].rig.get(), std::memory_order_release);
     }
     timeline_->set_selected_track(selected_);

@@ -19,6 +19,8 @@ add_library(sushidsp_clap MODULE
     ${SUSHIDSP_PLUGIN_HOST_DIR}/slot_graph.cpp
     ${SUSHIDSP_PLUGIN_HOST_DIR}/slot_store.cpp
     ${SUSHIDSP_PLUGIN_HOST_DIR}/rig_graph_builder.cpp
+    ${SUSHIDSP_PLUGIN_HOST_DIR}/node_edges.cpp
+    ${SUSHIDSP_PLUGIN_HOST_DIR}/silent_node.cpp
     ${SUSHIDSP_PLUGIN_HOST_DIR}/slot_cabinets.cpp
     ${SUSHIDSP_PLUGIN_HOST_DIR}/slot_rooms.cpp
     ${SUSHIDSP_PLUGIN_HOST_DIR}/rig_persistence.cpp

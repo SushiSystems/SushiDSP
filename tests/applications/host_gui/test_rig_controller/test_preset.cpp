@@ -221,7 +221,7 @@ TEST_F(Small_RigControllerPreset, RefusesAPresetOfANewerFormatBeforeTouchingTheR
     RigController controller = rig({48000.0, 64, 2});
     TestSupport::append_slot(controller, "sushidsp.tubedreamer");
 
-    EXPECT_THROW(controller.load_rig_from_json(R"({"format":4,"nodes":[]})"), std::runtime_error);
+    EXPECT_THROW(controller.load_rig_from_json(R"({"format":5,"nodes":[]})"), std::runtime_error);
 
     EXPECT_EQ(controller.slot_order().size(), 1u);
 }

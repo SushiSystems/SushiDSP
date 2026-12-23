@@ -102,6 +102,8 @@ class RigEditor final : public ChainEdits, public RoomEdits, public MixerDesk
         std::optional<SlotId> add_microphone(std::size_t room) override;
 
         std::vector<ui::MixerGroup> strips() const override;
+        bool is_switched_off(SlotId slot) const override;
+        void set_switched_off(SlotId slot, bool switched_off) override;
         float take_strip_peak(SlotId strip) override;
         void remove_microphone(SlotId microphone) override;
         void rewire() override;

@@ -264,7 +264,7 @@ namespace
         return stage;
     }
 
-    /// @brief Reads a format 3 shape.
+    /// @brief Reads the shape of a preset from format 3 on.
     RigShape read_stages(const json& object, const SlotByPresetId& slots)
     {
         RigShape shape;

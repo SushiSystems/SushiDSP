@@ -46,7 +46,7 @@
 #include "track_list.hpp"
 
 /// @brief Works out the two gains a strip gives its track: the fader, the balance, and silence
-/// when mute or another track's solo drops it.
+/// when it is switched off or when mute or another track's solo drops it.
 /// @param strip The track's strip.
 /// @param any_soloed True when any track of the session is soloed.
 /// @return The left and the right linear gain.
@@ -69,6 +69,7 @@ class Session final : public TrackList
                 std::atomic<float> gain_left{0.0f};       ///< The strip's left gain.
                 std::atomic<float> gain_right{0.0f};      ///< The strip's right gain.
                 std::atomic<bool> rig_bypassed{false};    ///< True when the rig is passed by.
+                std::atomic<bool> switched_off{false};    ///< True when the track is not computed.
                 SushiDSP::LevelProbe meter;               ///< Reads the track before its strip.
         };
 
@@ -135,7 +136,8 @@ class Session final : public TrackList
         /// @pre index is below track_count().
         const TrackStrip& strip(std::size_t index) const override;
 
-        /// @brief Replaces a track's strip and republishes every track's gains.
+        /// @brief Replaces a track's strip and republishes every track's gains. A track that is
+        /// switched on again starts with its rig silent.
         /// @param index The track; out of range does nothing.
         void set_strip(std::size_t index, const TrackStrip& strip) override;
 

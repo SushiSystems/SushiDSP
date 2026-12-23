@@ -54,6 +54,14 @@ TEST(Small_ProjectFormat, ADocumentWithoutALoopGetsNoSpan)
     EXPECT_FALSE(upgraded_project({{"format_version", 1}}).contains("span"));
 }
 
+TEST(Small_ProjectFormat, ADocumentOfVersionTwoChangesOnlyItsNumber)
+{
+    const nlohmann::json upgraded =
+        upgraded_project({{"format_version", 2}, {"span", {{"begin_frame", 1}}}});
+
+    EXPECT_EQ(upgraded, (nlohmann::json{{"format_version", 3}, {"span", {{"begin_frame", 1}}}}));
+}
+
 TEST(Small_ProjectFormat, ADocumentOfTheCurrentVersionStaysAsItIs)
 {
     const nlohmann::json document = {{"format_version", K_PROJECT_FORMAT_VERSION},

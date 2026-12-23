@@ -29,14 +29,9 @@
 
 #pragma once
 
-#include <cstdint>
-#include <map>
 #include <memory>
 #include <optional>
-#include <set>
 #include <unordered_map>
-#include <utility>
-#include <vector>
 
 #include <SushiDSP/foundation/core/audio_node.hpp>
 #include <SushiDSP/foundation/core/rig_graph.hpp>
@@ -65,49 +60,20 @@ class RigGraphBuilder
         RigGraphBuilder(const SushiDSP::PrepareInfo& info, const SushiDSP::NodeCatalogue& catalogue);
 
         /// @brief Builds a graph, skipping any slot whose product the catalogue does not list.
-        /// @param apply_bypass True leaves bypassed slots out and bridges around them; false
-        /// honours every slot and edge, the shape a preset records.
+        /// @param as_played True bridges around the bypassed slots and leaves out what the slots
+        /// that are off cut; false honours every slot and edge, the shape a preset records.
         /// @param nodes_out Receives the nodes each slot runs as.
         /// @throws std::runtime_error if the edges exceed RigGraph::K_MAX_FAN_IN_OUT or the graph
         /// does not compile.
-        std::unique_ptr<SushiDSP::RigGraph> build(const SlotStore& store, bool apply_bypass,
+        std::unique_ptr<SushiDSP::RigGraph> build(const SlotStore& store, bool as_played,
                                                   NodesBySlot& nodes_out) const;
 
     private:
-        using SlotId = SlotStore::SlotId;
-
-        /// @brief Names one node a slot runs as: the slot, and true for the power half of an
-        /// amplifier whose loop is in use.
-        using NodeKey = std::pair<SlotId, bool>;
-
-        /// @brief Holds one edge between two nodes, with the upstream port it reads.
-        struct NodeEdge
-        {
-                NodeKey from;            ///< Holds the upstream node.
-                NodeKey to;              ///< Holds the downstream node.
-                std::uint32_t from_port; ///< Holds the upstream node's output port.
-        };
-
         /// @brief Builds the nodes a slot runs as and adds them to a graph.
         /// @param looped True when the slot's loop is in use.
         /// @return The nodes, or nullopt when the catalogue does not know the slot's product.
         std::optional<SlotNodes> add_nodes(SushiDSP::RigGraph& graph, const SlotStore::Slot& slot,
                                            bool looped) const;
-
-        /// @brief Lists every slot an edge enters at its loop's return.
-        static std::set<SlotId> slots_with_loop(const SlotStore& store);
-
-        /// @brief Translates the stored edges into edges between nodes.
-        /// @param looped The slots whose loop is in use.
-        static std::vector<NodeEdge> node_edges(const SlotStore& store,
-                                                const std::set<SlotId>& looped);
-
-        /// @brief Collapses away every node that is not live: an edge into one is followed through
-        /// to each live node reachable past it, and duplicate edges are dropped.
-        /// @param live The nodes of the graph being built.
-        static std::vector<NodeEdge>
-        bridged_edges(const std::vector<NodeEdge>& edges,
-                      const std::map<NodeKey, SushiDSP::NodeHandle>& live);
 
         SushiDSP::PrepareInfo info_;
         const SushiDSP::NodeCatalogue& catalogue_;

@@ -28,6 +28,7 @@
  */
 
 #include <optional>
+#include <set>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -50,6 +51,14 @@ namespace
     constexpr ui::SlotId K_STRIP = 4;
     constexpr ui::SlotId K_MICROPHONE = 5;
     constexpr ui::SlotId K_BUS = 6;
+    constexpr ui::SlotId K_ROOM = 7;
+
+    /// @brief Holds half the way from one of a strip's switches to the next: the four of them stand
+    /// round the strip's middle.
+    constexpr float K_HALF_STEP = 13.5f;
+
+    /// @brief Holds the place of the room's own power, at the right end of its heading.
+    constexpr ui::Vec2 K_ROOM_POWER{K_MIDDLE + 79.0f - 12.0f, 18.0f};
 
     /// @brief Holds a desk with one microphone's strip and counts what is asked of it.
     class OneStripDesk final : public MixerDesk
@@ -63,10 +72,29 @@ namespace
                 strip.strip = K_STRIP;
                 strip.microphone = K_MICROPHONE;
                 strip.flags = ui::MixerFlags{K_BUS, 0};
+                strip.power = K_STRIP;
                 ui::MixerGroup group;
                 group.kind = ui::MixerGroupKind::Room;
+                group.power = K_ROOM;
                 group.strips = {strip};
                 return empty ? std::vector<ui::MixerGroup>() : std::vector<ui::MixerGroup>{group};
+            }
+
+            bool is_switched_off(ui::SlotId slot) const override
+            {
+                return off.count(slot) != 0;
+            }
+
+            void set_switched_off(ui::SlotId slot, bool switched_off) override
+            {
+                if (switched_off)
+                {
+                    off.insert(slot);
+                }
+                else
+                {
+                    off.erase(slot);
+                }
             }
 
             float take_strip_peak(ui::SlotId) override
@@ -84,6 +112,7 @@ namespace
                 ++rewired;
             }
 
+            std::set<ui::SlotId> off;          ///< Holds what is switched off.
             bool empty = false;                ///< True for a rig without gear.
             std::optional<ui::SlotId> removed; ///< Holds the microphone taken out.
             int rewired = 0;                   ///< Counts the rewirings.
@@ -145,23 +174,49 @@ TEST_F(Small_MixerView, AStripShowsThePanItsProductHas)
     EXPECT_TRUE(screen_.shows("Pan"));
 }
 
+TEST_F(Small_MixerView, ThePowerOfAStripSwitchesItOffAndOnAgain)
+{
+    const ui::Vec2 power{K_MIDDLE - 3.0f * K_HALF_STEP, K_FLAGS_Y};
+
+    screen_.click(power);
+    const std::set<ui::SlotId> once = desk_.off;
+    screen_.click(power);
+
+    EXPECT_EQ(once, std::set<ui::SlotId>{K_STRIP});
+    EXPECT_TRUE(desk_.off.empty());
+}
+
+TEST_F(Small_MixerView, ThePowerOfARoomSwitchesTheWholeRoomOff)
+{
+    screen_.click(K_ROOM_POWER);
+
+    EXPECT_EQ(desk_.off, std::set<ui::SlotId>{K_ROOM});
+}
+
+TEST_F(Small_MixerView, ThePowerOfAStripLeavesItsMuteAsItWas)
+{
+    screen_.click(ui::Vec2{K_MIDDLE - 3.0f * K_HALF_STEP, K_FLAGS_Y});
+
+    EXPECT_EQ(slots_.get_parameter(K_BUS, "mute_0"), 0.0f);
+}
+
 TEST_F(Small_MixerView, TheMuteOfAStripIsAParameterOfItsBus)
 {
-    screen_.click(ui::Vec2{K_MIDDLE - 29.0f, K_FLAGS_Y});
+    screen_.click(ui::Vec2{K_MIDDLE - K_HALF_STEP, K_FLAGS_Y});
 
     EXPECT_EQ(slots_.get_parameter(K_BUS, "mute_0"), 1.0f);
 }
 
 TEST_F(Small_MixerView, TheSoloOfAStripIsAParameterOfItsBus)
 {
-    screen_.click(ui::Vec2{K_MIDDLE, K_FLAGS_Y});
+    screen_.click(ui::Vec2{K_MIDDLE + K_HALF_STEP, K_FLAGS_Y});
 
     EXPECT_EQ(slots_.get_parameter(K_BUS, "solo_0"), 1.0f);
 }
 
 TEST_F(Small_MixerView, AMicrophonesPolarityIsItsOwn)
 {
-    screen_.click(ui::Vec2{K_MIDDLE + 29.0f, K_FLAGS_Y});
+    screen_.click(ui::Vec2{K_MIDDLE + 3.0f * K_HALF_STEP, K_FLAGS_Y});
 
     EXPECT_EQ(slots_.get_parameter(K_MICROPHONE, "polarity"), 1.0f);
 }
@@ -183,7 +238,7 @@ TEST_F(Small_MixerView, SendingAMicrophoneToTheFarStripWiresTheMixerAnew)
 
 TEST_F(Small_MixerView, TheCrossTakesTheMicrophoneOut)
 {
-    screen_.click(ui::Vec2{K_MIDDLE + 29.0f, K_FAR_Y});
+    screen_.click(ui::Vec2{K_MIDDLE + 3.0f * K_HALF_STEP, K_FAR_Y});
 
     EXPECT_EQ(desk_.removed, K_MICROPHONE);
 }

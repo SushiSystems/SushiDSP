@@ -61,7 +61,7 @@ const SlotRooms::Room* SlotRooms::find(SlotId slot) const
 bool SlotRooms::hosts(SlotId slot) const
 {
     const Room* const room = find(slot);
-    return room != nullptr && room->is_hosted;
+    return room != nullptr && (room->is_hosted || room->arrangement.has_value());
 }
 
 std::optional<SushiDSP::Room::Arrangement> SlotRooms::stored(SlotId slot) const

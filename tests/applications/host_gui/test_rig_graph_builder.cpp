@@ -99,6 +99,31 @@ TEST_F(Small_RigGraphBuilder, ABypassedSlotIsBuiltOnlyForAPreset)
     EXPECT_EQ(nodes_.count(pedal), 1u);
 }
 
+TEST_F(Small_RigGraphBuilder, ASlotThatIsOffIsBuiltOnlyForAPreset)
+{
+    const SlotStore::SlotId pedal = store_.add(K_PEDAL, {});
+    store_.connect({pedal, store_.add(K_AMPLIFIER, {})});
+    store_.find(pedal)->switched_off = true;
+
+    build();
+    const std::size_t played = nodes_.count(pedal);
+    builder_.build(store_, false, nodes_);
+
+    EXPECT_EQ(played, 0u);
+    EXPECT_EQ(nodes_.count(pedal), 1u);
+}
+
+TEST_F(Small_RigGraphBuilder, ARigThatIsOffAltogetherIsNotAnEmptyGraph)
+{
+    // An empty graph passes its input on, which is what a rig without gear does.
+    store_.find(store_.add(K_PEDAL, {}))->switched_off = true;
+
+    const std::unique_ptr<SushiDSP::RigGraph> graph = build();
+
+    EXPECT_FALSE(graph->is_empty());
+    EXPECT_TRUE(nodes_.empty());
+}
+
 TEST_F(Small_RigGraphBuilder, AnEffectInTheLoopSplitsTheAmplifierInTwo)
 {
     const SlotStore::SlotId amplifier = store_.add(K_AMPLIFIER, {});

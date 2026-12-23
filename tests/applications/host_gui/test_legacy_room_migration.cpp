@@ -89,6 +89,22 @@ TEST_F(Small_LegacyRoomMigration, AnOldRoomHeardByItsListenerIsAllTheRigSoundsLi
     EXPECT_EQ(built.rig.get_parameter(listener, "level"), K_LEGACY_LEVEL_DB);
     EXPECT_EQ(built.rig.get_parameter(built.amp_bus(), "mute_0"), 1.0f);
     EXPECT_EQ(built.rig.get_parameter(built.amp_bus(), "mute_1"), 0.0f);
+    EXPECT_FALSE(built.rig.is_switched_off(listener));
+    EXPECT_TRUE(built.rig.is_switched_off(*built.applier.hidden().di_strip));
+}
+
+TEST_F(Small_LegacyRoomMigration, AnOldRoomHeardByAMicrophoneIsAllTheRigSoundsLike)
+{
+    PathRig built(catalogue());
+
+    migrate_legacy_room(legacy_room(built, false), built.applier, built.topology, built.rig);
+
+    // The room's bus takes input 1, after the cabinets.
+    const HiddenSlots& hidden = built.applier.hidden();
+    EXPECT_EQ(built.rig.get_parameter(built.amp_bus(), "mute_0"), 1.0f);
+    EXPECT_EQ(built.rig.get_parameter(built.amp_bus(), "mute_1"), 0.0f);
+    EXPECT_TRUE(built.rig.is_switched_off(*hidden.rooms[0].listener_strip));
+    EXPECT_TRUE(built.rig.is_switched_off(*hidden.di_strip));
 }
 
 TEST_F(Small_LegacyRoomMigration, AnOldRoomHeardByAMicrophonePlacesOneWhereItWas)

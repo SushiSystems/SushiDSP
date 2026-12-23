@@ -60,6 +60,7 @@ namespace ui
             MixerGroup group;
             group.kind = MixerGroupKind::Cabinets;
             group.flags = flags_of(slots.amp_bus, slots.amp_bus_feeders, slots.cabinet_bus);
+            group.power = slots.cabinet_bus;
             for (std::size_t lane = 0; lane < slots.cabinet_strips.size(); ++lane)
             {
                 if (!slots.cabinet_strips[lane].has_value() || !topology.is_lane_routed(lane))
@@ -71,6 +72,7 @@ namespace ui
                 strip.kind = line ? MixerStripKind::Line : MixerStripKind::Cabinet;
                 strip.label = (line ? "Line " : "Cab ") + std::to_string(lane + 1);
                 strip.strip = *slots.cabinet_strips[lane];
+                strip.power = strip.strip;
                 strip.stereo = true;
                 strip.flags =
                     flags_of(slots.cabinet_bus, slots.cabinet_bus_feeders, strip.strip);
@@ -88,12 +90,14 @@ namespace ui
             group.kind = MixerGroupKind::Room;
             group.room = number;
             group.flags = flags_of(slots.amp_bus, slots.amp_bus_feeders, room.bus);
+            group.power = room.room;
             for (const MicrophoneSlots& microphone : room.microphones)
             {
                 MixerStrip strip;
                 strip.kind = MixerStripKind::Microphone;
                 strip.label = "Mic " + std::to_string(++microphones);
                 strip.strip = microphone.strip;
+                strip.power = strip.strip;
                 strip.microphone = microphone.microphone;
                 strip.flags = flags_of(room.bus, room.bus_feeders, microphone.strip);
                 if (!strip.flags.has_value())
@@ -109,6 +113,7 @@ namespace ui
                 strip.kind = MixerStripKind::FarMicrophones;
                 strip.label = "Far mics";
                 strip.strip = *room.room_strip;
+                strip.power = strip.strip;
                 strip.stereo = true;
                 strip.flags = flags_of(room.bus, room.bus_feeders, room.room_strip);
                 group.strips.push_back(std::move(strip));
@@ -119,6 +124,7 @@ namespace ui
                 strip.kind = MixerStripKind::Listener;
                 strip.label = "Listener";
                 strip.strip = *room.listener_strip;
+                strip.power = strip.strip;
                 strip.stereo = true;
                 strip.flags = flags_of(slots.amp_bus, slots.amp_bus_feeders, room.listener_strip);
                 group.strips.push_back(std::move(strip));
@@ -163,6 +169,7 @@ namespace ui
             strip.kind = MixerStripKind::Direct;
             strip.label = "DI";
             strip.strip = *slots.di_strip;
+            strip.power = strip.strip;
             strip.flags = direct_flags(slots);
             group.strips.push_back(std::move(strip));
             groups.push_back(std::move(group));

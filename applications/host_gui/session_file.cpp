@@ -54,6 +54,7 @@ namespace
         object["muted"] = strip.muted;
         object["soloed"] = strip.soloed;
         object["rig_bypassed"] = strip.rig_bypassed;
+        object["switched_off"] = strip.switched_off;
         return object;
     }
 
@@ -66,6 +67,7 @@ namespace
         strip.muted = object.value("muted", strip.muted);
         strip.soloed = object.value("soloed", strip.soloed);
         strip.rig_bypassed = object.value("rig_bypassed", strip.rig_bypassed);
+        strip.switched_off = object.value("switched_off", strip.switched_off);
         return strip;
     }
 

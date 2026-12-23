@@ -43,7 +43,8 @@
 namespace ui
 {
     /// @brief Draws a strip for every cabinet, microphone and room, the direct path and the
-    /// master, each with its fader, its meter, its place in the picture, mute, solo and polarity.
+    /// master, each with its fader, its meter, its place in the picture, its power, mute, solo and
+    /// polarity.
     class MixerView
     {
         public:

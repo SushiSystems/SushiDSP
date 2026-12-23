@@ -224,13 +224,16 @@ order: the cabinets, each room with its microphones, its far sum and its listene
 and the master. A strip names the slot that holds its level and where its mute and solo live, which
 is one input of one bus: a cabinet's are on the cabinet bus, a microphone's on its room's bus or on
 the far sum when it is marked far, and the listener's and the direct path's on the amp bus. A group
-that has a bus of its own has a mute and a solo too. The function is pure and
-`tests/applications/host_gui/ui/test_mixer_model.cpp` checks it.
+that has a bus of its own has a mute and a solo too. Every strip but the master's has a power, at the
+strip's own slot; the cabinets have one at their bus and a room at its node, which takes its microphones
+and its listener with it. The function is pure and `tests/applications/host_gui/ui/test_mixer_model.cpp`
+checks it.
 
 `mixer_view` draws each strip as a column: a level fader, pan and delay for a mono strip or
-balance and width for a stereo one, mute, solo and polarity, and for a microphone its far switch and a remove button.
-Levels, pans and flags are written through the rig as they change. The two edits that change wiring,
-a changed far switch and a removed microphone, go through `MixerDesk`.
+balance and width for a stereo one, power, mute, solo and polarity, and for a microphone its far switch and
+a remove button. A strip that is off, by its own power or its group's, is drawn faded. Levels, pans and
+flags are written through the rig as they change. The edits that change what the rig computes, a pressed
+power, a changed far switch and a removed microphone, go through `MixerDesk` after the last strip is drawn.
 
 Beside every fader stands the strip's level. `MixerDesk::take_strip_peak` reads the largest magnitude
 the strip's node has played since the frame before, and a `FallingLevel` per strip jumps to it and falls

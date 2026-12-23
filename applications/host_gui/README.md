@@ -11,7 +11,7 @@ code in this directory does.
 | Concern | Brick |
 | --- | --- |
 | The rig's slots and edges as plain data, and the edits on them | `SlotStore` |
-| Turning slots and edges into a graph the audio thread runs | `RigGraphBuilder` |
+| Turning slots and edges into a graph the audio thread runs, without what is switched off | `RigGraphBuilder`, `node_edges.hpp`, `SilentNode` |
 | The impulse responses of a rig's cabinets | `SlotCabinets` |
 | The arrangements of a rig's rooms and the pace they reach their nodes at | `SlotRooms` |
 | One rig's edits and the publishing of what they make, over the four above | `SlotGraph` |
@@ -66,7 +66,7 @@ A view of `ui/` takes the narrowest interface that serves it and never the class
 | `CabinetResponses` | The impulse response of a cabinet | `RigController` |
 | `ChainEdits` | The chain, its selection and the edits of its gear | `RigEditor` |
 | `RoomEdits` | The rooms of the rig and what stands in them | `RigEditor` |
-| `MixerDesk` | The strips, the edits of their wiring and their peaks | `RigEditor` |
+| `MixerDesk` | The strips, their powers, the edits of their wiring and their peaks | `RigEditor` |
 | `AudioLevels` | The input's and the output's gain and peak | `AudioEngine` |
 | `ClipLanes` | The names, the colours and the arming of the lanes, and a file or a take put on one | `SessionTimeline` |
 | `ArrangementDesk` | What every lane plays, its edits, undo and redo, and the picture of a file | `SessionTimeline` |
@@ -90,7 +90,7 @@ and its count-in, and settles the project again when nothing in it was unsaved.
 
 A session is up to eight tracks and starts with one. A track is a lane of the one
 `SessionTimeline`, a `RigController` of its own, and a `TrackStrip`:
-level, balance, mute, solo and a rig bypass. Eight tracks are eight live rigs. The window shows the
+level, balance, mute, solo, a rig bypass and a power. Eight tracks are eight live rigs. The window shows the
 selected track's rig, and `Session::rig_revision()` moves whenever that rig is another one, so
 `Workspace` hands it to `RigEditor::open` and drops every slot id it held.
 
@@ -104,6 +104,10 @@ block is rendered in two runs, and the tape rolls from the sample on which the c
 A rig that no clip and no guitar feeds keeps running until its output has stayed under -120 dBFS for two
 seconds, longer than the gap between two repeats of any delay, and then rests until it is fed again. A
 stopped session costs one rig, and a track costs one only around its clips.
+
+A track that is switched off is silent and costs nothing: the renderer reads neither its clips nor the
+live input for it and does not run its rig. Its mute is another flag and stays as it was. `set_strip()`
+publishes the rig again when the track comes back, so it starts silent and not with the tail it held.
 
 The audio thread reads the tracks through `Session::audio()`, eight entries of atomics. A
 removed track's rig is taken out of that table at once and freed two blocks later.
@@ -325,7 +329,8 @@ The rig has two input channels, because the Parallel chain takes one per path. A
 input repeats it. The rig's output is as wide as the device can take, up to
 `RigGraph::K_MAX_CHANNELS`, and `RigGraph` adapts a mono terminal node to that width itself.
 
-A rig holding nothing and a rig whose every slot is bypassed are both a cable. The metronome's click
+A rig holding nothing and a rig whose every slot is bypassed are both a cable; a rig whose every channel
+is switched off is silent. The metronome's click
 is added to the output after both recorder legs are written and behind the master strip, so it reaches no
 recorded file and no loudness reading.
 
@@ -433,6 +438,12 @@ cut.
 A slot whose descriptor the catalogue does not know builds no node. The builder bridges around it as
 it does around a bypassed slot, so audio passes through, in the save's unbypassed build too.
 
+The signal ends at a slot that is switched off. `idle_nodes()` (`node_edges.hpp`) finds what need not run
+because of it: the slot, what only it feeds and what only it hears. A node that rests is not built. Where
+it fed a node that runs, a `SilentNode` takes its place, so a bus's inputs keep their order and its mutes
+stay with their feeders. A rig in which every node rests is one `SilentNode`, since an empty graph would
+pass the guitar through. Switching a slot publishes a new graph, as a bypass does.
+
 ### `slot_cabinets.cpp` and `slot_rooms.cpp`
 
 A bypassed slot has no live node to ask whether a cabinet file is acceptable. `set_cabinet()`
@@ -452,7 +463,7 @@ preset's values layer over a fresh slot's defaults.
 `publish()` keeps a slot whose descriptor the catalogue does not know. The slot stays in the order
 with its descriptor id and stored values. `publish()` logs one `WARN` naming the descriptor id the first time it finds the slot
 unknown. `RigPersistence` writes the slot back where it sits in the order, with its values, and reads
-it back from a format 2 or 3 preset; the gear view shows its id in place of a panel. A format 1
+it back from a preset of format 2 or later; the gear view shows its id in place of a panel. A format 1
 preset that names an unlisted type is still refused.
 
 ### `TopologyApplier`
@@ -495,8 +506,9 @@ cabinet bus + room buses + listener strips + DI strip -> amp bus -> Master stage
 - **Cabinet lanes.** A single path feeds both of its cabinets; every other chain type has one
   cabinet per path. A lane is routed when it holds gear, and always on a path of its own. A
   cabinet's impulse response is already a close microphone's capture, so its strip is a signal in
-  its own right: a new rig starts with the cabinets on and the listener muted, and sounds as its
-  cabinets do until a room is brought in.
+  its own right: a new rig starts with the cabinets on and the listener and the direct path switched
+  off, and sounds as its cabinets do until one of them is switched on. The room is not computed until
+  then, or until a microphone stands in it.
 - **Rooms.** `RigTopology::cabinet_room` says which room a lane's cabinet stands in, and the applier
   keeps one `sushidsp.room` slot per room in use, three at most. A cabinet that moves takes along
   the microphones standing closer to it than to any other cabinet of its room. A room closes when
@@ -553,7 +565,7 @@ the first track's rig, described under "Preset format", and adds the timeline an
 
 | Key | Holds |
 | --- | --- |
-| `"format_version"` | 2 |
+| `"format_version"` | 3 |
 | `"sample_rate"` | The rate the frames below count at, in Hz |
 | `"track_count"`, `"tracks"` | One row a lane: `"index"`, `"name"`, `"color"`, `"path"`, `"gain"`, `"pan"`, `"muted"`, `"soloed"`, `"clips"` and `"choices"`; `"path"` is read only when `"clips"` is absent |
 | A clip | `"path"`, `"start_frame"`, `"take_offset"`, `"length_frames"`, `"level_db"`, `"fade_in_frames"`, `"fade_out_frames"` and `"layer"` |
@@ -562,11 +574,13 @@ the first track's rig, described under "Preset format", and adds the timeline an
 | `"tempo"` | `"bpm"`, `"beats_per_bar"`, `"beat_unit"`, `"metronome_enabled"`, `"metronome_level"` and `"playback_speed"` |
 | `"take_folder"` | Where takes go; absent for the host's own folder |
 | `"track_rigs"` | One row a track: `"index"`, `"strip"`, `"preset_path"` and, from the second on, `"rig"` |
+| A `"strip"` | `"level_db"`, `"pan"`, `"muted"`, `"soloed"`, `"rig_bypassed"` and `"switched_off"` |
 | `"master"` | `"equalizer"` and `"limiter"`, each `"on"` and its `"values"` by parameter id, then `"level_db"`, `"ceiling_on"` and `"ceiling_db"` |
 
 | Version | What a reader does | How it differs |
 | --- | --- | --- |
-| 2 | Reads and writes it. A document without `"master"` gets the strip of a new project | The current one |
+| 3 | Reads and writes it. A document without `"master"` gets the strip of a new project | The current one |
+| 2 | Reads it with every track on | No `"switched_off"` |
 | 1, or no `"format_version"` | Reads it, its loop as the marked stretch | `"loop"` in place of `"span"`, written only while it looped; clips without a level, fades and a row |
 | Higher | Refuses it before the session is touched, naming both versions | Unknown |
 
@@ -582,11 +596,12 @@ not; the window offers to bring it back or to throw it away, and writes no other
 ## Preset format
 
 A preset is the `"nodes"` document `SushiDSP::rig_preset` writes, with the host's own keys beside
-it. `"format"` names the host's format. This build writes 3.
+it. `"format"` names the host's format. This build writes 4.
 
 | Format | What a reader does | How it differs |
 | --- | --- | --- |
-| 3 | Reads and writes it | The current one, below |
+| 4 | Reads and writes it | The current one, below |
+| 3 | Reads it with every slot on | No `"switched_off"` |
 | 2 | Reads it. Each path's slots go to the stage their kind belongs in, the slots after the join to the Master stage, and the one room becomes room 1. A direct path that joined behind the master effects joins in front of them, and the log says so | `"shape"` holds `"branches"`, `"post"`, `"di"`, where the direct path joins, and one flat `"hidden"`; an edge has no `"to_port"` |
 | 1, or no `"format"` | Reads it as one path, slot by slot | No `"edges"` and no `"shape"`; a room is a slot of the chain |
 | Higher | Refuses it before the rig is touched, naming both numbers | Unknown |
@@ -595,7 +610,8 @@ A slot of an older preset that finds no free place in its stage is dropped, and 
 
 | Key | Holds |
 | --- | --- |
-| `"format"` | 3 |
+| `"format"` | 4 |
+| A node | `"id"`, `"type"`, `"params"` and `"inputs"`, then `"cabinet_ir"`, `"bypassed"` and `"switched_off"` where they are set |
 | `"edges"` | Every edge as `{"from", "to", "port", "to_port"}`, because a node's own `"inputs"` carries no port. `"to_port"` 1 on an amplifier is its loop's return. |
 | `"shape"."chain_type"` | `"single"`, `"two_way"`, `"three_way"` or `"parallel"` |
 | `"shape"."di_tap"` | `"input"` or `"effects"` |
@@ -603,15 +619,15 @@ A slot of an older preset that finds no free place in its stage is dropped, and 
 | `"shape"."stages"` | One row per stage that holds gear: `"stage"`, `"lane"` and `"slots"`, as node ids. The stages are `"input"`, `"shared"`, `"preamp"`, `"amplifier"`, `"loop"`, `"cabinet"`, `"cabinet_effects"`, `"direct_input"` and `"master"`. |
 | `"shape"."mixer"` | `"cabinet_strips"`, `"cabinet_bus"`, `"di_strip"`, `"amp_bus"`, `"master_strip"` and the two buses' `"..._feeders"` |
 | `"shape"."rooms"` | One row per room: `"room"`, `"listener_strip"`, `"bus"`, `"room_sum"`, `"room_strip"`, their feeders, and `"microphones"` as `{"microphone", "strip"}` |
-| `"shape"."resting"` | One row per stage of a path the chain type does not open, absent when none rests: `"stage"`, `"lane"`, `"gear"`, and for a cabinet stage `"cabinet"`. A row of `"gear"` holds `"type"`, `"params"`, `"cabinet_ir"` and `"bypassed"`, as a node does. |
+| `"shape"."resting"` | One row per stage of a path the chain type does not open, absent when none rests: `"stage"`, `"lane"`, `"gear"`, and for a cabinet stage `"cabinet"`. A row of `"gear"` holds `"type"`, `"params"`, `"cabinet_ir"`, `"bypassed"` and `"switched_off"`, as a node does. |
 | A resting stage's `"cabinet"` | Where the cabinet stood: its `"id"`, the `"room"` it stood in, `"stood_alone"` when that room closed with it, its mixer `"strip"`, and the room's `"microphones"` as `{"id", "microphone", "strip"}` |
 | A room node's `"room"` | The arrangement: the shell and the listener as a scene writes them, then `"sources"` and `"microphones"`, each row a pose with the `"node"` it stands for. A source row adds `"cabinet"`, one of `"1x12"`, `"2x12"` and `"4x12"`, and without it is the shell's cabinet. A microphone row adds `"pattern"`, `"proximity"` and `"model"`, the key of a shipped microphone, which is the flat reference when left out. A furnishing row that has a place adds `"position"`, its x and y in metres, and `"yaw"`. |
 
 The nodes of a preset from format 2 on are read alone and its edges come from `"edges"`, so the
 rig's own publish is what checks the graph. An amplifier whose loop is in use is written once. A node
 whose `"type"` the catalogue does not list is set aside before the read and restored as an
-unavailable slot, in the file's order, with its `"params"`, `"cabinet_ir"` and `"bypassed"`; a save
-writes it back with those keys. A format 1 preset is read whole and compiled first.
+unavailable slot, in the file's order, with its `"params"`, `"cabinet_ir"`, `"bypassed"` and
+`"switched_off"`; a save writes it back with those keys. A format 1 preset is read whole and compiled first.
 
 A format 1 room was a slot of the chain with `listener`, `level` and `mix` parameters. Loading
 one takes the room out of the chain, bridges what fed it to what it fed, and keeps it as a

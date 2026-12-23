@@ -65,6 +65,9 @@ class RigTransaction
         /// @param reason_out Receives why it was refused.
         bool set_cabinet(SlotId slot, const std::string& path, std::string& reason_out);
 
+        /// @brief Switches off a slot this transaction added.
+        void switch_off(SlotId slot);
+
         /// @brief Removes a slot; one that is not live is ignored.
         void remove(SlotId slot);
 

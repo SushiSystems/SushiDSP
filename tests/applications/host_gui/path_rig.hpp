@@ -90,8 +90,10 @@ namespace TestSupport
             TopologyApplier applier; ///< Holds the applier under test.
 
             /// @param catalogue The catalogue the rig is built on.
-            explicit PathRig(const SushiDSP::NodeCatalogue& catalogue)
-                : rig(test_info(), {}, catalogue)
+            /// @param info The rate, block and channels it runs at.
+            explicit PathRig(const SushiDSP::NodeCatalogue& catalogue,
+                             const SushiDSP::PrepareInfo& info = test_info())
+                : rig(info, {}, catalogue)
             {
                 pedal = rig.add_node(K_PEDAL, false);
                 amplifier = rig.add_node(K_AMPLIFIER, false);

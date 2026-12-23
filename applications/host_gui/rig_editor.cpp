@@ -454,18 +454,20 @@ void RigEditor::set_di_tap(DiTap tap)
 bool RigEditor::is_direct_muted() const
 {
     const std::optional<ui::MixerFlags> flags = ui::direct_flags(hidden());
-    return !flags.has_value() ||
+    return !flags.has_value() || is_switched_off(*hidden().di_strip) ||
            rig_->get_parameter(flags->bus, flags->mute_id().c_str()) >= 0.5f;
 }
 
 void RigEditor::toggle_direct_mute()
 {
     const std::optional<ui::MixerFlags> flags = ui::direct_flags(hidden());
-    if (flags.has_value())
+    if (!flags.has_value())
     {
-        rig_->set_parameter(flags->bus, flags->mute_id().c_str(),
-                            is_direct_muted() ? 0.0f : 1.0f);
+        return;
     }
+    const bool is_muted = is_direct_muted();
+    set_switched_off(*hidden().di_strip, false);
+    rig_->set_parameter(flags->bus, flags->mute_id().c_str(), is_muted ? 0.0f : 1.0f);
 }
 
 bool RigEditor::move_cabinet(std::size_t lane, std::size_t room)
@@ -525,6 +527,20 @@ std::optional<RigEditor::SlotId> RigEditor::add_microphone(std::size_t room)
 std::vector<ui::MixerGroup> RigEditor::strips() const
 {
     return ui::mixer_groups(topology_, hidden());
+}
+
+bool RigEditor::is_switched_off(SlotId slot) const
+{
+    return rig_->is_switched_off(slot);
+}
+
+void RigEditor::set_switched_off(SlotId slot, bool switched_off)
+{
+    attempt(
+        [&]
+        {
+            rig_->set_switched_off(slot, switched_off);
+        });
 }
 
 float RigEditor::take_strip_peak(SlotId strip)

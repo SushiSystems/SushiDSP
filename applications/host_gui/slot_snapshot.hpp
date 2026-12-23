@@ -41,7 +41,8 @@ struct SlotSnapshot
         std::string descriptor_id;               ///< Holds the product's id.
         std::map<std::string, float> parameters; ///< Holds each parameter's value.
         std::string cabinet_path;                ///< Holds the impulse response's file.
-        bool bypassed = false;                   ///< Marks the slot bypassed.
+        bool bypassed = false;                   ///< Marks the slot passed by.
+        bool switched_off = false;               ///< Marks the signal cut at the slot.
 
         /// @brief Holds what the slot's room renders, for a slot that hosts one.
         std::optional<SushiDSP::Room::Arrangement> room_arrangement;

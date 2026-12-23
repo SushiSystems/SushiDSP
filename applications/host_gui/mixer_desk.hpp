@@ -34,8 +34,8 @@
 #include "ui/geometry.hpp"
 #include "ui/mixer_model.hpp"
 
-/// @brief Reads which strips the rig on show has and changes the microphones among them. GUI
-/// thread only.
+/// @brief Reads which strips the rig on show has, switches them off and on and changes the
+/// microphones among them. GUI thread only.
 class MixerDesk
 {
     public:
@@ -43,6 +43,13 @@ class MixerDesk
 
         /// @brief Lists the strips in their groups; empty for a chain without an amplifier.
         virtual std::vector<ui::MixerGroup> strips() const = 0;
+
+        /// @brief Reports whether a strip's or a group's slot is switched off.
+        virtual bool is_switched_off(ui::SlotId slot) const = 0;
+
+        /// @brief Switches a strip or a group off or on, by its slot. What is off is not computed,
+        /// nor is anything only it feeds or only it hears.
+        virtual void set_switched_off(ui::SlotId slot, bool switched_off) = 0;
 
         /// @brief Reads the largest sample a strip played since the last call, and starts over.
         virtual float take_strip_peak(ui::SlotId strip) = 0;

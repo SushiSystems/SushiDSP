@@ -54,6 +54,7 @@ namespace
         strip.pan = 0.25f;
         strip.muted = true;
         strip.rig_bypassed = true;
+        strip.switched_off = true;
         return strip;
     }
 
@@ -125,6 +126,7 @@ TEST_F(Small_SessionFile, ADocumentReloadsEveryTracksStrip)
     EXPECT_EQ(target.strip(1).pan, 0.25f);
     EXPECT_TRUE(target.strip(1).muted);
     EXPECT_TRUE(target.strip(1).rig_bypassed);
+    EXPECT_TRUE(target.strip(1).switched_off);
 }
 
 TEST_F(Small_SessionFile, ADocumentReloadsEveryTracksPresetPath)

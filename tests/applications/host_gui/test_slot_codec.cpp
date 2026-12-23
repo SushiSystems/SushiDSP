@@ -39,6 +39,7 @@ TEST(Small_SlotCodec, ASlotReadsBackAsItWasWritten)
     slot.parameters = {{"level", 0.25f}, {"mix", 1.0f}};
     slot.cabinet_path = "irs/one.wav";
     slot.bypassed = true;
+    slot.switched_off = true;
     nlohmann::json object;
 
     write_slot(slot, object);
@@ -48,6 +49,7 @@ TEST(Small_SlotCodec, ASlotReadsBackAsItWasWritten)
     EXPECT_EQ(back.parameters, slot.parameters);
     EXPECT_EQ(back.cabinet_path, slot.cabinet_path);
     EXPECT_TRUE(back.bypassed);
+    EXPECT_TRUE(back.switched_off);
 }
 
 TEST(Small_SlotCodec, WhatIsNotSetIsNotWritten)
@@ -60,6 +62,7 @@ TEST(Small_SlotCodec, WhatIsNotSetIsNotWritten)
 
     EXPECT_FALSE(object.contains("cabinet_ir"));
     EXPECT_FALSE(object.contains("bypassed"));
+    EXPECT_FALSE(object.contains("switched_off"));
 }
 
 TEST(Small_SlotCodec, AValueThatIsNoNumberIsLeftOut)

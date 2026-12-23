@@ -29,6 +29,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -143,7 +144,7 @@ TEST(Small_MixerModel, TheListenersFlagsAreItsInputOnTheAmpBus)
     EXPECT_TRUE(strip->stereo);
 }
 
-TEST(Small_MixerModel, TheMasterStripHasNoMute)
+TEST(Small_MixerModel, TheMasterStripHasNoMuteAndNoPower)
 {
     const std::vector<ui::MixerGroup> groups =
         ui::mixer_groups(amplifier_and_cabinet(), hidden_slots());
@@ -151,4 +152,34 @@ TEST(Small_MixerModel, TheMasterStripHasNoMute)
     const ui::MixerStrip* strip = strip_of(groups, 53);
     ASSERT_NE(strip, nullptr);
     EXPECT_FALSE(strip->flags.has_value());
+    EXPECT_FALSE(strip->power.has_value());
+}
+
+TEST(Small_MixerModel, EveryOtherStripIsSwitchedOffAtItsOwnSlot)
+{
+    std::vector<std::optional<ui::SlotId>> powers;
+    std::vector<std::optional<ui::SlotId>> strips;
+    for (const ui::MixerGroup& group : ui::mixer_groups(amplifier_and_cabinet(), hidden_slots()))
+    {
+        for (const ui::MixerStrip& strip : group.strips)
+        {
+            powers.push_back(strip.power);
+            strips.push_back(strip.strip);
+        }
+    }
+    powers.pop_back();
+    strips.pop_back();
+
+    EXPECT_EQ(powers, strips);
+}
+
+TEST(Small_MixerModel, ARoomIsSwitchedOffAtItsNodeAndTheCabinetsAtTheirBus)
+{
+    const std::vector<ui::MixerGroup> groups =
+        ui::mixer_groups(amplifier_and_cabinet(), hidden_slots());
+
+    EXPECT_EQ(groups.at(0).power, std::optional<ui::SlotId>(50));
+    EXPECT_EQ(groups.at(1).power, std::optional<ui::SlotId>(100));
+    EXPECT_FALSE(groups.at(2).power.has_value());
+    EXPECT_FALSE(groups.at(3).power.has_value());
 }

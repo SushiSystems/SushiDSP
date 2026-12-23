@@ -51,7 +51,7 @@ namespace ui
     {
         constexpr float K_GAP = 3.0f;
         const Palette& colors = palette();
-        const float width = (rect.w - 2.0f * K_GAP) / 3.0f;
+        const float width = (rect.w - 3.0f * K_GAP) / 4.0f;
         const auto lit = [](bool is_on, Color color)
         {
             return is_on ? std::optional<Color>(color) : std::nullopt;
@@ -68,7 +68,14 @@ namespace ui
             }
         }
         TrackStrip strip = tracks.strip(track);
-        const float mute = rect.x + width + K_GAP;
+        const float power = rect.x + width + K_GAP;
+        if (power_button(canvas, {power, rect.y, width, rect.h}, !strip.switched_off,
+                         "this track"))
+        {
+            strip.switched_off = !strip.switched_off;
+            tracks.set_strip(track, strip);
+        }
+        const float mute = power + width + K_GAP;
         if (text_button(canvas, "mute", {mute, rect.y, width, rect.h}, "M",
                         lit(strip.muted, colors.notice), "Mute this track"))
         {

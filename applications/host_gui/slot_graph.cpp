@@ -334,6 +334,7 @@ std::optional<SlotGraph::SlotSnapshot> SlotGraph::snapshot(SlotId slot) const
     result.parameters = held->parameters;
     result.cabinet_path = held->cabinet_path;
     result.bypassed = held->bypassed;
+    result.switched_off = held->switched_off;
     result.room_arrangement = rooms_.stored(slot);
     return result;
 }
@@ -349,6 +350,7 @@ SlotGraph::SlotId SlotGraph::restore(const SlotSnapshot& snapshot, bool publish_
     }
     slot.cabinet_path = snapshot.cabinet_path;
     slot.bypassed = snapshot.bypassed;
+    slot.switched_off = snapshot.switched_off;
     rooms_.store(id, snapshot.room_arrangement);
     if (publish_now)
     {
@@ -419,9 +421,9 @@ std::string SlotGraph::ir_folder() const
 }
 
 std::unique_ptr<SushiDSP::RigGraph>
-SlotGraph::build_graph(bool apply_bypass, RigGraphBuilder::NodesBySlot& nodes_out) const
+SlotGraph::build_graph(bool as_played, RigGraphBuilder::NodesBySlot& nodes_out) const
 {
-    return builder_.build(store_, apply_bypass, nodes_out);
+    return builder_.build(store_, as_played, nodes_out);
 }
 
 std::vector<SushiDSP::NodeHandle> SlotGraph::nodes_of(SlotId slot) const
@@ -508,23 +510,43 @@ void SlotGraph::set_input_channel(SlotId slot, std::uint32_t channel, bool publi
     }
 }
 
-void SlotGraph::set_bypassed(SlotId slot, bool bypassed)
+void SlotGraph::set_flag(SlotId slot, bool SlotStore::Slot::*flag, bool value, bool publish_now)
 {
     SlotStore::Slot* const held = store_.find(slot);
-    if (held == nullptr || held->bypassed == bypassed)
+    if (held == nullptr || held->*flag == value)
     {
         return;
     }
-    const bool previous = std::exchange(held->bypassed, bypassed);
+    held->*flag = value;
+    if (!publish_now)
+    {
+        return;
+    }
     try
     {
         publish();
     }
     catch (...)
     {
-        held->bypassed = previous;
+        held->*flag = !value;
         throw;
     }
+}
+
+void SlotGraph::set_bypassed(SlotId slot, bool bypassed)
+{
+    set_flag(slot, &SlotStore::Slot::bypassed, bypassed, true);
+}
+
+void SlotGraph::set_switched_off(SlotId slot, bool switched_off, bool publish_now)
+{
+    set_flag(slot, &SlotStore::Slot::switched_off, switched_off, publish_now);
+}
+
+bool SlotGraph::is_switched_off(SlotId slot) const
+{
+    const SlotStore::Slot* const held = store_.find(slot);
+    return held != nullptr && held->switched_off;
 }
 
 bool SlotGraph::is_bypassed(SlotId slot) const

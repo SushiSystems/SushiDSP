@@ -72,7 +72,8 @@ class SlotRooms
         /// its publish interval.
         void node_built(SlotId slot, SushiDSP::AudioNode& node);
 
-        /// @brief Reports whether the node a slot was last built as renders a room.
+        /// @brief Reports whether the node a slot was last built as renders a room, or whether a
+        /// slot that never had a node was given an arrangement.
         bool hosts(SlotId slot) const;
 
         /// @brief Returns the arrangement a slot was given, or nullopt for none.

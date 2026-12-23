@@ -90,10 +90,29 @@ TEST_F(Small_TopologyApplier, ANewRigSoundsAsItsCabinetDoes)
 {
     const PathRig built(catalogue());
 
-    // The bus inputs are the cabinets, the listener and the direct path, in that order.
-    EXPECT_FLOAT_EQ(built.rig.get_parameter(built.amp_bus(), "mute_0"), 0.0f);
-    EXPECT_FLOAT_EQ(built.rig.get_parameter(built.amp_bus(), "mute_1"), 1.0f);
-    EXPECT_FLOAT_EQ(built.rig.get_parameter(built.amp_bus(), "mute_2"), 1.0f);
+    const HiddenSlots& hidden = built.applier.hidden();
+    EXPECT_FALSE(built.rig.is_switched_off(*hidden.cabinet_bus));
+    EXPECT_TRUE(built.rig.is_switched_off(*hidden.rooms[0].listener_strip));
+    EXPECT_TRUE(built.rig.is_switched_off(*hidden.di_strip));
+}
+
+TEST_F(Small_TopologyApplier, ANewRigComputesNoRoom)
+{
+    PathRig built(catalogue());
+
+    EXPECT_TRUE(built.rig.nodes_of(*built.applier.hidden().rooms[0].room).empty());
+}
+
+TEST_F(Small_TopologyApplier, AListenerSwitchedOnStaysOnWhenTheRigIsRewired)
+{
+    PathRig built(catalogue());
+    const SlotId listener = *built.applier.hidden().rooms[0].listener_strip;
+    built.rig.set_switched_off(listener, false);
+
+    built.applier.add_microphone(built.topology, built.rig, 0);
+
+    EXPECT_EQ(built.applier.hidden().rooms[0].listener_strip, listener);
+    EXPECT_FALSE(built.rig.is_switched_off(listener));
 }
 
 TEST_F(Small_TopologyApplier, TheRoomHoldsTheCabinetUnderItsOwnSlot)
@@ -275,13 +294,16 @@ TEST_F(Small_TopologyApplier, AMicrophoneRunsThroughItsStripIntoItsRoomsBus)
     EXPECT_TRUE(has_edge(built.rig, *room.bus, built.amp_bus()));
 }
 
-TEST_F(Small_TopologyApplier, ANewMicrophoneIsHeardAndTheListenerStaysMuted)
+TEST_F(Small_TopologyApplier, ANewMicrophoneIsHeardAndTheListenerKeepsItsMute)
 {
     PathRig built(catalogue());
+    built.rig.set_parameter(built.amp_bus(), "mute_1", 1.0f);
 
     built.applier.add_microphone(built.topology, built.rig, 0);
 
     // The room's bus takes input 1 and the listener moves to input 2 with its mute.
+    EXPECT_FALSE(
+        built.rig.is_switched_off(built.applier.hidden().rooms[0].microphones[0].strip));
     EXPECT_FLOAT_EQ(built.rig.get_parameter(built.amp_bus(), "mute_1"), 0.0f);
     EXPECT_FLOAT_EQ(built.rig.get_parameter(built.amp_bus(), "mute_2"), 1.0f);
 }

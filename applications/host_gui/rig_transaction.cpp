@@ -82,6 +82,11 @@ bool RigTransaction::set_cabinet(SlotId slot, const std::string& path, std::stri
     return rig_.set_cabinet(slot, path, reason_out);
 }
 
+void RigTransaction::switch_off(SlotId slot)
+{
+    rig_.set_switched_off(slot, true, false);
+}
+
 void RigTransaction::remove(SlotId slot)
 {
     std::optional<SlotSnapshot> saved = rig_.snapshot(slot);

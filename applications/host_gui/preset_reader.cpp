@@ -23,7 +23,7 @@
 
 /**
  * @file preset_reader.cpp
- * @brief Implements the reading of the three preset formats and the plan's way into a graph.
+ * @brief Implements the reading of every preset format and the plan's way into a graph.
  * @author Mustafa Garip & Sushi Systems
  */
 
@@ -63,8 +63,9 @@ namespace
                                            const nlohmann::json& node_json,
                                            const SushiDSP::NodeCatalogue& catalogue)
     {
-        SlotGraph::SlotSnapshot snapshot;
+        SlotGraph::SlotSnapshot snapshot = slot_from_json(node_json);
         snapshot.descriptor_id = node.type_id();
+        snapshot.parameters.clear();
         if (const SushiDSP::NodeDescriptor* const descriptor =
                 catalogue.find(snapshot.descriptor_id.c_str()))
         {
@@ -73,14 +74,6 @@ namespace
                 const char* const id = descriptor->parameters[index].id;
                 snapshot.parameters[id] = node.get_parameter(id);
             }
-        }
-        if (node_json.contains("cabinet_ir"))
-        {
-            snapshot.cabinet_path = node_json.at("cabinet_ir").get<std::string>();
-        }
-        if (node_json.contains("bypassed"))
-        {
-            snapshot.bypassed = node_json.at("bypassed").get<bool>();
         }
         return snapshot;
     }
@@ -243,7 +236,7 @@ namespace
                  catalogue.find(node_json.at("type").get<std::string>().c_str()) == nullptr);
     }
 
-    /// @brief Reads the slots of a format 2 or 3 preset in the file's order, a slot of an unlisted
+    /// @brief Reads the slots of a format 2 to 4 preset in the file's order, a slot of an unlisted
     /// product with the values it was written with.
     void read_slots(const nlohmann::json& document, const SushiDSP::PrepareInfo& info,
                     const SushiDSP::NodeCatalogue& catalogue, RigPlan& plan)
@@ -273,7 +266,7 @@ namespace
         }
     }
 
-    /// @brief Reads the edges of a format 2 or 3 preset: "edges" with their ports, or the nodes'
+    /// @brief Reads the edges of a format 2 to 4 preset: "edges" with their ports, or the nodes'
     /// "inputs" when the preset has none.
     std::vector<RigPlan::Edge> edges_from_json(const nlohmann::json& document)
     {

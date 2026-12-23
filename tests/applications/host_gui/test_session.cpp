@@ -67,6 +67,14 @@ namespace
         return strip;
     }
 
+    /// @brief Returns a strip that is switched off and otherwise at its defaults.
+    TrackStrip off_strip()
+    {
+        TrackStrip strip;
+        strip.switched_off = true;
+        return strip;
+    }
+
     /// @brief Returns the linear gain of a fader, 10^(decibels / 20), in double precision.
     double fader_gain(float level_db)
     {
@@ -132,6 +140,7 @@ INSTANTIATE_TEST_SUITE_P(
                      1.0, 0.0, 0},
         StripGainRow{"MuteSilencesTheTrack", strip_with(0.0f, 0.0f, true, false), false, 0.0, 0.0,
                      0},
+        StripGainRow{"PowerSilencesTheTrack", off_strip(), false, 0.0, 0.0, 0},
         StripGainRow{"AnotherSoloSilencesTheTrack", strip_with(0.0f, 0.0f, false, false), true,
                      0.0, 0.0, 0},
         StripGainRow{"ASoloedTrackIgnoresItsMute", strip_with(0.0f, 0.0f, true, true), true, 1.0,

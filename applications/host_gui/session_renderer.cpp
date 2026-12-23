@@ -163,6 +163,12 @@ void SessionRenderer::render_track(Session& session, std::uint32_t index,
     {
         return;
     }
+    // The graph is taken for a track that is off too, so the ones before it can be freed.
+    SushiDSP::RigGraph* const graph = rig->graph_slot().acquire_for_audio_thread();
+    if (track.switched_off.load(std::memory_order_acquire))
+    {
+        return;
+    }
     SD_LANE(track_lanes_[index]);
 
     float* const input[K_CHANNELS] = {channel(input_, 0), channel(input_, 1)};
@@ -196,7 +202,6 @@ void SessionRenderer::render_track(Session& session, std::uint32_t index,
     const std::array<float, K_CHANNELS> gains = {
         track.gain_left.load(std::memory_order_acquire),
         track.gain_right.load(std::memory_order_acquire)};
-    SushiDSP::RigGraph* const graph = rig->graph_slot().acquire_for_audio_thread();
     const bool fed = played != nullptr || dry;
     if (past_rig || graph == nullptr || graph->is_empty())
     {

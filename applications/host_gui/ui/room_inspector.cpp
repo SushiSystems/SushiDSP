@@ -381,7 +381,8 @@ namespace ui
         {
             if (host == nullptr)
             {
-                note("Bypassed: the room is not rendering.");
+                note("Not computed, because nothing of this room is heard. Switch its listener on "
+                     "in the mixer, or add a microphone, to hear it.");
                 return;
             }
             const double schroeder = host->schroeder_frequency_hz();

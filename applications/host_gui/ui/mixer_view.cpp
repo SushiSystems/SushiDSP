@@ -54,12 +54,19 @@ namespace ui
     namespace
     {
         /// @brief Holds the narrowest and the widest a strip is drawn.
-        constexpr float K_NARROW = 106.0f;
+        constexpr float K_NARROW = 132.0f;
         constexpr float K_WIDE = 158.0f;
 
         /// @brief Holds the gap between two strips and the wider one between two groups.
         constexpr float K_GAP = 6.0f;
         constexpr float K_GROUP_GAP = 18.0f;
+
+        /// @brief Holds the size of a strip's small buttons, and the step from one to the next.
+        constexpr float K_BUTTON = 24.0f;
+        constexpr float K_BUTTON_STEP = K_BUTTON + 3.0f;
+
+        /// @brief Holds the opacity of a strip that is switched off.
+        constexpr float K_OFF_OPACITY = 0.45f;
 
         /// @brief Holds the height of the line that names a group.
         constexpr float K_HEADING = 34.0f;
@@ -67,11 +74,13 @@ namespace ui
         /// @brief Lists the levels marked beside a fader, in decibels.
         constexpr float K_MARKS[] = {12.0f, 0.0f, -12.0f, -24.0f, -40.0f, -60.0f};
 
-        /// @brief Holds the edits that change which strips there are, made after the last strip.
+        /// @brief Holds the edits that change which strips there are or sound, made after the last
+        /// strip.
         struct StripEdits
         {
-                std::optional<SlotId> removed; ///< Holds a microphone to take out.
-                bool rewire = false;           ///< True when a microphone changed its strip.
+                std::optional<SlotId> removed;  ///< Holds a microphone to take out.
+                std::optional<SlotId> switched; ///< Holds a slot whose power was pressed.
+                bool rewire = false;            ///< True when a microphone changed its strip.
         };
 
         /// @brief Returns the color a strip's name and fader carry.
@@ -138,6 +147,7 @@ namespace ui
         {
                 const SushiDSP::NodeDescriptor* node = nullptr; ///< Describes the strip's controls.
                 float peak = 0.0f; ///< Holds the linear peak its meter shows.
+                bool on = true;    ///< False when the strip is switched off.
         };
 
         /// @brief Finds a parameter of a strip's node; nullptr without one.
@@ -172,10 +182,22 @@ namespace ui
         {
             const std::string mute = std::string("Mute ") + what;
             const std::string solo = std::string("Hear only ") + what;
-            draw_flag(canvas, {corner.x, corner.y, 26.0f, 24.0f}, slots, flags.bus,
+            draw_flag(canvas, {corner.x, corner.y, K_BUTTON, K_BUTTON}, slots, flags.bus,
                       flags.mute_id(), "M", palette().refusal, mute.c_str());
-            draw_flag(canvas, {corner.x + 29.0f, corner.y, 26.0f, 24.0f}, slots, flags.bus,
-                      flags.solo_id(), "S", palette().notice, solo.c_str());
+            draw_flag(canvas, {corner.x + K_BUTTON_STEP, corner.y, K_BUTTON, K_BUTTON}, slots,
+                      flags.bus, flags.solo_id(), "S", palette().notice, solo.c_str());
+        }
+
+        /// @brief Draws the power of a strip or a group and notes a press.
+        void draw_power(const Canvas& canvas, Vec2 corner, SlotId slot, bool on, const char* what,
+                        StripEdits& edits)
+        {
+            ImGui::PushID(static_cast<int>(slot));
+            if (power_button(canvas, {corner.x, corner.y, K_BUTTON, K_BUTTON}, on, what))
+            {
+                edits.switched = slot;
+            }
+            ImGui::PopID();
         }
 
         /// @brief Draws a slider with its name on the left and its value on the right.
@@ -250,10 +272,11 @@ namespace ui
         }
 
         /// @brief Draws one strip.
-        void draw_strip(const Canvas& canvas, const Rect& rect, SlotSettings& slots,
+        void draw_strip(const Canvas& own, const Rect& rect, SlotSettings& slots,
                         const MixerStrip& strip, const StripReading& reading, bool far_row,
                         StripEdits& edits)
         {
+            const Canvas canvas = own.faded(reading.on ? 1.0f : K_OFF_OPACITY);
             const Palette& colors = palette();
             const Color color = strip_color(strip.kind);
             canvas.fill(rect, colors.background, 6.0f);
@@ -283,34 +306,68 @@ namespace ui
             const std::optional<SlotId> inverter =
                 microphone ? strip.microphone
                 : strip.stereo ? std::nullopt : std::optional<SlotId>(strip.strip);
-            const float row_width = (strip.flags.has_value() ? 55.0f : 0.0f) +
-                                    (inverter.has_value() ? 26.0f : 0.0f) +
-                                    (strip.flags.has_value() && inverter.has_value() ? 3.0f : 0.0f);
-            float x = rect.centre().x - 0.5f * row_width;
+            const int buttons = (strip.power.has_value() ? 1 : 0) +
+                                (strip.flags.has_value() ? 2 : 0) + (inverter.has_value() ? 1 : 0);
+            const float row_width = static_cast<float>(buttons) * K_BUTTON_STEP - 3.0f;
+            const float row_start = rect.centre().x - 0.5f * row_width;
+            float x = row_start;
+            if (strip.power.has_value())
+            {
+                draw_power(own, {x, flags}, *strip.power, reading.on, "this strip", edits);
+                x += K_BUTTON_STEP;
+            }
             if (strip.flags.has_value())
             {
                 draw_mute_and_solo(canvas, {x, flags}, slots, *strip.flags, "this strip");
-                x += 58.0f;
+                x += 2.0f * K_BUTTON_STEP;
             }
             if (inverter.has_value())
             {
-                draw_flag(canvas, {x, flags, 26.0f, 24.0f}, slots, *inverter, "polarity", "\xC3\x98",
-                          colors.other_cable, "Turn the polarity over");
+                draw_flag(canvas, {x, flags, K_BUTTON, K_BUTTON}, slots, *inverter, "polarity",
+                          "\xC3\x98", colors.other_cable, "Turn the polarity over");
             }
             if (microphone)
             {
                 const float row = flags - 28.0f;
-                edits.rewire = draw_flag(canvas, {rect.centre().x - 42.0f, row, 55.0f, 24.0f}, slots,
-                                         *strip.microphone, "room", "Far", colors.first_cable,
+                edits.rewire = draw_flag(canvas, {row_start, row, x - row_start - 3.0f, K_BUTTON},
+                                         slots, *strip.microphone, "room", "Far",
+                                         colors.first_cable,
                                          "Send it to the room's strip for far microphones") ||
                                edits.rewire;
                 ImGui::PushID(static_cast<int>(*strip.microphone));
-                if (icon_button(canvas, "remove", {x, row, 26.0f, 24.0f}, Icon::Close, false,
+                if (icon_button(canvas, "remove", {x, row, K_BUTTON, K_BUTTON}, Icon::Close, false,
                                 "Take the microphone out of the room"))
                 {
                     edits.removed = *strip.microphone;
                 }
                 ImGui::PopID();
+            }
+        }
+
+        /// @brief Draws a group's name, and its power, mute and solo where it has them.
+        /// @param rect Spans the group's strips.
+        void draw_group_header(const Canvas& canvas, const Rect& rect, SlotSettings& slots,
+                               const MixerGroup& group, bool on, StripEdits& edits)
+        {
+            const bool room = group.kind == MixerGroupKind::Room;
+            const Canvas front = canvas.faded(on ? 1.0f : K_OFF_OPACITY);
+            const int buttons =
+                (group.power.has_value() ? 1 : 0) + (group.flags.has_value() ? 2 : 0);
+            float x = rect.x + rect.w - static_cast<float>(buttons) * K_BUTTON_STEP + 3.0f;
+            front.text_within({rect.x, rect.centre().y}, x - 6.0f - rect.x, group_name(group),
+                              {FontFace::Condensed, 16.0f, palette().dim});
+            const float top = rect.centre().y - 0.5f * K_BUTTON - 1.0f;
+            if (group.power.has_value())
+            {
+                draw_power(canvas, {x, top}, *group.power, on,
+                           room ? "this room" : "every cabinet's own sound", edits);
+                x += K_BUTTON_STEP;
+            }
+            if (group.flags.has_value())
+            {
+                draw_mute_and_solo(front, {x, top}, slots, *group.flags,
+                                   room ? "the microphones of this room"
+                                        : "every cabinet's own sound");
             }
         }
 
@@ -324,6 +381,12 @@ namespace ui
                 width += K_GROUP_GAP + count * strip + (count - 1.0f) * K_GAP;
             }
             return width;
+        }
+
+        /// @brief Reports whether the slot behind a power is on; what has no power always is.
+        bool is_on(const MixerDesk& desk, const std::optional<SlotId>& power)
+        {
+            return !power.has_value() || !desk.is_switched_off(*power);
         }
 
         /// @brief Draws the bar with the mixer's name and the way back.
@@ -390,31 +453,32 @@ namespace ui
                 for (const MixerGroup& group : groups)
                 {
                     const float start = x;
-                    own.text({x, 0.5f * K_HEADING + 2.0f}, group_name(group),
-                             {FontFace::Condensed, 16.0f, colors.dim});
+                    const bool on = is_on(desk, group.power);
+                    const Canvas front = own.faded(on ? 1.0f : K_OFF_OPACITY);
                     for (const MixerStrip& entry : group.strips)
                     {
                         const StripReading reading{
                             catalogue_.find(slots.descriptor_id(entry.strip).c_str()),
-                            levels_[entry.strip].update(desk.take_strip_peak(entry.strip))};
-                        draw_strip(own, {x, K_HEADING, strip, bottom - K_HEADING}, slots, entry,
+                            levels_[entry.strip].update(desk.take_strip_peak(entry.strip)),
+                            is_on(desk, entry.power)};
+                        draw_strip(front, {x, K_HEADING, strip, bottom - K_HEADING}, slots, entry,
                                    reading, far_row, edits);
                         x += strip + K_GAP;
                     }
-                    if (group.flags.has_value())
-                    {
-                        const bool room = group.kind == MixerGroupKind::Room;
-                        draw_mute_and_solo(own, {x - K_GAP - 55.0f, 6.0f}, slots, *group.flags,
-                                           room ? "the microphones of this room"
-                                                : "every cabinet's own sound");
-                    }
-                    own.fill({start, K_HEADING - 3.0f, x - K_GAP - start, 1.0f}, colors.edge);
+                    const float width = x - K_GAP - start;
+                    draw_group_header(own, {start, 0.0f, width, K_HEADING + 4.0f}, slots, group, on,
+                                      edits);
+                    own.fill({start, K_HEADING - 3.0f, width, 1.0f}, colors.edge);
                     x += K_GROUP_GAP - K_GAP;
                 }
             }
             if (edits.removed.has_value())
             {
                 desk.remove_microphone(*edits.removed);
+            }
+            else if (edits.switched.has_value())
+            {
+                desk.set_switched_off(*edits.switched, !desk.is_switched_off(*edits.switched));
             }
             else if (edits.rewire)
             {

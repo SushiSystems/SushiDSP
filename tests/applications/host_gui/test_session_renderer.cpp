@@ -324,6 +324,48 @@ TEST_F(Small_SessionRendererMix, TheLiveInputReachesTheSelectedTrackWhileTheTran
     expect_sample(out[1][K_PROBE], 0.25);
 }
 
+TEST_F(Small_SessionRendererMix, ATrackThatIsOffLeavesTheOthersAsTheyWere)
+{
+    roll_two_lanes();
+    TrackStrip first = session_.strip(0);
+    first.switched_off = true;
+    session_.set_strip(0, first);
+
+    const std::array<std::vector<float>, 2> out = render_block(nullptr);
+
+    expect_sample(out[0][K_PROBE], 0.125);
+    expect_sample(out[1][K_PROBE], 0.0);
+}
+
+TEST_F(Small_SessionRendererMix, ATrackThatIsOffDoesNotRunItsRig)
+{
+    roll_a_halving_rig();
+    render_blocks(2);
+    TrackStrip strip = session_.strip(0);
+    strip.switched_off = true;
+    session_.set_strip(0, strip);
+    session_.take_track_peak(0);
+
+    render_blocks(4);
+
+    EXPECT_EQ(session_.take_track_peak(0), 0.0f);
+}
+
+TEST_F(Small_SessionRendererMix, ATrackSwitchedOnAgainPlaysThroughItsRig)
+{
+    roll_a_halving_rig();
+    TrackStrip strip = session_.strip(0);
+    strip.switched_off = true;
+    session_.set_strip(0, strip);
+    render_blocks(2);
+
+    strip.switched_off = false;
+    session_.set_strip(0, strip);
+    const std::array<std::vector<float>, 2> out = render_blocks(40);
+
+    expect_sample(out[0][K_PROBE], 0.25);
+}
+
 TEST_F(Small_SessionRendererMix, AStoppedTransportWithNoLiveInputRendersSilence)
 {
     session_.timeline().player().set_take(0, constant_take(4096, 0.5f));

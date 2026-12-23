@@ -45,8 +45,22 @@ The direct path leaves at the rig's input, or after the first path's effects (`D
 its own two effects and its strip and joins at the mixer. Three amplifiers leave no direct path, as
 in the reference.
 
-It starts muted. A click on the DI box lets it be heard or mutes it, the same mute the mixer's DI strip
-shows. The chain draws its cable only while it is heard. The box's right button chooses where it leaves.
+It starts switched off. A click on the DI box lets it be heard, switching it on if it is off, or mutes it,
+the same mute the mixer's DI strip shows. The chain draws its cable only while it is heard. The box's
+right button chooses where it leaves.
+
+## Mute and power
+
+Every channel of the mixer has a mute and a power, and they answer different questions. A mute drops a
+channel from the mix and leaves it running, so it comes back at once and in the middle of its tail. A
+power takes the channel out of the rig: it is not computed, and neither is what only it hears or feeds.
+Switching it rebuilds the graph, as a bypass does. The cabinets have one power together and so has each
+room, because a person who plays without a room wants to be rid of all of it with one press. The master
+has none. A soloed channel that is off stays silent, as nothing of it is computed.
+
+A new rig starts with each room's listener and the direct path off. It sounds the same as it would with
+them muted, and it does not pay for a room nobody hears. The tracks of the recorder have the same power
+beside their mute.
 
 ## Edits
 
@@ -65,10 +79,12 @@ and publishes; when a step throws, the rig, the topology and the hidden slots ar
 ## Hidden slots
 
 The strips, the buses, the rooms and the microphones are slots no stage shows (`HiddenSlots`). The
-applier owns them and creates them with the first piece of gear. An empty rig is a cable.
+applier owns them and creates them with the first piece of gear. An empty rig is a cable, and a rig whose
+every channel is off is silent.
 
 ## Presets
 
-A preset writes the stages and the hidden slots under `"shape"`, in format 3. Format 2 is read:
+A preset writes the stages and the hidden slots under `"shape"`, in format 4, and names every slot that is
+off. A build that ignored that name would sound the channel, so the format moved with it. Format 2 is read:
 its paths go into stages by the kind of each slot, its pre and post stages into Input and Master,
 its one room into room 0. `applications/host_gui/README.md` holds the schema.

@@ -50,11 +50,11 @@ class RigPersistence
                            SushiDSP::registry_node_catalogue());
 
         /// @brief Serializes the current rig to JSON via SushiDSP::serialize_rig_to_json(), as
-        /// format 3. Cabinet IR is included via the `"cabinet_ir"` JSON field and a room's
-        /// arrangement via `"room"`. Every slot is written, a bypassed one included, and a bypassed
-        /// slot carries `"bypassed": true`. Beside `"nodes"` sit `"format"`, the `"edges"` with
-        /// their ports, the rig's `"shape"` when one was recorded, and a non-empty ir_folder() as
-        /// `"ir_folder"`.
+        /// format 4. Cabinet IR is included via the `"cabinet_ir"` JSON field and a room's
+        /// arrangement via `"room"`. Every slot is written; a bypassed one carries
+        /// `"bypassed": true` and one that is off `"switched_off": true`. Beside `"nodes"` sit
+        /// `"format"`, the `"edges"` with their ports, the rig's `"shape"` when one was recorded, and
+        /// a non-empty ir_folder() as `"ir_folder"`.
         /// @throws std::runtime_error if the unbypassed graph does not compile, which is what the
         /// preset records; a caller writing to a file must serialize before it truncates the file.
         std::string save_to_json() const;

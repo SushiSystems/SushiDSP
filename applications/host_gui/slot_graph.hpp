@@ -131,6 +131,17 @@ class SlotGraph
         /// unchanged and the previous graph keeps playing.
         void set_bypassed(SlotId slot, bool bypassed);
 
+        /// @brief Switches a slot off or on. The signal ends at a slot that is off, and the
+        /// published graph holds neither it, nor what only it feeds, nor what only it hears.
+        /// @param slot The slot; a slot that is not live is ignored.
+        /// @param publish_now Pass false to batch edits, as add_node() does.
+        /// @throws std::runtime_error if the graph does not compile; the flag is left unchanged
+        /// and the previous graph keeps playing.
+        void set_switched_off(SlotId slot, bool switched_off, bool publish_now = true);
+
+        /// @brief Reports whether a slot is switched off; false for one that is not live.
+        bool is_switched_off(SlotId slot) const;
+
         /// @brief Chooses the host input channel a slot reads when the graph roots it.
         /// @param slot The slot; an unknown slot is a no-op.
         /// @param channel The host input channel, below RigGraph::K_MAX_CHANNELS.
@@ -191,14 +202,14 @@ class SlotGraph
         /// 1 / K_ROOM_PUBLISH_HZ of the last publish keeps the newest one for reclaim() to publish.
         static constexpr double K_ROOM_PUBLISH_HZ = SlotRooms::K_PUBLISH_HZ;
 
-        /// @brief Reports whether a slot's node renders a room.
+        /// @brief Reports whether a slot renders a room.
         /// @param slot The slot.
-        /// @return True when the node this slot last published implements SushiDSP::room::RoomHost.
-        /// A slot added while bypassed has never had a node and reads false until it goes live.
+        /// @return True when the node this slot last published implements SushiDSP::room::RoomHost,
+        /// or when the slot was given an arrangement before it ever had a node.
         bool hosts_room(SlotId slot) const;
 
-        /// @brief The room node in a slot, or nullptr when that slot holds something else or is
-        /// bypassed. Control thread only.
+        /// @brief The room node in a slot, or nullptr when that slot holds something else or has no
+        /// node in the active graph. Control thread only.
         SushiDSP::room::RoomHost* room_host(SlotId slot);
 
         /// @brief Reads the largest sample a slot played since the last call, and starts over.
@@ -272,8 +283,8 @@ class SlotGraph
         std::optional<SlotSnapshot> snapshot(SlotId slot) const;
 
         /// @brief Re-adds a slot from a snapshot, unconnected, restoring its parameters over the
-        /// seeded defaults, its cabinet path, its bypass flag and its room scene, applying them on
-        /// the publish that builds the node.
+        /// seeded defaults, its cabinet path, its bypass and off flags and its room scene, applying
+        /// them on the publish that builds the node.
         /// @param snapshot The captured slot state.
         /// @param publish_now Pass false to batch this with other structural edits; call publish()
         /// once when done.
@@ -291,18 +302,17 @@ class SlotGraph
 
         /// @brief Builds a fresh RigGraph from the current slots and edges and compiles it, skipping
         /// any slot whose descriptor_id the node registry does not know.
-        /// @param apply_bypass True leaves bypassed slots out and bridges around them; false adds
-        /// every live slot and honours every edge, the shape a preset records.
+        /// @param as_played True leaves out the bypassed slots and what the slots that are off cut;
+        /// false adds every live slot, the shape a preset records.
         /// @param nodes_out Receives the nodes each slot runs as in the graph that was built.
-        /// @return The compiled graph.
         /// @throws std::runtime_error if the edges exceed RigGraph::K_MAX_FAN_IN_OUT or the graph does
         /// not compile.
         std::unique_ptr<SushiDSP::RigGraph>
-        build_graph(bool apply_bypass,
+        build_graph(bool as_played,
                     RigGraphBuilder::NodesBySlot& nodes_out) const;
 
         /// @brief Lists the nodes a slot runs as in the active graph: one, two for an amplifier
-        /// whose loop is in use, or none for a slot that is bypassed or not live.
+        /// whose loop is in use, or none for a slot the graph leaves out.
         std::vector<SushiDSP::NodeHandle> nodes_of(SlotId slot) const;
 
         /// @brief The currently active, published RigGraph (for the RT thread to acquire from).
@@ -323,8 +333,12 @@ class SlotGraph
 
     private:
         /// @brief Finds the node a slot runs as in the active graph.
-        /// @return The node, or nullptr for a slot that is bypassed or not live.
+        /// @return The node, or nullptr for a slot the graph leaves out.
         SushiDSP::AudioNode* live_node(SlotId slot);
+
+        /// @brief Sets one of a slot's flags and publishes, putting the flag back when the graph
+        /// does not compile.
+        void set_flag(SlotId slot, bool SlotStore::Slot::*flag, bool value, bool publish_now);
 
         /// @brief Gives freshly built nodes the parameter values their slots hold.
         void apply_parameters(SushiDSP::RigGraph& graph, SlotId slot, const SlotNodes& nodes);

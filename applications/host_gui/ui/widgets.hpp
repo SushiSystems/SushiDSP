@@ -76,6 +76,12 @@ namespace ui
     bool icon_button(const Canvas& canvas, const char* id, const Rect& rect, Icon icon, bool lit,
                      const std::string& help);
 
+    /// @brief Draws the switch that takes a channel out of the sound and back in.
+    /// @param on True while the channel is computed.
+    /// @param what Names the channel in the line shown on hover.
+    /// @return True on the frame it was clicked.
+    bool power_button(const Canvas& canvas, const Rect& rect, bool on, const std::string& what);
+
     /// @brief Draws a button with a word.
     /// @param lit The color of its face while it is on; nullopt while it is off.
     /// @return True on the frame it was clicked.

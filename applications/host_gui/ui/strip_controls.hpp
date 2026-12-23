@@ -47,8 +47,8 @@ namespace ui
     /// @brief Describes a track's balance.
     extern const SushiDSP::ParameterDescriptor K_TRACK_PAN;
 
-    /// @brief Draws record, mute and solo of a track side by side and carries out a click.
-    /// @param rect Holds the three buttons.
+    /// @brief Draws record, power, mute and solo of a track side by side and carries out a click.
+    /// @param rect Holds the four buttons.
     void draw_track_switches(const Canvas& canvas, const Rect& rect, TrackList& tracks,
                              ClipLanes& lanes, std::size_t track);
 

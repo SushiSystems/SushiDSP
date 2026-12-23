@@ -71,6 +71,16 @@ bool RigController::is_bypassed(SlotId slot) const
     return graph_.is_bypassed(slot);
 }
 
+void RigController::set_switched_off(SlotId slot, bool switched_off, bool publish_now)
+{
+    graph_.set_switched_off(slot, switched_off, publish_now);
+}
+
+bool RigController::is_switched_off(SlotId slot) const
+{
+    return graph_.is_switched_off(slot);
+}
+
 void RigController::set_parameter(SlotId slot, const char* param_id, float value)
 {
     graph_.set_parameter(slot, param_id, value);

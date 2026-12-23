@@ -53,9 +53,10 @@ is read over the middle half, away from the frames the codec's delay leaves part
 ## The rig controller files
 
 The tests of the rig controller sit in the folder `test_rig_controller/`, one file per subject:
-`test_chain.cpp`, `test_bypass.cpp`, `test_preset.cpp`, `test_cabinet.cpp`, `test_room.cpp`,
-`test_effects_loop.cpp` and `test_logging.cpp`. Every rig is built on `tests/applications/host_gui/rig_products.hpp`, a fixture whose catalogue lists the products the cases name, so
-no case reaches the process-wide node registry. The cases that load a take, place a clip or write a
+`test_chain.cpp`, `test_bypass.cpp`, `test_switched_off.cpp`, `test_preset.cpp`, `test_cabinet.cpp`,
+`test_room.cpp`, `test_effects_loop.cpp` and `test_logging.cpp`. Every rig is built on
+`tests/applications/host_gui/rig_products.hpp`, a fixture whose catalogue lists the products the cases
+name, so no case reaches the process-wide node registry. The cases that load a take, place a clip or write a
 preset file build their rigs and sessions on `tests/applications/host_gui/rig_products_in_memory_files.hpp`, which
 adds the in-memory adapters of the audio file port and the text file port.
 
@@ -99,6 +100,13 @@ fed by the node before it.
 
 A bypassed slot keeps its place in the slot order, its parameters and its edges; only the published
 graph leaves it out, wiring its upstream neighbours straight to its downstream ones.
+
+## `test_rig_controller/test_switched_off.cpp`, `test_node_edges.cpp` and `test_silent_node.cpp`
+
+The first plays a rig of two channels into a bus and compares a channel that is off with the same channel
+muted, sample by sample. The second reads which nodes rest from the edges alone, and holds that nodes wired
+into a ring do not rest, since `RigGraph::compile()` has to refuse them. The third fills every port the
+silent node is handed with a value and reads zeros back.
 
 ## `test_rig_controller/test_preset.cpp`
 
