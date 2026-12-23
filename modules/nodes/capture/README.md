@@ -6,10 +6,11 @@ A product-independent module: it models no pedal and no amplifier, and depends o
 
 Intent and the acceptance list live in
 the stereo tracks design spec in the version history
-§5 for recording and §6 for playback, and in
+§5 for recording and §6 for playback, in
 the arrangement view design spec in the version history
-§3 to §5a for musical time, clips and the playback speed. This file records what the code in this
-directory does.
+§3 to §5a for musical time and the playback speed, and in
+[`RECORDER`](../../../docs/design/GUI_UX_REDESIGN/RECORDER.md) for takes, the count-in and the capture
+of what was played. This file records what the code in this directory does.
 
 ## Which class owns what
 
@@ -23,6 +24,10 @@ directory does.
 | Ownership of every loaded take, and the counts clips borrow against | `TakeLibrary` |
 | One lane's clips, sorted and immutable once published | `TrackTimeline` |
 | A click on every beat, on the monitor path only | `Metronome` |
+| The runs a block falls into where the loop turns back | `BlockWalk` |
+| The bars clicked before the tape rolls | `CountIn` |
+| Where the tape stood while a recording ran past | `RollLog` |
+| The last minutes of the input, kept in memory | `InputHistory` |
 | Mixing up to eight clip timelines into one output at that position and speed | `TrackPlayer` |
 | Reading a take at a playback speed other than 1.0 | `VariRateReader` |
 | Interleaving and the RIFF header | `SushiDSP::WavWriter`, in the core's `io/` |
@@ -39,8 +44,9 @@ noticing.
 
 ## Which thread runs what
 
-The audio thread calls four functions here: `TrackRecorder::write`, `TrackPlayer::process`,
-`Metronome::process` and `Transport::advance`. `write` is `noexcept`, allocates nothing, takes no
+The audio thread calls seven functions here: `TrackRecorder::write`, `TrackPlayer::process`,
+`Metronome::process`, `CountIn::process`, `RollLog::note`, `InputHistory::write` and
+`Transport::advance`. `write` is `noexcept`, allocates nothing, takes no
 lock and opens no file, it copies the block into one `SpscRing<float>` per channel and returns.
 `process` mixes the audible tracks into the output without allocating, locking or throwing.
 `advance` is three atomic operations and one multiply by the speed word, carrying the fraction a
@@ -48,7 +54,8 @@ block leaves over in 32.32 fixed point, so a hundred thousand blocks of 256 at s
 frame 33280000 rather than near it. `Transport`'s readers, `position_frames`, `state`,
 `has_loop`, the two loop ends, `speed_q32`, are safe from either thread.
 
-`Metronome::process` reads the transport position, the clock's beat step and two atomics, then
+`Metronome::process` walks the block with `BlockWalk`, so a click falls on every beat the tape passes
+at any speed and on the sample where a loop turns back, then
 copies out of a vector the constructor already sized. It is not an `AudioNode` and it holds no
 place in the `RigGraph`: the host calls it after `RecordingBus::write`, which is what keeps the
 click on the monitor path and out of both recorded files. There is no second recorder that
@@ -83,9 +90,8 @@ let the processed and dry files end at different lengths, which is the alignment
 guarantee.
 
 `RecordingBus::arm` opens `<take_name>-processed.wav` and `<take_name>-dry.wav` in one call, which
-is what makes them sample-aligned: they begin on the same block. Which transport frame they began
-at is the session's fact rather than the recorder's, so `RigController::arm_recording` reads the
-position before the bus opens and `stop_recording` places the dry file as a clip at that frame.
+is what makes them sample-aligned: they begin on the same block. Which transport frame each part of
+them belongs to is in the `RollLog` the host writes beside them.
 `RecordingBus` takes the `AudioFileWriterOpener` its two recorders open their files with, as its
 last constructor argument; the default writes 32-bit float WAV files, and the host gives it the
 opener of its `AudioFiles` port.
@@ -110,9 +116,9 @@ publishes a one-clip timeline starting at frame 0. `TrackPlayer::reclaim()` on t
 ,  once per GUI frame is enough, reclaims all eight lane slots and only then collects the
 library, and a host that never calls it leaks every timeline and every take it replaces.
 
-A clip's de-click ramp is `TrackTimeline::edge_gain`, and `TrackPlayer` asks for it only at an edge
-that cuts into the take. A clip that plays a take from its own frame 0 to its own last frame is
-flat, which is what keeps a whole recording sample for sample against the file it was loaded from.
+A clip that plays a take from its own frame 0 to its own last frame at a level of one is flat, which
+is what keeps a whole recording sample for sample against the file it was loaded from. Every other gain
+of a clip is `TrackTimeline::gain_at`, described under "Edges and cross-fades".
 
 `process()` adds into the output rather than overwriting it, so the caller fills or clears the
 buffer first. It mixes the soloed tracks when any track is soloed and the unmuted ones otherwise,
@@ -124,8 +130,9 @@ one.
 The block walks a lane in timeline frames, not output frames. `Transport::advance` moves the
 position by `speed` frames per output frame, so a clip's `start_frame` and its take frames are the
 same unit and a clip at timeline frame 12345 reads take frame 0 there whatever the speed. The two
-are converted at the run's own base with the 32.32 speed word, which costs at most K_MAX_CLIPS
-comparisons per run, and a run ends at the loop end or the block end. Speed 1.0 is a bypass:
+are converted at the run's own base with the 32.32 speed word. A run ends at the loop end or the block
+end, and its first clip is found by a binary search, so a lane of a thousand clips costs ten
+comparisons more than one of a single clip. Speed 1.0 is a bypass:
 the clip is copied straight out of the take and never enters the lane's `VariRateReader`, so a
 golden file compares bits rather than a filter's output.
 
@@ -146,6 +153,10 @@ Spec §6 carries the intent behind all of it.
 take on every channel, whatever the lane's gain, pan, mute and solo say. A host that runs each
 lane through a processor of its own reads its lanes this way and mixes them itself. A lane is
 rendered once a block, by this call or by `process`, never by both.
+
+It answers with a `LaneSound`: `None` when no clip sounded, so a host can skip the processor behind the
+lane, `Dry` for a lane the processor is still to run over, and `Rendered` for one whose
+`TrackTimeline` was built with `LaneSource::Rendered`, which has been through it.
 
 ## Playing a take back at another speed
 
@@ -180,9 +191,8 @@ converter history, and `reset()` is what discards it.
 - **A shared writer thread.** Each `TrackRecorder` runs its own, so a `RecordingBus` costs two.
   One thread draining both would halve that and is a change confined to `TrackRecorder`.
 - **Sample rate conversion.** A `Take` carries the rate it was captured at and neither
-  `TrackTimeline` nor `TrackPlayer` reads it, so a 44.1 kHz file dropped on a 48 kHz rig plays
-  8.8 % slow. `applications/host_gui` converts an imported mp3 on the way in, which covers songs and not
-  WAV files; backlog entry B-35 carries it.
+  `TrackTimeline` nor `TrackPlayer` reads it. `applications/host_gui` converts every file to the
+  session's rate as it reads it.
 
 ## Implementation notes
 
@@ -221,13 +231,48 @@ so the pointer stays good until `collect()` frees the take.
 `TrackPlayer::reclaim()` reclaims every lane slot before it collects the library, so a take a
 retired timeline still names is never freed.
 
-### The de-click ramp
+### Edges and cross-fades
 
-A clip's de-click ramp is symmetric about the clip's middle. Asking for the gain at the middle
-frame suppresses the edge on that side and leaves the other edge intact.
+`TrackTimeline` sorts its clips and works out the fades they play once, in its constructor. There are
+three kinds.
 
-The de-click gain rises, holds and falls, so its smallest value over a run is at one of the run's
-two ends. Both ends at one mean the whole run is flat.
+- **A clip's own fade**, `Clip::fade_in` and `fade_out`, as long as whoever built the clip says.
+- **A de-click ramp** of `K_FADE_FRAMES`, 5 ms at 48 kHz, at an edge that cuts into its take. The edge
+  gets none when the neighbour plays on from the same take and frame, so a split that is not moved is
+  not heard.
+- **A cross-fade** over the stretch two neighbours share. It is of equal gain between two parts of one
+  take, which add up in step, and of equal power between two takes, which do not.
+
+At most two clips sound at any frame. A clip inside another and a third clip over two are refused with
+the two start frames named, because no fade says which one is meant. `gain_at` is the clip's level times
+its fades, and `is_flat` tells the player that a run touches neither fade, so it copies the samples.
+
+### The loop's turn
+
+`BlockWalk` splits a block into runs over which the timeline moves on without a jump, at the
+transport's speed and with its fraction of a frame. `TrackPlayer`, `Metronome` and `RollLog` all walk a
+block with it, so what is heard, what is clicked and what is noted turn back on the same sample.
+
+### The count-in
+
+`CountIn::frames_due` says how many frames of the next block belong to the count, and the host rolls the
+tape from the sample after them. The beats last as long as the tape will play them, so a song at half
+speed is counted in at half speed. The click is the metronome's, with its accent on the first beat of a
+bar.
+
+### Where the tape stood
+
+`RollLog::note` writes a run for each stretch over which the tape rolled on: the frame of the recording,
+the frame of the timeline and the length. A loop's pass and a stop each end a run. The control thread
+reads up to `K_CAPACITY` = 4096 runs, enough for an hour of a loop of one second. A host turns the runs
+into clips, one a pass.
+
+### The input's history
+
+`InputHistory` is a ring of plain floats and a count of the frames written. The writer never waits for a
+reader, so the ring is `K_MARGIN_SECONDS` = 2 longer than what it offers: the audio thread would have to
+write two seconds of input while a copy runs to reach the first frame of it. Five minutes at 48 kHz are
+58 MB.
 
 ### The converter's expected position
 

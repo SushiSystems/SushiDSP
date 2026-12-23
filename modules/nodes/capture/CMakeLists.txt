@@ -9,6 +9,10 @@ add_library(capture STATIC
     source/sushilog_capture_log.cpp
     source/recording_bus.cpp
     source/transport.cpp
+    source/block_walk.cpp
+    source/roll_log.cpp
+    source/input_history.cpp
+    source/count_in.cpp
     source/track_player.cpp
     source/take_library.cpp
     source/musical_clock.cpp

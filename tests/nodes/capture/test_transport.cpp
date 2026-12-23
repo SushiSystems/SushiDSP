@@ -197,3 +197,15 @@ INSTANTIATE_TEST_SUITE_P(
                       LoopRow{"ARangeJustInsideTheWord", 1u, 0x1'0000'0000ull, true, 1u,
                               0x1'0000'0000ull}),
     [](const ::testing::TestParamInfo<LoopRow>& info) { return std::string(info.param.name); });
+
+TEST(Small_Transport, TransportTellsTheFractionOfAFrameItStandsAt)
+{
+    SushiDSP::Transport transport;
+    transport.set_speed(0.75);
+    transport.play();
+
+    transport.advance(1);
+
+    EXPECT_EQ(transport.position_frames(), 0u);
+    EXPECT_EQ(transport.phase_q32(), 3ull << 30);
+}

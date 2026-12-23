@@ -35,6 +35,7 @@
 #include <cstdint>
 #include <memory>
 
+#include <SushiDSP/nodes/capture/block_walk.hpp>
 #include <SushiDSP/nodes/capture/take.hpp>
 #include <SushiDSP/nodes/capture/take_library.hpp>
 #include <SushiDSP/nodes/capture/track_timeline.hpp>
@@ -46,6 +47,14 @@
 
 namespace SushiDSP
 {
+    /// @brief Says what a lane gave over a block.
+    enum class LaneSound : std::uint8_t
+    {
+        None,    ///< No clip sounded.
+        Dry,     ///< A clip sounded that a rig is still to run over.
+        Rendered ///< A clip sounded that came out of a rig.
+    };
+
     /// @brief Mixes up to K_MAX_TRACKS clip timelines into one output at the transport's position
     /// and the transport's playback speed. Each lane carries its own timeline, gain, pan, mute
     /// and solo; the control thread sets all five and the audio thread only reads them, so a
@@ -148,8 +157,10 @@ namespace SushiDSP
             /// @param track Lane index; out of range adds nothing.
             /// @param outputs One writable buffer of at least frames samples per output channel.
             /// @pre Each lane is rendered at most once a block, by this call or by process().
-            void process_lane(std::size_t track, float* const* outputs, std::uint32_t channels,
-                              std::uint32_t frames, Transport& transport);
+            /// @return What sounded, which LaneSource of the lane decides.
+            LaneSound process_lane(std::size_t track, float* const* outputs,
+                                   std::uint32_t channels, std::uint32_t frames,
+                                   Transport& transport);
 
             /// @brief Reports a track's gain. Either thread.
             /// @param index Track index.
@@ -175,31 +186,27 @@ namespace SushiDSP
             [[nodiscard]] const Counters& counters() const noexcept;
 
         private:
-            /// @brief One lane's clips, its speed converter and its four mix controls.
+            /// @brief Converts one clip to the transport's speed and remembers where it stands.
+            /// Audio thread only.
+            struct SpeedLeg
+            {
+                    VariRateReader reader;          ///< Holds the converter and its history.
+                    std::uint64_t take_frame{0};    ///< Holds the take frame it continues from.
+                    std::uint64_t position{0};      ///< Holds the timeline frame it expects next.
+                    std::uint64_t clip_start{0};    ///< Holds the start of the clip it is inside.
+                    std::uint64_t speed_q32{0};     ///< Holds the speed its history was filled at.
+                    bool primed{false};             ///< Marks its history as one to go on from.
+            };
+
+            /// @brief One lane's clips, its speed converters and its four mix controls.
             struct Track
             {
                     /// @brief Holds the clips the audio thread reads, swappable under a running mix.
                     RtSwapSlot<TrackTimeline> timeline;
 
-                    /// @brief Converts a clip to the transport's speed whenever that speed is not unity.
-                    VariRateReader reader;
-
-                    /// @brief Holds the take frame the converter continues from. Audio thread only.
-                    std::uint64_t reader_take_frame{0};
-
-                    /// @brief Holds the timeline frame the converter's next output belongs to, which is
-                    /// what a discontinuity is detected against. Audio thread only.
-                    std::uint64_t reader_position{0};
-
-                    /// @brief Holds the start frame of the clip the converter is inside. Audio thread only.
-                    std::uint64_t reader_clip_start{0};
-
-                    /// @brief Holds the speed the converter's history was filled at. Audio thread only.
-                    std::uint64_t reader_speed_q32{0};
-
-                    /// @brief Marks the converter as holding history a continuation may reuse. Audio
-                    /// thread only.
-                    bool reader_primed{false};
+                    /// @brief Converts the lane's clips: two, so that both sides of a cross-fade
+                    /// keep their history. A clip takes the one of its index's parity.
+                    std::array<SpeedLeg, 2> legs;
 
                     /// @brief Holds the linear gain applied to every sample of the track.
                     std::atomic<float> gain{1.0f};
@@ -217,41 +224,28 @@ namespace SushiDSP
             /// @brief Carries the three gains one lane mixes at, so a run signature stays short.
             struct MixGains
             {
-                    float
-                        left; ///< Holds the left gain with pan and track gain folded in; stereo only.
-                    float
-                        right; ///< Holds the right gain with pan and track gain folded in; stereo only.
-                    float
-                        mono; ///< Holds the track gain alone, used when the output has no right channel.
+                    float left;  ///< Holds the left gain, pan and track gain folded in.
+                    float right; ///< Holds the right gain, pan and track gain folded in.
+                    float mono;  ///< Holds the track gain alone, for an output of one channel.
             };
 
             /// @brief Adds the lanes in [first, last) into the output. With the fader, a lane is
             /// mixed at its gain and pan when mute and solo leave it audible; without, every lane
             /// in the range is added at unity.
-            void mix_lanes(std::size_t first, std::size_t last, bool with_fader,
-                           float* const* outputs, std::uint32_t channels, std::uint32_t frames,
-                           Transport& transport);
+            /// @return What the last of those lanes to sound gave.
+            LaneSound mix_lanes(std::size_t first, std::size_t last, bool with_fader,
+                                float* const* outputs, std::uint32_t channels,
+                                std::uint32_t frames, Transport& transport);
 
-            /// @brief Returns a clip's de-click gain, leaving flat whichever edge is the take's own
-            /// boundary rather than a cut. The ramp shape stays TrackTimeline::edge_gain's and is
-            /// never restated here; suppressing an edge only moves the frame the ramp is asked about.
-            /// @param clip The clip the frame belongs to.
-            /// @param clip_frame How far into the clip the frame lies, in frames.
-            /// @return A gain in [0, 1].
-            static float clip_gain(const Clip& clip, std::uint64_t clip_frame) noexcept;
-
-            /// @brief Returns how many output frames the position needs to cover a distance.
-            /// @param distance Timeline frames to cover.
-            /// @param speed_q32 Timeline frames per output frame, in 32.32 fixed point.
-            /// @param remaining Output frames still available; the result never exceeds it.
-            /// @return The output frame count, clamped to remaining.
-            static std::uint32_t frames_to_reach(std::uint64_t distance, std::uint64_t speed_q32,
-                                                 std::uint32_t remaining) noexcept;
+            /// @brief Adds what a lane plays over one run of the block.
+            /// @param unity True to copy the clips rather than convert them.
+            /// @return True when a clip sounds in the run.
+            bool mix_lane_run(Track& track, const TrackTimeline& lane, const BlockRun& run,
+                              bool unity, float* const* outputs, std::uint32_t channels,
+                              MixGains gains) noexcept;
 
             /// @brief Returns the timeline distance a run of output frames covers.
-            /// @param output_frames Output frames the run holds.
             /// @param speed_q32 Timeline frames per output frame, in 32.32 fixed point.
-            /// @return The distance in timeline frames.
             static std::uint64_t distance_covered(std::uint32_t output_frames,
                                                   std::uint64_t speed_q32) noexcept;
 
@@ -259,13 +253,14 @@ namespace SushiDSP
             /// @param left_source The left samples to read, starting at the run's first frame.
             /// @param right_source The right samples to read, starting at the run's first frame.
             /// @param offset The first output frame this run writes.
-            /// @param clip The clip the run belongs to, which carries its de-click ramp.
+            /// @param clip The clip the run belongs to, which carries its level and its fades.
             /// @param clip_frame How far into the clip the run's first frame lies.
+            /// @param speed_q32 Timeline frames per output frame, in 32.32 fixed point.
             /// @param gains The lane's three mix gains.
             static void mix_run(const float* left_source, const float* right_source,
                                 float* const* outputs, std::uint32_t channels, std::uint32_t offset,
                                 std::uint32_t count, const Clip& clip, std::uint64_t clip_frame,
-                                MixGains gains) noexcept;
+                                std::uint64_t speed_q32, MixGains gains) noexcept;
 
             /// @brief Adds one clip's samples into the output by copying the take, which is what
             /// makes unity speed carry the take's own samples bit for bit.
@@ -280,12 +275,12 @@ namespace SushiDSP
 
             /// @brief Adds one clip's samples into the output through the lane's speed converter,
             /// resetting that converter whenever the run does not continue the one before it.
-            /// @param track The lane being mixed, whose converter carries the history.
+            /// @param leg The converter that carries the clip's history.
             /// @param offset The first output frame this run writes.
             /// @param clip_frame How far into the clip the run's first frame lies.
             /// @param position The timeline frame the run's first output frame belongs to.
             /// @param speed_q32 Timeline frames per output frame, in 32.32 fixed point.
-            void mix_clip_at_speed(Track& track, const Clip& clip, float* const* outputs,
+            void mix_clip_at_speed(SpeedLeg& leg, const Clip& clip, float* const* outputs,
                                    std::uint32_t channels, std::uint32_t offset,
                                    std::uint32_t count, std::uint64_t clip_frame,
                                    std::uint64_t position, std::uint64_t speed_q32,

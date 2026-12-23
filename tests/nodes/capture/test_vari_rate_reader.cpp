@@ -62,6 +62,10 @@ namespace
     /// frames or more, where the exact count is an integer.
     constexpr std::uint32_t K_RATIO_COUNTED_BLOCKS = 16u;
 
+    /// @brief Blocks of 256 outputs the half-speed cases read: the spectrum's window, and eight
+    /// blocks before it, where the converter's 34 take frames of latency reach 68 outputs.
+    constexpr std::uint32_t K_OCTAVE_BLOCKS = SushiDSP::measure::K_FFT_SIZE / 256u + 8u;
+
     /// @brief Names a speed and the take frames a run at it must consume.
     struct RatioRow
     {
@@ -251,7 +255,7 @@ TEST(Small_VariRateReader, VariRateReaderAtHalfSpeedDropsAnOctave)
     SushiDSP::VariRateReader reader;
     reader.prepare(1u, 256u);
     std::vector<float> output;
-    read_run(reader, take, 0.5, 256u, 375u, output);
+    read_run(reader, take, 0.5, 256u, K_OCTAVE_BLOCKS, output);
 
     const auto spectrum = SushiDSP::measure::magnitude_spectrum_db(
         output, output.size() - SushiDSP::measure::K_FFT_SIZE);
@@ -268,7 +272,7 @@ TEST(Small_VariRateReader, VariRateReaderAtHalfSpeedKeepsTheSourceToneImageDown)
     SushiDSP::VariRateReader reader;
     reader.prepare(1u, 256u);
     std::vector<float> output;
-    read_run(reader, take, 0.5, 256u, 375u, output);
+    read_run(reader, take, 0.5, 256u, K_OCTAVE_BLOCKS, output);
 
     const auto spectrum = SushiDSP::measure::magnitude_spectrum_db(
         output, output.size() - SushiDSP::measure::K_FFT_SIZE);

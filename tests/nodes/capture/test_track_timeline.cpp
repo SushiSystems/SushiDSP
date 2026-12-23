@@ -67,27 +67,22 @@ namespace
         return SushiDSP::Clip{take, start_frame, 0u, length_frames};
     }
 
-    /// @brief Inserts a one-second mono take into the library.
+    /// @brief Inserts a two-second mono take into the library.
     const SushiDSP::Take* insert_take(SushiDSP::TakeLibrary& library)
     {
-        return library.insert(std::make_unique<const SushiDSP::Take>(1u, 48000.0, 48000u));
+        return library.insert(std::make_unique<const SushiDSP::Take>(1u, 48000.0, 96000u));
     }
 
-    /// @brief Builds count clips of 500 frames, one every 1000 frames.
-    std::vector<SushiDSP::Clip> spaced_clips(const SushiDSP::Take* take, std::uint64_t count)
+    /// @brief Builds two clips of which the second lies inside the first.
+    std::vector<SushiDSP::Clip> nested_clips(const SushiDSP::Take* take)
     {
-        std::vector<SushiDSP::Clip> clips;
-        for (std::uint64_t index = 0; index < count; ++index)
-        {
-            clips.push_back(make_clip(take, index * 1000u, 500u));
-        }
-        return clips;
+        return {make_clip(take, 1000u, 5000u), make_clip(take, 4000u, 1000u)};
     }
 
-    /// @brief Builds two clips that overlap by 2000 frames.
-    std::vector<SushiDSP::Clip> overlapping_clips(const SushiDSP::Take* take)
+    /// @brief Builds the clip an edge row describes: one that cuts into its take at both ends.
+    SushiDSP::Clip cut_clip(const SushiDSP::Take* take, std::uint64_t length_frames)
     {
-        return {make_clip(take, 1000u, 5000u), make_clip(take, 4000u, 5000u)};
+        return SushiDSP::Clip{take, 0u, 1000u, length_frames};
     }
 
     /// @brief Returns the text of the refusal a timeline over the clips gives, or an empty text
@@ -110,7 +105,7 @@ namespace
     void expect_edge_gain(const SushiDSP::Clip& clip, std::uint64_t frame, float expected)
     {
         EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_relative_error<float>(
-            SushiDSP::TrackTimeline::edge_gain(clip, frame), expected, 2)))
+            SushiDSP::TrackTimeline::gain_at(clip, frame), expected, 2)))
             << "frame " << frame;
     }
 
@@ -120,7 +115,7 @@ namespace
     {
         for (std::uint64_t frame = 0; frame <= clip.length_frames; ++frame)
         {
-            const float gain = SushiDSP::TrackTimeline::edge_gain(clip, frame);
+            const float gain = SushiDSP::TrackTimeline::gain_at(clip, frame);
             EXPECT_LE(gain, 1.0f) << "frame " << frame;
             EXPECT_GE(gain, 0.0f) << "frame " << frame;
             expect_edge_gain(clip, clip.length_frames - frame, gain);
@@ -143,10 +138,10 @@ TEST(Small_TrackTimeline, TrackTimelineSortsItsClipsByStartFrame)
     EXPECT_EQ(timeline.clip(2).start_frame, 96000u);
 }
 
-TEST(Small_TrackTimeline, TrackTimelineRefusesTwoOverlappingClipsAndNamesThem)
+TEST(Small_TrackTimeline, TrackTimelineRefusesAClipInsideAnotherAndNamesThem)
 {
     SushiDSP::TakeLibrary library;
-    const std::vector<SushiDSP::Clip> clips = overlapping_clips(insert_take(library));
+    const std::vector<SushiDSP::Clip> clips = nested_clips(insert_take(library));
 
     const std::string message = refusal_message(library, clips);
 
@@ -154,40 +149,11 @@ TEST(Small_TrackTimeline, TrackTimelineRefusesTwoOverlappingClipsAndNamesThem)
     EXPECT_NE(message.find("4000"), std::string::npos) << message;
 }
 
-TEST(Small_TrackTimeline, TrackTimelineRetainsNoTakeWhenItRefusesOverlappingClips)
+TEST(Small_TrackTimeline, TrackTimelineRetainsNoTakeWhenItRefusesItsClips)
 {
     SushiDSP::TakeLibrary library;
     const SushiDSP::Take* take = insert_take(library);
-    const std::vector<SushiDSP::Clip> clips = overlapping_clips(take);
-
-    refusal_message(library, clips);
-
-    EXPECT_EQ(library.reference_count(take), 0u);
-}
-
-TEST(Small_TrackTimeline, TrackTimelineAcceptsSixteenClips)
-{
-    SushiDSP::TakeLibrary library;
-    const std::vector<SushiDSP::Clip> clips = spaced_clips(insert_take(library), 16u);
-
-    const SushiDSP::TrackTimeline timeline(library, clips);
-
-    EXPECT_EQ(timeline.clip_count(), 16u);
-}
-
-TEST(Small_TrackTimeline, TrackTimelineRefusesMoreThanSixteenClips)
-{
-    SushiDSP::TakeLibrary library;
-    const std::vector<SushiDSP::Clip> clips = spaced_clips(insert_take(library), 17u);
-
-    EXPECT_THROW((SushiDSP::TrackTimeline{library, clips}), std::runtime_error);
-}
-
-TEST(Small_TrackTimeline, TrackTimelineRetainsNoTakeWhenItRefusesMoreThanSixteenClips)
-{
-    SushiDSP::TakeLibrary library;
-    const SushiDSP::Take* take = insert_take(library);
-    const std::vector<SushiDSP::Clip> clips = spaced_clips(take, 17u);
+    const std::vector<SushiDSP::Clip> clips = nested_clips(take);
 
     refusal_message(library, clips);
 
@@ -247,15 +213,16 @@ class Small_TrackTimelineEdge : public ::testing::TestWithParam<EdgeRow>
 {
 };
 
-TEST_P(Small_TrackTimelineEdge, TrackTimelineFadesFiveMillisecondsAtEachEdge)
+TEST_P(Small_TrackTimelineEdge, TrackTimelineFadesFiveMillisecondsAtAnEdgeThatCutsIntoItsTake)
 {
     SushiDSP::TakeLibrary library;
-    const SushiDSP::Clip clip = make_clip(insert_take(library), 0u, GetParam().length);
+    const SushiDSP::TrackTimeline timeline(library,
+                                           {cut_clip(insert_take(library), GetParam().length)});
 
-    expect_edge_gain(clip, GetParam().frame, GetParam().gain);
+    expect_edge_gain(timeline.clip(0), GetParam().frame, GetParam().gain);
 }
 
-/// 5 ms at 48 kHz is 240 frames; a 100 frame clip is shorter than 2 * K_FADE_FRAMES, so each ramp is 50.
+// 5 ms at 48 kHz is 240 frames; a clip of 100 frames gets two ramps of 50.
 INSTANTIATE_TEST_SUITE_P(
     Rows, Small_TrackTimelineEdge,
     ::testing::Values(EdgeRow{"LongClipStart", 48000u, 0u, 0.0f},
@@ -275,7 +242,98 @@ INSTANTIATE_TEST_SUITE_P(
 TEST(Small_TrackTimeline, TrackTimelineFadesAShortClipWithoutOverlappingItsOwnRamps)
 {
     SushiDSP::TakeLibrary library;
-    const SushiDSP::Clip clip = make_clip(insert_take(library), 0u, 100u);
+    const SushiDSP::TrackTimeline timeline(library, {cut_clip(insert_take(library), 100u)});
 
-    expect_ramps_within_range_and_symmetric(clip);
+    expect_ramps_within_range_and_symmetric(timeline.clip(0));
+}
+
+TEST(Small_TrackTimeline, TrackTimelineLeavesTheTakesOwnBeginningAndEndAlone)
+{
+    SushiDSP::TakeLibrary library;
+    const SushiDSP::TrackTimeline timeline(library, {make_clip(insert_take(library), 0u, 96000u)});
+
+    EXPECT_EQ(SushiDSP::TrackTimeline::gain_at(timeline.clip(0), 0u), 1.0f);
+    EXPECT_EQ(SushiDSP::TrackTimeline::gain_at(timeline.clip(0), 95999u), 1.0f);
+}
+
+TEST(Small_TrackTimeline, TrackTimelineRefusesThreeClipsThatSoundAtOnce)
+{
+    SushiDSP::TakeLibrary library;
+    const SushiDSP::Take* take = insert_take(library);
+    const std::vector<SushiDSP::Clip> clips{
+        make_clip(take, 0u, 5000u), make_clip(take, 2000u, 5000u), make_clip(take, 4000u, 5000u)};
+
+    EXPECT_THROW((SushiDSP::TrackTimeline{library, clips}), std::runtime_error);
+}
+
+TEST(Small_TrackTimeline, TwoTakesThatOverlapKeepTheirPowerAcrossTheCrossFade)
+{
+    SushiDSP::TakeLibrary library;
+    const SushiDSP::Take* first = insert_take(library);
+    const SushiDSP::Take* second = insert_take(library);
+    const SushiDSP::TrackTimeline timeline(
+        library, {make_clip(first, 0u, 5000u), make_clip(second, 4000u, 5000u)});
+
+    const float falling = SushiDSP::TrackTimeline::gain_at(timeline.clip(0), 4300u);
+    const float rising = SushiDSP::TrackTimeline::gain_at(timeline.clip(1), 300u);
+
+    // A sine and its cosine: their squares sum to one, and 300 of 1000 frames is 27 degrees.
+    EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_relative_error<float>(
+        falling * falling + rising * rising, 1.0, 8)));
+    EXPECT_LT(rising, falling);
+}
+
+TEST(Small_TrackTimeline, ARecordingFadedIntoItselfKeepsItsLevel)
+{
+    SushiDSP::TakeLibrary library;
+    const SushiDSP::Take* take = insert_take(library);
+    const SushiDSP::TrackTimeline timeline(
+        library, {make_clip(take, 0u, 5000u), SushiDSP::Clip{take, 4000u, 4000u, 5000u}});
+
+    const float falling = SushiDSP::TrackTimeline::gain_at(timeline.clip(0), 4300u);
+    const float rising = SushiDSP::TrackTimeline::gain_at(timeline.clip(1), 300u);
+
+    EXPECT_TRUE(TestSupport::is_within(
+        TestSupport::measure_relative_error<float>(falling + rising, 1.0, 4)));
+}
+
+TEST(Small_TrackTimeline, AClipCutInTwoPlaysOnAcrossTheCut)
+{
+    SushiDSP::TakeLibrary library;
+    const SushiDSP::Take* take = insert_take(library);
+    const SushiDSP::TrackTimeline timeline(
+        library, {make_clip(take, 0u, 5000u), SushiDSP::Clip{take, 5000u, 5000u, 5000u}});
+
+    EXPECT_EQ(SushiDSP::TrackTimeline::gain_at(timeline.clip(0), 4999u), 1.0f);
+    EXPECT_EQ(SushiDSP::TrackTimeline::gain_at(timeline.clip(1), 0u), 1.0f);
+}
+
+TEST(Small_TrackTimeline, AClipsLevelScalesItsGain)
+{
+    SushiDSP::TakeLibrary library;
+    SushiDSP::Clip clip = make_clip(insert_take(library), 0u, 96000u);
+    clip.gain = 0.25f;
+
+    EXPECT_EQ(SushiDSP::TrackTimeline::gain_at(clip, 1000u), 0.25f);
+}
+
+TEST(Small_TrackTimeline, AClipIsFlatOnlyBetweenItsFades)
+{
+    SushiDSP::TakeLibrary library;
+    SushiDSP::Clip clip = make_clip(insert_take(library), 0u, 1000u);
+    clip.fade_in.frames = 100;
+    clip.fade_out.frames = 200;
+
+    EXPECT_FALSE(SushiDSP::TrackTimeline::is_flat(clip, 99u, 10u));
+    EXPECT_TRUE(SushiDSP::TrackTimeline::is_flat(clip, 100u, 700u));
+    EXPECT_FALSE(SushiDSP::TrackTimeline::is_flat(clip, 100u, 710u));
+}
+
+TEST(Small_TrackTimeline, TrackTimelineSaysWhatItsClipsHold)
+{
+    SushiDSP::TakeLibrary library;
+
+    const SushiDSP::TrackTimeline timeline(library, {}, SushiDSP::LaneSource::Rendered);
+
+    EXPECT_EQ(timeline.source(), SushiDSP::LaneSource::Rendered);
 }

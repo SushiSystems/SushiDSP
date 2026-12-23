@@ -44,7 +44,7 @@ namespace SushiDSP
     /// place in the RigGraph; the host calls it after RecordingBus::write, so the click is
     /// heard on the monitor path and reaches no recorded file. Every beat is derived from the
     /// absolute position, so a seek moves the click with the playhead and nothing accumulates
-    /// down a long take.
+    /// down a long take. The click follows the playback speed and the turn of the loop.
     /// @see the arrangement view design spec in the version history §4
     class Metronome
     {

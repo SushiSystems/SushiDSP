@@ -130,6 +130,10 @@ namespace SushiDSP
             /// @return The speed as a 32.32 fixed-point word.
             std::uint64_t speed_q32() const noexcept;
 
+            /// @brief Returns the fraction of a frame the next block starts with, in 32.32 fixed
+            /// point. Audio thread.
+            std::uint64_t phase_q32() const noexcept;
+
             /// @brief The playback speed. Control thread; for the UI.
             /// @return The speed as a double.
             double speed() const noexcept;

@@ -53,6 +53,9 @@ namespace
     /// It is characterized from the first version of the test and has no derivation yet.
     constexpr double K_CONVERTER_AMPLITUDE_BAND = 0.01;
 
+    /// @brief Holds how many clips the allocation cases put on a lane.
+    constexpr std::size_t K_CLIPS_PER_LANE = 16;
+
     /// @brief Names a take to read and the frame to start reading at.
     struct UnityRow
     {
@@ -370,7 +373,7 @@ namespace
             const SushiDSP::Take* borrowed = lend(player, std::move(take));
 
             std::vector<SushiDSP::Clip> clips;
-            for (std::size_t clip = 0; clip < SushiDSP::TrackTimeline::K_MAX_CLIPS; ++clip)
+            for (std::size_t clip = 0; clip < K_CLIPS_PER_LANE; ++clip)
             {
                 clips.push_back(SushiDSP::Clip{borrowed, clip * 200u, 64u, 150u});
             }
@@ -388,7 +391,7 @@ namespace
         for (int swap = 0; swap < count; ++swap)
         {
             std::vector<SushiDSP::Clip> clips;
-            for (std::size_t clip = 0; clip < SushiDSP::TrackTimeline::K_MAX_CLIPS; ++clip)
+            for (std::size_t clip = 0; clip < K_CLIPS_PER_LANE; ++clip)
             {
                 clips.push_back(SushiDSP::Clip{take, static_cast<std::uint64_t>(swap) + clip * 300u,
                                                32u, 250u});
@@ -790,6 +793,59 @@ TEST(Small_TrackPlayer, TrackPlayerRendersNothingForALaneBeyondTheLastTrack)
     player.process_lane(SushiDSP::TrackPlayer::K_MAX_TRACKS, outputs, 2u, 64u, transport);
 
     expect_samples_equal(left, repeated(0.0f, 64));
+}
+
+/// @brief Names what a lane's clips hold, where the tape stands and what the lane then gives.
+struct LaneSoundRow
+{
+        const char* name;
+        SushiDSP::LaneSource source;
+        std::uint64_t position;
+        SushiDSP::LaneSound sound;
+};
+
+class Small_TrackPlayerLaneSound : public ::testing::TestWithParam<LaneSoundRow>
+{
+};
+
+TEST_P(Small_TrackPlayerLaneSound, ProcessLaneSaysWhatSounded)
+{
+    SushiDSP::Transport transport;
+    transport.seek(GetParam().position);
+    SushiDSP::TrackPlayer player;
+    const SushiDSP::Take* take = lend(player, ones_take(256));
+    player.set_timeline(0, std::make_unique<SushiDSP::TrackTimeline>(
+                               player.takes(),
+                               std::vector<SushiDSP::Clip>{SushiDSP::Clip{take, 1000u, 0u, 256u}},
+                               GetParam().source));
+    std::vector<float> left(64, 0.0f);
+    float* outputs[1] = {left.data()};
+
+    EXPECT_EQ(player.process_lane(0, outputs, 1u, 64u, transport), GetParam().sound);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    Rows, Small_TrackPlayerLaneSound,
+    ::testing::Values(
+        LaneSoundRow{"ADryClip", SushiDSP::LaneSource::Dry, 1000, SushiDSP::LaneSound::Dry},
+        LaneSoundRow{"ARenderedClip", SushiDSP::LaneSource::Rendered, 1000,
+                     SushiDSP::LaneSound::Rendered},
+        LaneSoundRow{"BeforeTheClip", SushiDSP::LaneSource::Dry, 100, SushiDSP::LaneSound::None}),
+    [](const ::testing::TestParamInfo<LaneSoundRow>& info)
+    {
+        return std::string(info.param.name);
+    });
+
+TEST(Small_TrackPlayer, TrackPlayerScalesAClipByItsLevel)
+{
+    SushiDSP::Transport transport;
+    SushiDSP::TrackPlayer player;
+    SushiDSP::Clip clip{lend(player, ones_take(256)), 0u, 0u, 256u};
+    clip.gain = 0.25f;
+    place(player, 0, {clip});
+    player.set_pan(0, -1.0f);
+
+    expect_samples_equal(render_left(player, transport, 64), repeated(0.25f, 64));
 }
 
 TEST(Medium_TrackPlayer, ProcessPerformsNoHeapAllocation)

@@ -31,6 +31,8 @@
 
 #include <cmath>
 
+#include <SushiDSP/nodes/capture/block_walk.hpp>
+
 namespace SushiDSP
 {
     namespace
@@ -185,25 +187,23 @@ namespace SushiDSP
         }
 
         const float gain = level_.load(std::memory_order_acquire);
-        const std::uint64_t position = transport.position_frames();
-        const std::uint64_t end = position + frames;
         const std::uint64_t beats_per_bar = clock.beats_per_bar();
 
         render_burst(outputs, channels, 0u, frames, gain);
 
-        for (std::uint64_t index = first_beat_at_or_after(position, step);; ++index)
+        BlockWalk walk(transport, frames);
+        BlockRun run;
+        while (walk.next(run))
         {
-            const std::uint64_t frame = beat_frame(index, step);
-
-            if (frame >= end)
+            const std::uint64_t end = run.position + run.distance;
+            for (std::uint64_t index = first_beat_at_or_after(run.position, step);
+                 beat_frame(index, step) < end; ++index)
             {
-                return;
+                burst_position_ = 0;
+                burst_is_downbeat_ = beats_per_bar != 0 && index % beats_per_bar == 0;
+                render_burst(outputs, channels,
+                             run.offset + run.frames_to(beat_frame(index, step)), frames, gain);
             }
-
-            burst_position_ = 0;
-            burst_is_downbeat_ = beats_per_bar != 0 && index % beats_per_bar == 0;
-            render_burst(outputs, channels, static_cast<std::uint32_t>(frame - position), frames,
-                         gain);
         }
     }
 } // namespace SushiDSP

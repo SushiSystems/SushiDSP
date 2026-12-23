@@ -413,6 +413,41 @@ TEST(Small_Metronome, MetronomeBurstEndsThirtyMillisecondsAfterItsBeat)
     expect_silent(std::vector<float>(rendered.begin() + K_BURST_FRAMES, rendered.end()));
 }
 
+TEST(Small_Metronome, MetronomeClicksHalfAsOftenAtHalfSpeed)
+{
+    SushiDSP::MusicalClock clock;
+    clock.set_sample_rate(K_SAMPLE_RATE);
+    clock.set_tempo(240.0);
+    SushiDSP::Transport transport;
+    transport.set_speed(0.5);
+    transport.play();
+    SushiDSP::Metronome metronome;
+    switch_on(metronome, 1.0f);
+
+    const std::vector<float> rendered = render_metronome(metronome, transport, clock, 49000u, 256u);
+
+    // A beat of 12000 timeline frames lasts 24000 output frames.
+    EXPECT_EQ(onset_frames(rendered, 0), (std::vector<std::uint64_t>{0u, 24000u, 48000u}));
+}
+
+TEST(Small_Metronome, MetronomeClicksWhereTheLoopTurns)
+{
+    SushiDSP::MusicalClock clock;
+    clock.set_sample_rate(K_SAMPLE_RATE);
+    clock.set_tempo(240.0);
+    SushiDSP::Transport transport;
+    transport.set_loop(12000, 20000);
+    transport.seek(12000);
+    transport.play();
+    SushiDSP::Metronome metronome;
+    switch_on(metronome, 1.0f);
+
+    const std::vector<float> rendered = render_metronome(metronome, transport, clock, 17000u, 256u);
+
+    // The loop is 8000 frames long and begins on a beat.
+    EXPECT_EQ(onset_frames(rendered, 0), (std::vector<std::uint64_t>{0u, 8000u, 16000u}));
+}
+
 TEST(Medium_Metronome, ProcessPerformsNoHeapAllocation)
 {
     // The bursts are built before the trap opens. See tests/nodes/capture/README.md.

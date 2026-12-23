@@ -21,6 +21,7 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
+
 /**
  * @file track_timeline.hpp
  * @brief Declares a clip and the sorted, immutable timeline that holds one lane's clips.
@@ -29,7 +30,6 @@
 
 #pragma once
 
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
@@ -40,42 +40,63 @@
 
 namespace SushiDSP
 {
+    /// @brief Names how a fade rises.
+    enum class FadeCurve : std::uint8_t
+    {
+        Linear,    ///< A straight line: two of them across one recording sum to it.
+        EqualPower ///< A quarter sine: two of them across two recordings keep their power.
+    };
+
+    /// @brief Holds a fade at one edge of a clip.
+    struct ClipFade
+    {
+            std::uint64_t frames = 0;            ///< Holds how long it lasts; 0 for none.
+            FadeCurve curve = FadeCurve::Linear; ///< Holds how it rises.
+    };
+
     /// @brief One run of a take placed on a lane: which take it reads, where on the timeline it
-    /// lands, where in the take it starts and how much of it it plays.
+    /// lands, where in the take it starts, how much of it it plays and how loud.
     struct Clip
     {
             const Take* take; ///< Borrowed; owned by the TakeLibrary that built the timeline.
             std::uint64_t start_frame;   ///< Timeline frame the clip's first sample lands on.
             std::uint64_t take_offset;   ///< First take frame the clip plays.
             std::uint64_t length_frames; ///< How many take frames the clip plays.
+            float gain = 1.0f;           ///< Linear gain of the whole clip.
+            ClipFade fade_in{};          ///< Fade over the clip's first frames.
+            ClipFade fade_out{};         ///< Fade over the clip's last frames.
     };
 
     static_assert(std::is_trivially_copyable<Clip>::value,
-                  "A clip is read on the audio thread and must hold no refcount. Spec §5.");
+                  "A clip is read on the audio thread and must hold no refcount.");
+
+    /// @brief Says what a lane's clips hold.
+    enum class LaneSource : std::uint8_t
+    {
+        Dry,     ///< What was played, which a rig is still to run over.
+        Rendered ///< What came out of a rig.
+    };
 
     /// @brief Holds one lane's clips, sorted by start_frame and immutable once built. The control
-    /// thread builds it and publishes it through an RtSwapSlot; the audio thread only reads it,
-    /// and the take pointers a clip names stay valid because the constructor retained each of
-    /// them in the library and the destructor, which a slot's reclaim() calls, is the only place
-    /// they are released.
-    /// @see the arrangement view design spec in the version history §5
+    /// thread builds it and publishes it through an RtSwapSlot; the audio thread only reads it. The
+    /// constructor retains each take a clip names and the destructor, which a slot's reclaim()
+    /// calls, is the only place they are released.
+    /// @see modules/nodes/capture/README.md, "Edges and cross-fades"
     class TrackTimeline
     {
         public:
-            /// @brief Caps how many clips one lane holds, which is what keeps the lane a flat array
-            /// the audio thread can walk.
-            static constexpr std::size_t K_MAX_CLIPS = 16;
-
-            /// @brief How long a clip's de-click ramp lasts at each edge: 5 ms at 48 kHz.
+            /// @brief How long the ramp at an edge that cuts into its take lasts: 5 ms at 48 kHz.
             static constexpr std::uint64_t K_FADE_FRAMES = 240;
 
             /// @brief Builds a lane from clips in any order, and retains every distinct take once.
+            /// Two clips that overlap are faded across each other; an edge that cuts into its take
+            /// gets a ramp of K_FADE_FRAMES unless the next clip plays on from it.
             /// @param library The owner of every take the clips name.
-            /// @param clips The lane's clips; sorted by start_frame here, and must not overlap.
-            /// @throw std::runtime_error when two clips overlap, naming both start frames, or when
-            /// clips holds more than K_MAX_CLIPS entries.
+            /// @throw std::runtime_error when a clip lies inside another or three clips sound at
+            /// once, naming two start frames.
             /// @pre Called on the control thread.
-            TrackTimeline(TakeLibrary& library, const std::vector<Clip>& clips);
+            TrackTimeline(TakeLibrary& library, const std::vector<Clip>& clips,
+                          LaneSource source = LaneSource::Dry);
 
             /// @brief Releases every take the constructor retained.
             /// @pre Called on the control thread, from a lane slot's reclaim().
@@ -84,40 +105,40 @@ namespace SushiDSP
             TrackTimeline(const TrackTimeline&) = delete;
             TrackTimeline& operator=(const TrackTimeline&) = delete;
 
+            /// @brief Reads what the clips hold.
+            LaneSource source() const noexcept;
+
             /// @brief Returns how many clips the lane holds.
             std::size_t clip_count() const noexcept;
 
-            /// @brief Returns one clip, in start_frame order.
-            /// @param index A clip index below clip_count(); a larger one returns the last clip.
+            /// @brief Returns one clip, in start_frame order, with the fades it plays.
+            /// @pre index is below clip_count().
             const Clip& clip(std::size_t index) const noexcept;
 
-            /// @brief Returns the first clip whose end is past a frame. Audio thread; at most
-            /// K_MAX_CLIPS comparisons, no allocation, no lock and no throw.
-            /// @param frame The timeline frame to search from.
+            /// @brief Returns the first clip whose end is past a frame. Audio thread: a binary
+            /// search, no allocation, no lock and no throw.
             /// @return An index into clip(), or clip_count() when no clip reaches past the frame.
             std::size_t first_clip_at_or_after(std::uint64_t frame) const noexcept;
 
-            /// @brief Returns the de-click ramp gain for a frame inside a clip. Audio thread.
-            /// @param clip The clip the frame belongs to.
-            /// @param clip_frame How far into the clip the frame lies, in frames.
-            /// @return A gain in [0, 1]; zero at both edges and one across the middle.
-            static float edge_gain(const Clip& clip, std::uint64_t clip_frame) noexcept;
+            /// @brief Returns a clip's gain at one of its frames: its level times its fades.
+            /// @param clip_frame How far into the clip the frame lies; one past it gives 0.
+            static float gain_at(const Clip& clip, std::uint64_t clip_frame) noexcept;
+
+            /// @brief Reports whether a run of a clip's frames touches neither of its fades.
+            static bool is_flat(const Clip& clip, std::uint64_t clip_frame,
+                                std::uint64_t count) noexcept;
 
         private:
             /// @brief Holds the lane's clips in start_frame order.
-            std::array<Clip, K_MAX_CLIPS> clips_;
+            std::vector<Clip> clips_;
 
-            /// @brief Holds how many entries of clips_ are in use.
-            std::size_t count_;
+            /// @brief Says what the clips hold.
+            LaneSource source_;
 
             /// @brief Refers to the library holding every take the clips name.
             TakeLibrary& library_;
 
-            /// @brief Holds each distinct take the constructor retained, so the destructor releases
-            /// exactly the same set.
-            std::array<const Take*, K_MAX_CLIPS> retained_;
-
-            /// @brief Holds how many entries of retained_ are in use.
-            std::size_t retained_count_;
+            /// @brief Holds each distinct take the constructor retained.
+            std::vector<const Take*> retained_;
     };
 } // namespace SushiDSP

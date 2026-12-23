@@ -163,6 +163,11 @@ namespace SushiDSP
         return speed_q32_.load(std::memory_order_relaxed);
     }
 
+    std::uint64_t Transport::phase_q32() const noexcept
+    {
+        return speed_remainder_;
+    }
+
     double Transport::speed() const noexcept
     {
         return static_cast<double>(speed_q32_.load(std::memory_order_relaxed)) /

@@ -68,7 +68,7 @@ that timeline is alive and its take is not collectable.
 `// Timelines and converters exist before the trap opens.`
 
 Every timeline is published and every converter sized before the trap window opens, so what is
-measured is the mix itself: eight slot acquisitions, eight lanes of sixteen clips walked, the
+measured is the mix itself: eight slot acquisitions, eight lanes of clips walked, the
 pan trigonometry, a loop range that splits each block into two runs, and both the unity copy
 path and the converted one.
 
