@@ -108,7 +108,9 @@ TEST_F(Medium_TrackFreezer, ThawingPlaysTheClipsAgainAndDeletesTheFile)
 TEST_F(Medium_TrackFreezer, AnEditedClipThawsItsTrack)
 {
     freeze_first();
-    session_.timeline().move_clip(0, 0, 9600, error_);
+    Arrangement moved = session_.timeline().arrangement();
+    moved.lanes[0].clips[0].start_frame = 9600;
+    session_.timeline().commit(moved);
 
     poll();
 

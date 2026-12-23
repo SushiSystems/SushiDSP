@@ -29,7 +29,6 @@
  */
 
 #include <cstddef>
-#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -42,7 +41,6 @@
 #include "gear_kind.hpp"
 #include "rig_shape.hpp"
 #include "rig_topology.hpp"
-#include "session_timeline.hpp"
 #include "applications/host_gui/rig_products.hpp"
 #include "applications/host_gui/rig_steps.hpp"
 
@@ -63,38 +61,6 @@ namespace
         }
         return types;
     }
-
-    /// @brief Holds a timeline a rig shares, a rig document without a timeline in it, and the rigs
-    /// that load it, on the catalogue of the fixture.
-    class Small_RigControllerRigDocument : public TestSupport::RigProducts
-    {
-        protected:
-            Small_RigControllerRigDocument()
-                : info_{48000.0, 64, 2}, timeline_(std::make_shared<SessionTimeline>(info_))
-            {
-                RigController source = rig(info_);
-                TestSupport::append_slot(source, "sushidsp.dt3");
-                rig_only_ = source.save_rig_to_json();
-                std::string error;
-                timeline_->remove_track(timeline_->track_count() - 1, error);
-                lanes_ = timeline_->track_count();
-                timeline_->musical_clock().set_tempo(K_TEMPO);
-            }
-
-            /// @brief Builds a rig on the shared timeline.
-            RigController target() const
-            {
-                return RigController(info_, timeline_, {}, catalogue());
-            }
-
-            /// @brief Holds the tempo the shared timeline is set to before the rig loads.
-            static constexpr double K_TEMPO = 97.0;
-
-            SushiDSP::PrepareInfo info_;
-            std::shared_ptr<SessionTimeline> timeline_;
-            std::string rig_only_;
-            std::size_t lanes_ = 0;
-    };
 
     /// @brief Holds one impulse-response folder and whether a save writes it.
     struct IrFolderRow
@@ -167,7 +133,7 @@ TEST_F(Small_RigControllerPreset, SaveAndLoadRoundTripsChainAndParameters)
     TestSupport::append_slot(original, "sushidsp.jmc80");
 
     RigController reloaded = rig({48000.0, 256, 1});
-    reloaded.load_from_json(original.save_to_json());
+    reloaded.load_rig_from_json(original.save_rig_to_json());
 
     const auto order = reloaded.slot_order();
     ASSERT_EQ(order.size(), 2u);
@@ -183,7 +149,7 @@ TEST_F(Small_RigControllerPreset, SaveToJsonUsesOwnStoredValueNotLiveNodeState)
 
     controller.set_parameter(ts, "drive", 0.9f);
 
-    const nlohmann::json root = nlohmann::json::parse(controller.save_to_json());
+    const nlohmann::json root = nlohmann::json::parse(controller.save_rig_to_json());
     ASSERT_EQ(root.at("nodes").size(), 1u);
     EXPECT_EQ(root.at("nodes")[0].at("params").at("drive").get<float>(), 0.9f);
 }
@@ -200,7 +166,7 @@ TEST_F(Small_RigControllerPreset, SaveAndLoadRoundTripsAParallelBranch)
     original.connect(second, mixed);
 
     RigController reloaded = rig({48000.0, 256, 1});
-    reloaded.load_from_json(original.save_to_json());
+    reloaded.load_rig_from_json(original.save_rig_to_json());
 
     EXPECT_EQ(reloaded.slot_order().size(), 5u);
     EXPECT_EQ(count_slots_of_type(reloaded, "sushidsp.mixer"), 1u);
@@ -216,7 +182,7 @@ TEST_P(Small_RigControllerIrFolderKey, SaveToJsonWritesTheIrFolderOnlyWhenOneIsS
     TestSupport::append_slot(controller, "sushidsp.tubedreamer");
     controller.set_ir_folder(GetParam().folder);
 
-    const nlohmann::json parsed = nlohmann::json::parse(controller.save_to_json());
+    const nlohmann::json parsed = nlohmann::json::parse(controller.save_rig_to_json());
 
     EXPECT_EQ(parsed.contains("ir_folder"), GetParam().written);
     EXPECT_EQ(parsed.value("ir_folder", std::string()), GetParam().folder);
@@ -235,7 +201,7 @@ TEST_F(Small_RigControllerPreset, LoadFromJsonRestoresTheIrFolder)
     source.set_ir_folder(K_IR_FOLDER);
 
     RigController target = rig({48000.0, 64, 1});
-    target.load_from_json(source.save_to_json());
+    target.load_rig_from_json(source.save_rig_to_json());
 
     EXPECT_EQ(target.ir_folder(), K_IR_FOLDER);
 }
@@ -245,39 +211,9 @@ TEST_F(Small_RigControllerPreset, LoadsAPresetWithNoIrFolderKeyWithAnEmptyFolder
     RigController controller = rig({48000.0, 64, 1});
     controller.set_ir_folder("D:/irs/left_over");
 
-    controller.load_from_json(K_PRESET_WITHOUT_IR_FOLDER);
+    controller.load_rig_from_json(K_PRESET_WITHOUT_IR_FOLDER);
 
     EXPECT_EQ(controller.ir_folder(), "");
-}
-
-TEST_F(Small_RigControllerPreset, SavesThePlaybackSpeed)
-{
-    RigController source = rig({48000.0, 64, 2});
-    TestSupport::append_slot(source, "sushidsp.tubedreamer");
-    // 0.4 is below the slowest speed the transport takes, so it clamps to 0.5.
-    source.transport().set_speed(0.4);
-    const std::string saved = source.save_to_json();
-    RigController target = rig({48000.0, 64, 2});
-    target.transport().set_speed(2.0);
-
-    target.load_from_json(saved);
-
-    EXPECT_NE(saved.find("playback_speed"), std::string::npos) << saved;
-    EXPECT_EQ(target.transport().speed(), 0.5);
-}
-
-TEST_F(Small_RigControllerPreset, LoadsAPresetWithoutASpeedAtUnity)
-{
-    RigController source = rig({48000.0, 64, 2});
-    TestSupport::append_slot(source, "sushidsp.tubedreamer");
-    nlohmann::json document = nlohmann::json::parse(source.save_to_json());
-    document.at("tempo").erase("playback_speed");
-    RigController target = rig({48000.0, 64, 2});
-    target.transport().set_speed(2.0);
-
-    target.load_from_json(document.dump());
-
-    EXPECT_EQ(target.transport().speed(), 1.0);
 }
 
 TEST_F(Small_RigControllerPreset, RefusesAPresetOfANewerFormatBeforeTouchingTheRig)
@@ -285,7 +221,7 @@ TEST_F(Small_RigControllerPreset, RefusesAPresetOfANewerFormatBeforeTouchingTheR
     RigController controller = rig({48000.0, 64, 2});
     TestSupport::append_slot(controller, "sushidsp.tubedreamer");
 
-    EXPECT_THROW(controller.load_from_json(R"({"format":4,"nodes":[]})"), std::runtime_error);
+    EXPECT_THROW(controller.load_rig_from_json(R"({"format":4,"nodes":[]})"), std::runtime_error);
 
     EXPECT_EQ(controller.slot_order().size(), 1u);
 }
@@ -303,7 +239,7 @@ TEST_F(Small_RigControllerPreset, RoundTripsTheRigsShapeThroughJson)
     source.set_shape(shape);
 
     RigController target = rig({48000.0, 64, 2});
-    target.load_from_json(source.save_to_json());
+    target.load_rig_from_json(source.save_rig_to_json());
 
     ASSERT_TRUE(target.shape().has_value());
     const RigShape loaded = *target.shape();
@@ -320,7 +256,7 @@ TEST_F(Small_RigControllerPreset, AFormatTwoPresetsPathsBecomeStagesByTheirGear)
 {
     RigController controller = rig({48000.0, 64, 2});
 
-    controller.load_from_json(K_FORMAT_TWO_PRESET);
+    controller.load_rig_from_json(K_FORMAT_TWO_PRESET);
 
     ASSERT_TRUE(controller.shape().has_value());
     const RigTopology& topology = controller.shape()->topology;
@@ -336,44 +272,6 @@ TEST_F(Small_RigControllerPreset, AFormatTwoPresetsPathsBecomeStagesByTheirGear)
               (std::vector<RigController::SlotId>{order[3]}));
 }
 
-TEST_F(Small_RigControllerPreset, ASavedRigAloneHoldsNeitherTheTracksNorTheTempo)
-{
-    RigController source = rig({48000.0, 64, 2});
-    TestSupport::append_slot(source, "sushidsp.dt3");
-
-    const std::string rig_only = source.save_rig_to_json();
-
-    EXPECT_EQ(rig_only.find("\"tracks\""), std::string::npos);
-    EXPECT_EQ(rig_only.find("\"tempo\""), std::string::npos);
-}
-
-TEST_F(Small_RigControllerRigDocument, LoadingARigAloneBuildsItsSlots)
-{
-    RigController controller = target();
-
-    controller.load_rig_from_json(rig_only_);
-
-    EXPECT_EQ(controller.slot_order().size(), 1u);
-}
-
-TEST_F(Small_RigControllerRigDocument, LoadingARigAloneLeavesTheLanesOfTheSharedTimeline)
-{
-    RigController controller = target();
-
-    controller.load_rig_from_json(rig_only_);
-
-    EXPECT_EQ(timeline_->track_count(), lanes_);
-}
-
-TEST_F(Small_RigControllerRigDocument, LoadingARigAloneLeavesTheTempoOfTheSharedTimeline)
-{
-    RigController controller = target();
-
-    controller.load_rig_from_json(rig_only_);
-
-    EXPECT_EQ(timeline_->musical_clock().beats_per_minute(), K_TEMPO);
-}
-
 TEST_F(Small_RigControllerPreset, AnUnknownSlotIsWrittenBackUnchanged)
 {
     RigController source = rig({48000.0, 256, 1});
@@ -383,10 +281,10 @@ TEST_F(Small_RigControllerPreset, AnUnknownSlotIsWrittenBackUnchanged)
     TestSupport::append_slot(source, "sushidsp.jmc80");
     source.set_parameter(unknown, "depth", 0.75f);
 
-    const nlohmann::json first = nlohmann::json::parse(source.save_to_json());
+    const nlohmann::json first = nlohmann::json::parse(source.save_rig_to_json());
     RigController target = rig({48000.0, 256, 1});
-    target.load_from_json(source.save_to_json());
-    const nlohmann::json second = nlohmann::json::parse(target.save_to_json());
+    target.load_rig_from_json(source.save_rig_to_json());
+    const nlohmann::json second = nlohmann::json::parse(target.save_rig_to_json());
 
     const std::vector<std::string> expected_types{"sushidsp.tubedreamer",
                                                   "sushidsp.does_not_exist", "sushidsp.jmc80"};

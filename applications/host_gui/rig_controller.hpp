@@ -30,7 +30,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -44,15 +43,13 @@
 
 #include "cabinet_responses.hpp"
 #include "rig_persistence.hpp"
-#include "session_timeline.hpp"
 #include "slot_graph.hpp"
 #include "slot_settings.hpp"
 
-/// @brief The host's single handle on a rig: it holds the slot graph, the session timeline and
-/// the preset codec, and forwards to whichever of the three owns the call. GUI thread only.
-/// A slot is named by a SlotId, stable across every insert, move and remove, and unrelated to
-/// the SushiDSP::NodeHandle RigGraph::add_node() assigns fresh on each rebuild.
-/// @see the stereo tracks design spec in the version history
+/// @brief The host's single handle on a rig: it holds the slot graph and the preset codec, and
+/// forwards to whichever of the two owns the call. It knows no timeline. GUI thread only.
+/// A slot is named by a SlotId, stable across every edit, and unrelated to the SushiDSP::NodeHandle
+/// RigGraph::add_node() assigns fresh on each rebuild.
 class RigController : public SlotSettings, public CabinetResponses
 {
     public:
@@ -63,42 +60,21 @@ class RigController : public SlotSettings, public CabinetResponses
         /// @brief Holds what a slot needs to be rebuilt: descriptor, parameters, cabinet, bypass, room.
         using SlotSnapshot = SlotGraph::SlotSnapshot;
 
-        /// @brief Names one run of a take on a lane: the file it reads, where on the timeline it
-        /// lands, where in the take it starts and how much of the take it plays.
-        using ClipPlacement = SessionTimeline::ClipPlacement;
-
         /// @brief Names where the room publish interval reads the time; tests inject their own.
         using ClockSource = SlotGraph::ClockSource;
 
-        /// @brief Builds a rig with a timeline of its own.
-        /// @param clock Returns the present time for the room publish interval; empty reads the
-        /// steady clock.
-        /// @param catalogue Resolves each slot's descriptor id and builds its node; it outlives the
-        /// rig. The default is the node registry.
-        explicit RigController(const SushiDSP::PrepareInfo& info, ClockSource clock = {},
-                               const SushiDSP::NodeCatalogue& catalogue =
-                                   SushiDSP::registry_node_catalogue());
-
-        /// @brief Builds a rig on a timeline another owner shares with it.
+        /// @brief Builds an empty rig.
         /// @param info The sample rate, block size and channel count the rig is prepared at.
-        /// @param session The shared timeline; never null.
         /// @param clock Returns the present time for the room publish interval; empty reads the
         /// steady clock.
-        /// @param catalogue Resolves each slot's descriptor id; it outlives the rig.
-        /// @param files Reads the cabinets' impulse responses; it outlives the rig.
-        /// @param hrtf_files Reads the HRTF asset; it outlives the rig.
-        RigController(const SushiDSP::PrepareInfo& info, std::shared_ptr<SessionTimeline> session,
-                      ClockSource clock = {},
-                      const SushiDSP::NodeCatalogue& catalogue =
-                          SushiDSP::registry_node_catalogue(),
-                      SushiDSP::host::AudioFiles& files = SushiDSP::host::disk_audio_files(),
-                      SushiDSP::host::HrtfFiles& hrtf_files = SushiDSP::host::disk_hrtf_files());
-
-        /// @brief Returns the timeline this rig reads, shared or its own.
-        const std::shared_ptr<SessionTimeline>& session() const noexcept
-        {
-            return session_owner_;
-        }
+        /// @param catalogue Resolves each slot's descriptor id and builds its node.
+        /// @param files Reads the cabinets' impulse responses.
+        /// @param hrtf_files Reads the HRTF asset; it, the files and the catalogue outlive the rig.
+        explicit RigController(
+            const SushiDSP::PrepareInfo& info, ClockSource clock = {},
+            const SushiDSP::NodeCatalogue& catalogue = SushiDSP::registry_node_catalogue(),
+            SushiDSP::host::AudioFiles& files = SushiDSP::host::disk_audio_files(),
+            SushiDSP::host::HrtfFiles& hrtf_files = SushiDSP::host::disk_hrtf_files());
 
         /// @brief Adds a new, unconnected slot and republishes.
         /// @param descriptor_id The NodeDescriptor id to construct.
@@ -179,8 +155,8 @@ class RigController : public SlotSettings, public CabinetResponses
         /// @throws std::runtime_error if the file cannot be opened or parsed.
         bool set_cabinet(SlotId slot, const std::string& path, std::string& reason_out) override;
 
-        /// @brief Reclaims retired graphs, the retired cabinets of every live node that hosts one,
-        /// and the takes both players have retired. Control thread only; call once per GUI frame.
+        /// @brief Reclaims retired graphs and the retired cabinets of every live node that hosts
+        /// one. Control thread only; call once per GUI frame.
         void reclaim();
 
         /// @brief Counts parameter changes dropped because the audio thread's ring was full.
@@ -201,12 +177,6 @@ class RigController : public SlotSettings, public CabinetResponses
 
         /// @brief A slot's cabinet impulse response path, or "" if it has none or hosts no cabinet.
         std::string cabinet_path(SlotId slot) const override;
-
-        /// @brief Reports whether a slot's node accepts a cabinet impulse response.
-        /// @param slot The slot.
-        /// @return True when the node this slot last published implements SushiDSP::CabinetHost.
-        /// A slot added while bypassed has never had a node and reads false until it goes live.
-        bool hosts_cabinet(SlotId slot) const;
 
         /// @brief Bounds how many scenes a second one slot's room takes; a drag inside 1 / K_ROOM_PUBLISH_HZ
         /// of the last publish keeps the newest scene for reclaim() to publish.
@@ -285,7 +255,7 @@ class RigController : public SlotSettings, public CabinetResponses
 
         /// @brief Re-adds a slot from a snapshot, unconnected, restoring its parameters over the
         /// seeded defaults, its cabinet path, its bypass flag and its room scene, applying them on
-        /// the publish that builds the node - the way load_from_json() does today.
+        /// the publish that builds the node - the way load_rig_from_json() does.
         /// @param snapshot The captured slot state.
         /// @param publish_now Pass false to batch this with other structural edits; call publish()
         /// once when done.
@@ -313,247 +283,21 @@ class RigController : public SlotSettings, public CabinetResponses
         /// @brief The remembered impulse-response folder, or "" when the preset carried none.
         std::string ir_folder() const override;
 
-        /// @brief Reports the sample rate every take, the transport and the rig were prepared at.
-        /// @return The rate in Hz.
-        double sample_rate() const
-        {
-            return info_.sample_rate;
-        }
-
-        /// @brief Reports how many channels the rig's terminal node is adapted to.
-        /// @return The host output width the published graph writes.
-        std::uint32_t output_channels() const
-        {
-            return info_.channels;
-        }
-
-        /// @brief Loads a WAV file and adds it to a lane as one clip beginning at a timeline frame.
-        /// @param track Lane index; out of range does nothing and reports failure.
-        /// @param path Filesystem path to the WAV file.
-        /// @param start_frame Timeline frame the clip's first sample lands on.
-        /// @param error_out Receives the failure message; applications/host_gui/README.md lists the
-        /// refusals.
-        /// @return True when the lane now holds the clip; the lane is left as it was otherwise.
-        /// @pre Called on the control thread.
-        bool place_clip(std::size_t track, const std::string& path, std::uint64_t start_frame,
-                        std::string& error_out);
-
-        /// @brief Removes one clip from a lane and republishes the lane. Control thread only.
-        /// @param track Lane index; out of range does nothing and reports failure.
-        /// @param clip_index The clip's index in start_frame order.
-        /// @param error_out Receives the failure message when either index is out of range.
-        /// @return True when the lane no longer holds that clip.
-        bool remove_clip(std::size_t track, std::size_t clip_index, std::string& error_out);
-
-        /// @brief Moves one clip to a new timeline frame and republishes its lane. Control thread
-        /// only.
-        /// @param track Lane index; out of range does nothing and reports failure.
-        /// @param clip_index The clip's index in start_frame order.
-        /// @param start_frame The timeline frame the clip's first sample is to land on.
-        /// @param error_out Receives the failure message when either index is out of range.
-        /// @return True when the clip now starts there; the lane is left as it was otherwise.
-        bool move_clip(std::size_t track, std::size_t clip_index, std::uint64_t start_frame,
-                       std::string& error_out);
-
-        /// @brief Reports how many clips a lane holds.
-        /// @param track Lane index.
-        /// @return The count, or 0 for an index out of range.
-        std::size_t clip_count(std::size_t track) const;
-
-        /// @brief Reports one of a lane's clips, in start_frame order.
-        /// @param track Lane index.
-        /// @param clip_index The clip's index in start_frame order.
-        /// @return The clip, or a default-built one when either index is out of range.
-        ClipPlacement clip(std::size_t track, std::size_t clip_index) const;
-
-        /// @brief The tempo and the meter every bar line, beat line and click is read from.
-        SushiDSP::MusicalClock& musical_clock() noexcept
-        {
-            return session_.musical_clock();
-        }
-
-        /// @brief The tempo and the meter, for a reader.
-        const SushiDSP::MusicalClock& musical_clock() const noexcept
-        {
-            return session_.musical_clock();
-        }
-
-        /// @brief The click the host adds to the monitor path once the recorders have been written.
-        SushiDSP::Metronome& metronome() noexcept
-        {
-            return session_.metronome();
-        }
-
-        /// @brief The click, for a reader.
-        const SushiDSP::Metronome& metronome() const noexcept
-        {
-            return session_.metronome();
-        }
-
-        /// @brief Empties a playback track of every clip, and drops the re-amp take when that track
-        /// was feeding it. Control thread only.
-        /// @param index Track index; out of range does nothing.
-        void clear_track(std::size_t index);
-
-        /// @brief Reports a track's display name, which defaults to its file's stem.
-        /// @param index Track index.
-        /// @return The name, or "" for an index out of range.
-        std::string track_name(std::size_t index) const;
-
-        /// @brief Renames a track. Control thread only.
-        /// @param index Track index; out of range does nothing.
-        /// @param name The new display name.
-        void set_track_name(std::size_t index, const std::string& name);
-
-        /// @brief Counts the tracks the arrangement holds.
-        /// @return The track count.
-        std::size_t track_count() const;
-
-        /// @brief Appends an empty track at the end of the arrangement. Control thread only.
-        /// @param error_out Receives the refusal when the arrangement is already full.
-        /// @return True when a track was added; the new track's index is track_count() - 1.
-        bool add_track(std::string& error_out);
-
-        /// @brief Removes a track, leaving every file it read on disk. Control thread only.
-        /// @param index Track index; the tracks after it move down by one.
-        /// @param error_out Receives the refusal when the index names no track.
-        /// @return True when the track was removed.
-        bool remove_track(std::size_t index, std::string& error_out);
-
-        /// @brief Removes a track and deletes the files only it was reading. Control thread only.
-        /// @param index Track index; the tracks after it move down by one.
-        /// @param error_out Receives the refusal, including a file that would not delete.
-        /// @return True when the track and its files are gone.
-        bool remove_track_and_files(std::size_t index, std::string& error_out);
-
-        /// @brief Reports the colour a track draws in.
-        /// @param index Track index.
-        /// @return The colour as 0xRRGGBBAA, or the palette's first entry for an index out of range.
-        SessionTimeline::TrackColor track_color(std::size_t index) const;
-
-        /// @brief Sets a track's colour. Control thread only.
-        /// @param index Track index; out of range does nothing.
-        /// @param color The colour as 0xRRGGBBAA.
-        void set_track_color(std::size_t index, SessionTimeline::TrackColor color);
-
-        /// @brief Reports the file a track's first clip was loaded from.
-        /// @param index Track index.
-        /// @return The path, or "" when the track holds no clip.
-        std::string track_path(std::size_t index) const;
-
-        /// @brief Loads a track's clips a second time and publishes them at the same timeline
-        /// frames, so a take recorded at a bar re-amps at that bar rather than at frame 0. Control
-        /// thread only; does not change the input source.
-        /// @param index Track index; an empty or out-of-range track clears the re-amp take instead.
-        /// @param error_out Receives the failure message when a clip's file will not load.
-        /// @return True when the re-amp leg now holds that track's arrangement.
-        bool set_reamp_track(std::size_t index, std::string& error_out);
-
-        /// @brief Remembers the folder recorded takes are written into. Saved with the preset.
-        /// @param path The folder.
-        void set_take_folder(const std::string& path);
-
-        /// @brief The remembered take folder, or "" when the preset carried none.
-        std::string take_folder() const;
-
-        /// @brief Chooses the lane a stopped recording's dry file becomes a clip on. Control thread.
-        /// @param track Lane index, or std::nullopt to have a recording place no clip; an index out
-        /// of range is read as std::nullopt.
-        void set_record_track(std::optional<std::size_t> track);
-
-        /// @brief Reports the lane a stopped recording's dry file becomes a clip on.
-        /// @return The lane index, or std::nullopt when a recording places no clip.
-        std::optional<std::size_t> record_track() const
-        {
-            return session_.record_track();
-        }
-
-        /// @brief Opens the processed and dry files for a take and puts the transport into
-        /// Recording. Control thread only.
-        /// @param take_name Base name both file names are built from.
-        /// @param error_out Receives the failure message when either file cannot be opened.
-        /// @return True when both files opened.
-        bool arm_recording(const std::string& take_name, std::string& error_out);
-
-        /// @brief Closes both take files, leaves the transport where it is, and places each pass
-        /// of the dry file on the armed lane where it was played. Control thread only.
-        /// @param error_out Receives the message when the dry file will not become a clip; a null
-        /// pointer discards it.
-        void stop_recording(std::string* error_out = nullptr);
-
-        /// @brief Stops both legs and the transport when either recorder has lost its file, so a
-        /// disk failure never leaves a recording that only appears to continue. Control thread;
-        /// call it once per GUI frame.
-        /// @param error_out Receives the message when a leg failed; left untouched otherwise.
-        /// @return True when this call stopped a failed recording.
-        bool poll_recording(std::string& error_out);
-
-        /// @brief The shared sample clock the audio callback advances once per block.
-        SushiDSP::Transport& transport() noexcept
-        {
-            return session_.transport();
-        }
-
-        /// @brief The shared sample clock, for a reader.
-        const SushiDSP::Transport& transport() const noexcept
-        {
-            return session_.transport();
-        }
-
-        /// @brief The playback tracks the callback mixes into the rig's output.
-        SushiDSP::TrackPlayer& player() noexcept
-        {
-            return session_.player();
-        }
-
-        /// @brief The playback tracks, for a reader.
-        const SushiDSP::TrackPlayer& player() const noexcept
-        {
-            return session_.player();
-        }
-
-        /// @brief Serializes the current rig to JSON via SushiDSP::serialize_rig_to_json(). Cabinet
-        /// IR is included via the `"cabinet_ir"` JSON field. Every slot is written, a bypassed one
-        /// included, and a bypassed slot carries `"bypassed": true`. A non-empty ir_folder() is
-        /// written as the rig-level `"ir_folder"` key beside `"nodes"`.
-        /// @throws std::runtime_error if the unbypassed graph does not compile, which is what the
-        /// preset records; a caller writing to a file must serialize before it truncates the file.
-        std::string save_to_json() const;
-
-        /// @brief Serializes the rig alone, with none of the session beside it.
+        /// @brief Serializes the rig.
         /// @return The rig as preset text a track or a plugin carries.
-        /// @throws std::runtime_error as save_to_json() does.
+        /// @throws std::runtime_error as RigPersistence::save_to_json() does.
         std::string save_rig_to_json() const;
 
-        /// @brief Replaces the rig from preset text and leaves the lanes, the loop and the tempo
-        /// as they are.
-        /// @param json_text A preset; its session keys are not read.
-        /// @throws std::runtime_error as load_from_json() does.
+        /// @brief Replaces the rig from preset text.
+        /// @param json_text A preset; the keys of a session beside the rig are not read.
+        /// @throws std::runtime_error as RigPersistence::load_from_json() does.
         void load_rig_from_json(const std::string& json_text);
 
-        /// @brief Replaces the entire rig from JSON via SushiDSP::deserialize_rig_from_json() and
-        /// republishes. Fresh SlotIds are assigned in the parsed graph's node order — preset-local
-        /// continuity across a save/load round trip is not preserved (the JSON schema was never
-        /// designed to carry a GUI-local SlotId, only a preset-local integer id).
-        /// @throws std::runtime_error if json_text is malformed (same contract as
-        /// SushiDSP::deserialize_rig_from_json()). A preset with no `"ir_folder"` key loads with an
-        /// empty folder.
-        void load_from_json(const std::string& json_text);
-
     private:
-        /// @brief Holds the rate, block size and width every part of the rig was prepared at.
-        SushiDSP::PrepareInfo info_;
-
         /// @brief Owns the slots, the edges and the graph published to the audio thread.
         SlotGraph graph_;
 
-        /// @brief Keeps the timeline alive: the one this rig made, or the one it was handed.
-        std::shared_ptr<SessionTimeline> session_owner_;
-
-        /// @brief Names the timeline every call forwards to: the lanes, the clips, the re-amp leg
-        /// and the take recorders.
-        SessionTimeline& session_;
-
-        /// @brief Reads and writes the other two as a preset; declared last so both outlive it.
+        /// @brief Reads and writes the graph as a preset; declared last so that the graph outlives
+        /// it.
         RigPersistence persistence_;
 };

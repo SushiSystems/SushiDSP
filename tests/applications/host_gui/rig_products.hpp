@@ -89,7 +89,7 @@ namespace TestSupport
                 return catalogue_;
             }
 
-            /// @brief Builds a rig on the catalogue, with its own timeline.
+            /// @brief Builds a rig on the catalogue.
             /// @param info The sample rate, block size and channel count.
             /// @param clock Returns the present time for the room publish interval; empty reads the
             /// steady clock.

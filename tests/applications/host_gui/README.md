@@ -53,9 +53,8 @@ is read over the middle half, away from the frames the codec's delay leaves part
 ## The rig controller files
 
 The tests of the rig controller sit in the folder `test_rig_controller/`, one file per subject:
-`test_chain.cpp`, `test_bypass.cpp`, `test_preset.cpp`, `test_cabinet.cpp`, `test_tracks.cpp`,
-`test_clips.cpp`, `test_room.cpp`, `test_effects_loop.cpp` and `test_logging.cpp`. The timeline cases are in
-`test_session_timeline.cpp`. Every rig is built on `tests/applications/host_gui/rig_products.hpp`, a fixture whose catalogue lists the products the cases name, so
+`test_chain.cpp`, `test_bypass.cpp`, `test_preset.cpp`, `test_cabinet.cpp`, `test_room.cpp`,
+`test_effects_loop.cpp` and `test_logging.cpp`. Every rig is built on `tests/applications/host_gui/rig_products.hpp`, a fixture whose catalogue lists the products the cases name, so
 no case reaches the process-wide node registry. The cases that load a take, place a clip or write a
 preset file build their rigs and sessions on `tests/applications/host_gui/rig_products_in_memory_files.hpp`, which
 adds the in-memory adapters of the audio file port and the text file port. The WAV writers of the
@@ -107,7 +106,7 @@ graph leaves it out, wiring its upstream neighbours straight to its downstream o
 ### `SaveToJsonUsesOwnStoredValueNotLiveNodeState`
 
 Deliberately no process() call and no further structural edit here: the live node still reads the
-pre-edit default, but save_to_json() reports the controller's own stored value, matching what
+pre-edit default, but save_rig_to_json() reports the controller's own stored value, matching what
 get_parameter() and the GUI slider show.
 
 ### `AnUnknownSlotIsWrittenBackUnchanged`
@@ -121,32 +120,11 @@ types in the same order and the same stored value.
 Three appends publish the graph three times with an unlisted slot in it; the `host_gui` category
 gets one `WARN`, and it names the descriptor id.
 
-### `ASavedRigAloneHoldsNeitherTheTracksNorTheTempo` and the `Small_RigControllerRigDocument` cases
-
-A rig document carries the slots and none of the timeline. Loading one onto a controller that
-shares a timeline builds the slots and leaves the lanes and the tempo of that timeline as they were;
-the timeline has one lane fewer than a new one and a tempo of 97, so a load that reset either would
-show.
-
 ## `test_rig_controller/test_cabinet.cpp`
 
 The cabinet cases add a 64-sample impulse response to the in-memory `AudioFiles` adapter, because
 `SlotGraph::set_cabinet` reads its file through the port, so the cases are `Small_RigControllerCabinet`
 and `Small_RigControllerCabinetRefusal`.
-
-## `test_rig_controller/test_tracks.cpp` and `test_rig_controller/test_clips.cpp`
-
-The takes are float32 files of the in-memory `AudioFiles` adapter, so the track cases and the clip
-cases are `Small_RigControllerTracks` and `Small_RigControllerClips`. The two recording cases are
-`Medium_RigControllerClipsRecording`: a recorder drains its rings on a writer thread, which a
-`Small_` case may not start, so they check the boundary of the recorder, into the in-memory files.
-The re-amp leg runs at unity gain and speed, so it copies each float32 sample of a take into the
-zeroed input, and the cases compare bit for bit.
-
-### `ReAmpsARecordedTakeFromTheBarItWasRecordedAt`
-
-The re-amp leg is silent before the bar the take was recorded at, which is the whole point of the
-stamp: the arrangement view design spec in the version history section 5.
 
 ## `test_rig_controller/test_room.cpp`
 
@@ -200,10 +178,10 @@ went in. The case of the ceiling reads the output with a `TruePeak` of its own.
 A freeze renders on a thread, so the cases are `Medium_TrackFreezer` and wait for the state to change,
 four seconds at most. The frozen clip is a constant that passes an empty rig, so the file holds that constant.
 
-## `test_session_timeline.cpp`
+## `test_session_timeline.cpp` and `test_timeline_codec.cpp`
 
-The lane cases build a SessionTimeline alone; the preset cases build a SlotGraph and a RigPersistence
-on the fixture's catalogue.
+The cases build a `SessionTimeline` alone, on in-memory files. A case of the codec writes one timeline,
+reads the text into another and compares what the two hold.
 
 ## `test_topology_applier.cpp`
 

@@ -238,12 +238,12 @@ TEST_F(Small_RigControllerRoom, RoundTripsARoomSceneThroughJson)
     ASSERT_TRUE(TestSupport::set_room_scene(source, room, scene, error)) << error;
     ASSERT_NE(source.room_host(room), nullptr);
     ASSERT_TRUE(same_scene(source.room_host(room)->scene(), scene));
-    const std::string saved = source.save_to_json();
+    const std::string saved = source.save_rig_to_json();
 
     RigController target = rig({48000.0, 64, 2});
-    target.load_from_json(saved);
+    target.load_rig_from_json(saved);
 
-    EXPECT_EQ(target.save_to_json(), saved);
+    EXPECT_EQ(target.save_rig_to_json(), saved);
     const std::vector<RigController::SlotId> order = target.slot_order();
     ASSERT_EQ(order.size(), 2u);
     EXPECT_TRUE(same_scene(TestSupport::room_scene(target, order[1]), scene));
@@ -259,7 +259,7 @@ TEST_F(Small_RigControllerRoom, WritesTheRoomSceneUnderTheRoomNodeAsNamedKeys)
     std::string error;
     ASSERT_TRUE(TestSupport::set_room_scene(source, room, non_default_scene(), error)) << error;
 
-    const nlohmann::json parsed = nlohmann::json::parse(source.save_to_json());
+    const nlohmann::json parsed = nlohmann::json::parse(source.save_rig_to_json());
 
     ASSERT_EQ(parsed.at("nodes").size(), 2u);
     EXPECT_FALSE(parsed.at("nodes").at(0).contains("room"));
@@ -279,7 +279,7 @@ TEST_F(Small_RigControllerRoom, LoadsAPresetWithNoRoomAsTheStarterScene)
     ]})";
     RigController controller = rig({48000.0, 64, 2});
 
-    controller.load_from_json(preset);
+    controller.load_rig_from_json(preset);
 
     const std::vector<RigController::SlotId> order = controller.slot_order();
     ASSERT_EQ(order.size(), 2u);
@@ -450,7 +450,7 @@ TEST_F(Small_RigControllerRoom, RoundTripsThreeFurnishingsThroughJson)
     scene.furnishings[2] = {FurnitureId::WardrobeModule, 1.25};
     std::string error;
     ASSERT_TRUE(TestSupport::set_room_scene(source, room, scene, error)) << error;
-    const std::string saved = source.save_to_json();
+    const std::string saved = source.save_rig_to_json();
     const nlohmann::json written =
         nlohmann::json::parse(saved).at("nodes").at(0).at("room").at("furnishings");
     ASSERT_EQ(written.size(), 3u);
@@ -458,9 +458,9 @@ TEST_F(Small_RigControllerRoom, RoundTripsThreeFurnishingsThroughJson)
     EXPECT_EQ(written.at(2).at("quantity").get<double>(), 1.25);
 
     RigController target = rig({48000.0, 64, 2});
-    target.load_from_json(saved);
+    target.load_rig_from_json(saved);
 
-    EXPECT_EQ(target.save_to_json(), saved);
+    EXPECT_EQ(target.save_rig_to_json(), saved);
     ASSERT_EQ(target.slot_order().size(), 1u);
     expect_same_furnishings(TestSupport::room_scene(target, target.slot_order()[0]), scene, 3u);
 }
@@ -472,7 +472,7 @@ TEST_F(Small_RigControllerRoom, WritesNoFurnishingsFieldForABareRoom)
     std::string error;
     ASSERT_TRUE(TestSupport::set_room_scene(source, room, non_default_scene(), error)) << error;
 
-    const nlohmann::json parsed = nlohmann::json::parse(source.save_to_json());
+    const nlohmann::json parsed = nlohmann::json::parse(source.save_rig_to_json());
 
     EXPECT_FALSE(parsed.at("nodes").at(0).at("room").contains("furnishings"));
 }
@@ -481,7 +481,7 @@ TEST_F(Small_RigControllerRoom, LoadsARoomWithoutFurnishingsAsAnUnfurnishedScene
 {
     RigController controller = rig({48000.0, 64, 2});
 
-    controller.load_from_json(K_ROOM_WITH_DIMENSIONS_ONLY);
+    controller.load_rig_from_json(K_ROOM_WITH_DIMENSIONS_ONLY);
 
     ASSERT_EQ(controller.slot_order().size(), 1u);
     const SushiDSP::room::RoomScene loaded =
@@ -498,14 +498,14 @@ TEST_F(Small_RigControllerRoom, RefusesAFurnishingNoTableRowNames)
     ]})";
     RigController controller = rig({48000.0, 64, 2});
 
-    EXPECT_THROW(controller.load_from_json(preset), std::runtime_error);
+    EXPECT_THROW(controller.load_rig_from_json(preset), std::runtime_error);
 }
 
 TEST_F(Small_RigControllerRoom, RefusesMoreFurnishingRowsThanARoomCarries)
 {
     RigController controller = rig({48000.0, 64, 2});
 
-    EXPECT_THROW(controller.load_from_json(preset_with_furnishing_rows(
+    EXPECT_THROW(controller.load_rig_from_json(preset_with_furnishing_rows(
                      SushiDSP::room::RoomScene::K_MAX_FURNISHINGS + 1)),
                  std::runtime_error);
 }
@@ -518,7 +518,7 @@ TEST_F(Small_RigControllerRoom, RoundTripsTheBuiltRoomLossThroughJson)
     scene.built_room_loss = true;
     std::string error;
     ASSERT_TRUE(TestSupport::set_room_scene(source, room, scene, error)) << error;
-    const std::string saved = source.save_to_json();
+    const std::string saved = source.save_rig_to_json();
     EXPECT_TRUE(nlohmann::json::parse(saved)
                     .at("nodes")
                     .at(0)
@@ -527,9 +527,9 @@ TEST_F(Small_RigControllerRoom, RoundTripsTheBuiltRoomLossThroughJson)
                     .get<bool>());
 
     RigController target = rig({48000.0, 64, 2});
-    target.load_from_json(saved);
+    target.load_rig_from_json(saved);
 
-    EXPECT_EQ(target.save_to_json(), saved);
+    EXPECT_EQ(target.save_rig_to_json(), saved);
     EXPECT_TRUE(TestSupport::room_scene(target, target.slot_order().at(0)).built_room_loss);
 }
 
@@ -537,7 +537,7 @@ TEST_F(Small_RigControllerRoom, LoadsARoomWithoutTheBuiltRoomLossFieldWithTheLos
 {
     RigController controller = rig({48000.0, 64, 2});
 
-    controller.load_from_json(K_ROOM_WITH_DIMENSIONS_ONLY);
+    controller.load_rig_from_json(K_ROOM_WITH_DIMENSIONS_ONLY);
 
     const RigController::SlotId room = controller.slot_order().at(0);
     EXPECT_FALSE(TestSupport::room_scene(controller, room).built_room_loss);
@@ -551,7 +551,7 @@ TEST_F(Small_RigControllerRoom, RefusesABuiltRoomLossThatIsNotABoolean)
     ]})";
     RigController controller = rig({48000.0, 64, 2});
 
-    EXPECT_THROW(controller.load_from_json(preset), std::runtime_error);
+    EXPECT_THROW(controller.load_rig_from_json(preset), std::runtime_error);
 }
 
 TEST_F(Small_RigControllerRoom, WritesFormatThreeWithItsEdgesAndTheirPorts)
@@ -562,7 +562,7 @@ TEST_F(Small_RigControllerRoom, WritesFormatThreeWithItsEdgesAndTheirPorts)
     const RigController::SlotId microphone = controller.add_node("sushidsp.microphone", false);
     controller.connect(room, microphone, true, 1);
 
-    const nlohmann::json parsed = nlohmann::json::parse(controller.save_to_json());
+    const nlohmann::json parsed = nlohmann::json::parse(controller.save_rig_to_json());
 
     EXPECT_EQ(parsed.at("format").get<int>(), 3);
     ASSERT_EQ(parsed.at("edges").size(), 2u);
@@ -574,7 +574,7 @@ TEST_F(Small_RigControllerRoom, ALoadedFormatOnePresetLosesItsRoomSlotAndRejoins
 {
     RigController controller = rig({48000.0, 64, 2});
 
-    controller.load_from_json(K_FORMAT_ONE_PRESET_WITH_A_ROOM);
+    controller.load_rig_from_json(K_FORMAT_ONE_PRESET_WITH_A_ROOM);
 
     const std::vector<RigController::SlotId> order = controller.slot_order();
     ASSERT_EQ(order.size(), 2u);
@@ -588,7 +588,7 @@ TEST_F(Small_RigControllerRoom, ALoadedFormatOnePresetLosesItsRoomSlotAndRejoins
 TEST_F(Small_RigControllerRoom, ALoadedFormatOnePresetKeepsItsRoomAsALegacyRecord)
 {
     RigController controller = rig({48000.0, 64, 2});
-    controller.load_from_json(K_FORMAT_ONE_PRESET_WITH_A_ROOM);
+    controller.load_rig_from_json(K_FORMAT_ONE_PRESET_WITH_A_ROOM);
 
     const std::optional<LegacyRoom> legacy = controller.take_legacy_room();
 
@@ -602,7 +602,7 @@ TEST_F(Small_RigControllerRoom, ALoadedFormatOnePresetKeepsItsRoomAsALegacyRecor
 TEST_F(Small_RigControllerRoom, TheLegacyRoomIsHandedOverOnce)
 {
     RigController controller = rig({48000.0, 64, 2});
-    controller.load_from_json(K_FORMAT_ONE_PRESET_WITH_A_ROOM);
+    controller.load_rig_from_json(K_FORMAT_ONE_PRESET_WITH_A_ROOM);
     ASSERT_TRUE(controller.take_legacy_room().has_value());
 
     EXPECT_FALSE(controller.take_legacy_room().has_value());
@@ -635,10 +635,10 @@ TEST_F(Small_RigControllerRoom, RoundTripsARoomsArrangementThroughJson)
     shell.furnishings[0].yaw_rad = 0.5;
     arrangement.set_shell(shell);
     ASSERT_TRUE(source.set_room_arrangement(room, arrangement, reason)) << reason;
-    const std::string saved = source.save_to_json();
+    const std::string saved = source.save_rig_to_json();
 
     RigController target = rig({48000.0, 64, 2});
-    target.load_from_json(saved);
+    target.load_rig_from_json(saved);
 
     // The rows named their nodes, so the identities are the reloaded slots'.
     const std::optional<RigController::SlotId> loaded_room = find_slot(target, "sushidsp.room");
@@ -669,5 +669,5 @@ TEST_F(Small_RigControllerRoom, RoundTripsARoomsArrangementThroughJson)
     EXPECT_EQ(loaded.shell().furnishings[0].x_m, 3.0);
     EXPECT_EQ(loaded.shell().furnishings[0].y_m, 1.0);
     EXPECT_EQ(loaded.shell().furnishings[0].yaw_rad, 0.5);
-    EXPECT_EQ(target.save_to_json(), saved);
+    EXPECT_EQ(target.save_rig_to_json(), saved);
 }

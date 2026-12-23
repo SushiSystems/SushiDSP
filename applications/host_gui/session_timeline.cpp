@@ -22,7 +22,7 @@
 /**************************************************************************/
 
 /** @file session_timeline.cpp
- *  @brief Implements the host's lanes, clips, re-amp leg and take recording.
+ *  @brief Implements the host's lanes, clips and take recording.
  *  @author Mustafa Garip
  */
 
@@ -30,7 +30,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <exception>
 #include <map>
 #include <memory>
 #include <set>
@@ -132,9 +131,8 @@ SessionTimeline::SessionTimeline(const SushiDSP::PrepareInfo& info,
     }
     arrangement_.lanes.resize(lanes_.size());
     musical_clock_.set_sample_rate(info.sample_rate);
-    // Both players are prepared here, before any speed is set; see applications/host_gui/README.md.
+    // The player is prepared here, before any speed is set; see applications/host_gui/README.md.
     player_.prepare(info.max_block);
-    reamp_player_.prepare(info.max_block);
 }
 
 void SessionTimeline::reclaim()
@@ -144,7 +142,6 @@ void SessionTimeline::reclaim()
         publish_lanes();
     }
     player_.reclaim();
-    reamp_player_.reclaim();
 }
 
 std::string SessionTimeline::path_stem(const std::string& path)
@@ -318,35 +315,6 @@ bool SessionTimeline::place_takes(std::size_t track, const std::vector<ClipPlace
     return true;
 }
 
-bool SessionTimeline::remove_clip(std::size_t track, std::size_t clip_index, std::string& error_out)
-{
-    error_out.clear();
-    if (clip_index >= clip_count(track))
-    {
-        error_out = "no clip at that index";
-        return false;
-    }
-    commit(without_clips(arrangement_, {clip(track, clip_index).id}));
-    return true;
-}
-
-bool SessionTimeline::move_clip(std::size_t track, std::size_t clip_index,
-                                std::uint64_t start_frame, std::string& error_out)
-{
-    error_out.clear();
-    if (clip_index >= clip_count(track))
-    {
-        error_out = "no clip at that index";
-        return false;
-    }
-    const ClipPlacement moved = clip(track, clip_index);
-    commit(with_clips_moved(arrangement_, {moved.id},
-                            static_cast<std::int64_t>(start_frame) -
-                                static_cast<std::int64_t>(moved.start_frame),
-                            0));
-    return true;
-}
-
 std::size_t SessionTimeline::clip_count(std::size_t track) const
 {
     return track < lanes_.size() ? arrangement_.lanes[track].clips.size() : 0u;
@@ -434,12 +402,8 @@ bool SessionTimeline::erase_track(std::size_t index, std::string& error_out)
                                       player_.takes(), std::vector<SushiDSP::Clip>{}));
     set_mix(player_, vacated, MixState{});
 
-    if (reamp_track_ == index)
-    {
-        clear_reamp_track();
-    }
     for (std::optional<std::size_t>* const named :
-         {&reamp_track_, &record_track_, &selected_track_})
+         {&record_track_, &selected_track_})
     {
         if (*named == index)
         {
@@ -510,10 +474,6 @@ void SessionTimeline::clear_track(std::size_t index)
     next.lanes[index] = LaneState{};
     commit(std::move(next));
     set_mix(player_, index, MixState{});
-    if (reamp_track_ == index)
-    {
-        clear_reamp_track();
-    }
 }
 
 std::string SessionTimeline::track_name(std::size_t index) const
@@ -532,48 +492,6 @@ void SessionTimeline::set_track_name(std::size_t index, const std::string& name)
 std::string SessionTimeline::track_path(std::size_t index) const
 {
     return clip(index, 0).path;
-}
-
-bool SessionTimeline::set_reamp_track(std::size_t index, std::string& error_out)
-{
-    error_out.clear();
-    if (clip_count(index) == 0)
-    {
-        clear_reamp_track();
-        return false;
-    }
-
-    // The re-amp leg mirrors the lane's frames; see applications/host_gui/README.md.
-    std::map<std::string, const SushiDSP::Take*> loaded;
-    for (const ClipPlacement& clip : arrangement_.lanes[index].clips)
-    {
-        if (loaded.count(clip.path) != 0)
-        {
-            continue;
-        }
-        ReadTake read = read_take(files_, clip.path, info_.sample_rate);
-        if (read.take == nullptr)
-        {
-            error_out = read.problem;
-            return false;
-        }
-        loaded[clip.path] = reamp_player_.takes().insert(std::move(read.take));
-    }
-    reamp_player_.set_timeline(0, timeline_of(arrangement_.lanes[index], reamp_player_.takes(),
-                                              [&loaded](const std::string& path)
-                                              {
-                                                  return loaded.at(path);
-                                              }));
-    reamp_player_.set_mute(0, false);
-    reamp_track_ = index;
-    return true;
-}
-
-void SessionTimeline::clear_reamp_track()
-{
-    reamp_player_.set_timeline(0, std::make_unique<SushiDSP::TrackTimeline>(
-                                      reamp_player_.takes(), std::vector<SushiDSP::Clip>{}));
-    reamp_track_ = std::nullopt;
 }
 
 void SessionTimeline::set_record_track(std::optional<std::size_t> track)

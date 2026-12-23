@@ -4,7 +4,7 @@ Phase 12 (spec
 the stereo tracks design spec in the version history,
 plan the stereo tracks plan in the version history)
 made the graph channel-aware, added a capture module beside the products, and gave the standalone
-host a transport, a track list and a re-amp path.
+host a transport and a track list.
 
 The amplifiers stay mono in and mono out. Spec §2 gives the reason: a guitar amplifier is a mono
 circuit, and running its chain twice over the same samples costs twice the CPU for two identical
@@ -50,12 +50,6 @@ begin in the high half and length in the low, so a block reads both ends in one 
 a half-applied range; the cost is that a loop must lie inside the first 2^32 frames, 24.8 hours at
 48 kHz. `modules/nodes/capture/README.md` carries the rest.
 
-**Re-amping** needs no node. The host chooses what feeds the rig, `RigInputSource::LiveInput`, a
-track, or both summed, and a dry take played into a different amplifier is then an ordinary
-playback with the switch thrown. The dry leg records the buffer that actually drove the rig rather
-than the raw device input, which departs from spec §5's letter so that the dry file matches the
-processed file beside it whatever the input source is.
-`RigControllerReampingADryTakeReproducesTheRigsOwnOutput`
-(`tests/applications/host_gui/test_rig_controller.cpp`) renders a Tube Dreamer rig, writes a float WAV,
-re-amps it through an identical rig in the host's own callback order, and asserts every sample
-within 1e-6. The preset carries the track list and the transport's loop range.
+**Re-amping** needs no node and no switch. A take is recorded dry and its track plays it through a rig of
+its own, so another amplifier under a finished take is an ordinary edit of that rig. The project file
+carries the tracks and the marked stretch.

@@ -15,7 +15,7 @@ code in this directory does.
 | The impulse responses of a rig's cabinets | `SlotCabinets` |
 | The arrangements of a rig's rooms and the pace they reach their nodes at | `SlotRooms` |
 | One rig's edits and the publishing of what they make, over the four above | `SlotGraph` |
-| The lanes, the transport, the tempo and the players the audio callback drives | `SessionTimeline` |
+| The lanes, the transport, the tempo and the player the audio callback drives | `SessionTimeline` |
 | What every lane plays, as data, and every edit of it as a function | `Arrangement`, `arrangement_edits.hpp` |
 | The steps back and forth | `ArrangementHistory` |
 | Which stretch of which clip a lane sounds | `sounding_clips()` in `lane_composition.hpp` |
@@ -24,11 +24,11 @@ code in this directory does.
 | The end of the mix | `MasterStrip` |
 | Rendering a track into a file and playing that file | `TrackFreezer` |
 | The colours of a track | `track_palette.hpp` |
-| Reading and writing a preset that carries a rig and a timeline | `RigPersistence`: `preset_writer.hpp`, `preset_reader.hpp`, and one codec per part, `slot_codec`, `room_codec`, `rig_shape_codec`, `timeline_codec` |
+| Reading and writing a rig as a preset | `RigPersistence`: `preset_writer.hpp`, `preset_reader.hpp`, and one codec per part, `slot_codec`, `room_codec`, `rig_shape_codec` |
 | The single handle one rig is reached through | `RigController` |
 | The tracks: up to eight, each a lane of the timeline with a rig and a strip of its own | `Session` |
 | One block of the session, for the device and for the export alike | `SessionRenderer` |
-| The project file, a new project, and one track's rig preset | `session_file.hpp`, `project_format.hpp` |
+| The project file, a new project, and one track's rig preset | `session_file.hpp`, `project_format.hpp`, `timeline_codec.hpp` |
 | Which file a project is in, whether it changed, and the copy of unsaved work | `ProjectKeeper` |
 | Reading takes, recording into a file and deleting a lane's files | `AudioFiles`: `DiskAudioFiles`, `InMemoryAudioFiles` |
 | Reading and writing the project and preset text files | `TextFiles`: `DiskTextFiles`, `InMemoryTextFiles` |
@@ -51,9 +51,9 @@ code in this directory does.
 | Drawing frames until the window closes | `main.cpp` |
 | Every widget, panel, browser and view | `ui/` |
 
-`RigController` is a facade and nothing else: it forwards to the bricks behind it and owns the
-state none of them can claim alone, such as the remembered impulse-response folder. A caller that
-wants only the graph includes `slot_graph.hpp` and links nothing extra.
+`RigController` is a facade and nothing else: it forwards to the slot graph and the preset codec. It
+knows neither the timeline nor the session, so the plugin, which plays one rig, compiles none of the
+recorder. A caller that wants only the graph includes `slot_graph.hpp` and links nothing extra.
 
 ## What a view may touch
 
@@ -85,7 +85,7 @@ it an in-memory one.
 ## Tracks and their rigs
 
 A session is up to eight tracks and starts with one. A track is a lane of the one
-`SessionTimeline`, a `RigController` of its own built on that timeline, and a `TrackStrip`:
+`SessionTimeline`, a `RigController` of its own, and a `TrackStrip`:
 level, balance, mute, solo and a rig bypass. Eight tracks are eight live rigs. The window shows the
 selected track's rig, and `Session::rig_revision()` moves whenever that rig is another one, so
 `Workspace` hands it to `RigEditor::adopt` and drops every slot id it held.
@@ -372,27 +372,26 @@ A path reaches the decoder narrow from the file browser and UTF-8 from the windo
 callback. `open_mp3` tries the path as given first; the wide retry is what opens the second
 kind.
 
-### `SessionTimeline` and `RigController::place_clip`
+### `SessionTimeline::place_clip`
 
 `place_clip` shares the take of a file with every clip that already plays it. A file that is known not
 to be readable is refused with a message in `error_out` and the lane left as it was. One that a worker is
 still to read is placed, and its clip says so when the reading fails.
 
-A lane converts a clip only through a sized reader, so the constructor prepares both players
+A lane converts a clip only through a sized reader, so the constructor prepares the player
 and no caller can set a speed on an unprepared one.
 
-The re-amp leg mirrors the lane's frames, so a take recorded at a bar drives the rig at that
-bar (the arrangement view design spec in the version history §5).
-
-### `rig_persistence.cpp`
+### `timeline_codec.cpp`
 
 These follow the arrangement view design spec in the version history §8.
 
-A preset written before the timeline existed names one file per track row, and the loader reads
-that as one clip at frame 0. Such a preset carries no tempo either, which meant 120 BPM in 4/4
+A document written before the timeline existed names one file per track row, and the loader reads
+that as one clip at frame 0. Such a document carries no tempo either, which meant 120 BPM in 4/4
 with the click off; the loader applies those values when the `tempo` object is absent.
 
 The playback speed is part of `"tempo"`. A document without it plays at 1.0.
+
+### `rig_persistence.cpp`
 
 `load_from_json` sizes the scratch graph's buffer pool from the preset's own node count, plus
 the one buffer of headroom `publish()` uses. `RigGraph::compile()` only asserts the pool's

@@ -56,7 +56,7 @@ namespace
         RigController rig({K_RATE, K_BLOCK, 2});
         rig.set_parameter(TestSupport::append_slot(rig, "sushidsp.fet_limiter"), "ratio", 1.0f);
         rig.publish();
-        return rig.save_to_json();
+        return rig.save_rig_to_json();
     }
 
     /// @brief Holds a text a plugin reads its state from.

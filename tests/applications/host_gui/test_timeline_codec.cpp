@@ -27,6 +27,8 @@
  * @author Mustafa Garip & Sushi Systems
  */
 
+#include <cstddef>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -37,10 +39,54 @@
 #include "audio_files.hpp"
 #include "session_timeline.hpp"
 #include "timeline_codec.hpp"
+#include "track_palette.hpp"
+#include <SushiDSP/foundation/log_capture/log_capture.hpp>
 
 namespace
 {
     constexpr double K_RATE = 48000.0;
+
+    /// @brief Holds a timeline to write and another to read into, on one set of in-memory files
+    /// with two takes in it.
+    class Small_TimelineReload : public ::testing::Test
+    {
+        protected:
+            Small_TimelineReload() : source_({K_RATE, 64, 2}, files_), target_({K_RATE, 64, 2}, files_)
+            {
+                files_.add("rhythm.wav", K_RATE, {std::vector<float>(256, 0.5f)});
+                files_.add("lead.wav", K_RATE, {std::vector<float>(128, 0.25f)});
+            }
+
+            /// @brief Writes a timeline into a document of its own.
+            static nlohmann::json written(const SessionTimeline& timeline)
+            {
+                nlohmann::json document;
+                timeline_to_json(timeline, document);
+                return document;
+            }
+
+            /// @brief Reads a document into the second timeline.
+            void read(const nlohmann::json& document)
+            {
+                apply_timeline(timeline_from_json(document), K_RATE, target_);
+            }
+
+            SushiDSP::host::InMemoryAudioFiles files_;
+            SessionTimeline source_;
+            SessionTimeline target_;
+            std::string error_;
+    };
+
+    /// @brief Reads a document and returns the one line the reading logged, or "" when it logged
+    /// another number of lines.
+    std::string warning_of(const char* text)
+    {
+        SushiDSP::LogCapture capture;
+        timeline_from_json(nlohmann::json::parse(text));
+        const std::vector<SushiDSP::CapturedLogLine> lines = capture.lines();
+        return lines.size() == 1 && lines[0].level == SushiLog::LogLevel::Warn ? lines[0].message
+                                                                               : std::string();
+    }
 } // namespace
 
 TEST(Small_TimelineCodec, AWrittenTimelineReadsBackIntoAnotherOne)
@@ -152,4 +198,166 @@ TEST(Small_TimelineCodec, ATimelineWrittenAtAnotherRateKeepsItsPlacesInSeconds)
 
     EXPECT_EQ(target.clip(0, 0).start_frame, 48000u);
     EXPECT_EQ(target.clip(0, 0).length_frames, 24000u);
+}
+
+TEST_F(Small_TimelineReload, TheClipsOfEveryLaneReadBack)
+{
+    ASSERT_TRUE(source_.place_clip(0, "rhythm.wav", 0, error_)) << error_;
+    ASSERT_TRUE(source_.place_clip(0, "lead.wav", 96000, error_)) << error_;
+    ASSERT_TRUE(source_.place_clip(3, "lead.wav", 48000, error_)) << error_;
+
+    read(written(source_));
+
+    ASSERT_EQ(target_.clip_count(0), 2u);
+    ASSERT_EQ(target_.clip_count(3), 1u);
+    EXPECT_EQ(target_.clip(0, 1).path, "lead.wav");
+    EXPECT_EQ(target_.clip(0, 1).start_frame, 96000u);
+    EXPECT_EQ(target_.clip(0, 1).length_frames, 128u);
+    EXPECT_EQ(target_.clip(3, 0).start_frame, 48000u);
+}
+
+TEST_F(Small_TimelineReload, TheMixOfALaneAndTheTakeFolderReadBack)
+{
+    source_.player().set_gain(1, 0.5f);
+    source_.player().set_pan(1, -0.75f);
+    source_.player().set_mute(1, true);
+    source_.recorder().set_take_folder("D:/takes");
+
+    read(written(source_));
+
+    EXPECT_EQ(target_.player().gain(1), 0.5f);
+    EXPECT_EQ(target_.player().pan(1), -0.75f);
+    EXPECT_TRUE(target_.player().muted(1));
+    EXPECT_EQ(target_.recorder().take_folder(), "D:/takes");
+}
+
+TEST_F(Small_TimelineReload, TheMeterTheClickAndTheSpeedReadBack)
+{
+    source_.musical_clock().set_meter(7, 8);
+    source_.metronome().set_enabled(true);
+    source_.metronome().set_level(0.25f);
+    source_.transport().set_speed(0.5);
+
+    read(written(source_));
+
+    EXPECT_EQ(target_.musical_clock().beats_per_bar(), 7u);
+    EXPECT_EQ(target_.musical_clock().beat_unit(), 8u);
+    EXPECT_TRUE(target_.metronome().enabled());
+    EXPECT_EQ(target_.metronome().level(), 0.25f);
+    EXPECT_EQ(target_.transport().speed(), 0.5);
+}
+
+TEST_F(Small_TimelineReload, TheNumberOfLanesReadsBack)
+{
+    ASSERT_TRUE(source_.remove_track(source_.track_count() - 1, error_)) << error_;
+
+    read(written(source_));
+
+    EXPECT_EQ(target_.track_count(), source_.track_count());
+}
+
+TEST_F(Small_TimelineReload, AReadTimelineWritesTheSameDocumentAgain)
+{
+    ASSERT_TRUE(source_.place_clip(0, "rhythm.wav", 0, error_)) << error_;
+    source_.set_span({4800, 9600, true, false});
+    const nlohmann::json document = written(source_);
+
+    read(document);
+
+    EXPECT_EQ(written(target_), document);
+}
+
+TEST_F(Small_TimelineReload, ADocumentWithoutLanesEmptiesTheLanesAndTheirMix)
+{
+    ASSERT_TRUE(target_.place_clip(0, "rhythm.wav", 0, error_)) << error_;
+    target_.player().set_gain(0, 0.25f);
+    target_.player().set_mute(0, true);
+    target_.player().set_solo(0, true);
+
+    read(nlohmann::json::object());
+
+    EXPECT_EQ(target_.clip_count(0), 0u);
+    EXPECT_EQ(target_.player().gain(0), 1.0f);
+    EXPECT_FALSE(target_.player().muted(0));
+    EXPECT_FALSE(target_.player().soloed(0));
+}
+
+TEST_F(Small_TimelineReload, ADocumentWithoutATempoPlaysAtTheDefaultTempoWithTheClickOff)
+{
+    target_.musical_clock().set_tempo(90.0);
+    target_.musical_clock().set_meter(3, 8);
+    target_.metronome().set_enabled(true);
+    target_.transport().set_speed(2.0);
+
+    read(nlohmann::json::object());
+
+    EXPECT_EQ(target_.musical_clock().beats_per_minute(), 120.0);
+    EXPECT_EQ(target_.musical_clock().beats_per_bar(), 4u);
+    EXPECT_FALSE(target_.metronome().enabled());
+    EXPECT_EQ(target_.transport().speed(), 1.0);
+}
+
+TEST_F(Small_TimelineReload, ADocumentWithoutASpanTakesTheLoopAway)
+{
+    target_.set_span({100, 200, true, false});
+
+    read(nlohmann::json::object());
+
+    EXPECT_FALSE(target_.transport().has_loop());
+}
+
+TEST_F(Small_TimelineReload, ALaneThatNamesAFileAloneHoldsItAsOneClipFromTheStart)
+{
+    read({{"tracks",
+           {{{"index", 2}, {"name", "rhythm"}, {"path", "rhythm.wav"}, {"gain", 0.5f}}}}});
+
+    ASSERT_EQ(target_.clip_count(2), 1u);
+    EXPECT_EQ(target_.clip(2, 0).path, "rhythm.wav");
+    EXPECT_EQ(target_.clip(2, 0).start_frame, 0u);
+    EXPECT_EQ(target_.clip(2, 0).length_frames, 256u);
+    EXPECT_EQ(target_.track_name(2), "rhythm");
+    EXPECT_EQ(target_.player().gain(2), 0.5f);
+}
+
+TEST_F(Small_TimelineReload, ALaneWithoutAColorTakesThePaletteColorOfItsPlace)
+{
+    source_.set_track_color(1, 0x123456FFu);
+    nlohmann::json document = written(source_);
+    document.at("tracks").at(1).erase("color");
+
+    read(document);
+
+    EXPECT_EQ(target_.track_color(1), track_palette_color(1));
+}
+
+TEST(Small_TimelineCodec, AColorThatIsNoColorIsRefused)
+{
+    const nlohmann::json document = {{"tracks", {{{"index", 0}, {"color", {1, 2}}}}}};
+
+    EXPECT_THROW(timeline_from_json(document), std::runtime_error);
+}
+
+TEST(Small_TimelineCodec, WhatTheRowsLeftOutIsCountedInOneWarning)
+{
+    const std::string warning = warning_of(R"({
+        "track_count": 3,
+        "tracks": [
+            {"index": 9, "name": "far", "gain": 1.0, "pan": 0.0, "muted": false, "soloed": false},
+            {"index": 1, "name": "near", "pan": 0.0, "muted": false, "soloed": false,
+             "clips": [{"path": ""}]}
+        ]})");
+
+    EXPECT_NE(warning.find("1 track row(s)"), std::string::npos) << warning;
+    EXPECT_NE(warning.find("1 track key(s)"), std::string::npos) << warning;
+    EXPECT_NE(warning.find("1 clip(s)"), std::string::npos) << warning;
+}
+
+TEST(Small_TimelineCodec, MoreLanesThanATimelineHoldsAreHeldToItsLimitAloud)
+{
+    const std::string expected =
+        "track count of 20 was held to " + std::to_string(SessionTimeline::K_MAX_TRACKS);
+
+    const std::string warning = warning_of(R"({"track_count": 20})");
+
+    EXPECT_NE(warning.find(expected), std::string::npos) << warning;
 }

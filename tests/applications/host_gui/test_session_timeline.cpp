@@ -30,42 +30,23 @@
 
 #include <cstddef>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
 #include <gtest/gtest.h>
-#include <nlohmann/json.hpp>
 
 #include "audio_files.hpp"
-#include "rig_persistence.hpp"
 #include "session_timeline.hpp"
 #include "track_palette.hpp"
-#include "slot_graph.hpp"
-#include "applications/host_gui/rig_products.hpp"
 
 namespace
 {
-    /// @brief Holds the catalogue the preset codec resolves a dreamer against.
-    class Small_SessionTimelinePreset : public TestSupport::RigProducts
-    {
-    };
-
     /// @brief Names every lane of a timeline "lane <index>".
     void name_every_lane(SessionTimeline& session)
     {
         for (std::size_t index = 0; index < session.track_count(); ++index)
         {
             session.set_track_name(index, "lane " + std::to_string(index));
-        }
-    }
-
-    /// @brief Fails unless every lane of a timeline holds the palette colour of its index.
-    void expect_palette_colors(const SessionTimeline& session)
-    {
-        for (std::size_t index = 0; index < session.track_count(); ++index)
-        {
-            EXPECT_EQ(session.track_color(index), track_palette_color(index));
         }
     }
 } // namespace
@@ -127,89 +108,6 @@ TEST(Small_SessionTimeline, RemovingTheMiddleTrackMovesTheOthersDownWithTheirNam
     EXPECT_EQ(session.track_color(3), color_of_four);
 }
 
-TEST_F(Small_SessionTimelinePreset, TheTrackCountSurvivesAPresetRoundTrip)
-{
-    const SushiDSP::PrepareInfo info{48000.0, 256, 1};
-    SlotGraph graph(info, {}, catalogue());
-    SessionTimeline session(info);
-    RigPersistence codec(info, graph, session, catalogue());
-    graph.append("sushidsp.tubedreamer");
-    std::string error;
-    ASSERT_TRUE(session.remove_track(session.track_count() - 1, error)) << error;
-    const std::string json_text = codec.save_to_json();
-
-    SlotGraph reloaded_graph(info, {}, catalogue());
-    SessionTimeline reloaded(info);
-    RigPersistence reloaded_codec(info, reloaded_graph, reloaded, catalogue());
-    reloaded_codec.load_from_json(json_text);
-
-    EXPECT_EQ(reloaded.track_count(), session.track_count());
-}
-
-TEST_F(Small_SessionTimelinePreset, TheTrackNameAndColorSurviveAPresetRoundTrip)
-{
-    const SushiDSP::PrepareInfo info{48000.0, 256, 1};
-    SlotGraph graph(info, {}, catalogue());
-    SessionTimeline session(info);
-    RigPersistence codec(info, graph, session, catalogue());
-    graph.append("sushidsp.tubedreamer");
-    session.set_track_name(1, "rhythm");
-    session.set_track_color(1, 0x123456FFu);
-    const std::string json_text = codec.save_to_json();
-
-    SlotGraph reloaded_graph(info, {}, catalogue());
-    SessionTimeline reloaded(info);
-    RigPersistence reloaded_codec(info, reloaded_graph, reloaded, catalogue());
-    reloaded_codec.load_from_json(json_text);
-
-    EXPECT_EQ(reloaded.track_name(1), "rhythm");
-    EXPECT_EQ(reloaded.track_color(1), 0x123456FFu);
-}
-
-TEST_F(Small_SessionTimelinePreset, APresetWithoutColorsLoadsThePaletteColors)
-{
-    const SushiDSP::PrepareInfo info{48000.0, 256, 1};
-    SlotGraph graph(info, {}, catalogue());
-    SessionTimeline session(info);
-    RigPersistence codec(info, graph, session, catalogue());
-    graph.append("sushidsp.tubedreamer");
-    session.set_track_name(0, "rhythm");
-    nlohmann::json document = nlohmann::json::parse(codec.save_to_json());
-    document.erase("track_count");
-    for (nlohmann::json& track_json : document.at("tracks"))
-    {
-        track_json.erase("color");
-    }
-
-    SlotGraph reloaded_graph(info, {}, catalogue());
-    SessionTimeline reloaded(info);
-    RigPersistence reloaded_codec(info, reloaded_graph, reloaded, catalogue());
-    reloaded_codec.load_from_json(document.dump());
-
-    EXPECT_EQ(reloaded.track_count(), SessionTimeline::K_MAX_TRACKS);
-    EXPECT_EQ(reloaded.track_name(0), "rhythm");
-    expect_palette_colors(reloaded);
-}
-
-TEST_F(Small_SessionTimelinePreset, APresetWithAMalformedColorLeavesTheTimelineAlone)
-{
-    const SushiDSP::PrepareInfo info{48000.0, 256, 1};
-    SlotGraph graph(info, {}, catalogue());
-    SessionTimeline session(info);
-    RigPersistence codec(info, graph, session, catalogue());
-    graph.append("sushidsp.tubedreamer");
-    session.set_track_name(0, "rhythm");
-    session.set_track_color(0, 0x123456FFu);
-    nlohmann::json document = nlohmann::json::parse(codec.save_to_json());
-    document.at("tracks").at(0).at("color") = nlohmann::json::array({1, 2});
-
-    EXPECT_THROW(codec.load_from_json(document.dump()), std::runtime_error);
-
-    EXPECT_EQ(session.track_name(0), "rhythm");
-    EXPECT_EQ(session.track_color(0), 0x123456FFu);
-    EXPECT_EQ(session.track_count(), SessionTimeline::K_MAX_TRACKS);
-}
-
 namespace
 {
     /// @brief Holds a timeline at a thousand frames a second whose files live in memory.
@@ -250,6 +148,36 @@ TEST_F(Small_SessionTimelineLanes, AFileThatIsMissingIsRefusedAndNothingIsPlaced
     EXPECT_FALSE(error_.empty());
     EXPECT_TRUE(clips_on(0).empty());
     EXPECT_FALSE(timeline_.can_undo());
+}
+
+TEST_F(Small_SessionTimelineLanes, AFileThatHoldsNoAudioIsRefusedWithAReason)
+{
+    files_.add_unreadable("text.wav");
+
+    EXPECT_FALSE(timeline_.place_clip(0, "text.wav", 480, error_));
+
+    EXPECT_FALSE(error_.empty());
+    EXPECT_TRUE(clips_on(0).empty());
+}
+
+TEST_F(Small_SessionTimelineLanes, TwoClipsOfOneFileShareItsTake)
+{
+    ASSERT_TRUE(timeline_.place_clip(0, "riff.wav", 0, error_)) << error_;
+    ASSERT_TRUE(timeline_.place_clip(0, "riff.wav", 4800, error_)) << error_;
+
+    EXPECT_EQ(clips_on(0).size(), 2u);
+    EXPECT_EQ(timeline_.player().takes().size(), 1u);
+}
+
+TEST_F(Small_SessionTimelineLanes, AClearedLaneHoldsNoClipAndNoName)
+{
+    ASSERT_TRUE(timeline_.place_clip(1, "riff.wav", 0, error_)) << error_;
+
+    timeline_.clear_track(1);
+
+    EXPECT_TRUE(clips_on(1).empty());
+    EXPECT_EQ(timeline_.track_name(1), "");
+    EXPECT_EQ(timeline_.track_path(1), "");
 }
 
 TEST_F(Small_SessionTimelineLanes, TheTakesOfARecordingArePlacedInOneStepOfUndo)

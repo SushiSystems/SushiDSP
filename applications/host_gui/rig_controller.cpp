@@ -28,25 +28,16 @@
 
 #include "rig_controller.hpp"
 
-#include <memory>
 #include <utility>
 
 RigController::RigController(const SushiDSP::PrepareInfo& info, ClockSource clock,
-                             const SushiDSP::NodeCatalogue& catalogue)
-    : RigController(info, std::make_shared<SessionTimeline>(info), std::move(clock), catalogue,
-                    SushiDSP::host::disk_audio_files())
-{
-}
-
-RigController::RigController(const SushiDSP::PrepareInfo& info,
-                             std::shared_ptr<SessionTimeline> session, ClockSource clock,
                              const SushiDSP::NodeCatalogue& catalogue,
                              SushiDSP::host::AudioFiles& files,
                              SushiDSP::host::HrtfFiles& hrtf_files)
-    : info_(info), graph_(info, std::move(clock), catalogue, files, hrtf_files), session_owner_(std::move(session)),
-      session_(*session_owner_),
-      persistence_(info, graph_, session_, catalogue)
+    : graph_(info, std::move(clock), catalogue, files, hrtf_files),
+      persistence_(info, graph_, catalogue)
 {
+
 }
 
 RigController::SlotId RigController::add_node(const std::string& descriptor_id, bool publish_now)
@@ -108,7 +99,6 @@ bool RigController::set_cabinet(SlotId slot, const std::string& path, std::strin
 void RigController::reclaim()
 {
     graph_.reclaim();
-    session_.reclaim();
 }
 
 std::size_t RigController::dropped_parameter_changes() const
@@ -134,11 +124,6 @@ std::string RigController::descriptor_id(SlotId slot) const
 std::string RigController::cabinet_path(SlotId slot) const
 {
     return graph_.cabinet_path(slot);
-}
-
-bool RigController::hosts_cabinet(SlotId slot) const
-{
-    return graph_.hosts_cabinet(slot);
 }
 
 bool RigController::hosts_room(SlotId slot) const
@@ -247,134 +232,12 @@ std::string RigController::ir_folder() const
     return graph_.ir_folder();
 }
 
-bool RigController::place_clip(std::size_t track, const std::string& path,
-                               std::uint64_t start_frame, std::string& error_out)
-{
-    return session_.place_clip(track, path, start_frame, error_out);
-}
-
-bool RigController::remove_clip(std::size_t track, std::size_t clip_index, std::string& error_out)
-{
-    return session_.remove_clip(track, clip_index, error_out);
-}
-
-bool RigController::move_clip(std::size_t track, std::size_t clip_index, std::uint64_t start_frame,
-                              std::string& error_out)
-{
-    return session_.move_clip(track, clip_index, start_frame, error_out);
-}
-
-std::size_t RigController::clip_count(std::size_t track) const
-{
-    return session_.clip_count(track);
-}
-
-RigController::ClipPlacement RigController::clip(std::size_t track, std::size_t clip_index) const
-{
-    return session_.clip(track, clip_index);
-}
-
-void RigController::clear_track(std::size_t index)
-{
-    session_.clear_track(index);
-}
-
-std::string RigController::track_name(std::size_t index) const
-{
-    return session_.track_name(index);
-}
-
-std::size_t RigController::track_count() const
-{
-    return session_.track_count();
-}
-
-bool RigController::add_track(std::string& error_out)
-{
-    return session_.add_track(error_out);
-}
-
-bool RigController::remove_track(std::size_t index, std::string& error_out)
-{
-    return session_.remove_track(index, error_out);
-}
-
-bool RigController::remove_track_and_files(std::size_t index, std::string& error_out)
-{
-    return session_.remove_track_and_files(index, error_out);
-}
-
-SessionTimeline::TrackColor RigController::track_color(std::size_t index) const
-{
-    return session_.track_color(index);
-}
-
-void RigController::set_track_color(std::size_t index, SessionTimeline::TrackColor color)
-{
-    session_.set_track_color(index, color);
-}
-
-void RigController::set_track_name(std::size_t index, const std::string& name)
-{
-    session_.set_track_name(index, name);
-}
-
-std::string RigController::track_path(std::size_t index) const
-{
-    return session_.track_path(index);
-}
-
-bool RigController::set_reamp_track(std::size_t index, std::string& error_out)
-{
-    return session_.set_reamp_track(index, error_out);
-}
-
-void RigController::set_take_folder(const std::string& path)
-{
-    session_.recorder().set_take_folder(path);
-}
-
-std::string RigController::take_folder() const
-{
-    return session_.recorder().take_folder();
-}
-
-void RigController::set_record_track(std::optional<std::size_t> track)
-{
-    session_.set_record_track(track);
-}
-
-bool RigController::arm_recording(const std::string& take_name, std::string& error_out)
-{
-    return session_.recorder().arm_recording(take_name, error_out);
-}
-
-void RigController::stop_recording(std::string* error_out)
-{
-    session_.recorder().stop_recording(error_out);
-}
-
-bool RigController::poll_recording(std::string& error_out)
-{
-    return session_.recorder().poll_recording(error_out);
-}
-
-std::string RigController::save_to_json() const
+std::string RigController::save_rig_to_json() const
 {
     return persistence_.save_to_json();
 }
 
-void RigController::load_from_json(const std::string& json_text)
-{
-    persistence_.load_from_json(json_text);
-}
-
-std::string RigController::save_rig_to_json() const
-{
-    return persistence_.save_to_json(PresetScope::Rig);
-}
-
 void RigController::load_rig_from_json(const std::string& json_text)
 {
-    persistence_.load_from_json(json_text, PresetScope::Rig);
+    persistence_.load_from_json(json_text);
 }

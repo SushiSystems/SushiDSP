@@ -160,15 +160,6 @@ TEST_F(Small_SessionTracks, EachAddedTrackGetsARigOfItsOwnInTheAudioTable)
     EXPECT_EQ(session_.audio().tracks[3].rig.load(), nullptr);
 }
 
-TEST_F(Small_SessionTracks, EveryRigReadsTheOneTimeline)
-{
-    std::string error;
-    ASSERT_TRUE(session_.add_track(error)) << error;
-    ASSERT_TRUE(session_.add_track(error)) << error;
-
-    EXPECT_EQ(session_.rig(1).track_count(), 3u);
-}
-
 TEST_F(Small_SessionTracks, ASlotAppendedToOneTracksRigLeavesTheOtherRigsEmpty)
 {
     std::string error;

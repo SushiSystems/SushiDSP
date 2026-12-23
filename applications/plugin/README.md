@@ -40,8 +40,8 @@ disk; `read_startup_rig()` is that call with the environment and `FileRigFileRea
 A host that has a saved session then calls the state extension's load, and the state replaces
 whatever `init()` loaded. The state is the preset text itself, byte for byte what
 `RigAdapter::save_state()` returns, so a DAW session recalls the rig without the file the
-variable named. A preset the standalone host wrote with `save_to_json()` loads too: the adapter
-reads the rig out of it and ignores the lanes, the loop and the tempo.
+variable named. A project the standalone host wrote loads too: the adapter reads the first track's rig
+out of it and ignores the lanes, the loop and the tempo.
 
 ## The block
 
@@ -122,15 +122,14 @@ lists; copy the file into one of them, or add the build folder to `CLAP_PATH`.
 
 ## Host sources
 
-The plugin compiles `rig_controller.cpp`, `slot_graph.cpp`, `session_timeline.cpp`,
-`rig_persistence.cpp` and `rig_topology.cpp` from `applications/host_gui` by source list, the
-way `tests/CMakeLists.txt` does.
+The plugin compiles `rig_controller.cpp`, the slot graph with its parts, the preset codecs and
+`rig_topology.cpp` from `applications/host_gui` by source list, the way `tests/CMakeLists.txt` does. No
+file of the timeline or the recorder is among them.
 
 ## Dependencies
 
-Links `SushiDSP::sushi_dsp`, `SushiDSP::node_registry`, `SushiDSP::tubedreamer`,
-`SushiDSP::jmc80`, `SushiDSP::rig_preset`, `SushiDSP::capture`, `SushiDSP::room`,
-`SushiDSP::microphone` and `nlohmann_json`. CLAP 1.2.2 is MIT and header-only;
+Links `SushiDSP::sushi_dsp`, `SushiDSP::node_registry`, `SushiDSP::rig_preset`, `SushiDSP::capture`,
+`SushiDSP::room` and `nlohmann_json`. The products come through the registry. CLAP 1.2.2 is MIT and header-only;
 `cmake/SushiDSPDependencies.cmake` fetches it by tag and the plugin links its `clap` target privately. No CLAP
 type appears outside `clap_plugin.hpp`, `clap_plugin.cpp`, `clap_extensions.cpp` and
 `clap_entry.cpp`.
@@ -148,8 +147,7 @@ type appears outside `clap_plugin.hpp`, `clap_plugin.cpp`, `clap_extensions.cpp`
 - It does not apply a parameter event at its sample offset inside the block.
 - `clap_plugin.reset` clears nothing: `AudioNode::reset()` belongs to the control thread, and
   CLAP calls reset on the audio thread.
-- The timeline every `RigController` carries is built and never played: no lanes, no transport,
-  no recording, no metronome.
+- It has no timeline: no lanes, no transport, no recording, no metronome.
 - No VST3 or AU shell exists.
 
 ## Logging, counters and profiling

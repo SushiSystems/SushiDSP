@@ -14,7 +14,7 @@ capture module and the host. "The studio path" describes what it built.
 | 1 | `routing::PanNode` on a constant-power law, the same table in `ChannelSelection`, two output channels from both hosts' devices | built |
 | 2 | `modules/nodes/capture`'s recording half, `Take`, `TrackRecorder`, `RecordingBus`, and `io::WavWriter` | built |
 | 3 | `Transport` and `TrackPlayer`: eight tracks, gain, pan, mute, solo, and a loop range packed into one 64-bit word | built |
-| 4 | The host: a stereo output, record and play in the callback, a transport bar, a track panel, the re-amp input switch, the preset's track list and loop range | built |
+| 4 | The host: a stereo output, record and play in the callback, a transport bar, a track panel, the preset's track list and loop range | built |
 | 5 | OGG export through `libvorbis`/`libogg`, inside `applications/host_gui` only; written up once a user asks for it | planned |
 
 ## Phase 13: the arrangement view

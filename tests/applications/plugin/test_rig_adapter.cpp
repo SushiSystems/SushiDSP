@@ -124,7 +124,7 @@ namespace
         controller.set_parameter(dreamer, "drive", 0.77f);
         // A publish rebuilds every node at its stored value, which is how a loaded preset starts.
         controller.publish();
-        return controller.save_to_json();
+        return controller.save_rig_to_json();
     }
 
     /// @brief Prepares an adapter at the cases' rate and block size and loads a preset into it.
@@ -493,7 +493,7 @@ TEST(Medium_RigAdapter, AnAudioThreadParameterReachesThePowerHalfOfAnAmplifierWi
     controller.connect(amplifier, pedal, false, K_LOOP_SEND_PORT);
     controller.connect(pedal, amplifier, false, 0, K_LOOP_RETURN_PORT);
     controller.publish();
-    const std::string json_text = controller.save_to_json();
+    const std::string json_text = controller.save_rig_to_json();
     RigAdapter untouched;
     assert_prepare_and_load(untouched, json_text);
     RigAdapter changed;

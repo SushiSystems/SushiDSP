@@ -27,7 +27,6 @@
  * @author Mustafa Garip
  */
 
-#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -61,38 +60,6 @@ namespace
                                             public ::testing::WithParamInterface<UnknownWriteRow>
     {
     };
-
-    const char* const K_PRESET_WITH_TRACK_ROW_GAPS = R"({
-        "nodes": [],
-        "track_count": 3,
-        "tracks": [
-            {"index": 9, "name": "far", "gain": 1.0, "pan": 0.0, "muted": false, "soloed": false},
-            {"index": 1, "name": "near", "pan": 0.0, "muted": false, "soloed": false,
-             "clips": [{"path": ""}]}
-        ]})";
-
-    /// @brief Loads a preset with the host_gui category at Info and returns what the load wrote.
-    std::vector<SushiDSP::CapturedLogLine> load_recording_info(RigController& controller,
-                                                               const std::string& text)
-    {
-        const SushiDSP::LogLevelScope level(K_HOST_GUI_LOG_CATEGORY, SushiLog::LogLevel::Info);
-        SushiDSP::LogCapture capture;
-        controller.load_from_json(text);
-        return capture.lines();
-    }
-
-    /// @brief Returns what the only line of a level says, or "" when there is none or another.
-    std::string only_message(const std::vector<SushiDSP::CapturedLogLine>& lines,
-                             SushiLog::LogLevel level)
-    {
-        const auto has_level = [level](const SushiDSP::CapturedLogLine& line)
-        {
-            return line.level == level && line.category == "host_gui";
-        };
-        return std::count_if(lines.begin(), lines.end(), has_level) == 1
-                   ? std::find_if(lines.begin(), lines.end(), has_level)->message
-                   : std::string();
-    }
 } // namespace
 
 TEST_F(Small_RigControllerLogging, ACabinetOnAnUnknownSlotIsRefusedWithAReason)
@@ -176,53 +143,29 @@ TEST_F(Small_RigControllerLogging, AnUnknownParameterRearmsItsRecordOnAGoodWrite
     EXPECT_NE(lines[0].message.find("no_such_knob"), std::string::npos) << lines[0].message;
 }
 
-TEST_F(Small_RigControllerLogging, ACompleteSessionPresetLoadsWithoutARecord)
+TEST_F(Small_RigControllerLogging, ACompletePresetLoadsWithoutARecord)
 {
     RigController writer = rig({48000.0, 64, 1});
     TestSupport::append_slot(writer, "sushidsp.tubedreamer");
-    const std::string text = writer.save_to_json();
+    const std::string text = writer.save_rig_to_json();
     RigController reader = rig({48000.0, 64, 1});
 
     SushiDSP::LogCapture capture;
-    reader.load_from_json(text);
+    reader.load_rig_from_json(text);
 
     EXPECT_TRUE(capture.lines().empty());
-}
-
-TEST_F(Small_RigControllerLogging, GapsInTheTrackRowsWriteOneWarnWithTheCounts)
-{
-    RigController controller = rig({48000.0, 64, 1});
-
-    const std::string warning = only_message(
-        load_recording_info(controller, K_PRESET_WITH_TRACK_ROW_GAPS), SushiLog::LogLevel::Warn);
-
-    EXPECT_NE(warning.find("1 track row(s)"), std::string::npos) << warning;
-    EXPECT_NE(warning.find("1 track key(s)"), std::string::npos) << warning;
-    EXPECT_NE(warning.find("1 clip(s)"), std::string::npos) << warning;
 }
 
 TEST_F(Small_RigControllerLogging, APresetWithNoFormatKeyWritesOneInfoNamingFormatOne)
 {
     RigController controller = rig({48000.0, 64, 1});
-
-    const std::string notice = only_message(
-        load_recording_info(controller, K_PRESET_WITH_TRACK_ROW_GAPS), SushiLog::LogLevel::Info);
-
-    EXPECT_NE(notice.find("format 1"), std::string::npos) << notice;
-}
-
-TEST_F(Small_RigControllerLogging, ATrackCountPastTheLimitIsHeldAndNamedInTheWarn)
-{
-    RigController controller = rig({48000.0, 64, 1});
+    const SushiDSP::LogLevelScope level(K_HOST_GUI_LOG_CATEGORY, SushiLog::LogLevel::Info);
 
     SushiDSP::LogCapture capture;
-    controller.load_from_json(R"({"nodes": [], "track_count": 20})");
+    controller.load_rig_from_json(R"({"nodes": []})");
 
     const std::vector<SushiDSP::CapturedLogLine> lines = capture.lines();
-    ASSERT_GE(lines.size(), 1u);
-    EXPECT_EQ(lines[0].level, SushiLog::LogLevel::Warn);
-    const std::string expected =
-        "track count of 20 was held to " + std::to_string(SessionTimeline::K_MAX_TRACKS);
-    EXPECT_NE(lines[0].message.find(expected), std::string::npos) << lines[0].message;
-    EXPECT_EQ(controller.session()->track_count(), SessionTimeline::K_MAX_TRACKS);
+    ASSERT_EQ(lines.size(), 1u);
+    EXPECT_EQ(lines[0].level, SushiLog::LogLevel::Info);
+    EXPECT_NE(lines[0].message.find("format 1"), std::string::npos) << lines[0].message;
 }

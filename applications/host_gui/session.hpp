@@ -53,7 +53,7 @@
 std::array<float, 2> strip_gains(const TrackStrip& strip, bool any_soloed) noexcept;
 
 /// @brief Owns the one timeline and the tracks on it. A track is a lane of the timeline, a rig
-/// of its own built on that timeline, and a strip. The GUI thread edits it; the audio thread
+/// of its own, and a strip. The GUI thread edits it; the audio thread
 /// reads it through audio(), a fixed table of atomics. A session starts with one track.
 /// @see docs/agent/2026_10_13_TRACK_RIGS_AND_PLUGIN/SPEC.md, section 4
 class Session final : public TrackList
@@ -219,8 +219,8 @@ class Session final : public TrackList
         /// @brief Names the catalogue every rig is built on.
         const SushiDSP::NodeCatalogue& catalogue_;
 
-        /// @brief Owns the timeline every track's rig is built on.
-        std::shared_ptr<SessionTimeline> timeline_;
+        /// @brief Owns the timeline every track is a lane of.
+        std::unique_ptr<SessionTimeline> timeline_;
 
         /// @brief Runs and measures the whole mix.
         MasterStrip master_;

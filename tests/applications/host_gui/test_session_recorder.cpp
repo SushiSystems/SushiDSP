@@ -141,6 +141,7 @@ TEST_F(Medium_SessionRecorder, ASecondTakeLiesOverTheFirstWhichStays)
 
     ASSERT_EQ(clips_on(0).size(), 2u);
     EXPECT_EQ(clips_on(0)[0].layer + clips_on(0)[1].layer, 1u);
+    EXPECT_NE(clips_on(0)[0].path, clips_on(0)[1].path);
 }
 
 TEST_F(Medium_SessionRecorder, EachPassOfTheLoopIsATakeOfItsOwn)

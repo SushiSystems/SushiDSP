@@ -38,8 +38,9 @@
 /// @brief Holds the extension a project file is written with.
 inline constexpr const char* K_PROJECT_FILE_EXTENSION = ".sdproject";
 
-/// @brief Writes the whole session as one document, which is what a project file holds: the first track's rig and the timeline as a
-/// preset writes them, and every track's strip, preset path and rig under `"track_rigs"`.
+/// @brief Writes the whole session as one document, which is what a project file holds: the first
+/// track's rig as a preset writes it, the timeline, and every track's strip, preset path and rig
+/// under `"track_rigs"`.
 /// @throws std::runtime_error when a rig does not serialize.
 std::string session_to_json(const Session& session);
 

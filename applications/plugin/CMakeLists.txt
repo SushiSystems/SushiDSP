@@ -3,7 +3,7 @@
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 
-# The rig controller and the three bricks behind it are compiled from applications/host_gui by
+# The rig controller and what it is built of are compiled from applications/host_gui by
 # source list, the way tests/CMakeLists.txt compiles them; see README.md, "Host sources".
 set(SUSHIDSP_PLUGIN_HOST_DIR "${CMAKE_SOURCE_DIR}/applications/host_gui")
 
@@ -21,27 +21,11 @@ add_library(sushidsp_clap MODULE
     ${SUSHIDSP_PLUGIN_HOST_DIR}/rig_graph_builder.cpp
     ${SUSHIDSP_PLUGIN_HOST_DIR}/slot_cabinets.cpp
     ${SUSHIDSP_PLUGIN_HOST_DIR}/slot_rooms.cpp
-    ${SUSHIDSP_PLUGIN_HOST_DIR}/session_timeline.cpp
-    ${SUSHIDSP_PLUGIN_HOST_DIR}/session_recorder.cpp
-    ${SUSHIDSP_PLUGIN_HOST_DIR}/arrangement.cpp
-    ${SUSHIDSP_PLUGIN_HOST_DIR}/arrangement_edits.cpp
-    ${SUSHIDSP_PLUGIN_HOST_DIR}/arrangement_history.cpp
-    ${SUSHIDSP_PLUGIN_HOST_DIR}/lane_composition.cpp
-    ${SUSHIDSP_PLUGIN_HOST_DIR}/recorded_takes.cpp
-    ${SUSHIDSP_PLUGIN_HOST_DIR}/input_capture.cpp
-    ${SUSHIDSP_PLUGIN_HOST_DIR}/take_recorder.cpp
-    ${SUSHIDSP_PLUGIN_HOST_DIR}/take_reader.cpp
-    ${SUSHIDSP_PLUGIN_HOST_DIR}/take_store.cpp
-    ${SUSHIDSP_PLUGIN_HOST_DIR}/wave_peaks.cpp
-    ${SUSHIDSP_PLUGIN_HOST_DIR}/channel_resampler.cpp
     ${SUSHIDSP_PLUGIN_HOST_DIR}/rig_persistence.cpp
-    ${SUSHIDSP_PLUGIN_HOST_DIR}/project_format.cpp
     ${SUSHIDSP_PLUGIN_HOST_DIR}/preset_reader.cpp
     ${SUSHIDSP_PLUGIN_HOST_DIR}/slot_codec.cpp
     ${SUSHIDSP_PLUGIN_HOST_DIR}/preset_writer.cpp
     ${SUSHIDSP_PLUGIN_HOST_DIR}/room_codec.cpp
-    ${SUSHIDSP_PLUGIN_HOST_DIR}/timeline_codec.cpp
-    ${SUSHIDSP_PLUGIN_HOST_DIR}/track_palette.cpp
     ${SUSHIDSP_PLUGIN_HOST_DIR}/rig_shape_codec.cpp
     ${SUSHIDSP_PLUGIN_HOST_DIR}/gear_kind.cpp
     ${SUSHIDSP_PLUGIN_HOST_DIR}/rig_topology.cpp
@@ -58,12 +42,9 @@ target_compile_definitions(sushidsp_clap PRIVATE
 target_link_libraries(sushidsp_clap PRIVATE
     SushiDSP::sushi_dsp
     SushiDSP::node_registry
-    SushiDSP::tubedreamer
-    SushiDSP::jmc80
     SushiDSP::rig_preset
     SushiDSP::capture
     SushiDSP::room
-    SushiDSP::microphone
     nlohmann_json::nlohmann_json
     clap
 )

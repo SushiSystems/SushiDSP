@@ -90,7 +90,7 @@ TEST_F(Small_RigControllerCabinet, SaveAndLoadJsonRoundTripsTheCabinetPath)
     ASSERT_TRUE(original.set_cabinet(cabinet, write_impulse()));
 
     RigController reloaded = rig({48000.0, 256, 1});
-    reloaded.load_from_json(original.save_to_json());
+    reloaded.load_rig_from_json(original.save_rig_to_json());
 
     const auto order = reloaded.slot_order();
     ASSERT_EQ(order.size(), 2u);
@@ -123,7 +123,6 @@ TEST_P(Small_RigControllerCabinetRefusal, RefusesACabinetOnASlotThatHostsNone)
     EXPECT_FALSE(controller.set_cabinet(slot, write_impulse()));
 
     EXPECT_EQ(controller.cabinet_path(slot), "");
-    EXPECT_FALSE(controller.hosts_cabinet(slot));
 }
 
 INSTANTIATE_TEST_SUITE_P(

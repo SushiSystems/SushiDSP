@@ -33,6 +33,7 @@
 
 #include "applications/host_gui/rig_products_in_memory_files.hpp"
 #include "applications/host_gui/ui/in_memory_screen.hpp"
+#include "session.hpp"
 #include "ui/bottom_bar.hpp"
 
 namespace

@@ -40,21 +40,18 @@ namespace
 {
     constexpr const char* K_PEDAL = "sushidsp.tubedreamer";
 
-    /// @brief Holds a rig of one pedal on a timeline at 97 beats a minute.
+    /// @brief Holds a rig of one pedal and what writes and reads it.
     class Small_RigPersistence : public TestSupport::RigProducts
     {
         protected:
             Small_RigPersistence()
-                : graph_(info_, {}, catalogue()), timeline_(info_),
-                  persistence_(info_, graph_, timeline_, catalogue())
+                : graph_(info_, {}, catalogue()), persistence_(info_, graph_, catalogue())
             {
-                graph_.append(K_PEDAL);
-                timeline_.musical_clock().set_tempo(97.0);
+                graph_.add_node(K_PEDAL);
             }
 
             const SushiDSP::PrepareInfo info_{48000.0, 64, 1};
             SlotGraph graph_;
-            SessionTimeline timeline_;
             RigPersistence persistence_;
     };
 } // namespace
@@ -68,15 +65,12 @@ TEST_F(Small_RigPersistence, ALoadedDocumentWritesTheSameDocumentAgain)
     EXPECT_EQ(persistence_.save_to_json(), written);
 }
 
-TEST_F(Small_RigPersistence, AMalformedTimelineLeavesTheRigAsItWas)
+TEST_F(Small_RigPersistence, AMalformedNodeLeavesTheRigAsItWas)
 {
     nlohmann::json document = nlohmann::json::parse(persistence_.save_to_json());
-    document["nodes"] = nlohmann::json::array();
-    document["edges"] = nlohmann::json::array();
-    document["tracks"] = {{{"index", "first"}}};
+    document["nodes"].push_back({{"id", "second"}});
 
     EXPECT_THROW(persistence_.load_from_json(document.dump()), std::exception);
 
     EXPECT_EQ(graph_.slot_order().size(), 1u);
-    EXPECT_EQ(timeline_.musical_clock().beats_per_minute(), 97.0);
 }

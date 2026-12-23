@@ -30,7 +30,6 @@
 #pragma once
 
 #include <cstdint>
-#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -40,16 +39,14 @@
 #include "audio_files.hpp"
 #include "hrtf_files.hpp"
 #include "rig_controller.hpp"
-#include "session.hpp"
-#include "session_timeline.hpp"
 #include "applications/host_gui/in_memory_room.hpp"
 #include "applications/host_gui/rig_products.hpp"
 #include "text_files.hpp"
 
 namespace TestSupport
 {
-    /// @brief RigProducts whose rigs read takes from, and record into, an InMemoryAudioFiles the
-    /// fixture owns, so no case of it touches a file. A case adds its takes with add_wav() and its
+    /// @brief RigProducts whose rigs and sessions read takes from, and record into, an
+    /// InMemoryAudioFiles the fixture owns, so no case of it touches a file. A case adds its takes with add_wav() and its
     /// HRTF assets with add_hrtf().
     class RigProductsInMemoryFiles : public RigProducts
     {
@@ -87,7 +84,7 @@ namespace TestSupport
                 return path;
             }
 
-            /// @brief Builds a rig on a timeline that reads and records through the fixture's
+            /// @brief Builds a rig that reads its cabinets and its HRTF asset from the fixture's
             /// files.
             /// @param info The sample rate, block size and channel count.
             /// @param clock Returns the present time for the room publish interval; empty reads the
@@ -96,8 +93,7 @@ namespace TestSupport
             RigController rig(const SushiDSP::PrepareInfo& info,
                               RigController::ClockSource clock = {})
             {
-                return RigController(info, std::make_shared<SessionTimeline>(info, files_),
-                                     std::move(clock), catalogue(), files_, hrtf_files_);
+                return RigController(info, std::move(clock), catalogue(), files_, hrtf_files_);
             }
 
             /// @brief Returns the files the rigs of this fixture read and write.

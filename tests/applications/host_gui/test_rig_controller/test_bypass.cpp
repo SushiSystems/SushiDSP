@@ -192,7 +192,7 @@ TEST_F(Small_RigControllerBypass, SaveToJsonKeepsABypassedNodeAndFlagsIt)
     RigController controller = rig({48000.0, 64, 1});
     controller.set_bypassed(build_three_slot_chain(controller), true);
 
-    const nlohmann::json parsed = nlohmann::json::parse(controller.save_to_json());
+    const nlohmann::json parsed = nlohmann::json::parse(controller.save_rig_to_json());
 
     EXPECT_EQ(parsed.at("nodes").size(), 3u);
     EXPECT_EQ(count_flagged_nodes(parsed), 1u);
@@ -202,10 +202,10 @@ TEST_F(Small_RigControllerBypass, LoadFromJsonRestoresTheBypassFlag)
 {
     RigController source = rig({48000.0, 64, 1});
     source.set_bypassed(build_three_slot_chain(source), true);
-    const std::string preset = source.save_to_json();
+    const std::string preset = source.save_rig_to_json();
 
     RigController target = rig({48000.0, 64, 1});
-    target.load_from_json(preset);
+    target.load_rig_from_json(preset);
 
     EXPECT_EQ(target.slot_order().size(), 3u);
     EXPECT_EQ(count_bypassed(target), 1u);
@@ -217,7 +217,7 @@ TEST_F(Small_RigControllerBypass, LoadsAPresetWithNoBypassFieldWithEverySlotActi
 {
     RigController controller = rig({48000.0, 64, 1});
 
-    controller.load_from_json(K_PRESET_WITHOUT_BYPASS);
+    controller.load_rig_from_json(K_PRESET_WITHOUT_BYPASS);
 
     EXPECT_EQ(count_bypassed(controller), 0u);
     ASSERT_NE(controller.active_graph(), nullptr);

@@ -52,9 +52,8 @@
 #include "take_store.hpp"
 #include "tape_deck.hpp"
 
-/// @brief Owns the host's arrangement - the lanes, their clips, the re-amp leg, the tempo and the
-/// recorder - and keeps the audible players in step with it. GUI thread only. It knows nothing of
-/// the rig's topology.
+/// @brief Owns the host's arrangement - the lanes, their clips, the tempo and the recorder - and
+/// keeps the audible player in step with it. GUI thread only. It knows no rig.
 /// @see applications/host_gui/README.md, "What a lane plays"
 class SessionTimeline final : public ClipLanes, public ArrangementDesk, public TapeDeck
 {
@@ -121,8 +120,8 @@ class SessionTimeline final : public ClipLanes, public ArrangementDesk, public T
         /// @return The name.
         static std::string default_track_name(std::size_t index);
 
-        /// @brief Takes in the files that were read and reclaims the takes both players have
-        /// retired. Control thread only; call once per GUI frame.
+        /// @brief Takes in the files that were read and reclaims the takes the player has retired.
+        /// Control thread only; call once per GUI frame.
         void reclaim();
 
         /// @brief Puts a file on a lane as one clip beginning at a timeline frame, over what is
@@ -134,20 +133,6 @@ class SessionTimeline final : public ClipLanes, public ArrangementDesk, public T
 
         bool place_takes(std::size_t track, const std::vector<ClipPlacement>& takes,
                          std::string& error_out) override;
-
-        /// @brief Removes one clip from a lane and republishes the lane. Control thread only.
-        /// @param track Lane index; out of range does nothing and reports failure.
-        /// @param clip_index The clip's index in start_frame order.
-        /// @param error_out Receives the failure message when either index is out of range.
-        /// @return True when the lane no longer holds that clip.
-        bool remove_clip(std::size_t track, std::size_t clip_index, std::string& error_out);
-
-        /// @brief Moves one clip to a new timeline frame. Control thread only.
-        /// @param clip_index The clip's index in start_frame order.
-        /// @param error_out Receives the failure message when either index is out of range.
-        /// @return True when the clip now starts there.
-        bool move_clip(std::size_t track, std::size_t clip_index, std::uint64_t start_frame,
-                       std::string& error_out);
 
         /// @brief Reports how many clips a lane holds.
         /// @param track Lane index.
@@ -207,9 +192,8 @@ class SessionTimeline final : public ClipLanes, public ArrangementDesk, public T
             return metronome_;
         }
 
-        /// @brief Empties a playback track of every clip, drops its name, returns it to the palette's
-        /// colour for its index, and drops the re-amp take when that track was feeding it. Control
-        /// thread only.
+        /// @brief Empties a playback track of every clip, drops its name and returns it to the
+        /// palette's colour for its index. Control thread only.
         /// @param index Track index; out of range does nothing.
         void clear_track(std::size_t index);
 
@@ -227,24 +211,6 @@ class SessionTimeline final : public ClipLanes, public ArrangementDesk, public T
         /// @param index Track index.
         /// @return The path, or "" when the track holds no clip.
         std::string track_path(std::size_t index) const;
-
-        /// @brief Loads a track's clips a second time and publishes them at the same timeline
-        /// frames, so a take recorded at a bar re-amps at that bar rather than at frame 0. Control
-        /// thread only; does not change the input source.
-        /// @param index Track index; an empty or out-of-range track clears the re-amp take instead.
-        /// @param error_out Receives the failure message when a clip's file will not load.
-        /// @return True when the re-amp leg now holds that track's arrangement.
-        bool set_reamp_track(std::size_t index, std::string& error_out);
-
-        /// @brief Drops the re-amp take, so the re-amp leg contributes silence. Control thread only.
-        void clear_reamp_track();
-
-        /// @brief Reports which track feeds the re-amp leg.
-        /// @return The track index, or std::nullopt when no take is loaded there.
-        std::optional<std::size_t> reamp_track() const
-        {
-            return reamp_track_;
-        }
 
         /// @brief Arms a lane for recording. Control thread.
         /// @param track Lane index, or std::nullopt to arm none; an index out of range is read as
@@ -304,12 +270,6 @@ class SessionTimeline final : public ClipLanes, public ArrangementDesk, public T
             return player_;
         }
 
-        /// @brief The single-track player the callback adds into the rig's input buffer.
-        SushiDSP::TrackPlayer& reamp_player() noexcept
-        {
-            return reamp_player_;
-        }
-
         /// @brief Strips a path down to its file name without an extension.
         /// @param path The path to reduce.
         /// @return The stem, or "" for a path that ends in a separator.
@@ -353,7 +313,6 @@ class SessionTimeline final : public ClipLanes, public ArrangementDesk, public T
         SushiDSP::MusicalClock musical_clock_;
         SushiDSP::Metronome metronome_;
         SushiDSP::TrackPlayer player_;
-        SushiDSP::TrackPlayer reamp_player_;
 
         /// @brief Holds the lanes' names and colours, one entry for each lane of arrangement_.
         std::vector<LaneInfo> lanes_;
@@ -365,7 +324,6 @@ class SessionTimeline final : public ClipLanes, public ArrangementDesk, public T
         TakeStore takes_;
 
         RulerSpan span_;
-        std::optional<std::size_t> reamp_track_;
         std::optional<std::size_t> record_track_;
         std::optional<std::size_t> selected_track_;
 

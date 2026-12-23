@@ -295,8 +295,6 @@ add_executable(sushidsp_tests
     applications/host_gui/test_rig_controller/test_effects_loop.cpp
     applications/host_gui/test_rig_controller/test_preset.cpp
     applications/host_gui/test_rig_controller/test_cabinet.cpp
-    applications/host_gui/test_rig_controller/test_tracks.cpp
-    applications/host_gui/test_rig_controller/test_clips.cpp
     applications/host_gui/test_rig_controller/test_room.cpp
     applications/host_gui/test_rig_controller/test_logging.cpp
     applications/host_gui/test_session_timeline.cpp

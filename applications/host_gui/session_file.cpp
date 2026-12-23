@@ -42,6 +42,8 @@
 #include <SushiDSP/nodes/program_eq/program_eq.hpp>
 
 #include "host_gui_log_category.hpp"
+#include "project_format.hpp"
+#include "timeline_codec.hpp"
 
 namespace
 {
@@ -144,7 +146,9 @@ namespace
 
 std::string session_to_json(const Session& session)
 {
-    nlohmann::json document = nlohmann::json::parse(session.rig(0).save_to_json());
+    nlohmann::json document = nlohmann::json::parse(session.rig(0).save_rig_to_json());
+    document["format_version"] = K_PROJECT_FORMAT_VERSION;
+    timeline_to_json(session.timeline(), document);
     nlohmann::json rigs = nlohmann::json::array();
     for (std::size_t index = 0; index < session.track_count(); ++index)
     {
@@ -167,7 +171,10 @@ std::string session_to_json(const Session& session)
 void session_from_json(Session& session, const std::string& json_text)
 {
     const nlohmann::json document = nlohmann::json::parse(json_text);
-    session.rig(0).load_from_json(json_text);
+    // The timeline is read before the rig is touched, so a malformed one changes nothing.
+    const TimelinePlan timeline = timeline_from_json(upgraded_project(document));
+    session.rig(0).load_rig_from_json(json_text);
+    apply_timeline(timeline, session.info().sample_rate, session.timeline());
     session.match_timeline();
     session.master().set_settings(master_from_json(document));
 

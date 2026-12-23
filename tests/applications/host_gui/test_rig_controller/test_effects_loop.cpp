@@ -171,7 +171,7 @@ TEST_F(Small_EffectsLoop, APresetHoldsTheAmplifierOnce)
 {
     build(K_AMPLIFIER);
 
-    const nlohmann::json document = nlohmann::json::parse(controller.save_to_json());
+    const nlohmann::json document = nlohmann::json::parse(controller.save_rig_to_json());
 
     EXPECT_EQ(document.at("nodes").size(), 3u);
 }
@@ -179,9 +179,9 @@ TEST_F(Small_EffectsLoop, APresetHoldsTheAmplifierOnce)
 TEST_F(Small_EffectsLoop, AReloadedPresetRunsTheEffectInTheLoop)
 {
     build(K_AMPLIFIER);
-    const std::string preset = controller.save_to_json();
+    const std::string preset = controller.save_rig_to_json();
 
-    controller.load_from_json(preset);
+    controller.load_rig_from_json(preset);
 
     const std::vector<SlotId> order = controller.slot_order();
     ASSERT_EQ(order.size(), 3u);

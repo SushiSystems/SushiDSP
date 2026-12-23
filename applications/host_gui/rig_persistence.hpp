@@ -28,37 +28,24 @@
 
 #pragma once
 
-#include <cstdint>
 #include <string>
 
 #include <SushiDSP/foundation/core/audio_node.hpp>
 #include <SushiDSP/session/rig_preset/node_catalogue.hpp>
 
-#include "session_timeline.hpp"
 #include "slot_graph.hpp"
 
-/// @brief Says how much of a preset a save writes and a load reads.
-enum class PresetScope : std::uint8_t
-{
-    Session, ///< The rig and the session beside it: the lanes, their clips, the loop and the tempo.
-    Rig      ///< The rig alone; the session is neither written nor touched.
-};
-
-/// @brief Writes a preset from a SlotGraph and a SessionTimeline and reads one back into them.
-/// It reads both; neither knows it exists. The rig half is preset_writer.hpp's and
-/// preset_reader.hpp's, the session half timeline_codec.hpp's.
-/// GUI thread only.
+/// @brief Writes a preset from a SlotGraph with preset_writer.hpp and reads one back into it with
+/// preset_reader.hpp. The graph does not know it exists. GUI thread only.
 class RigPersistence
 {
     public:
-        /// @brief Binds the codec to the graph and the timeline it serializes.
+        /// @brief Binds the codec to the graph it serializes.
         /// @param info The prepare info a loaded preset's scratch graph is built at.
         /// @param graph The rig graph to write from and rebuild into.
-        /// @param session The arrangement to write from and rebuild into.
         /// @param catalogue Resolves each node's type string; it outlives the codec. The default is
         /// the node registry.
         RigPersistence(const SushiDSP::PrepareInfo& info, SlotGraph& graph,
-                       SessionTimeline& session,
                        const SushiDSP::NodeCatalogue& catalogue =
                            SushiDSP::registry_node_catalogue());
 
@@ -70,7 +57,7 @@ class RigPersistence
         /// `"ir_folder"`.
         /// @throws std::runtime_error if the unbypassed graph does not compile, which is what the
         /// preset records; a caller writing to a file must serialize before it truncates the file.
-        std::string save_to_json(PresetScope scope = PresetScope::Session) const;
+        std::string save_to_json() const;
 
         /// @brief Replaces the entire rig from JSON and republishes. Fresh SlotIds are assigned in the
         /// preset's node order. A format 1 preset loads with its room taken out of the chain and kept
@@ -78,12 +65,10 @@ class RigPersistence
         /// @throws std::runtime_error if json_text is malformed, if its format is newer than this build
         /// reads, or if a room it carries is refused.
         /// @see applications/host_gui/README.md, "Preset format"
-        void load_from_json(const std::string& json_text,
-                            PresetScope scope = PresetScope::Session);
+        void load_from_json(const std::string& json_text);
 
     private:
         SushiDSP::PrepareInfo info_;
         SlotGraph& graph_;
-        SessionTimeline& session_;
         const SushiDSP::NodeCatalogue& catalogue_;
 };

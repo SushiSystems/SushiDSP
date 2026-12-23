@@ -117,7 +117,7 @@ TEST_F(Medium_Workspace, ConnectingADeviceOpensARigWithGearInIt)
     run.screen.click("Connect");
 
     ASSERT_NE(run.engine.session(), nullptr);
-    EXPECT_NE(run.engine.session()->selected_rig().save_to_json().find("sushidsp.jmc80"),
+    EXPECT_NE(run.engine.session()->selected_rig().save_rig_to_json().find("sushidsp.jmc80"),
               std::string::npos);
     EXPECT_TRUE(run.screen.shows("48 kHz, 64 frames"));
 }
@@ -154,7 +154,7 @@ TEST_F(Medium_Workspace, GearChosenInTheListReplacesTheAmplifier)
 
     run.screen.double_click(run.screen.place_of("HV-4 Ch3"));
 
-    EXPECT_NE(run.engine.session()->selected_rig().save_to_json().find("sushidsp.hv4"),
+    EXPECT_NE(run.engine.session()->selected_rig().save_rig_to_json().find("sushidsp.hv4"),
               std::string::npos);
 }
 

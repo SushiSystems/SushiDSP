@@ -5,7 +5,7 @@ the arrangement view design spec in the version history,
 plan the arrangement view plan in the version history)
 put musical time under the studio path. Before it, a take started at transport frame 0 and the
 only tempo in the tree was the guitarist's. After it, a lane holds clips at frames, the host
-draws a bar grid, and a recording re-amps at the bar it was played at.
+draws a bar grid, and a recording lies at the bar it was played at.
 
 **Musical time is a map, not a clock.** `MusicalClock` holds a tempo, a meter and nothing else:
 `position_of(frame)` gives a `BarBeat` and `frame_of(bar, beat)` gives a frame back, both in
@@ -47,8 +47,11 @@ lane by two routes: an ImGui drag from the takes browser
 (`ui::FileBrowser`, `ui::DirectoryListing`) and a Windows Explorer drop, queued by
 `FileDropQueue` from the GLFW callback and drained on the next frame in framebuffer pixels.
 `SessionRecorder` places a take on the frames at which it was played, which closes spec §5's
-alignment: a take recorded at bar 5 drives the rig at bar 5
-(`ReAmpsARecordedTakeFromTheBarItWasRecordedAt`).
+alignment: a take recorded at bar 5 drives its track's rig at bar 5.
+
+**A rig knows no timeline.** `RigController` edits, writes and reads one rig. `SessionTimeline` holds the
+lanes, and `session_file` writes both into one project. The plugin plays a rig and has no lanes, so it
+compiles no file of the timeline.
 
 **An mp3 becomes a WAV on the way in.** `dr_mp3` is vendored under `third_party/dr_libs` and
 named only inside `applications/host_gui`: `Mp3Decoder` decodes on a worker thread, `ChannelResampler`

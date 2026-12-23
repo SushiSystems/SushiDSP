@@ -32,35 +32,20 @@
 
 #include "preset_reader.hpp"
 #include "preset_writer.hpp"
-#include "project_format.hpp"
-#include "timeline_codec.hpp"
 
 RigPersistence::RigPersistence(const SushiDSP::PrepareInfo& info, SlotGraph& graph,
-                               SessionTimeline& session, const SushiDSP::NodeCatalogue& catalogue)
-    : info_(info), graph_(graph), session_(session), catalogue_(catalogue)
+                               const SushiDSP::NodeCatalogue& catalogue)
+    : info_(info), graph_(graph), catalogue_(catalogue)
 {
 
 }
 
-std::string RigPersistence::save_to_json(PresetScope scope) const
+std::string RigPersistence::save_to_json() const
 {
-    nlohmann::json document = rig_to_json(graph_, catalogue_);
-    if (scope == PresetScope::Session)
-    {
-        document["format_version"] = K_PROJECT_FORMAT_VERSION;
-        timeline_to_json(session_, document);
-    }
-    return document.dump(2);
+    return rig_to_json(graph_, catalogue_).dump(2);
 }
 
-void RigPersistence::load_from_json(const std::string& json_text, PresetScope scope)
+void RigPersistence::load_from_json(const std::string& json_text)
 {
-    const nlohmann::json document = nlohmann::json::parse(json_text);
-    const RigPlan rig = read_rig_plan(document, info_, catalogue_);
-    if (scope == PresetScope::Session)
-    {
-        apply_timeline(timeline_from_json(upgraded_project(document)), info_.sample_rate,
-                       session_);
-    }
-    apply_rig_plan(rig, graph_);
+    apply_rig_plan(read_rig_plan(nlohmann::json::parse(json_text), info_, catalogue_), graph_);
 }

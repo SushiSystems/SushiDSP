@@ -28,10 +28,12 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <string>
 #include <vector>
 
 #include <gtest/gtest.h>
+#include <nlohmann/json.hpp>
 
 #include "session.hpp"
 #include "session_file.hpp"
@@ -150,7 +152,7 @@ TEST_F(Small_SessionFile, ALoneRigPresetLoadsAsTheFirstTracksRig)
     TestSupport::append_slot(alone, "sushidsp.tubedreamer");
     Session session(K_INFO, catalogue());
 
-    session_from_json(session, alone.save_to_json());
+    session_from_json(session, alone.save_rig_to_json());
 
     EXPECT_EQ(session.rig(0).slot_order().size(), 1u);
     EXPECT_FALSE(session.strip(0).rig_bypassed);
@@ -162,12 +164,33 @@ TEST_F(Small_SessionFile, ALoneRigPresetGivesEachOtherLaneATrackThatPassesItsAud
     TestSupport::append_slot(alone, "sushidsp.tubedreamer");
     Session session(K_INFO, catalogue());
 
-    session_from_json(session, alone.save_to_json());
+    session_from_json(session, alone.save_rig_to_json());
 
-    EXPECT_EQ(session.track_count(), alone.track_count());
-    ASSERT_GT(session.track_count(), 1u);
+    ASSERT_EQ(session.track_count(), SessionTimeline::K_MAX_TRACKS);
     EXPECT_TRUE(session.rig(1).slot_order().empty());
     EXPECT_TRUE(session.strip(1).rig_bypassed);
+}
+
+TEST_F(Small_SessionFile, ARigReadsItsOwnHalfOfAProject)
+{
+    RigController alone = rig(K_INFO);
+
+    alone.load_rig_from_json(two_track_document());
+
+    EXPECT_EQ(alone.slot_order().size(), 1u);
+}
+
+TEST_F(Small_SessionFile, AMalformedTimelineLeavesTheSessionAsItWas)
+{
+    nlohmann::json document = nlohmann::json::parse(two_track_document());
+    document["tracks"] = {{{"index", "first"}}};
+    Session session(K_INFO, catalogue());
+    session.timeline().musical_clock().set_tempo(97.0);
+
+    EXPECT_THROW(session_from_json(session, document.dump()), std::exception);
+
+    EXPECT_TRUE(session.rig(0).slot_order().empty());
+    EXPECT_EQ(session.timeline().musical_clock().beats_per_minute(), 97.0);
 }
 
 TEST_F(Small_SessionFile, NewProjectLeavesOneTrackAndSelectsIt)
