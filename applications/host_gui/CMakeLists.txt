@@ -43,6 +43,7 @@ add_executable(sushidsp_host_gui
     session_bounce.cpp
     session_caretaker.cpp
     session_file.cpp
+    master_codec.cpp
     session_renderer.cpp
     session_presets.cpp
     session_project.cpp

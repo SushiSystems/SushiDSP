@@ -418,11 +418,13 @@ add_executable(sushidsp_tests
     ${CMAKE_SOURCE_DIR}/applications/plugin/parameter_routing.cpp
     applications/host_gui/test_session.cpp
     applications/host_gui/test_session_file.cpp
+    applications/host_gui/test_master_codec.cpp
     applications/host_gui/test_session_bounce.cpp
     applications/host_gui/test_session_caretaker.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/session.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/session_renderer.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/session_file.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/master_codec.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/session_bounce.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/session_caretaker.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/file_drop_queue.cpp

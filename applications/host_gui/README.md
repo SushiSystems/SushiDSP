@@ -28,7 +28,7 @@ code in this directory does.
 | The single handle one rig is reached through | `RigController` |
 | The tracks: up to eight, each a lane of the timeline with a rig and a strip of its own | `Session` |
 | One block of the session, for the device and for the export alike | `SessionRenderer` |
-| The project file, a new project, and one track's rig preset | `session_file.hpp`, `project_format.hpp`, `timeline_codec.hpp` |
+| The project file, a new project, and one track's rig preset | `session_file.hpp`, `project_format.hpp`, `timeline_codec.hpp`, `master_codec.hpp` |
 | Which file a project is in, whether it changed, and the copy of unsaved work | `ProjectKeeper` |
 | Reading takes, recording into a file and deleting a lane's files | `AudioFiles`: `DiskAudioFiles`, `InMemoryAudioFiles` |
 | Reading and writing the project and preset text files | `TextFiles`: `DiskTextFiles`, `InMemoryTextFiles` |

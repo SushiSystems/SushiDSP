@@ -61,6 +61,7 @@
 - 2026-12-23 — host_gui: Took the timeline out of `RigController`; the session writes both halves of a project, whose format is unchanged (`rig_controller.hpp`, `session_file.cpp`).
 - 2026-12-23 — plugin: Stopped compiling the timeline and the recorder, and dropped three module links it did not use (`applications/plugin/CMakeLists.txt`).
 - 2026-12-23 — host_gui: Split the window into the settings, the view of the rig and the caretaker of a session; `Workspace` only puts them together (`ui/workspace.cpp`).
+- 2026-12-23 — host_gui: Moved the reading and the writing of the master strip out of the project file's unit (`master_codec.hpp`).
 - 2026-12-23 — docs: Wrote the recorder page of the host's design, phases 7 to 12 (`docs/design/GUI_UX_REDESIGN/RECORDER.md`).
 - 2026-12-23 — docs: Wrote why the rack units have circuits of their own (`docs/design/SUSHIDSP/RACK_UNITS.md`).
 - 2026-12-23 — docs: Wrote the look, the rig model, the studio, the effects loop and the shipped rooms into their design topics (`docs/design/GUI_UX_REDESIGN/README.md`, `docs/design/ROOM/README.md`).

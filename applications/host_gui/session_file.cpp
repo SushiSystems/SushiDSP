@@ -29,7 +29,6 @@
 
 #include "session_file.hpp"
 
-#include <algorithm>
 #include <cmath>
 #include <exception>
 #include <stdexcept>
@@ -38,10 +37,9 @@
 #include <nlohmann/json.hpp>
 
 #include <SushiDSP/foundation/log/log.hpp>
-#include <SushiDSP/nodes/fet_limiter/fet_limiter.hpp>
-#include <SushiDSP/nodes/program_eq/program_eq.hpp>
 
 #include "host_gui_log_category.hpp"
+#include "master_codec.hpp"
 #include "project_format.hpp"
 #include "timeline_codec.hpp"
 
@@ -69,63 +67,6 @@ namespace
         strip.soloed = object.value("soloed", strip.soloed);
         strip.rig_bypassed = object.value("rig_bypassed", strip.rig_bypassed);
         return strip;
-    }
-
-    /// @brief Writes a rack unit of the master: its switch and its controls by their ids.
-    nlohmann::json unit_to_json(const MasterUnit& unit, const SushiDSP::NodeDescriptor& descriptor)
-    {
-        nlohmann::json values = nlohmann::json::object();
-        for (std::size_t index = 0; index < descriptor.parameter_count; ++index)
-        {
-            values[descriptor.parameters[index].id] = unit.values[index];
-        }
-        return {{"on", unit.is_on}, {"values", values}};
-    }
-
-    /// @brief Reads a rack unit unit_to_json() wrote; a missing key keeps what is there, and a
-    /// control past its range is held to it.
-    void read_unit(const nlohmann::json& object, const SushiDSP::NodeDescriptor& descriptor,
-                   MasterUnit& unit)
-    {
-        unit.is_on = object.value("on", unit.is_on);
-        const nlohmann::json values = object.value("values", nlohmann::json::object());
-        for (std::size_t index = 0; index < descriptor.parameter_count; ++index)
-        {
-            const SushiDSP::ParameterDescriptor& parameter = descriptor.parameters[index];
-            unit.values[index] = std::clamp(values.value(parameter.id, unit.values[index]),
-                                            parameter.min, parameter.max);
-        }
-    }
-
-    /// @brief Writes the master strip.
-    nlohmann::json master_to_json(const MasterSettings& master)
-    {
-        return {{"equalizer",
-                 unit_to_json(master.equalizer, SushiDSP::program_eq_descriptor())},
-                {"limiter", unit_to_json(master.limiter, SushiDSP::fet_limiter_descriptor())},
-                {"level_db", master.level_db},
-                {"ceiling_on", master.ceiling_on},
-                {"ceiling_db", master.ceiling_db}};
-    }
-
-    /// @brief Reads the master strip of a document; one without it gives a strip at rest.
-    MasterSettings master_from_json(const nlohmann::json& document)
-    {
-        MasterSettings master = default_master_settings();
-        if (!document.contains("master"))
-        {
-            return master;
-        }
-        const nlohmann::json& object = document.at("master");
-        const nlohmann::json nothing = nlohmann::json::object();
-        read_unit(object.value("equalizer", nothing), SushiDSP::program_eq_descriptor(),
-                  master.equalizer);
-        read_unit(object.value("limiter", nothing), SushiDSP::fet_limiter_descriptor(),
-                  master.limiter);
-        master.level_db = object.value("level_db", master.level_db);
-        master.ceiling_on = object.value("ceiling_on", master.ceiling_on);
-        master.ceiling_db = object.value("ceiling_db", master.ceiling_db);
-        return master;
     }
 
     /// @brief Reads the strip a lane of a one-rig preset had: the lane's own gain, pan, mute and
@@ -176,7 +117,9 @@ void session_from_json(Session& session, const std::string& json_text)
     session.rig(0).load_rig_from_json(json_text);
     apply_timeline(timeline, session.info().sample_rate, session.timeline());
     session.match_timeline();
-    session.master().set_settings(master_from_json(document));
+    session.master().set_settings(document.contains("master")
+                                      ? master_from_json(document.at("master"))
+                                      : default_master_settings());
 
     if (!document.contains("track_rigs"))
     {
