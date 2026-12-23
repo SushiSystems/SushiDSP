@@ -39,6 +39,7 @@
 
 #include "rig_controller.hpp"
 #include "applications/host_gui/rig_products_in_memory_files.hpp"
+#include "applications/host_gui/rig_steps.hpp"
 #include "applications/host_gui/wav_fixture.hpp"
 #include <SushiDSP/nodes/capture/transport.hpp>
 
@@ -56,31 +57,8 @@ namespace
     {
     };
 
-    /// @brief Places clips of one file on a lane, one every 512 frames from frame 0.
-    /// @param controller The rig.
-    /// @param lane The lane.
-    /// @param path The take's file.
-    /// @param count How many clips to place.
-    /// @return How many clips the rig took.
-    std::size_t place_clips_every_512_frames(RigController& controller, std::size_t lane,
-                                             const std::string& path, std::size_t count)
-    {
-        std::size_t placed = 0;
-        std::string error;
-        for (std::size_t index = 0; index < count; ++index)
-        {
-            if (controller.place_clip(lane, path, index * 512u, error))
-            {
-                ++placed;
-            }
-        }
-        return placed;
-    }
-
-    /// @brief Writes one block of dry take into the rig's recording bus: 0.5 and -0.25 first, then
-    /// silence.
-    /// @return True when the bus took the block.
-    bool write_dry_block(RigController& controller, std::uint32_t block)
+    /// @brief Records one block of dry take while the tape rolls: 0.5 and -0.25, then silence.
+    void write_dry_block(RigController& controller, std::uint32_t block)
     {
         std::vector<float> dry(block, 0.0f);
         dry[0] = 0.5f;
@@ -88,15 +66,15 @@ namespace
         std::vector<float> left(block, 0.0f);
         std::vector<float> right(block, 0.0f);
         const float* processed[2] = {left.data(), right.data()};
-        return controller.recording_bus().write(processed, dry.data(), block);
+        controller.session()->recorder().write(processed, dry.data(), block, true);
     }
 
-    /// @brief Builds a preset written before the arrangement existed: one screamer and one track
+    /// @brief Builds a preset written before the arrangement existed: one dreamer and one track
     /// row, lane 2 "rhythm" at gain 0.5, whose take is @p path.
     std::string pre_dt_preset(const std::string& path)
     {
         nlohmann::json preset = nlohmann::json::parse(
-            R"({"nodes":[{"id":0,"type":"sushidsp.tubescreamer","params":{},"inputs":[]}]})");
+            R"({"nodes":[{"id":0,"type":"sushidsp.tubedreamer","params":{},"inputs":[]}]})");
         nlohmann::json row = nlohmann::json::object();
         row["index"] = 2;
         row["name"] = "rhythm";
@@ -124,7 +102,7 @@ TEST_F(Small_RigControllerClips, PlacesAClipAtTheFrameAsked)
     EXPECT_EQ(controller.clip(1, 0).start_frame, 12345u);
     EXPECT_EQ(controller.clip(1, 0).take_offset, 0u);
     EXPECT_EQ(controller.clip(1, 0).length_frames, 256u);
-    EXPECT_TRUE(controller.track_is_loaded(1));
+    EXPECT_EQ(controller.clip_count(1), 1u);
     EXPECT_EQ(controller.track_name(1), TestSupport::path_stem_of(path));
 }
 
@@ -139,22 +117,7 @@ TEST_F(Small_RigControllerClips, RefusesAFileThatWillNotParseWithAReason)
 
     EXPECT_FALSE(error.empty());
     EXPECT_EQ(controller.clip_count(0), 0u);
-    EXPECT_FALSE(controller.track_is_loaded(0));
-}
-
-TEST_F(Small_RigControllerClips, RefusesAClipPastTheLaneLimit)
-{
-    const std::string path =
-        add_wav("clip.wav", TestSupport::make_test_signal(256), 48000);
-    RigController controller = rig({48000.0, 64, 2});
-    const std::size_t limit = SushiDSP::TrackTimeline::K_MAX_CLIPS;
-    ASSERT_EQ(place_clips_every_512_frames(controller, 0, path, limit), limit);
-
-    std::string error;
-    EXPECT_FALSE(controller.place_clip(0, path, limit * 512u, error));
-
-    EXPECT_FALSE(error.empty());
-    EXPECT_EQ(controller.clip_count(0), limit);
+    EXPECT_EQ(controller.clip_count(0), 0u);
 }
 
 TEST_F(Small_RigControllerClips, PlacesTwoClipsFromOneFileWithOneTakeInMemory)
@@ -171,21 +134,6 @@ TEST_F(Small_RigControllerClips, PlacesTwoClipsFromOneFileWithOneTakeInMemory)
     EXPECT_EQ(controller.player().takes().size(), 1u);
 }
 
-TEST_F(Small_RigControllerClips, RefusesAClipThatOverlapsOneTheLaneHolds)
-{
-    const std::string path =
-        add_wav("clip.wav", TestSupport::make_test_signal(256), 48000);
-    RigController controller = rig({48000.0, 64, 2});
-    std::string error;
-    ASSERT_TRUE(controller.place_clip(0, path, 1000, error)) << error;
-
-    EXPECT_FALSE(controller.place_clip(0, path, 1100, error));
-
-    EXPECT_NE(error.find("overlap"), std::string::npos) << error;
-    EXPECT_EQ(controller.clip_count(0), 1u);
-    EXPECT_EQ(controller.clip(0, 0).start_frame, 1000u);
-}
-
 TEST_F(Small_RigControllerClips, MovingAClipKeepsTheLaneSortedByStartFrame)
 {
     const std::string path =
@@ -198,21 +146,6 @@ TEST_F(Small_RigControllerClips, MovingAClipKeepsTheLaneSortedByStartFrame)
     ASSERT_TRUE(controller.move_clip(0, 0, 5000, error)) << error;
 
     EXPECT_EQ(controller.clip(0, 0).start_frame, 1000u);
-    EXPECT_EQ(controller.clip(0, 1).start_frame, 5000u);
-}
-
-TEST_F(Small_RigControllerClips, RefusesToMoveAClipOntoAnother)
-{
-    const std::string path =
-        add_wav("clip.wav", TestSupport::make_test_signal(256), 48000);
-    RigController controller = rig({48000.0, 64, 2});
-    std::string error;
-    ASSERT_TRUE(controller.place_clip(0, path, 1000, error)) << error;
-    ASSERT_TRUE(controller.place_clip(0, path, 5000, error)) << error;
-
-    EXPECT_FALSE(controller.move_clip(0, 1, 900, error));
-
-    EXPECT_NE(error.find("overlap"), std::string::npos) << error;
     EXPECT_EQ(controller.clip(0, 1).start_frame, 5000u);
 }
 
@@ -231,7 +164,7 @@ TEST_F(Small_RigControllerClips, RemovingAClipLeavesTheOthersInOrder)
     EXPECT_EQ(controller.clip(0, 0).start_frame, 5000u);
 }
 
-TEST_F(Medium_RigControllerClipsRecording, StopsARecordingIntoAClipAtTheArmedFrame)
+TEST_F(Medium_RigControllerClipsRecording, ARecordingEndsAsAClipWhereTheTapeStood)
 {
     RigController controller = rig({48000.0, 64, 2});
     controller.set_take_folder("takes");
@@ -239,8 +172,7 @@ TEST_F(Medium_RigControllerClipsRecording, StopsARecordingIntoAClipAtTheArmedFra
     controller.transport().seek(12345);
     std::string error;
     ASSERT_TRUE(controller.arm_recording("RigControllerStopsARecording", error)) << error;
-    ASSERT_EQ(controller.armed_frame(), 12345u);
-    ASSERT_TRUE(write_dry_block(controller, 64));
+    write_dry_block(controller, 64);
 
     controller.stop_recording(&error);
 
@@ -249,6 +181,25 @@ TEST_F(Medium_RigControllerClipsRecording, StopsARecordingIntoAClipAtTheArmedFra
     EXPECT_EQ(controller.clip(2, 0).start_frame, 12345u);
     EXPECT_EQ(controller.clip(2, 0).length_frames, 64u);
     EXPECT_NE(controller.clip(2, 0).path.find("-dry.wav"), std::string::npos);
+}
+
+TEST_F(Medium_RigControllerClipsRecording, RecordsASecondTakeOfOneNameIntoAFileOfItsOwn)
+{
+    RigController controller = rig({48000.0, 64, 2});
+    controller.set_take_folder("takes");
+    std::string error;
+    controller.set_record_track(0);
+    ASSERT_TRUE(controller.arm_recording("take", error)) << error;
+    write_dry_block(controller, 64);
+    controller.stop_recording(&error);
+    controller.set_record_track(1);
+    ASSERT_TRUE(controller.arm_recording("take", error)) << error;
+    write_dry_block(controller, 64);
+    controller.stop_recording(&error);
+
+    ASSERT_EQ(controller.clip_count(0), 1u);
+    ASSERT_EQ(controller.clip_count(1), 1u);
+    EXPECT_NE(controller.clip(0, 0).path, controller.clip(1, 0).path);
 }
 
 TEST_F(Medium_RigControllerClipsRecording, ReAmpsARecordedTakeFromTheBarItWasRecordedAt)
@@ -263,7 +214,7 @@ TEST_F(Medium_RigControllerClipsRecording, ReAmpsARecordedTakeFromTheBarItWasRec
     controller.transport().seek(bar_five);
     std::string error;
     ASSERT_TRUE(controller.arm_recording("RigControllerReAmpsARecordedTake", error)) << error;
-    ASSERT_TRUE(write_dry_block(controller, block));
+    write_dry_block(controller, block);
     controller.stop_recording(&error);
     ASSERT_TRUE(error.empty()) << error;
     ASSERT_EQ(controller.clip_count(0), 1u);
@@ -274,12 +225,14 @@ TEST_F(Medium_RigControllerClipsRecording, ReAmpsARecordedTakeFromTheBarItWasRec
     controller.transport().play();
 
     controller.transport().seek(0);
-    controller.reamp_player().process(assembled_pointer, 1, block, controller.transport());
+    controller.session()->reamp_player().process(assembled_pointer, 1, block,
+                                                    controller.transport());
     TestSupport::expect_same_signal(assembled, std::vector<float>(block, 0.0f));
 
     std::fill(assembled.begin(), assembled.end(), 0.0f);
     controller.transport().seek(bar_five);
-    controller.reamp_player().process(assembled_pointer, 1, block, controller.transport());
+    controller.session()->reamp_player().process(assembled_pointer, 1, block,
+                                                    controller.transport());
     EXPECT_EQ(assembled[0], 0.5f);
     EXPECT_EQ(assembled[1], -0.25f);
 }
@@ -291,7 +244,7 @@ TEST_F(Small_RigControllerClips, RoundTripsTheClipsOfTwoLanesThroughJson)
     const std::string second =
         add_wav("clip_b.wav", TestSupport::make_test_signal(128), 48000);
     RigController source = rig({48000.0, 64, 2});
-    source.append("sushidsp.tubescreamer");
+    TestSupport::append_slot(source, "sushidsp.tubedreamer");
     std::string error;
     ASSERT_TRUE(source.place_clip(0, first, 0, error)) << error;
     ASSERT_TRUE(source.place_clip(0, second, 96000, error)) << error;
@@ -317,10 +270,10 @@ TEST_F(Small_RigControllerClips, SavingALoadedPresetWritesTheSameText)
     const std::string first =
         add_wav("clip_a.wav", TestSupport::make_test_signal(256), 48000);
     RigController source = rig({48000.0, 64, 2});
-    source.append("sushidsp.tubescreamer");
+    TestSupport::append_slot(source, "sushidsp.tubedreamer");
     std::string error;
     ASSERT_TRUE(source.place_clip(0, first, 0, error)) << error;
-    source.transport().set_loop(4800, 9600);
+    source.session()->set_span({4800, 9600, true, false});
     const std::string saved = source.save_to_json();
     RigController target = rig({48000.0, 64, 2});
     target.load_from_json(saved);
@@ -331,7 +284,7 @@ TEST_F(Small_RigControllerClips, SavingALoadedPresetWritesTheSameText)
 TEST_F(Small_RigControllerClips, RoundTripsTheTempoAndTheMeterThroughJson)
 {
     RigController source = rig({48000.0, 64, 2});
-    source.append("sushidsp.tubescreamer");
+    TestSupport::append_slot(source, "sushidsp.tubedreamer");
     source.musical_clock().set_tempo(137.5);
     source.musical_clock().set_meter(7, 8);
     RigController target = rig({48000.0, 64, 2});
@@ -346,7 +299,7 @@ TEST_F(Small_RigControllerClips, RoundTripsTheTempoAndTheMeterThroughJson)
 TEST_F(Small_RigControllerClips, RoundTripsTheMetronomeThroughJson)
 {
     RigController source = rig({48000.0, 64, 2});
-    source.append("sushidsp.tubescreamer");
+    TestSupport::append_slot(source, "sushidsp.tubedreamer");
     source.metronome().set_enabled(true);
     source.metronome().set_level(0.25f);
     RigController target = rig({48000.0, 64, 2});

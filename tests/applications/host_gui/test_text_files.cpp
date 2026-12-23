@@ -75,6 +75,19 @@ namespace
 
         EXPECT_NE(error.find(path), std::string::npos) << error;
     }
+
+    void expect_a_removed_file_is_gone_and_a_second_removal_is_no_failure(TextFiles& files,
+                                                                          const std::string& path)
+    {
+        std::string error;
+        ASSERT_TRUE(files.write(path, "text", error)) << error;
+
+        EXPECT_EQ(files.remove(path), "");
+
+        std::string text;
+        EXPECT_FALSE(files.read(path, text, error));
+        EXPECT_EQ(files.remove(path), "");
+    }
 } // namespace
 
 TEST(Small_TextFilesContract, InMemoryWrittenTextReadsBackByteForByte)
@@ -128,4 +141,18 @@ TEST(Small_InMemoryTextFiles, AWriteToARefusedPathFailsAndLeavesNoFile)
 
     EXPECT_NE(error.find("memory/locked.json"), std::string::npos) << error;
     EXPECT_FALSE(files.exists("memory/locked.json"));
+}
+
+TEST(Small_TextFilesContract, InMemoryARemovedFileIsGone)
+{
+    SushiDSP::host::InMemoryTextFiles files;
+    expect_a_removed_file_is_gone_and_a_second_removal_is_no_failure(files, "memory/gone.json");
+}
+
+TEST(Medium_TextFilesContract, DiskARemovedFileIsGone)
+{
+    SushiDSP::host::DiskTextFiles files;
+    const std::string path = TestSupport::temp_fixture_path("contract_gone.json");
+    const TestSupport::RemoveAtExit cleanup(path);
+    expect_a_removed_file_is_gone_and_a_second_removal_is_no_failure(files, path);
 }

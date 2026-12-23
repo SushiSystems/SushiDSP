@@ -122,6 +122,15 @@ namespace
     {
         EXPECT_EQ(files.remove(path), "");
     }
+
+    void expect_a_file_exists_once_it_is_written(AudioFiles& files, const std::string& path)
+    {
+        const bool before = files.exists(path);
+        write_channels(files, path, Format::Float32, 48000.0, {{0.5f}});
+
+        EXPECT_FALSE(before);
+        EXPECT_TRUE(files.exists(path));
+    }
 } // namespace
 
 TEST(Small_AudioFilesContract, InMemoryFloat32FileReadsBackAsWritten)
@@ -204,6 +213,20 @@ TEST(Medium_AudioFilesContract, DiskRemovingAMissingFileReportsNothing)
     SushiDSP::host::DiskAudioFiles files;
     expect_removing_a_missing_file_reports_nothing(
         files, TestSupport::temp_fixture_path("contract_never_there.wav"));
+}
+
+TEST(Small_AudioFilesContract, InMemoryAFileExistsOnceItIsWritten)
+{
+    SushiDSP::host::InMemoryAudioFiles files;
+    expect_a_file_exists_once_it_is_written(files, "memory/exists.wav");
+}
+
+TEST(Medium_AudioFilesContract, DiskAFileExistsOnceItIsWritten)
+{
+    SushiDSP::host::DiskAudioFiles files;
+    const std::string path = TestSupport::temp_fixture_path("contract_exists.wav");
+    const TestSupport::RemoveAtExit cleanup(path);
+    expect_a_file_exists_once_it_is_written(files, path);
 }
 
 TEST(Small_InMemoryAudioFiles, AnAddedFileReadsBackWithItsRateAndChannels)

@@ -89,7 +89,7 @@ namespace ui
         const Palette& colors = palette();
         ImDrawList* draw = ImGui::GetWindowDrawList();
         const ImU32 handle_color =
-            to_imu32((hovered || active) ? colors.accent : colors.muted_text);
+            to_imu32((hovered || active) ? colors.accent : colors.dim);
 
         const ImVec2 center(origin.x + strip_size.x * 0.5f, origin.y + strip_size.y * 0.5f);
         const ImVec2 handle_min =
@@ -124,6 +124,6 @@ namespace ui
         const ImVec2 line_max = vertical ? ImVec2(center.x + 0.5f, origin.y + strip_size.y)
                                          : ImVec2(origin.x + strip_size.x, center.y + 0.5f);
         ImGui::GetWindowDrawList()->AddRectFilled(line_min, line_max,
-                                                  to_imu32(palette().muted_text));
+                                                  to_imu32(palette().dim));
     }
 } // namespace ui

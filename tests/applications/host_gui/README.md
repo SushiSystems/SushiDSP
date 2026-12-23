@@ -7,8 +7,11 @@ Headers only the tests of this folder include, as `"applications/host_gui/<name>
 | Helper | Does |
 | --- | --- |
 | `hrtf_asset.hpp` | Builds the bytes of an HRTF asset of six directions, the file `convert_hrtf.py` writes |
+| `lane_states.hpp` | Builds clips and arrangements out of a few numbers and finds a clip by its file |
 | `in_memory_room.hpp` | The in-memory adapter of the `RoomHost` port: a room node that holds its arrangement and renders silence |
+| `path_rig.hpp` | The rigs of one path the chain tests start from, and what they read of a rig |
 | `remove_at_exit.hpp` | The guard that removes a file when a test ends |
+| `rig_steps.hpp` | The edits the rig controller tests build a rig with, a slot at a time |
 | `rig_products.hpp` | The fixture that builds rigs on a catalogue the test owns, not on the node registry |
 | `rig_products_in_memory_files.hpp` | The fixture that builds rigs and sessions on audio and text files kept in memory |
 | `wav_fixture.hpp` | Writes the small WAV files the rig tests read back, each in the test temporary folder |
@@ -37,13 +40,22 @@ The interior bound is two stopband levels of the kernel (-100.477 dB) plus two f
 tone is measured at 4e-6. The first and last samples read a filter that has silence on one side of
 it, and stay within the characterised 0.035, which no derivation backs.
 
+## `test_mp3_encoder.cpp`
+
+### `AnEncodedToneDecodesAtItsRateItsLengthAndItsLevel`
+
+The tone comes back at the level it went in, within what the format may take. LAME scales its input by a
+factor per bitrate so that a loud mix does not clip after decoding; the smallest factor of its table is
+0.95, which is 0.45 dB, and the one at 320 kb/s is 1. Noise 40 dB under the tone adds 0.0004 dB to its
+root mean square. The bound of 0.5 dB covers both, and a channel at half its level is 6 dB out. The level
+is read over the middle half, away from the frames the codec's delay leaves partly silent.
+
 ## The rig controller files
 
 The tests of the rig controller sit in the folder `test_rig_controller/`, one file per subject:
 `test_chain.cpp`, `test_bypass.cpp`, `test_preset.cpp`, `test_cabinet.cpp`, `test_tracks.cpp`,
-`test_clips.cpp`, `test_room.cpp` and `test_logging.cpp`. The timeline cases are in
-`test_session_timeline.cpp` and the selection cases in `test_slot_selection.cpp`. Every rig is built
-on `tests/applications/host_gui/rig_products.hpp`, a fixture whose catalogue lists the products the cases name, so
+`test_clips.cpp`, `test_room.cpp`, `test_effects_loop.cpp` and `test_logging.cpp`. The timeline cases are in
+`test_session_timeline.cpp`. Every rig is built on `tests/applications/host_gui/rig_products.hpp`, a fixture whose catalogue lists the products the cases name, so
 no case reaches the process-wide node registry. The cases that load a take, place a clip or write a
 preset file build their rigs and sessions on `tests/applications/host_gui/rig_products_in_memory_files.hpp`, which
 adds the in-memory adapters of the audio file port and the text file port. The WAV writers of the
@@ -59,6 +71,7 @@ case. The cases the contract cannot state, such as refusing a path or an unreada
 `Small_InMemoryAudioFiles` and `Small_InMemoryTextFiles`. The expected samples are exact: 0.5, 0.25 and
 0.125 are dyadic, and the 16-bit file holds a sample as lround(x * 32767) / 32768, which is 16384, 8192
 and 32767 over 32768 for 0.5, 0.25 and a clamped 2.0.
+
 ## `test_hrtf_files.cpp`
 
 The contract of the `HrtfFiles` port (`applications/host_gui/hrtf_files.hpp`): an asset reads back byte
@@ -75,16 +88,10 @@ republished a two-node, zero-edge graph, which RigGraph::compile() rejects for h
 case builds the shape from routing nodes only. A splitter copies its input and the mixer sums its
 inputs at gain 1 each (`gains_` starts at 1.0 and `process` accumulates `input * gain`), so a block
 that enters the root leaves the sink as 0 + x + x, which is exactly 2x in binary floating point.
-The case compares every sample bit for bit. The old case used a screamer and an amplifier in the
+The case compares every sample bit for bit. The old case used a dreamer and an amplifier in the
 branches; their output has no closed form, so it asserted nothing about the block.
 
-### `AddBranchBuildsTheParallelShapeTheGuiOffers`
-
-The whole point of the feature, in the order a user performs it: drag a source, a splitter and one
-effect into a straight line, then drop a second effect on the splitter's open row. add_branch() is
-what turns that one drop into the four-edge shape RigGraph::compile() accepts, mixer and all.
-
-### `AppendWithUnknownDescriptorIdKeepsTheSlotAndBuildsNoNodeForIt`
+### `AProductNobodyListsKeepsItsSlotAndGetsNoNode`
 
 A slot whose descriptor id the catalogue does not list is kept when the graph publishes: it stays in
 the slot order and keeps its descriptor id, the graph builds no node for it, and the node after it is
@@ -171,24 +178,32 @@ The first edit publishes at once and every later one only after 1 / 30 s has pas
 previous publish. The injected clock moves one millisecond per edit, so the count is exact: edits
 0, 34, 68 and on, 1 + floor(299 / 34).
 
+## The arrangement's edits
+
+`test_arrangement_edits.cpp`, `test_lane_composition.cpp` and `test_recorded_takes.cpp` give a function an
+arrangement or a list of runs and read what it returns. Lengths are round numbers of frames, so every
+expected frame is a sum a reader can do in the head.
+
+## `test_session_recorder.cpp`
+
+The session runs at a thousand frames a second in blocks of a hundred, so a block is a tenth of a second.
+A test plays blocks of one level into `SessionRecorder::write` and moves the tape as the renderer does. The
+cases are `Medium_SessionRecorder`, because `TrackRecorder` drains its rings on a thread.
+
+## `test_master_strip.cpp`
+
+The strip's stages are out unless a case switches one in, so what comes out is the fader's gain times what
+went in. The case of the ceiling reads the output with a `TruePeak` of its own.
+
+## `test_track_freezer.cpp`
+
+A freeze renders on a thread, so the cases are `Medium_TrackFreezer` and wait for the state to change,
+four seconds at most. The frozen clip is a constant that passes an empty rig, so the file holds that constant.
+
 ## `test_session_timeline.cpp`
 
 The lane cases build a SessionTimeline alone; the preset cases build a SlotGraph and a RigPersistence
 on the fixture's catalogue.
-
-## `test_slot_selection.cpp`
-
-A SlotId stays valid across insert, move and remove, unlike the old int-index scheme, so the only
-remaining job is dropping a selection that names no live slot.
-
-## `test_rig_topology.cpp`
-
-### `RigTopologyOpeningTheSecondPathReportsItAndLeavesItEmpty`
-
-`// The path the model opens starts empty.`
-
-The model holds identities, so the path it opens starts empty: filling it from the main path is
-the caller's work.
 
 ## `test_topology_applier.cpp`
 
@@ -205,14 +220,9 @@ built a cabinet rig took 4 to 9 s against 2 s for a rig of two pedals. The acous
 are checked in `tests/nodes/room/`, and the rig's own use of the real room in
 `test_rig_controller/test_room.cpp`, so no promise leaves the suite.
 
-### `TopologyApplierOpeningAPathCopiesTheMainPathWithItsParameters`
+## `test_legacy_room_migration.cpp`
 
-`// The opened path carries a copy of the main path.`
-
-The main path is untouched and the path that opened carries a copy of it, the knob position
-included.
-
-### `MigratingAnOldRoomHeardByAMicrophoneRestoresItsLevelOnTheStrip`
+### `AnOldRoomHeardByAMicrophoneRestoresItsLevelOnTheStrip`
 
 The strip of a centred microphone is 10 log10(2) = 3.0103 dB down a side, so the migration adds that
 amount back to the old level. It adds the decimal 3.0103 held in a float. The oracle is the old
@@ -239,7 +249,13 @@ binary. The bound allows four roundings against the oracle for the path the samp
 gain, the add of the live input, the strip gain and the add into the master. A rig that holds one
 mixer with `gain_0` at 0.5 halves a lane, because a mono mixer reads host channel 0 and the render
 copies its one channel to both sides; the bypassed rig leaves the lane at 0.5 and the engaged one
-brings it to 0.25.
+brings it to 0.25. The fixture switches the master's ceiling out: it would hold the mix back by more than
+the block the cases read.
+
+### `ARigAtRestSoundsAgainWithTheFirstSampleItIsFed`
+
+The case plays one block, renders silence for `K_TAIL_HOLD_SECONDS` and a block more, and plays again. A
+rig that was skipped for good, or that missed the block it woke in, would leave the sample at 0.
 
 ## `test_session_file.cpp`
 
@@ -254,5 +270,7 @@ times 10^(-6.0206 / 20) to within three roundings, as in the strip cases. The cl
 files of the in-memory audio file adapter, so the cases are `Small_SessionBounce`. The clip is 4800 frames,
 which is 75 blocks of 64, so block 75 is the first silent one. The tail ends after
 floor(0.5 * 48000 / 64) + 1 = 376 silent blocks, so the file holds 4800 + 376 * 64 frames, exactly.
+The master of the session is that of a new project, whose ceiling holds the mix back; the export leaves those
+frames out, so none of the counts moves. The mix stays under the ceiling, which passes it bit for bit.
 The test target compiles `session_bounce.cpp` without `SUSHIDSP_HAVE_LAME`, so an MP3 request is
 refused; a build of the target with the encoder would change that case.

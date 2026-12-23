@@ -41,18 +41,19 @@
 #include <SushiDSP/foundation/core/rt_graph_slot.hpp>
 #include <SushiDSP/nodes/room/room_arrangement.hpp>
 #include <SushiDSP/nodes/room/room_host.hpp>
-#include <SushiDSP/nodes/room/room_scene.hpp>
 
+#include "cabinet_responses.hpp"
 #include "rig_persistence.hpp"
 #include "session_timeline.hpp"
 #include "slot_graph.hpp"
+#include "slot_settings.hpp"
 
 /// @brief The host's single handle on a rig: it holds the slot graph, the session timeline and
 /// the preset codec, and forwards to whichever of the three owns the call. GUI thread only.
 /// A slot is named by a SlotId, stable across every insert, move and remove, and unrelated to
 /// the SushiDSP::NodeHandle RigGraph::add_node() assigns fresh on each rebuild.
 /// @see the stereo tracks design spec in the version history
-class RigController
+class RigController : public SlotSettings, public CabinetResponses
 {
     public:
         /// @brief The slot identity type, owned by ui::Geometry so the layout layer can name it
@@ -113,13 +114,10 @@ class RigController
         /// already holds is a no-op: the rig never carries the same edge twice.
         /// @param publish_now Pass false to batch several structural edits into one rebuild; call
         /// publish() once when done.
-        void connect(SlotId from, SlotId to, bool publish_now = true,
-                     std::uint32_t from_port = 0);
-
-        /// @brief Removes a single edge, if present, and republishes.
-        /// @param publish_now Pass false to batch several structural edits into one rebuild; call
-        /// publish() once when done.
-        void disconnect(SlotId from, SlotId to, bool publish_now = true);
+        /// @param from_port The upstream output port, K_LOOP_SEND_PORT for an amplifier's send.
+        /// @param to_port The downstream input port, K_LOOP_RETURN_PORT for its return.
+        void connect(SlotId from, SlotId to, bool publish_now = true, std::uint32_t from_port = 0,
+                     std::uint32_t to_port = 0);
 
         /// @brief Removes a live slot and every edge touching it, then republishes. A slot with one
         /// upstream and one downstream edge leaves its two neighbours joined, so the chain around the
@@ -147,39 +145,14 @@ class RigController
         /// @brief Reports whether a slot is bypassed.
         /// @param slot The slot.
         /// @return True when the slot is live and bypassed.
-        bool is_bypassed(SlotId slot) const;
-
-        /// @brief Adds a new slot connected after the chain's current tail (or as the sole slot, if
-        /// the rig is empty) and republishes. Convenience for the common linear-append case.
-        /// @return The new slot's id.
-        SlotId append(const std::string& descriptor_id);
-
-        /// @brief Adds a new slot immediately before `following` in chain order (rewiring the one
-        /// edge that must move), or at the very front if `following` is std::nullopt, and
-        /// republishes. Convenience for a linear "insert at this rack position" edit.
-        /// @return The new slot's id.
-        SlotId insert_before(std::optional<SlotId> following, const std::string& descriptor_id);
-
-        /// @brief Adds a node as a second parallel branch out of `splitter`, creating the mixer that
-        /// rejoins the branches when the rig does not already have one, and republishes once for the
-        /// whole edit.
-        /// @param splitter The splitter to branch from.
-        /// @param descriptor_id The NodeDescriptor id to construct for the new branch.
-        /// @return The new slot's id, or std::nullopt when `splitter` is not a live splitter or
-        /// `descriptor_id` is not registered.
-        /// @throws std::runtime_error if the resulting graph does not compile.
-        std::optional<SlotId> add_branch(SlotId splitter, const std::string& descriptor_id);
-
-        /// @brief Moves `moved` so it sits immediately before `following` in chain order (or at the
-        /// very front if `following` is std::nullopt), and republishes.
-        void move_before(SlotId moved, std::optional<SlotId> following);
+        bool is_bypassed(SlotId slot) const override;
 
         /// @brief Sets a parameter on `slot`. Does NOT republish (no structural change) and never
         /// touches the live node directly: the value is stored in the slot graph's own state and
         /// queued on the active RigGraph's lock-free parameter ring, where the audio thread applies
         /// it at the top of its next process() call. If the ring is full the change is dropped and
         /// dropped_parameter_changes() is incremented; the call never blocks.
-        void set_parameter(SlotId slot, const char* param_id, float value);
+        void set_parameter(SlotId slot, const char* param_id, float value) override;
 
         /// @brief Chooses the host input channel a slot reads when it is a root of the graph. Publishes
         /// when publish_now is true; otherwise the next publish() picks it up.
@@ -189,7 +162,7 @@ class RigController
         void set_input_channel(SlotId slot, std::uint32_t channel, bool publish_now = true);
 
         /// @brief Reads the stored value for a parameter on `slot`.
-        float get_parameter(SlotId slot, const char* param_id) const;
+        float get_parameter(SlotId slot, const char* param_id) const override;
 
         /// @brief Installs a cabinet impulse response on the amplifier at `slot`, loading it at the
         /// prepared sample rate and remembering the path so a rebuild or a preset reproduces it. A
@@ -204,7 +177,7 @@ class RigController
         /// @param reason_out Receives the reason when the result is false.
         /// @return True when the node took the impulse response, or the bypassed slot stored it.
         /// @throws std::runtime_error if the file cannot be opened or parsed.
-        bool set_cabinet(SlotId slot, const std::string& path, std::string& reason_out);
+        bool set_cabinet(SlotId slot, const std::string& path, std::string& reason_out) override;
 
         /// @brief Reclaims retired graphs, the retired cabinets of every live node that hosts one,
         /// and the takes both players have retired. Control thread only; call once per GUI frame.
@@ -218,12 +191,16 @@ class RigController
         /// the chain's visual left-to-right order.
         std::vector<SlotId> slot_order() const;
 
+        /// @brief Lists the nodes a slot runs as in the active graph: one, two for an amplifier
+        /// whose loop is in use, or none for a slot that is bypassed or not live.
+        std::vector<SushiDSP::NodeHandle> nodes_of(SlotId slot) const;
+
         /// @brief A slot's NodeDescriptor id.
         /// @return The id, or "" if slot is not live.
-        std::string descriptor_id(SlotId slot) const;
+        std::string descriptor_id(SlotId slot) const override;
 
         /// @brief A slot's cabinet impulse response path, or "" if it has none or hosts no cabinet.
-        std::string cabinet_path(SlotId slot) const;
+        std::string cabinet_path(SlotId slot) const override;
 
         /// @brief Reports whether a slot's node accepts a cabinet impulse response.
         /// @param slot The slot.
@@ -245,6 +222,10 @@ class RigController
         /// bypassed. Control thread only.
         SushiDSP::room::RoomHost* room_host(SlotId slot);
 
+        /// @brief Reads the largest sample a slot played since the last call, and starts over.
+        /// @return The peak; 0 for a slot whose node has no meter. Control thread only.
+        float take_peak(SlotId slot);
+
         /// @brief The arrangement a slot's room carries, the stored one whether or not the last
         /// drag has reached the node yet; a slot with none reads the bare starter room.
         /// @param slot The slot.
@@ -260,18 +241,6 @@ class RigController
         /// @return True when the arrangement was stored, which needs it to be valid.
         bool set_room_arrangement(SlotId slot, const SushiDSP::Room::Arrangement& arrangement,
                                   std::string& error_out);
-
-        /// @brief The shell a slot's room carries, with the listener's pose and the first
-        /// cabinet's; a slot with no arrangement reads the default scene.
-        SushiDSP::room::RoomScene room_scene(SlotId slot) const;
-
-        /// @brief Replaces the shell, the listener's pose and the first cabinet's pose of a slot's
-        /// arrangement from one scene and publishes as set_room_arrangement() does. Microphones
-        /// and further cabinets are left as they are. Control thread.
-        /// @param error_out Receives the reason when the scene is refused; "" otherwise.
-        /// @return True when the scene was stored, which needs the scene to be valid.
-        bool set_room_scene(SlotId slot, const SushiDSP::room::RoomScene& scene,
-                            std::string& error_out);
 
         /// @brief Counts the scenes handed to a slot's room node since the slot went live, so a
         /// test or a status line can see how many of a drag's edits reached the node.
@@ -339,10 +308,10 @@ class RigController
         /// audio. The path is stored raw, machine-local as it is, because the machine owner asked
         /// for exactly that; a preset carried to another machine finds no such folder and the
         /// browser falls back.
-        void set_ir_folder(const std::string& path);
+        void set_ir_folder(const std::string& path) override;
 
         /// @brief The remembered impulse-response folder, or "" when the preset carried none.
-        std::string ir_folder() const;
+        std::string ir_folder() const override;
 
         /// @brief Reports the sample rate every take, the transport and the rig were prepared at.
         /// @return The rate in Hz.
@@ -357,26 +326,6 @@ class RigController
         {
             return info_.channels;
         }
-
-        /// @brief Chooses the signal the host feeds the rig. Control thread; the audio thread reads
-        /// the choice on its next block.
-        /// @param source The live instrument, the re-amp take, or both summed.
-        void set_input_source(RigInputSource source);
-
-        /// @brief Reports the signal the host feeds the rig. Either thread; real-time safe.
-        /// @return The current choice.
-        RigInputSource input_source() const noexcept
-        {
-            return graph_.input_source();
-        }
-
-        /// @brief Replaces a track's clips with one clip of a WAV file starting at frame 0. Control
-        /// thread only.
-        /// @param index Track index; out of range does nothing and reports failure.
-        /// @param path Filesystem path to the WAV file.
-        /// @param error_out Receives the failure message when the load fails.
-        /// @return True when the track now holds the file's audio.
-        bool load_track(std::size_t index, const std::string& path, std::string& error_out);
 
         /// @brief Loads a WAV file and adds it to a lane as one clip beginning at a timeline frame.
         /// @param track Lane index; out of range does nothing and reports failure.
@@ -401,8 +350,7 @@ class RigController
         /// @param track Lane index; out of range does nothing and reports failure.
         /// @param clip_index The clip's index in start_frame order.
         /// @param start_frame The timeline frame the clip's first sample is to land on.
-        /// @param error_out Receives the failure message when either index is out of range or the
-        /// move would overlap another clip on the lane.
+        /// @param error_out Receives the failure message when either index is out of range.
         /// @return True when the clip now starts there; the lane is left as it was otherwise.
         bool move_clip(std::size_t track, std::size_t clip_index, std::uint64_t start_frame,
                        std::string& error_out);
@@ -446,11 +394,6 @@ class RigController
         /// was feeding it. Control thread only.
         /// @param index Track index; out of range does nothing.
         void clear_track(std::size_t index);
-
-        /// @brief Reports whether a track holds audio.
-        /// @param index Track index.
-        /// @return True when the track holds at least one clip.
-        bool track_is_loaded(std::size_t index) const;
 
         /// @brief Reports a track's display name, which defaults to its file's stem.
         /// @param index Track index.
@@ -506,16 +449,6 @@ class RigController
         /// @return True when the re-amp leg now holds that track's arrangement.
         bool set_reamp_track(std::size_t index, std::string& error_out);
 
-        /// @brief Drops the re-amp take, so the re-amp leg contributes silence. Control thread only.
-        void clear_reamp_track();
-
-        /// @brief Reports which track feeds the re-amp leg.
-        /// @return The track index, or std::nullopt when no take is loaded there.
-        std::optional<std::size_t> reamp_track() const
-        {
-            return session_.reamp_track();
-        }
-
         /// @brief Remembers the folder recorded takes are written into. Saved with the preset.
         /// @param path The folder.
         void set_take_folder(const std::string& path);
@@ -535,23 +468,15 @@ class RigController
             return session_.record_track();
         }
 
-        /// @brief Reports the transport frame the last arm_recording() stamped, which is the frame a
-        /// stopped recording's clip begins at.
-        /// @return The frame, or 0 when nothing has been armed.
-        std::uint64_t armed_frame() const noexcept
-        {
-            return session_.armed_frame();
-        }
-
-        /// @brief Opens the processed and dry files for a take, stamps the transport frame the take
-        /// begins at, and puts the transport into Recording. Control thread only.
+        /// @brief Opens the processed and dry files for a take and puts the transport into
+        /// Recording. Control thread only.
         /// @param take_name Base name both file names are built from.
         /// @param error_out Receives the failure message when either file cannot be opened.
         /// @return True when both files opened.
         bool arm_recording(const std::string& take_name, std::string& error_out);
 
-        /// @brief Closes both take files, leaves the transport where it is, and places the dry file
-        /// on record_track() as a clip beginning at armed_frame(). Control thread only.
+        /// @brief Closes both take files, leaves the transport where it is, and places each pass
+        /// of the dry file on the armed lane where it was played. Control thread only.
         /// @param error_out Receives the message when the dry file will not become a clip; a null
         /// pointer discards it.
         void stop_recording(std::string* error_out = nullptr);
@@ -585,24 +510,6 @@ class RigController
         const SushiDSP::TrackPlayer& player() const noexcept
         {
             return session_.player();
-        }
-
-        /// @brief The single-track player the callback adds into the rig's input buffer.
-        SushiDSP::TrackPlayer& reamp_player() noexcept
-        {
-            return session_.reamp_player();
-        }
-
-        /// @brief The pair of recorders the callback writes both legs of a take into.
-        SushiDSP::RecordingBus& recording_bus() noexcept
-        {
-            return session_.recording_bus();
-        }
-
-        /// @brief The pair of recorders, for a reader.
-        const SushiDSP::RecordingBus& recording_bus() const noexcept
-        {
-            return session_.recording_bus();
         }
 
         /// @brief Serializes the current rig to JSON via SushiDSP::serialize_rig_to_json(). Cabinet

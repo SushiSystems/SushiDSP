@@ -23,7 +23,7 @@
 
 /**
  * @file test_level_text.cpp
- * @brief Tests the decibel text and meter fill of LevelText.
+ * @brief Tests the decibel reading and the meter fill of LevelText.
  * @author Mustafa Garip
  */
 
@@ -87,11 +87,4 @@ TEST(Small_LevelText, LevelTextFillClampsAtBothEnds)
     EXPECT_FLOAT_EQ(ui::decibels_to_fill(-60.0f, -60.0f), 0.0f);
     EXPECT_FLOAT_EQ(ui::decibels_to_fill(-100.0f, -60.0f), 0.0f);
     EXPECT_FLOAT_EQ(ui::decibels_to_fill(-30.0f, -60.0f), 0.5f);
-}
-
-TEST(Small_LevelText, LevelTextDecibelLabelFormatsOneDecimalOrNegativeInfinity)
-{
-    EXPECT_EQ(ui::decibel_label(0.0f), "0.0 dB");
-    EXPECT_EQ(ui::decibel_label(-12.34f), "-12.3 dB");
-    EXPECT_EQ(ui::decibel_label(-std::numeric_limits<float>::infinity()), "-inf dB");
 }

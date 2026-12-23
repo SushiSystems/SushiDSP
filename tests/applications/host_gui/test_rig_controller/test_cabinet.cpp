@@ -28,6 +28,8 @@
  * @author Mustafa Garip
  */
 
+#include <cstdint>
+#include <numeric>
 #include <optional>
 #include <string>
 #include <vector>
@@ -36,6 +38,7 @@
 
 #include "rig_controller.hpp"
 #include "applications/host_gui/rig_products_in_memory_files.hpp"
+#include "applications/host_gui/rig_steps.hpp"
 #include <SushiDSP/foundation/log_capture/log_capture.hpp>
 
 namespace
@@ -82,8 +85,8 @@ namespace
 TEST_F(Small_RigControllerCabinet, SaveAndLoadJsonRoundTripsTheCabinetPath)
 {
     RigController original = rig({48000.0, 256, 1});
-    original.append("sushidsp.jcm800");
-    const RigController::SlotId cabinet = original.append("sushidsp.cabinet");
+    TestSupport::append_slot(original, "sushidsp.jmc80");
+    const RigController::SlotId cabinet = TestSupport::append_slot(original, "sushidsp.cabinet");
     ASSERT_TRUE(original.set_cabinet(cabinet, write_impulse()));
 
     RigController reloaded = rig({48000.0, 256, 1});
@@ -94,10 +97,28 @@ TEST_F(Small_RigControllerCabinet, SaveAndLoadJsonRoundTripsTheCabinetPath)
     EXPECT_EQ(reloaded.cabinet_path(order[1]), impulse_path());
 }
 
+TEST_F(Small_RigControllerCabinet, ACabinetWithoutAResponsePassesItsInputUnchanged)
+{
+    constexpr std::uint32_t K_FRAMES = 64;
+    RigController controller = rig({48000.0, K_FRAMES, 1});
+    TestSupport::append_slot(controller, "sushidsp.cabinet");
+    std::vector<float> played(K_FRAMES);
+    std::iota(played.begin(), played.end(), 1.0f);
+    std::vector<float> heard(K_FRAMES, 0.0f);
+    const float* inputs[1] = {played.data()};
+    float* outputs[1] = {heard.data()};
+    SushiDSP::ProcessContext context{outputs, inputs, K_FRAMES, 0.0};
+
+    controller.active_graph()->process(context);
+
+    EXPECT_EQ(heard, played);
+}
+
 TEST_P(Small_RigControllerCabinetRefusal, RefusesACabinetOnASlotThatHostsNone)
 {
     RigController controller = rig({48000.0, 256, 1});
-    const RigController::SlotId slot = controller.append(GetParam().descriptor_id);
+    const RigController::SlotId slot =
+        TestSupport::append_slot(controller, GetParam().descriptor_id);
 
     EXPECT_FALSE(controller.set_cabinet(slot, write_impulse()));
 
@@ -107,14 +128,14 @@ TEST_P(Small_RigControllerCabinetRefusal, RefusesACabinetOnASlotThatHostsNone)
 
 INSTANTIATE_TEST_SUITE_P(
     Rows, Small_RigControllerCabinetRefusal,
-    ::testing::Values(RefusalRow{"Amplifier", "sushidsp.peavey5150"},
-                      RefusalRow{"Delay", "sushidsp.dd3"}),
+    ::testing::Values(RefusalRow{"Amplifier", "sushidsp.amp5051"},
+                      RefusalRow{"Delay", "sushidsp.dt3"}),
     [](const ::testing::TestParamInfo<RefusalRow>& info) { return std::string(info.param.name); });
 
 TEST_F(Small_RigControllerCabinet, SnapshotRestoreKeepsTheParameters)
 {
     RigController controller = rig({48000.0, 64, 1});
-    const RigController::SlotId amp = controller.append("sushidsp.jcm800");
+    const RigController::SlotId amp = TestSupport::append_slot(controller, "sushidsp.jmc80");
     controller.set_parameter(amp, "preamp", 0.9f);
     const std::optional<RigController::SlotSnapshot> saved = controller.snapshot(amp);
     ASSERT_TRUE(saved.has_value());
@@ -123,14 +144,14 @@ TEST_F(Small_RigControllerCabinet, SnapshotRestoreKeepsTheParameters)
     const RigController::SlotId restored = controller.restore(*saved, false);
     controller.publish();
 
-    EXPECT_EQ(controller.descriptor_id(restored), "sushidsp.jcm800");
+    EXPECT_EQ(controller.descriptor_id(restored), "sushidsp.jmc80");
     EXPECT_EQ(controller.get_parameter(restored, "preamp"), 0.9f);
 }
 
 TEST_F(Small_RigControllerCabinet, SnapshotRestoreKeepsTheCabinetPath)
 {
     RigController controller = rig({48000.0, 64, 1});
-    const RigController::SlotId cabinet = controller.append("sushidsp.cabinet");
+    const RigController::SlotId cabinet = TestSupport::append_slot(controller, "sushidsp.cabinet");
     ASSERT_TRUE(controller.set_cabinet(cabinet, write_impulse()));
     const std::optional<RigController::SlotSnapshot> saved = controller.snapshot(cabinet);
     ASSERT_TRUE(saved.has_value());
@@ -145,7 +166,7 @@ TEST_F(Small_RigControllerCabinet, SnapshotRestoreKeepsTheCabinetPath)
 TEST_F(Small_RigControllerCabinet, ACabinetOnANodeThatHostsNoneIsRefusedWithItsCause)
 {
     RigController controller = rig({48000.0, 256, 1});
-    const RigController::SlotId delay = controller.append("sushidsp.dd3");
+    const RigController::SlotId delay = TestSupport::append_slot(controller, "sushidsp.dt3");
     std::string reason;
 
     EXPECT_FALSE(controller.set_cabinet(delay, write_impulse(), reason));
@@ -156,7 +177,7 @@ TEST_F(Small_RigControllerCabinet, ACabinetOnANodeThatHostsNoneIsRefusedWithItsC
 TEST_F(Small_RigControllerCabinet, ACabinetOnANodeThatHostsNoneWritesOneWarnNamingTheFile)
 {
     RigController controller = rig({48000.0, 256, 1});
-    const RigController::SlotId delay = controller.append("sushidsp.dd3");
+    const RigController::SlotId delay = TestSupport::append_slot(controller, "sushidsp.dt3");
     std::string reason;
 
     SushiDSP::LogCapture capture;
@@ -171,7 +192,7 @@ TEST_F(Small_RigControllerCabinet, ACabinetOnANodeThatHostsNoneWritesOneWarnNami
 TEST_F(Small_RigControllerCabinet, ACabinetTheNodeTakesLeavesNoReasonAndNoRecord)
 {
     RigController controller = rig({48000.0, 256, 1});
-    const RigController::SlotId cabinet = controller.append("sushidsp.cabinet");
+    const RigController::SlotId cabinet = TestSupport::append_slot(controller, "sushidsp.cabinet");
     std::string reason = "stale";
 
     SushiDSP::LogCapture capture;

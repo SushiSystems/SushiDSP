@@ -30,12 +30,14 @@
 
 #pragma once
 
+#include <filesystem>
 #include <fstream>
 #include <ios>
 #include <map>
 #include <set>
 #include <sstream>
 #include <string>
+#include <system_error>
 
 namespace SushiDSP::host
 {
@@ -62,9 +64,15 @@ namespace SushiDSP::host
             /// @return False when the file cannot be written.
             virtual bool write(const std::string& path, const std::string& text,
                                std::string& error_out) = 0;
+
+            /// @brief Deletes a file; one that is not there is no failure.
+            /// @param path The file's path.
+            /// @return Empty when the file is gone, otherwise the reason it is not.
+            virtual std::string remove(const std::string& path) = 0;
     };
 
-    /// @brief Adapter that reads and writes the files of the filesystem, byte for byte.
+    /// @brief Adapter that reads and writes the files of the filesystem, byte for byte. It makes
+    /// the folder of a file it writes.
     class DiskTextFiles final : public TextFiles
     {
         public:
@@ -86,6 +94,9 @@ namespace SushiDSP::host
             bool write(const std::string& path, const std::string& text,
                        std::string& error_out) override
             {
+                std::error_code ignored;
+                std::filesystem::create_directories(std::filesystem::path(path).parent_path(),
+                                                    ignored);
                 std::ofstream out(path, std::ios::binary | std::ios::trunc);
                 if (!out)
                 {
@@ -94,6 +105,13 @@ namespace SushiDSP::host
                 }
                 out << text;
                 return static_cast<bool>(out);
+            }
+
+            std::string remove(const std::string& path) override
+            {
+                std::error_code code;
+                std::filesystem::remove(path, code);
+                return code ? code.message() : std::string();
             }
     };
 
@@ -154,6 +172,12 @@ namespace SushiDSP::host
                 }
                 files_[path] = text;
                 return true;
+            }
+
+            std::string remove(const std::string& path) override
+            {
+                files_.erase(path);
+                return std::string();
             }
 
         private:

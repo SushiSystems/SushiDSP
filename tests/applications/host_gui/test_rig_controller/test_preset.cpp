@@ -39,9 +39,12 @@
 #include <nlohmann/json.hpp>
 
 #include "rig_controller.hpp"
+#include "gear_kind.hpp"
 #include "rig_shape.hpp"
+#include "rig_topology.hpp"
 #include "session_timeline.hpp"
 #include "applications/host_gui/rig_products.hpp"
+#include "applications/host_gui/rig_steps.hpp"
 
 namespace
 {
@@ -70,7 +73,7 @@ namespace
                 : info_{48000.0, 64, 2}, timeline_(std::make_shared<SessionTimeline>(info_))
             {
                 RigController source = rig(info_);
-                source.append("sushidsp.dd3");
+                TestSupport::append_slot(source, "sushidsp.dt3");
                 rig_only_ = source.save_rig_to_json();
                 std::string error;
                 timeline_->remove_track(timeline_->track_count() - 1, error);
@@ -138,34 +141,45 @@ namespace
     }
 
     const char* const K_PRESET_WITHOUT_IR_FOLDER = R"({"nodes":[
-        {"id":0,"type":"sushidsp.tubescreamer","params":{},"inputs":[]},
-        {"id":1,"type":"sushidsp.jcm800","params":{},"inputs":[0]}
+        {"id":0,"type":"sushidsp.tubedreamer","params":{},"inputs":[]},
+        {"id":1,"type":"sushidsp.jmc80","params":{},"inputs":[0]}
     ]})";
 
-    const char* const K_IR_FOLDER = "D:/irs/marshall";
+    /// @brief Holds a chain as format 2 wrote it: one list per path, one behind the mixer.
+    const char* const K_FORMAT_TWO_PRESET = R"({"format":2,"nodes":[
+        {"id":0,"type":"sushidsp.tubedreamer","params":{},"inputs":[]},
+        {"id":1,"type":"sushidsp.jmc80","params":{},"inputs":[]},
+        {"id":2,"type":"sushidsp.cabinet","params":{},"inputs":[]},
+        {"id":3,"type":"sushidsp.dt3","params":{},"inputs":[]}],
+        "edges":[{"from":0,"to":1,"port":0},{"from":1,"to":2,"port":0},
+                 {"from":2,"to":3,"port":0}],
+        "shape":{"chain_type":"single","di":false,"branches":[[0,1,2]],"post":[3],
+                 "hidden":{}}})";
+
+    const char* const K_IR_FOLDER = "D:/irs/closed_back";
 } // namespace
 
 TEST_F(Small_RigControllerPreset, SaveAndLoadRoundTripsChainAndParameters)
 {
     RigController original = rig({48000.0, 256, 1});
-    const RigController::SlotId ts = original.append("sushidsp.tubescreamer");
+    const RigController::SlotId ts = TestSupport::append_slot(original, "sushidsp.tubedreamer");
     original.set_parameter(ts, "drive", 0.77f);
-    original.append("sushidsp.jcm800");
+    TestSupport::append_slot(original, "sushidsp.jmc80");
 
     RigController reloaded = rig({48000.0, 256, 1});
     reloaded.load_from_json(original.save_to_json());
 
     const auto order = reloaded.slot_order();
     ASSERT_EQ(order.size(), 2u);
-    EXPECT_EQ(reloaded.descriptor_id(order[0]), "sushidsp.tubescreamer");
-    EXPECT_EQ(reloaded.descriptor_id(order[1]), "sushidsp.jcm800");
+    EXPECT_EQ(reloaded.descriptor_id(order[0]), "sushidsp.tubedreamer");
+    EXPECT_EQ(reloaded.descriptor_id(order[1]), "sushidsp.jmc80");
     EXPECT_EQ(reloaded.get_parameter(order[0], "drive"), 0.77f);
 }
 
 TEST_F(Small_RigControllerPreset, SaveToJsonUsesOwnStoredValueNotLiveNodeState)
 {
     RigController controller = rig({48000.0, 256, 1});
-    const RigController::SlotId ts = controller.append("sushidsp.tubescreamer");
+    const RigController::SlotId ts = TestSupport::append_slot(controller, "sushidsp.tubedreamer");
 
     controller.set_parameter(ts, "drive", 0.9f);
 
@@ -177,10 +191,13 @@ TEST_F(Small_RigControllerPreset, SaveToJsonUsesOwnStoredValueNotLiveNodeState)
 TEST_F(Small_RigControllerPreset, SaveAndLoadRoundTripsAParallelBranch)
 {
     RigController original = rig({48000.0, 256, 1});
-    original.append("sushidsp.tubescreamer");
-    const RigController::SlotId splitter = original.append("sushidsp.splitter");
-    original.append("sushidsp.jcm800");
-    ASSERT_TRUE(original.add_branch(splitter, "sushidsp.tubescreamer").has_value());
+    TestSupport::append_slot(original, "sushidsp.tubedreamer");
+    const RigController::SlotId splitter = TestSupport::append_slot(original, "sushidsp.splitter");
+    TestSupport::append_slot(original, "sushidsp.jmc80");
+    const RigController::SlotId mixed = TestSupport::append_slot(original, "sushidsp.mixer");
+    const RigController::SlotId second = original.add_node("sushidsp.tubedreamer", false);
+    original.connect(splitter, second, false);
+    original.connect(second, mixed);
 
     RigController reloaded = rig({48000.0, 256, 1});
     reloaded.load_from_json(original.save_to_json());
@@ -196,7 +213,7 @@ TEST_F(Small_RigControllerPreset, SaveAndLoadRoundTripsAParallelBranch)
 TEST_P(Small_RigControllerIrFolderKey, SaveToJsonWritesTheIrFolderOnlyWhenOneIsSet)
 {
     RigController controller = rig({48000.0, 64, 1});
-    controller.append("sushidsp.tubescreamer");
+    TestSupport::append_slot(controller, "sushidsp.tubedreamer");
     controller.set_ir_folder(GetParam().folder);
 
     const nlohmann::json parsed = nlohmann::json::parse(controller.save_to_json());
@@ -214,7 +231,7 @@ INSTANTIATE_TEST_SUITE_P(
 TEST_F(Small_RigControllerPreset, LoadFromJsonRestoresTheIrFolder)
 {
     RigController source = rig({48000.0, 64, 1});
-    source.append("sushidsp.tubescreamer");
+    TestSupport::append_slot(source, "sushidsp.tubedreamer");
     source.set_ir_folder(K_IR_FOLDER);
 
     RigController target = rig({48000.0, 64, 1});
@@ -236,7 +253,7 @@ TEST_F(Small_RigControllerPreset, LoadsAPresetWithNoIrFolderKeyWithAnEmptyFolder
 TEST_F(Small_RigControllerPreset, SavesThePlaybackSpeed)
 {
     RigController source = rig({48000.0, 64, 2});
-    source.append("sushidsp.tubescreamer");
+    TestSupport::append_slot(source, "sushidsp.tubedreamer");
     // 0.4 is below the slowest speed the transport takes, so it clamps to 0.5.
     source.transport().set_speed(0.4);
     const std::string saved = source.save_to_json();
@@ -252,7 +269,7 @@ TEST_F(Small_RigControllerPreset, SavesThePlaybackSpeed)
 TEST_F(Small_RigControllerPreset, LoadsAPresetWithoutASpeedAtUnity)
 {
     RigController source = rig({48000.0, 64, 2});
-    source.append("sushidsp.tubescreamer");
+    TestSupport::append_slot(source, "sushidsp.tubedreamer");
     nlohmann::json document = nlohmann::json::parse(source.save_to_json());
     document.at("tempo").erase("playback_speed");
     RigController target = rig({48000.0, 64, 2});
@@ -266,9 +283,9 @@ TEST_F(Small_RigControllerPreset, LoadsAPresetWithoutASpeedAtUnity)
 TEST_F(Small_RigControllerPreset, RefusesAPresetOfANewerFormatBeforeTouchingTheRig)
 {
     RigController controller = rig({48000.0, 64, 2});
-    controller.append("sushidsp.tubescreamer");
+    TestSupport::append_slot(controller, "sushidsp.tubedreamer");
 
-    EXPECT_THROW(controller.load_from_json(R"({"format":3,"nodes":[]})"), std::runtime_error);
+    EXPECT_THROW(controller.load_from_json(R"({"format":4,"nodes":[]})"), std::runtime_error);
 
     EXPECT_EQ(controller.slot_order().size(), 1u);
 }
@@ -276,16 +293,13 @@ TEST_F(Small_RigControllerPreset, RefusesAPresetOfANewerFormatBeforeTouchingTheR
 TEST_F(Small_RigControllerPreset, RoundTripsTheRigsShapeThroughJson)
 {
     RigController source = rig({48000.0, 64, 2});
-    const RigController::SlotId amp = source.append("sushidsp.tubescreamer");
-    const RigController::SlotId strip = source.append("sushidsp.channel_strip");
+    const RigController::SlotId amplifier = TestSupport::append_slot(source, "sushidsp.jmc80");
+    const RigController::SlotId strip = TestSupport::append_slot(source, "sushidsp.stereo_strip");
     RigShape shape;
-    shape.chain_type = ChainType::Single;
-    shape.branches = {{amp}};
-    shape.di = true;
-    shape.di_position = DiPosition::BeforeEffects;
+    shape.topology = RigTopology::from_linear_order({{amplifier, GearKind::Amplifier}});
+    shape.topology.set_di_tap(DiTap::Effects);
     shape.hidden.di_strip = strip;
-    shape.hidden.join = amp;
-    shape.hidden.amp_bus_feeders = {amp, strip};
+    shape.hidden.amp_bus_feeders = {strip};
     source.set_shape(shape);
 
     RigController target = rig({48000.0, 64, 2});
@@ -295,19 +309,37 @@ TEST_F(Small_RigControllerPreset, RoundTripsTheRigsShapeThroughJson)
     const RigShape loaded = *target.shape();
     const std::vector<RigController::SlotId> order = target.slot_order();
     ASSERT_EQ(order.size(), 2u);
-    EXPECT_EQ(loaded.chain_type, ChainType::Single);
-    EXPECT_EQ(loaded.branches, (std::vector<std::vector<RigController::SlotId>>{{order[0]}}));
-    EXPECT_TRUE(loaded.di);
-    EXPECT_EQ(loaded.di_position, DiPosition::BeforeEffects);
+    EXPECT_EQ(loaded.topology.stage({StageKind::Amplifier, 0}),
+              (std::vector<RigController::SlotId>{order[0]}));
+    EXPECT_EQ(loaded.topology.di_tap(), DiTap::Effects);
     EXPECT_EQ(loaded.hidden.di_strip, std::optional<RigController::SlotId>(order[1]));
-    EXPECT_EQ(loaded.hidden.amp_bus_feeders,
-              (std::vector<RigController::SlotId>{order[0], order[1]}));
+    EXPECT_EQ(loaded.hidden.amp_bus_feeders, (std::vector<RigController::SlotId>{order[1]}));
+}
+
+TEST_F(Small_RigControllerPreset, AFormatTwoPresetsPathsBecomeStagesByTheirGear)
+{
+    RigController controller = rig({48000.0, 64, 2});
+
+    controller.load_from_json(K_FORMAT_TWO_PRESET);
+
+    ASSERT_TRUE(controller.shape().has_value());
+    const RigTopology& topology = controller.shape()->topology;
+    const std::vector<RigController::SlotId> order = controller.slot_order();
+    ASSERT_EQ(order.size(), 4u);
+    EXPECT_EQ(topology.stage({StageKind::Preamp, 0}),
+              (std::vector<RigController::SlotId>{order[0]}));
+    EXPECT_EQ(topology.stage({StageKind::Amplifier, 0}),
+              (std::vector<RigController::SlotId>{order[1]}));
+    EXPECT_EQ(topology.stage({StageKind::Cabinet, 0}),
+              (std::vector<RigController::SlotId>{order[2]}));
+    EXPECT_EQ(topology.stage({StageKind::Master, 0}),
+              (std::vector<RigController::SlotId>{order[3]}));
 }
 
 TEST_F(Small_RigControllerPreset, ASavedRigAloneHoldsNeitherTheTracksNorTheTempo)
 {
     RigController source = rig({48000.0, 64, 2});
-    source.append("sushidsp.dd3");
+    TestSupport::append_slot(source, "sushidsp.dt3");
 
     const std::string rig_only = source.save_rig_to_json();
 
@@ -345,9 +377,10 @@ TEST_F(Small_RigControllerRigDocument, LoadingARigAloneLeavesTheTempoOfTheShared
 TEST_F(Small_RigControllerPreset, AnUnknownSlotIsWrittenBackUnchanged)
 {
     RigController source = rig({48000.0, 256, 1});
-    source.append("sushidsp.tubescreamer");
-    const RigController::SlotId unknown = source.append("sushidsp.does_not_exist");
-    source.append("sushidsp.jcm800");
+    TestSupport::append_slot(source, "sushidsp.tubedreamer");
+    const RigController::SlotId unknown =
+        TestSupport::append_slot(source, "sushidsp.does_not_exist");
+    TestSupport::append_slot(source, "sushidsp.jmc80");
     source.set_parameter(unknown, "depth", 0.75f);
 
     const nlohmann::json first = nlohmann::json::parse(source.save_to_json());
@@ -355,8 +388,8 @@ TEST_F(Small_RigControllerPreset, AnUnknownSlotIsWrittenBackUnchanged)
     target.load_from_json(source.save_to_json());
     const nlohmann::json second = nlohmann::json::parse(target.save_to_json());
 
-    const std::vector<std::string> expected_types{"sushidsp.tubescreamer",
-                                                  "sushidsp.does_not_exist", "sushidsp.jcm800"};
+    const std::vector<std::string> expected_types{"sushidsp.tubedreamer",
+                                                  "sushidsp.does_not_exist", "sushidsp.jmc80"};
     EXPECT_EQ(node_types(first), expected_types);
     EXPECT_EQ(node_types(second), expected_types);
     EXPECT_FLOAT_EQ(second.at("nodes").at(1).at("params").at("depth").get<float>(), 0.75f);

@@ -71,31 +71,22 @@ None. The repository tracks no executable or library.
 | Data | Where | Source | Version | Licence |
 | --- | --- | --- | --- | --- |
 | SADIE II head-related transfer functions, converted by `tools/dsp/convert_hrtf.py` | `assets/hrtf/sadie2_ku100_48k.hrtf` | https://www.york.ac.uk/sadie-project/database.html | subject D1 (Neumann KU100), 48 kHz, 256-tap SOFA | Apache-2.0, Copyright 2018, University of York; text in `third_party/licenses/Apache-2.0.txt`; notice and citation in `assets/hrtf/README.md` |
+| Barlow and Barlow Condensed, the host's typeface | `assets/fonts/` | https://github.com/google/fonts, folders `ofl/barlow` and `ofl/barlowcondensed` | the three files whose SHA-256 `assets/fonts/README.md` lists, unmodified | OFL-1.1, Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow); text in `assets/fonts/OFL.txt` |
 | T30 figures computed from the Benchmark for Room Acoustical Simulation (BRAS), room CR2 | `tests/nodes/room/fixtures/built_room_loss/bras_cr2_reference.csv` | doi 10.14279/depositonce-6726.3 | version 3 of the deposit | CC-BY-SA-4.0, as `tests/nodes/room/fixtures/built_room_loss/bras_cr2_reference.README.md` states it |
 | Decay figures computed from the Motus dataset | `tests/nodes/room/fixtures/built_room_loss/motus_reference.csv` | doi 10.5281/zenodo.4923187 | Zenodo record 4923187 | CC-BY-4.0, as `tests/nodes/room/fixtures/built_room_loss/motus_reference.README.md` states it |
 
-The converted HRTF file and the two fixtures stay under the licences in the table.
+The converted HRTF file, the fonts and the two fixtures stay under the licences in the table.
 
 ## Schematic sources
 
 | Work | Where | Source | Licence of the source |
 | --- | --- | --- | --- |
-| TS808 tone and level stage, traced | `docs/reference/spice/ts_tone/ts_tone.asc` | ElectroSmash, TS808 tone/volume schematic; R.G. Keen, "The Technology of the Tube Screamer" (geofex.com) | unverified |
-| Mark IIC+ component values | `modules/nodes/mesa_mark2c/`, `modules/foundation/circuits/include/SushiDSP/foundation/circuits/power_amp_feedback.hpp` | jrb32's trace of a chassis; the 1983 Mesa/Boogie factory drawing | unverified |
+| TD808 tone and level stage, traced | `docs/reference/spice/td_tone/td_tone.asc` | ElectroSmash's tone and volume schematic; R.G. Keen's article on the circuit (geofex.com) | unverified |
+| Mark IIK component values | `modules/nodes/mark2k/`, `modules/foundation/circuits/include/SushiDSP/foundation/circuits/power_amp_feedback.hpp` | jrb32's trace of a chassis; a 1983 factory drawing | unverified |
 
-## Trademarks
+## Product names
 
-SushiDSP models the behaviour of guitar amplifiers and effects that other companies designed
-and sell. Every manufacturer and product name in this repository, in its source, its
-documentation and its user interface, names the equipment a model was written against and
-nothing else.
-
-Mesa/Boogie, Mark IIC+ and Simul-Class are trademarks of Mesa/Boogie Ltd. Marshall and JCM800
-are trademarks of Marshall Amplification plc. Peavey and 5150 are trademarks of Peavey
-Electronics Corporation. Diezel and VH4 are trademarks of Diezel Amplification GmbH. Ibanez and
-Tube Screamer are trademarks of Hoshino Gakki Co. Ltd. Boss and DD-3 are trademarks of Roland
-Corporation. Yamaha and SPX90 are trademarks of Yamaha Corporation.
-
-None of these companies endorses, sponsors or is affiliated with SushiDSP, and no claim is made
-to any of their marks. The names appear because a person reading the code has to know which
-circuit each file describes.
+SushiDSP models the behaviour of guitar amplifiers and effects. The product names in this
+repository, in its source, its documentation and its user interface, are SushiDSP's own. None of
+them claims that a manufacturer made, endorsed or sponsored a model, and no manufacturer is
+affiliated with SushiDSP.

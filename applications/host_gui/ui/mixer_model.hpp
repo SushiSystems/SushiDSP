@@ -23,7 +23,7 @@
 
 /**
  * @file mixer_model.hpp
- * @brief Declares the mixer's strips as data: what each is called and which slots hold its controls.
+ * @brief Declares the mixer as data: its groups, their strips and the slots that hold the controls.
  * @author Mustafa Garip & Sushi Systems
  */
 
@@ -35,52 +35,75 @@
 #include <string>
 #include <vector>
 
-#include "cabinet_section_wiring.hpp"
 #include "rig_shape.hpp"
+#include "rig_topology.hpp"
 #include "ui/geometry.hpp"
 
 namespace ui
 {
-    /// @brief What one strip of the mixer stands for.
+    /// @brief Names what one strip of the mixer stands for.
     enum class MixerStripKind : std::uint8_t
     {
-        Microphone,
-        Room,
-        Listener,
-        Cabinet,
-        Line,
-        Bus,
-        Di,
-        Master
+        Cabinet,        /**< A cabinet's own output. */
+        Line,           /**< A path with no cabinet, heard as a line signal. */
+        Microphone,     /**< One microphone. */
+        FarMicrophones, /**< The sum of a room's far microphones. */
+        Listener,       /**< What a listener standing in the room hears. */
+        Direct,         /**< The direct path. */
+        Master          /**< The whole rig. */
     };
 
-    /// @brief Names where a strip's mute and solo flags live: one input of one bus.
+    /// @brief Names what a group of strips shares.
+    enum class MixerGroupKind : std::uint8_t
+    {
+        Cabinets, /**< The cabinets' own outputs. */
+        Room,     /**< Everything heard in one room. */
+        Direct,   /**< The direct path. */
+        Master    /**< The rig's output. */
+    };
+
+    /// @brief Names where mute and solo live: one input of one bus.
     struct MixerFlags
     {
-            SlotId bus = 0;        ///< The bus that holds the flags.
-            std::size_t input = 0; ///< The input the strip feeds.
+            SlotId bus = 0;        ///< Holds the bus.
+            std::size_t input = 0; ///< Holds the bus input.
+
+            /// @brief Names the bus's parameter that mutes the input.
+            std::string mute_id() const;
+
+            /// @brief Names the bus's parameter that solos the input.
+            std::string solo_id() const;
     };
 
-    /// @brief One strip of the mixer: what it is called, which slot holds its level, and where its
-    /// mute and solo live. Pure data.
+    /// @brief Holds one strip: its label, the slot with its level and the place of its flags.
     struct MixerStrip
     {
-            MixerStripKind kind = MixerStripKind::Master; ///< What the strip stands for.
-            std::string label;                 ///< The name drawn above the strip.
-            std::optional<SlotId> strip;       ///< The slot that holds level and pan or balance.
-            bool stereo = false;               ///< True when `strip` is a stereo strip.
-            std::optional<SlotId> microphone;  ///< The microphone's own slot, for a Microphone strip.
-            bool room_microphone = false;      ///< True when the microphone is summed on the Room strip.
-            std::optional<MixerFlags> flags;   ///< Where mute and solo live; empty when there is none.
+            MixerStripKind kind = MixerStripKind::Master; ///< Holds what the strip stands for.
+            std::string label;                            ///< Holds the name above the strip.
+            SlotId strip = 0;                 ///< Holds the slot with the level and the pan.
+            bool stereo = false;              ///< True when that slot is a stereo strip.
+            std::optional<SlotId> microphone; ///< Holds the microphone's slot, for a microphone.
+            bool far = false;                 ///< True for a microphone on its room's far strip.
+            std::optional<MixerFlags> flags;  ///< Holds the place of mute and solo.
     };
 
-    /// @brief Lists the mixer's strips in the order they are drawn: each microphone, the Room
-    /// strip, the Listener, the join, the Bus, the DI and the Master. A strip whose slot is not
-    /// built is left out. The join's strip is Cabinet when every path holds a cabinet, Line when
-    /// none does, and Cabinet + Line when the chain has summed both.
-    /// @param slots The rig's hidden slots, as the applier last wired them.
-    /// @param join What the chain's join carries.
-    /// @return The strips.
-    std::vector<MixerStrip> mixer_strips(const HiddenSlots& slots,
-                                         JoinContent join = JoinContent::Cabinets);
+    /// @brief Holds the strips that share one bus.
+    struct MixerGroup
+    {
+            MixerGroupKind kind = MixerGroupKind::Master; ///< Holds what the strips share.
+            std::size_t room = 0;            ///< Holds the room's number, for a Room group.
+            std::optional<MixerFlags> flags; ///< Holds the mute and solo of the whole bus.
+            std::vector<MixerStrip> strips;  ///< Holds the strips, in the order they are drawn.
+    };
+
+    /// @brief Lists the mixer in the order it is drawn: the cabinets, each room, the direct path
+    /// and the master.
+    /// @param topology The chain, which says which lanes carry a cabinet.
+    /// @param slots The hidden slots as the applier last wired them.
+    /// @return The groups; empty when the rig holds no gear.
+    std::vector<MixerGroup> mixer_groups(const RigTopology& topology, const HiddenSlots& slots);
+
+    /// @brief Finds where the direct path's mute and solo live.
+    /// @return The place, or nullopt for a chain without a direct path.
+    std::optional<MixerFlags> direct_flags(const HiddenSlots& slots);
 } // namespace ui

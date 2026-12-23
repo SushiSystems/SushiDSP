@@ -2,8 +2,64 @@
 
 ## Unreleased
 
+- 2026-12-23 — tests: Fixed the tests building against a GoogleTest that only lies on `PATH`, such as a conda one (`tests/CMakeLists.txt`).
+- 2026-12-23 — docs: Added the step that installs `sl` and `sp`, which `sd build` runs, to the install page (`docs/getting_started/INSTALL.md`).
 - 2026-12-23 — cli: Raised sushicore to 0.27.0 with the other repositories of the stack (`cli/pyproject.toml`).
 - 2026-12-23 — cmake: Fixed the Linux `host_gui` link failing with a duplicate Wayland symbol, by taking the installed shared SDL2 before the static one (`cmake/SushiDSPDependencies.cmake`).
+- 2026-12-23 — nodes: Breaking change: Gave the six products names of their own, in ids, classes, folders and headers; a preset with an old id opens it as an unknown slot (`modules/nodes/`).
+- 2026-12-23 — room: Breaking change: Raised the bound of a room's two longer dimensions to 40 m and kept the shortest at 12 m (`room_scene.hpp`).
+- 2026-12-23 — room: Added seven shipped rooms and `Room::move_into`, which puts another shell round what is placed (`room_preset.hpp`).
+- 2026-12-23 — core: Added `LoopedAmplifier`, through which an amplifier runs as a preamp and a power amplifier with an effects loop between them (`looped_amplifier.hpp`).
+- 2026-12-23 — nodes: Made the four amplifiers looped amplifiers; the whole amplifier renders as before (`modules/nodes/`).
+- 2026-12-23 — host_gui: Breaking change: Rebuilt the rig as named stages with four chain types, a direct path, effects loops and a room per cabinet; presets are written in format 3 (`rig_topology.hpp`).
+- 2026-12-23 — host_gui: Rebuilt the window with a chain that stays on screen, a gear selector, drawn gear, a mixer, a tuner and a preset list (`applications/host_gui/ui/`).
+- 2026-12-23 — host_gui: Added the 3D studio, where cabinets share a room or stand isolated, with the shipped rooms and free editing (`ui/studio_view.cpp`).
+- 2026-12-23 — host_gui: Added the Urushi and Hinoki themes and bundled the Barlow typeface (`ui/theme.cpp`, `assets/fonts/README.md`).
+- 2026-12-23 — plugin: Made an audio-thread parameter change reach both halves of an amplifier whose loop is in use (`parameter_routing.hpp`).
+- 2026-12-23 — nodes: Added Program EQ, a passive equalizer with a circuit of its own, as the first rack unit (`modules/nodes/program_eq/`).
+- 2026-12-23 — nodes: Added FET Limiter, a feedback limiter with four ratios and a circuit of its own, as the second rack unit (`modules/nodes/fet_limiter/`).
+- 2026-12-23 — node_registry: Breaking change: Gave every product a role in a rig, which decides the places that take it; `NodeCategory` holds a name and a role (`node_registry.hpp`).
+- 2026-12-23 — core: Added `LevelProbe` and `MeteredNode`, through which a node reports the peak of what it played (`metered_node.hpp`).
+- 2026-12-23 — core: Added `ParameterDescriptor::choice_names`, the name of each step of a choice; the host and the plugin show it in place of the number (`node_descriptor.hpp`).
+- 2026-12-23 — routing: Made the channel strip and the stereo strip report their level (`modules/nodes/routing/`).
+- 2026-12-23 — math: Raised the limit of potentiometers in one DK circuit to five (`dk_netlist.hpp`).
+- 2026-12-23 — room: Added four stage microphones with response curves read from published charts (`microphone_model.hpp`).
+- 2026-12-23 — host_gui: Listed the rack units in the Racks tab and let them go wherever a pedal goes (`ui/gear_filter.cpp`).
+- 2026-12-23 — host_gui: Showed the level of every strip in the mixer (`ui/mixer_view.cpp`).
+- 2026-12-23 — host_gui: Kept the audio device and the look in `settings.json` and opened that device at the start (`host_settings.hpp`).
+- 2026-12-23 — host_gui: Kept the gear of a path a chain type closes, and brought it back when the path opens again (`path_rest.hpp`).
+- 2026-12-23 — host_gui: Fixed the colours of the tracks, which were read in the wrong byte order and drawn half transparent (`ui/track_headers.cpp`).
+- 2026-12-23 — host_gui: Fixed the notice of a refused edit, which lay under the chain and could not be clicked away (`ui/chain_view.cpp`).
+- 2026-12-23 — host_gui: Fixed a rack unit dropped on a pedal, or a pedal on a rack unit, being refused (`rig_editor.cpp`).
+- 2026-12-23 — host_gui: Darkened the secondary text of Hinoki, which stood at a contrast of 4.1 on the bar and now stands at 4.8 (`ui/theme.cpp`).
+- 2026-12-23 — host_gui: Fixed a second recording of one name replacing the first take's file; it now gets a number (`session_timeline.cpp`).
+- 2026-12-23 — host_gui: Showed why a stopped recording did not become a clip, which was dropped in silence (`ui/bottom_bar.cpp`).
+- 2026-12-23 — host_gui: Split the rig graph, the presets, the rig editor, the workspace and the studio into units of one task each, and gave every view an interface cut to what it shows (`applications/host_gui/README.md`).
+- 2026-12-23 — tests: Wrote the tests of the 48 units that had none, which clears the known findings (B-82, `tools/known_findings.toml`).
+- 2026-12-23 — tests: Made the two seam tests of the room render their six poses once (B-125, `tests/nodes/room/test_room_node/test_seam.cpp`).
+- 2026-12-23 — tests: Brought the cases over their time limit back inside it with shorter settling, shared renders and split rows (`tests/`).
+- 2026-12-23 — capture: Breaking change: Let a lane hold any number of clips with a level and fades, and faded two that overlap across each other; `K_MAX_CLIPS` and `edge_gain` are gone (`track_timeline.hpp`).
+- 2026-12-23 — capture: Added `CountIn`, `RollLog`, `InputHistory` and `BlockWalk`, which count a tape in, note where it stood and keep what was played (`modules/nodes/capture/`).
+- 2026-12-23 — capture: Made `TrackPlayer::process_lane` say whether a lane sounded and whether a rig is still to run over it (`track_player.hpp`).
+- 2026-12-23 — capture: Fixed the metronome missing beats at any playback speed other than 1 and on the turn of a loop (`metronome.cpp`).
+- 2026-12-23 — master: Added the module, with a look-ahead ceiling on the true peak and a loudness meter after BS.1770-5 (`modules/nodes/master/`).
+- 2026-12-23 — host_gui: Recorded onto the selected track when none is armed, moved a take back by the device's buffers, and kept every take and every pass of a loop on a row of its own (`session_recorder.hpp`).
+- 2026-12-23 — host_gui: Added the count-in, the punch and the capture of the last five minutes that were played (`session_recorder.hpp`).
+- 2026-12-23 — host_gui: Added trimming, fades, cross-fades, splitting, copying, a level per clip, moves across lanes, and undo and redo of 200 steps (`arrangement_edits.hpp`).
+- 2026-12-23 — host_gui: Rebuilt the tracks page with an inspector, waveforms, a ruler with a marked stretch, keys, and projects and exports chosen from a list (`ui/tracks_view.cpp`).
+- 2026-12-23 — host_gui: Added the master strip with Program EQ, FET Limiter, a fader, the ceiling and the meter; a project holds it and an export runs through it (`master_strip.hpp`).
+- 2026-12-23 — host_gui: Read audio files on a worker, let a rig rest once nothing feeds it and its tail has ended, and added frozen tracks (`take_reader.hpp`, `track_freezer.hpp`).
+- 2026-12-23 — host_gui: Converted every WAV to the session's rate as it is read; a file of another rate used to play at the wrong speed (B-35, `take_reader.cpp`).
+- 2026-12-23 — host_gui: Muted and unmuted the direct path with a click on the DI box, and drew its cable only while it is heard; the right button chooses where it leaves (`ui/chain_view.cpp`).
+- 2026-12-23 — tests: Added benchmarks of a full session, of the tracks page and of the take readers, on the host's own objects (`tests/applications/host_gui/`).
+- 2026-12-23 — host_gui: Asked about unsaved work when the window closes, and offered it again after a run that did not end in order (`project_keeper.hpp`).
+- 2026-12-23 — host_gui: Breaking change: Raised the project file to version 2 and the settings file to version 2; both read version 1 (`project_format.hpp`, `host_settings.hpp`).
+- 2026-12-23 — host_gui: Fixed the session being lost when a device did not open (`audio_engine.cpp`).
+- 2026-12-23 — host_gui: Fixed files in folders with letters outside the system's code page not opening on Windows (`main.cpp`).
+- 2026-12-23 — host_gui: Removed the 15 `RigController` methods the program never called, with the tests that covered them alone (`rig_controller.hpp`).
+- 2026-12-23 — docs: Wrote the recorder page of the host's design, phases 7 to 12 (`docs/design/GUI_UX_REDESIGN/RECORDER.md`).
+- 2026-12-23 — docs: Wrote why the rack units have circuits of their own (`docs/design/SUSHIDSP/RACK_UNITS.md`).
+- 2026-12-23 — docs: Wrote the look, the rig model, the studio, the effects loop and the shipped rooms into their design topics (`docs/design/GUI_UX_REDESIGN/README.md`, `docs/design/ROOM/README.md`).
 - 2026-12-23 — cli: Raised sushicore to 0.26.0 with the other repositories of the stack (`cli/pyproject.toml`).
 - 2026-12-22 — cli: Listed `backlog`, `design` and `map` under a Records panel on the help screen (`cli/sushidsp/cli.py`).
 - 2026-12-17 — cmake: Adopted `SushiBuild` on CMake 3.29, converted modules to `OBJECT` libraries, scoped LTO away from tests and enabled donor PCH and unity test batching; not built yet (`docs/design/BUILD_THROUGHPUT/README.md`).
@@ -97,7 +153,7 @@
 - 2026-11-10 — golden_compare: Added the `GoldenStore` port with `FileGoldenStore` and `InMemoryGoldenStore`, and a `compare_or_regenerate` overload that takes a store (`golden_store.hpp`).
 - 2026-11-10 — io: Added `WavFile::decode_mono` and `decode_channels`, which decode the bytes of a WAV file the caller holds (`wav_file.hpp`).
 - 2026-11-09 — math: Added the DK glue port `PoisonablePort` and moved the DK fault test onto it (`poisonable_port.hpp`).
-- 2026-11-09 — tubescreamer: Made `tube_screamer_circuits::LinearPort` an alias of `dk::LinearPort` (`tube_screamer_circuits.hpp`).
+- 2026-11-09 — tubedreamer: Made `tube_dreamer_circuits::LinearPort` an alias of `dk::LinearPort` (`tube_dreamer_circuits.hpp`).
 - 2026-11-09 — golden_compare: Made a golden regeneration report a 0 dB residual, so a regenerating run fails its golden tests instead of passing, and added the `GoldenMode` overload of `compare_or_regenerate` (`golden_file.hpp`).
 - 2026-11-06 — cli: Passed the alias table through the `Workspace`, so a test hands in its own table and replaces nothing (`cli/sushidsp/services/project.py`).
 - 2026-11-06 — cli: Gave the project service a `Workspace` and moved the CLI tests onto sushicore's in-memory runner and console; the CLI asks for sushicore 0.10.12.
@@ -113,9 +169,9 @@
 - 2026-10-28 — docs: Wrote the standalone and SushiHub routes side by side in `INSTALL.md`, the README, the FAQ and `cli/README.md`, and corrected the `sushicore` source (`INSTALL.md`).
 - 2026-10-28 — build: Removed the compiler path of one machine from `CMakePresets.json`; a preset now builds with the compiler CMake finds.
 - 2026-10-28 — docs: Said that SushiDSP is in SushiHub's catalog in the manifest and the design, and closed KI-36 and RW-2 (`sushi-module.toml`).
-- 2026-10-28 — mesa_mark2c: Exposed the control period as `MesaMark2c::K_CONTROL_PERIOD_FRAMES` and made the profile test read it in place of a copy (`mesa_mark2c.hpp`, `test_profile.cpp`).
+- 2026-10-28 — mark2k: Exposed the control period as `Mark2k::K_CONTROL_PERIOD_FRAMES` and made the profile test read it in place of a copy (`mark2k.hpp`, `test_profile.cpp`).
 - 2026-10-28 — profile: Added `ProfileRecord::lookup` to tell a missing subject from one several sites share, and made `find` return null for a shared name (`profile_record.cpp`).
-- 2026-10-28 — docs: Said that the Mesa writes its zones and counters once per 32-frame control period, not once per block (`modules/foundation/profile/README.md`).
+- 2026-10-28 — docs: Said that the Mark IIK writes its zones and counters once per 32-frame control period, not once per block (`modules/foundation/profile/README.md`).
 - 2026-10-28 — ci: Dropped `-D CMAKE_CXX_COMPILER_LAUNCHER=ccache` from the CLI builds; the memory gate finds ccache on `PATH` (`.github/workflows/`).
 - 2026-10-28 — cli: Changed `sd` to build Debug by default, in one tree per build type and sanitizer, `build/<name>-<type>`, where one `build/` followed its cached type (`project.py`, `cli.py`).
 - 2026-10-28 — cli: Put every compile and link behind sushicore's memory gate, added `sd build --jobs` and `--report`, and made `sd clean` take a type, a sanitizer or everything (`project.py`).
@@ -138,14 +194,14 @@
 - 2026-10-26 — profile: Added the `foundation/profile` module: the `SD_ZONE` macros over SushiProfiler, compiled out by `SD_ENABLE_PROFILER`, and `ProfileSession` and `ProfileRecord` over its session.
 - 2026-10-26 — profile: Named the timelines, zones, groups and counters SushiDSP records, the contract between its code and its checks files (`sushidsp_profile_names.hpp`).
 - 2026-10-26 — core: Added `RtCounter` and `RtCounterReporter`: a real-time failure is counted on the audio thread and written as one `WARN` per interval from the control thread (`rt_counter.hpp`).
-- 2026-10-26 — core: Added `CoreCounterReport`, `CounterPollThread` and `node_counters()`, the process-wide counters the amplifiers and the tube screamer raise at the end of a block (`node_counters.hpp`).
+- 2026-10-26 — core: Added `CoreCounterReport`, `CounterPollThread` and `node_counters()`, the process-wide counters the amplifiers and the tube dreamer raise at the end of a block (`node_counters.hpp`).
 - 2026-10-26 — core: Changed `RigGraph::process` to run a block longer than `block_size` in pieces and count it, where a release build passed null buffers to the nodes; added a zone per node (`rig_graph.hpp`).
 - 2026-10-26 — core: Added `AudioDevice::add_counters_to`, a virtual with an empty default, so a host reads a device's counters through the interface (`audio_device.hpp`).
 - 2026-10-26 — core: Changed `CabinetHost::set_cabinet` to return a `CabinetStatus` naming why a cabinet was refused, in place of a bool (`cabinet_host.hpp`).
 - 2026-10-26 — room: Changed `RoomHost::set_hrtf` to return an `HrtfStatus` naming why a set was refused, in place of a bool (`room_host.hpp`).
 - 2026-10-26 — circuits: Changed `apply_output_safety_clamp` to return how many samples it clipped or found not a number, and marked it `[[nodiscard]]`; no output sample changes (`output_safety_clamp.hpp`).
 - 2026-10-26 — circuits: Changed `FmvToneStack` and `PowerAmpFeedback` to log an `ERROR` and throw when their DK derivation fails, where a release build ran an unprepared circuit (`fmv_tone_stack.cpp`).
-- 2026-10-26 — tubescreamer: Changed `TubeScreamer::prepare` to log an `ERROR` and throw when a DK derivation fails, where the node became a silent pass-through (`tube_screamer.cpp`).
+- 2026-10-26 — tubedreamer: Changed `TubeDreamer::prepare` to log an `ERROR` and throw when a DK derivation fails, where the node became a silent pass-through (`tube_dreamer.cpp`).
 - 2026-10-26 — math: Added an optional `Report` to `NewtonRaphsonSolver::solve_joint` and a `Tally` that sums reports; the roots do not change (`newton_raphson_solver.hpp`).
 - 2026-10-26 — room: Added the accepted step count and the ending to `BandResponseFit::Result`; the fitted coefficients do not change (`band_response_fit.hpp`).
 - 2026-10-26 — device: Added `BlockMonitor`, which marks the `dsp.block` timeline at each arrival and counts arrival gaps and overruns, and `DeviceCounters`, `DeviceCounterReport` (`block_monitor.hpp`).
@@ -157,7 +213,7 @@
 - 2026-10-26 — io: Logged an impulse response resampled to another rate and one cut at `max_length_ms` (`ir_loader.cpp`).
 - 2026-10-26 — core: Logged a by-id parameter write that names no row of the table (`parameter_table.hpp`).
 - 2026-10-26 — room: Logged a failed publish, an HRTF set at another rate, taps and modes cut at their capacities and an HRTF file the loader refused (`room_node.cpp`, `hrtf_set_loader.cpp`).
-- 2026-10-26 — nodes: Added zones around the regions of the four amplifiers and the tube screamer, and per-block counters for their Newton and DK solves and their clamp (`jcm800.cpp`, `tube_screamer.cpp`).
+- 2026-10-26 — nodes: Added zones around the regions of the four amplifiers and the tube dreamer, and per-block counters for their Newton and DK solves and their clamp (`jmc80.cpp`, `tube_dreamer.cpp`).
 - 2026-10-26 — tests: Moved `bench::measure` onto a profiler timeline of 20 warm-up and 2000 active periods and added checks files that `sd bench` judges (`benchmark_harness.hpp`).
 - 2026-10-26 — tests: Replaced the three hand-timed room tests with counter tests and moved their bounds to benchmarks with checks files (`tests/nodes/room/`).
 - 2026-10-26 — tests: Removed the `timing_gate` module and its test; a time is judged by a SushiProfiler check in a `.checks.json` file beside the benchmark (`tests/nodes/room/`).
@@ -234,7 +290,7 @@
 - 2026-10-13 — host: Added the room scene in perspective, the strip mixer and the cabinet section pane (`room_scene_view.cpp`, `scene_camera.cpp`, `mixer_panel.cpp`, `cabinet_section_pane.cpp`).
 - 2026-10-13 — host: Rebuilt the cabinet section on one room with a Cabinet input, a strip per microphone, a Room strip and a master strip (`cabinet_section_wiring.cpp`, `topology_applier.cpp`).
 - 2026-10-13 — host: Removed `RoomLayout`, the cabinet section window, the room switch and the room's entry in the gear browser (`topology_applier.hpp`, `rig_topology.hpp`, `gear_filter.cpp`).
-- 2026-10-13 — bench: Added the cabinet section's gate, three JCM800 chains into a room of eight microphones under 2.67 ms (`tests/benchmark/main.cpp`).
+- 2026-10-13 — bench: Added the cabinet section's gate, three JMC 80 chains into a room of eight microphones under 2.67 ms (`tests/benchmark/main.cpp`).
 - 2026-10-13 — microphone: Moved the microphone element to its own module and added its `pattern` and `proximity` parameters (`modules/nodes/microphone`, `MicrophoneNode`).
 - 2026-10-13 — room: Removed the room environment node and the room node's mix, level and listener parameters; a preset or host that sets them breaks (`room_node.hpp`, `RoomNode::parameters`).
 - 2026-10-13 — room: Rebuilt `RoomNode` as the room itself: three cabinet inputs, the listener on port 0, a microphone per port, one render set (`room_node.cpp`, `source_stage.cpp`, `pair_stage.cpp`).
@@ -257,7 +313,7 @@
 - 2026-10-13 — core: Refused at compile an output port wider than the two channels a route carries, which would have written past its buffers (`rig_graph.cpp`).
 - 2026-10-13 — core: Added named output ports, breaking because `ProcessContext` gained `port_outputs` (`audio_node.hpp`, `rig_graph.cpp`).
 - 2026-10-13 — host: Rendered the ASIO example rig at the device's width, up to two channels, so a stereo device hears the chain in both outputs (`applications/host_asio/main.cpp`, `README.md`).
-- 2026-10-13 — room: Opened the AmpliTube 5 channel and cabinet section work and wrote its spec (`docs/agent/2026_10_13_AMPLITUBE5_CHANNELS/SPEC.md`).
+- 2026-10-13 — room: Opened the rig channel and cabinet section work and wrote its spec (`docs/agent/2026_10_13_RIG_CHANNELS/SPEC.md`).
 
 - 2026-10-12 — layout: Moved the core areas into the foundation tier, `src/` into each module's `source/`, and `apps/` into `applications/` (`cmake/SushiDSPLayers.cmake`).
 - 2026-10-12 — naming: Renamed sources and headers to snake_case, dropped the I prefix from five interfaces and renamed constants to `K_UPPER_SNAKE` (`audio_node.hpp`, `log_sink.hpp`).
@@ -337,29 +393,29 @@
 - 2026-09-21 — docs: Repointed seven module READMEs at the archived specs and dossiers (`modules/`).
 - 2026-09-21 — docs: Added NOTICE with the attribution, trademark and third-party terms (`NOTICE`, `README.md`).
 - 2026-09-21 — tools: Added the Apache header to the nineteen Python files that lacked one (`tools/`, `cli/`).
-- 2026-09-21 — mesa_mark2c: Added PULL BRIGHT, PULL DEEP and the equaliser's three-position switch (`modules/nodes/mesa_mark2c/source/mesa_mark2c.cpp`).
-- 2026-09-21 — mesa_mark2c: Derived the descriptor's parameter count from its own table (`modules/nodes/mesa_mark2c/source/mesa_mark2c.cpp`).
-- 2026-09-21 — host_gui: Placed the Mark IIC+'s three panel switches (`applications/host_gui/ui/panel_library.cpp`).
-- 2026-09-21 — mesa_mark2c: Rebuilt coefficients once per 32-frame control period instead of once per block (`modules/nodes/mesa_mark2c/source/mesa_mark2c.cpp`).
-- 2026-09-21 — mesa_mark2c: Corrected the power tubes' source resistance to the real inverter's plate impedance (`modules/foundation/circuits/include/SushiDSP/circuits/stages/power_tube_presets.hpp`).
-- 2026-09-21 — mesa_mark2c: Retired every JCM800 citation from the Mark IIC+'s constants (`modules/nodes/mesa_mark2c/source/mesa_mark2c.cpp`).
-- 2026-09-21 — tests: Added a guard that the Mark IIC+ falls silent at every presence position (`tests/functional/unit/test_mesa_mark2c.cpp`).
-- 2026-09-21 — mesa_mark2c: Set the feedback loop's depth to the deepest that does not ring, 14.0 (`modules/nodes/mesa_mark2c/source/mesa_mark2c.cpp`).
-- 2026-09-21 — tests: Regenerated the Mark IIC+ golden files after the feedback loop closed (`tests/golden/mesa_mark2c_48k.f32`, `tests/golden/mesa_mark2c_96k.f32`).
+- 2026-09-21 — mark2k: Added PULL BRIGHT, PULL DEEP and the equaliser's three-position switch (`modules/nodes/mark2k/source/mark2k.cpp`).
+- 2026-09-21 — mark2k: Derived the descriptor's parameter count from its own table (`modules/nodes/mark2k/source/mark2k.cpp`).
+- 2026-09-21 — host_gui: Placed the Mark IIK's three panel switches (`applications/host_gui/ui/panel_library.cpp`).
+- 2026-09-21 — mark2k: Rebuilt coefficients once per 32-frame control period instead of once per block (`modules/nodes/mark2k/source/mark2k.cpp`).
+- 2026-09-21 — mark2k: Corrected the power tubes' source resistance to the real inverter's plate impedance (`modules/foundation/circuits/include/SushiDSP/circuits/stages/power_tube_presets.hpp`).
+- 2026-09-21 — mark2k: Retired every JMC 80 citation from the Mark IIK's constants (`modules/nodes/mark2k/source/mark2k.cpp`).
+- 2026-09-21 — tests: Added a guard that the Mark IIK falls silent at every presence position (`tests/functional/unit/test_mark2k.cpp`).
+- 2026-09-21 — mark2k: Set the feedback loop's depth to the deepest that does not ring, 14.0 (`modules/nodes/mark2k/source/mark2k.cpp`).
+- 2026-09-21 — tests: Regenerated the Mark IIK golden files after the feedback loop closed (`tests/golden/mark2k_48k.f32`, `tests/golden/mark2k_96k.f32`).
 - 2026-09-21 — docs: Recorded the measured forward gain and the oscillation that blocks the loop's calibration (`docs/backlog/README.md`).
 - 2026-09-20 — circuits: Rebuilt the FMV tone stack on a DK netlist, retiring its hand-derived closed form (`fmv_tone_stack.cpp`, `fmv_tone_stack.hpp`).
 - 2026-09-20 — circuits: Added source and load termination to the FMV tone stack (`modules/foundation/circuits/include/SushiDSP/circuits/fmv_tone_stack.hpp`).
 - 2026-09-20 — math: Added the shared empty nonlinear port for linear DK blocks (`modules/foundation/math/include/SushiDSP/math/dk/linear_port.hpp`).
-- 2026-09-20 — mesa_mark2c: Terminated the tone stack with V1A's plate impedance and Volume 1 (`modules/nodes/mesa_mark2c/source/mesa_mark2c_tone_stack.cpp`).
-- 2026-09-20 — tests: Regenerated the Mark IIC+ golden files after the tone stack was terminated (`tests/golden/mesa_mark2c_48k.f32`, `tests/golden/README.md`).
+- 2026-09-20 — mark2k: Terminated the tone stack with V1A's plate impedance and Volume 1 (`modules/nodes/mark2k/source/mark2k_tone_stack.cpp`).
+- 2026-09-20 — tests: Regenerated the Mark IIK golden files after the tone stack was terminated (`tests/golden/mark2k_48k.f32`, `tests/golden/README.md`).
 - 2026-09-20 — tools: Fixed module discovery to read modules as the folders carrying a build (`sushicore.tools.documentation.check_docs_layout`, `sushicore.tools.layering.check_layering`).
-- 2026-09-20 — docs: Listed every Mark IIC+ constant that is not read off the schematic (`modules/nodes/mesa_mark2c/README.md`, `docs/backlog/README.md`).
-- 2026-09-20 — mesa_mark2c: Corrected two graphic-equaliser band centres against the traced schematic (`modules/nodes/mesa_mark2c/source/mesa_mark2c.cpp`).
-- 2026-09-20 — docs: Recorded what jrb32's traced schematic settles about the Mark IIC+ (`docs/agent/2026_09_20_V0_1_0_RELEASE/REPORT.md`).
+- 2026-09-20 — docs: Listed every Mark IIK constant that is not read off the schematic (`modules/nodes/mark2k/README.md`, `docs/backlog/README.md`).
+- 2026-09-20 — mark2k: Corrected two graphic-equaliser band centres against the traced schematic (`modules/nodes/mark2k/source/mark2k.cpp`).
+- 2026-09-20 — docs: Recorded what jrb32's traced schematic settles about the Mark IIK (`docs/agent/2026_09_20_V0_1_0_RELEASE/REPORT.md`).
 - 2026-09-20 — circuits: Added the long-tailed pair phase inverter, two grids in and two plates out (`modules/foundation/circuits/include/SushiDSP/circuits/stages/long_tailed_pair.hpp`).
 - 2026-09-20 — circuits: Added the power amplifier's feedback leg as a DK netlist (`modules/foundation/circuits/include/SushiDSP/circuits/power_amp_feedback.hpp`).
-- 2026-09-20 — mesa_mark2c: Replaced the presence shelf with the traced feedback loop into the inverter's second grid (`modules/nodes/mesa_mark2c/source/mesa_mark2c.cpp`).
-- 2026-09-20 — mesa_mark2c: Corrected the inverter's plate loads and tail against the traced schematic (`modules/nodes/mesa_mark2c/source/mesa_mark2c.cpp`).
+- 2026-09-20 — mark2k: Replaced the presence shelf with the traced feedback loop into the inverter's second grid (`modules/nodes/mark2k/source/mark2k.cpp`).
+- 2026-09-20 — mark2k: Corrected the inverter's plate loads and tail against the traced schematic (`modules/nodes/mark2k/source/mark2k.cpp`).
 - 2026-09-16 — cli: Added the sd run command to launch the standalone host GUI directly (`cli.py`, `project.py`).
 - 2026-09-16 — tools: Added canonical checkers and the sd check command (`check_docs_layout.py`, `check_changelog.py`, `check_layering.py`).
 - 2026-09-14 — host_gui: Added chain-type model and compiler into rig edges (`applications/host_gui/rig_topology.cpp`, `applications/host_gui/topology_applier.cpp`).
@@ -367,7 +423,7 @@
 - 2026-09-14 — host_gui: Replaced chain strip and splitter picker with chain rail and routed chain view (`applications/host_gui/ui/rig_chain_view.cpp`, `applications/host_gui/ui/split_layout.cpp`).
 - 2026-09-14 — host_gui: Rebuilt host window as one resizable workspace with bottom transport bar (`applications/host_gui/main.cpp`, `applications/host_gui/ui/divider.cpp`, `applications/host_gui/ui/transport_bar.cpp`).
 - 2026-09-14 — host_gui: Added tabs and grid view to the gear browser (`applications/host_gui/ui/gear_browser.cpp`, `applications/host_gui/ui/gear_filter.cpp`).
-- 2026-09-10 — cabinet: Added sushidsp.cabinet and retired the amp-embedded cabinet path (`modules/cabinet`, `modules/jcm800`, `modules/peavey5150`, `modules/diezel_vh4`, `modules/mesa_mark2c`).
+- 2026-09-10 — cabinet: Added sushidsp.cabinet and retired the amp-embedded cabinet path (`modules/cabinet`, `modules/jmc80`, `modules/amp5051`, `modules/hv4`, `modules/mark2k`).
 - 2026-09-10 — docs: Added remaining work backlog tracking open items (`docs/backlog/README.md`, `docs/README.md`).
 - 2026-09-10 — docs: Added documentation skeleton for style guide and manual (`docs/DOCUMENTATION_STYLE_GUIDE.md`, `docs/getting_started/`, `docs/architecture/`, `docs/guides/`).
 - 2026-09-10 — build: Added compiler warnings, opt-in sanitizers and build presets (`cmake/CompilerWarnings.cmake`, `cmake/Sanitizers.cmake`, `CMakePresets.json`).
@@ -376,7 +432,7 @@
 - 2026-09-10 — docs: Documented room path in design, module and reference documentation (`modules/nodes/room/README.md`, `docs/backlog/README.md`).
 - 2026-09-10 — room: Added decay gate refusing scenes whose mean absorption misses 12 s floor (`room_scene.hpp`, `room_scene.cpp`).
 - 2026-09-10 — room: Furnished default scene with gypsum board and carpeted floor (`room_scene.hpp`).
-- 2026-09-10 — host_gui: Rebuilt host window into AmpliTube-5 layout and centered device panel (`applications/host_gui/main.cpp`, `applications/host_gui/ui/split_layout.cpp`).
+- 2026-09-10 — host_gui: Rebuilt host window into the reference layout and centered device panel (`applications/host_gui/main.cpp`, `applications/host_gui/ui/split_layout.cpp`).
 - 2026-09-10 — host_gui: Added fourteen UI units separating layout math from ImGui rendering (`applications/host_gui/ui/`).
 - 2026-09-10 — host_gui: Added per-slot bypass collapsing bypassed slots without exceeding fan-in limits (`rig_controller.cpp`).
 - 2026-09-10 — core: Added empty-graph check to allow host passthrough during full bypass (`rig_graph.hpp`, `rig_graph.cpp`).
@@ -449,8 +505,8 @@
 - 2026-09-08 — circuits: Connected antialiasing filter outputs in triode and pentode stages (`triode_stage.hpp`, `pentode_stage.hpp`).
 - 2026-09-08 — math: Converted `Biquad` coefficients and state to double precision (`biquad.hpp`, `biquad.cpp`).
 - 2026-09-08 — tests: Added divided-difference and EL34 antialiasing unit tests (`test_triode_stage.cpp`, `test_pentode_stage.cpp`).
-- 2026-09-08 — tests: Added alias floor unit test for Peavey 5150 default preset (`test_measure.cpp`).
-- 2026-09-08 — docs: Recorded ADAA mathematical derivations and CPU cost measurements (`docs/backlog/README.md`, `modules/nodes/jcm800/README.md`).
+- 2026-09-08 — tests: Added alias floor unit test for 5051 default preset (`test_measure.cpp`).
+- 2026-09-08 — docs: Recorded ADAA mathematical derivations and CPU cost measurements (`docs/backlog/README.md`, `modules/nodes/jmc80/README.md`).
 - 2026-09-07 — docs: Renamed stack hub command from ss to hub in manual (`docs/`).
 - 2026-09-07 — core: Routed variable channel counts per edge in rig graph (`rig_graph.hpp`, `rig_graph.cpp`).
 - 2026-09-07 — core: Added channel adaptation helpers and sized buffer pool at compile (`rig_graph.hpp`, `rig_graph.cpp`).
@@ -485,104 +541,104 @@
 - 2026-09-07 — bench: Benchmarked eight stereo tracks at 48 kHz against 5.33 ms deadline (`tests/benchmark/main.cpp`).
 - 2026-09-07 — circuits: Removed DC offset from saturated transformer output (`output_transformer_stage.hpp`, `output_transformer_stage.cpp`).
 - 2026-09-07 — tests: Added square-wave DC stability test for output transformer (`test_output_transformer_stage.cpp`).
-- 2026-09-07 — tests: Tightened DC stability tolerance for Mesa Mark IIC+ lead mode (`test_mesa_mark2c.cpp`).
-- 2026-09-07 — tests: Adjusted Diezel VH4 deep measurement input drive level (`test_diezel_vh4.cpp`).
-- 2026-09-07 — circuits: Repinned amplifier unity gain calibration constants at 82 Hz (`jcm800.hpp`, `peavey5150.hpp`, `mesa_mark2c.hpp`, `diezel_vh4.hpp`).
-- 2026-09-07 — docs: Documented amplifier calibration points and DC measurements (`modules/nodes/diezel_vh4/README.md`, `modules/nodes/jcm800/README.md`).
+- 2026-09-07 — tests: Tightened DC stability tolerance for Mark IIK lead mode (`test_mark2k.cpp`).
+- 2026-09-07 — tests: Adjusted HV-4 deep measurement input drive level (`test_hv4.cpp`).
+- 2026-09-07 — circuits: Repinned amplifier unity gain calibration constants at 82 Hz (`jmc80.hpp`, `amp5051.hpp`, `mark2k.hpp`, `hv4.hpp`).
+- 2026-09-07 — docs: Documented amplifier calibration points and DC measurements (`modules/nodes/hv4/README.md`, `modules/nodes/jmc80/README.md`).
 - 2026-09-07 — docs: Recorded 16x oversampling CPU benchmark measurements in known issues (`docs/backlog/README.md`).
 - 2026-09-07 — circuits: Extracted `PlateSwing` and `GridConductionLaw` into separate headers (`plate_swing.hpp`, `grid_conduction_law.hpp`).
 - 2026-09-07 — circuits: Rebuilt `PentodeStage` on Norman grid conduction equation (`pentode_stage.hpp`, `pentode_stage.cpp`).
 - 2026-09-07 — circuits: Defined power tube operating points from manufacturer datasheets (`power_tube_presets.hpp`).
-- 2026-09-07 — circuits: Derived output transformer scaling directly from tube plate swing (`jcm800.cpp`, `peavey5150.cpp`, `mesa_mark2c.cpp`, `diezel_vh4.cpp`).
-- 2026-09-07 — jcm800: Calculated individual stage gains from Koren triode model Jacobian (`jcm800.cpp`).
-- 2026-09-07 — jcm800: Resolved long-tailed pair phase inverter operating point (`jcm800.cpp`, `diezel_vh4.cpp`).
-- 2026-09-07 — circuits: Converted power-tube bias mismatch offsets to absolute voltage units (`jcm800.cpp`, `peavey5150.cpp`).
+- 2026-09-07 — circuits: Derived output transformer scaling directly from tube plate swing (`jmc80.cpp`, `amp5051.cpp`, `mark2k.cpp`, `hv4.cpp`).
+- 2026-09-07 — jmc80: Calculated individual stage gains from Koren triode model Jacobian (`jmc80.cpp`).
+- 2026-09-07 — jmc80: Resolved long-tailed pair phase inverter operating point (`jmc80.cpp`, `hv4.cpp`).
+- 2026-09-07 — circuits: Converted power-tube bias mismatch offsets to absolute voltage units (`jmc80.cpp`, `amp5051.cpp`).
 - 2026-09-07 — tests: Rewrote pentode stage unit tests for volt-true circuit models (`test_pentode_stage.cpp`, `test_measure.cpp`).
-- 2026-09-07 — tests: Reanchored Peavey 5150 harmonic rise tests to normalized drive levels (`test_peavey5150.cpp`).
-- 2026-09-07 — tests: Adjusted cascade gain verification bounds for Diezel VH4 and JCM800 (`test_diezel_vh4.cpp`, `test_jcm800.cpp`).
+- 2026-09-07 — tests: Reanchored 5051 harmonic rise tests to normalized drive levels (`test_amp5051.cpp`).
+- 2026-09-07 — tests: Adjusted cascade gain verification bounds for HV-4 and JMC 80 (`test_hv4.cpp`, `test_jmc80.cpp`).
 - 2026-09-07 — circuits: Replaced triode Shockley grid diode with Norman conduction model (`triode_stage.hpp`, `triode_stage.cpp`).
-- 2026-09-07 — circuits: Migrated all amplifier models to shared Norman grid conduction parameters (`jcm800.cpp`, `peavey5150.cpp`, `diezel_vh4.cpp`).
-- 2026-09-07 — peavey5150: Solved Peavey 5150 phase inverter operating point and tail voltage (`peavey5150.cpp`).
-- 2026-09-07 — peavey5150: Replaced pre-gain potentiometer curve with exponential audio taper (`peavey5150.cpp`).
-- 2026-09-07 — circuits: Pinned amplifier reference gains at 82 Hz fundamental frequency (`jcm800.hpp`, `peavey5150.hpp`, `mesa_mark2c.hpp`, `diezel_vh4.hpp`).
+- 2026-09-07 — circuits: Migrated all amplifier models to shared Norman grid conduction parameters (`jmc80.cpp`, `amp5051.cpp`, `hv4.cpp`).
+- 2026-09-07 — amp5051: Solved 5051 phase inverter operating point and tail voltage (`amp5051.cpp`).
+- 2026-09-07 — amp5051: Replaced pre-gain potentiometer curve with exponential audio taper (`amp5051.cpp`).
+- 2026-09-07 — circuits: Pinned amplifier reference gains at 82 Hz fundamental frequency (`jmc80.hpp`, `amp5051.hpp`, `mark2k.hpp`, `hv4.hpp`).
 - 2026-09-07 — tests: Added triode stage alias floor sweeps and updated unit tests (`test_measure.cpp`, `test_triode_stage.cpp`).
 - 2026-09-07 — docs: Identified amplifier alias floor causes and drafted antialiasing design (`docs/backlog/README.md`).
 - 2026-09-07 — circuits: Added plate voltage ceiling and excursion calculations to `TriodeStage` (`triode_stage.hpp`, `triode_stage.cpp`).
 - 2026-09-07 — circuits: Referenced triode grid conduction diode to cathode potential (`triode_stage.cpp`).
 - 2026-09-07 — math: Added first-order high-pass filter configuration helper to `Biquad` (`biquad.hpp`).
-- 2026-09-07 — jcm800: Updated JCM800 preamp stages to plate-swing triode model (`modules/nodes/jcm800/`).
-- 2026-09-07 — peavey5150: Updated Peavey 5150 lead channel to plate-swing triode model (`modules/nodes/peavey5150/`).
-- 2026-09-07 — mesa_mark2c: Updated Mesa Mark IIC+ lead mode to plate-swing triode model (`modules/nodes/mesa_mark2c/`).
-- 2026-09-07 — diezel_vh4: Updated Diezel VH4 channel 3 to plate-swing triode model (`modules/nodes/diezel_vh4/`).
+- 2026-09-07 — jmc80: Updated JMC 80 preamp stages to plate-swing triode model (`modules/nodes/jmc80/`).
+- 2026-09-07 — amp5051: Updated 5051 lead channel to plate-swing triode model (`modules/nodes/amp5051/`).
+- 2026-09-07 — mark2k: Updated Mark IIK lead mode to plate-swing triode model (`modules/nodes/mark2k/`).
+- 2026-09-07 — hv4: Updated HV-4 channel 3 to plate-swing triode model (`modules/nodes/hv4/`).
 - 2026-09-07 — tests: Repinned amplifier golden test vectors for plate-swing topology (`tests/golden/`).
 - 2026-09-07 — docs: Created known issues register for alias floors and loop networks (`docs/backlog/README.md`).
-- 2026-09-07 — tests: Skipped incomplete Mark IIC+ loop return test cases with logged values (`test_mesa_mark2c.cpp`).
-- 2026-09-07 — tests: Skipped JCM800 alias floor assertion at measured value (`test_measure.cpp`).
-- 2026-09-07 — docs: Documented open questions regarding Mark IIC+ loop circuit design.
-- 2026-09-07 — tests: Set Peavey 5150 clean input test level to nominal rating (`test_peavey5150.cpp`).
+- 2026-09-07 — tests: Skipped incomplete Mark IIK loop return test cases with logged values (`test_mark2k.cpp`).
+- 2026-09-07 — tests: Skipped JMC 80 alias floor assertion at measured value (`test_measure.cpp`).
+- 2026-09-07 — docs: Documented open questions regarding Mark IIK loop circuit design.
+- 2026-09-07 — tests: Set 5051 clean input test level to nominal rating (`test_amp5051.cpp`).
 - 2026-09-07 — docs: Documented malformed commit message hashes across DA4 development.
 - 2026-09-07 — core: Unified cabinet IR management under `CabinetHost` interface (`modules/foundation/core/include/SushiDSP/core/cabinet_host.hpp`, `applications/host_gui/rig_controller.cpp`).
-- 2026-09-07 — tests: Measured Tube Screamer alias floor at 8x oversampling (`tests/functional/unit/test_measure.cpp`).
+- 2026-09-07 — tests: Measured Tube Dreamer alias floor at 8x oversampling (`tests/functional/unit/test_measure.cpp`).
 - 2026-09-07 — tests: Replaced `DiodeClipperCircuit` comparison with analytic root solver (`test_dk_circuit.cpp`).
 - 2026-09-07 — tests: Nulled clipping block ports against decimated LTspice reference (`tests/functional/unit/test_ts_clip_stage.cpp`).
 - 2026-09-07 — docs: Evaluated antialiasing trade-offs for diode clipping circuits.
 - 2026-09-07 — circuits: Corrected `SiliconDiode` reverse extrapolation tangent (`modules/foundation/circuits/include/SushiDSP/circuits/models/silicon_diode.hpp`).
-- 2026-09-07 — circuits: Added `AdaaDiodePairPort` first-order antialiasing model (`modules/nodes/tubescreamer/include/SushiDSP/tubescreamer/tube_screamer_circuits.hpp`).
+- 2026-09-07 — circuits: Added `AdaaDiodePairPort` first-order antialiasing model (`modules/nodes/tubedreamer/include/SushiDSP/tubedreamer/tube_dreamer_circuits.hpp`).
 - 2026-09-07 — circuits: Added current and antiderivative calculation to `SiliconDiode` (`modules/foundation/circuits/include/SushiDSP/circuits/models/silicon_diode.hpp`).
 - 2026-09-07 — math: Added post-solve current updating hook to `DkCircuit` (`modules/foundation/math/include/SushiDSP/math/dk/dk_circuit.hpp`).
 - 2026-09-07 — docs: Recorded antialiasing alias floor improvements and solver costs.
-- 2026-09-07 — tubescreamer: Recalibrated unity output gain for DK circuit topology (`modules/nodes/tubescreamer/include/SushiDSP/tubescreamer/tube_screamer.hpp`, `tests/golden/`).
-- 2026-09-07 — tubescreamer: Documented latency reporting and added knob sweep test cases (`tests/functional/unit/test_tube_screamer.cpp`).
-- 2026-09-07 — tests: Repinned Tube Screamer alias floor measurement at 4x oversampling (`tests/functional/unit/test_measure.cpp`).
+- 2026-09-07 — tubedreamer: Recalibrated unity output gain for DK circuit topology (`modules/nodes/tubedreamer/include/SushiDSP/tubedreamer/tube_dreamer.hpp`, `tests/golden/`).
+- 2026-09-07 — tubedreamer: Documented latency reporting and added knob sweep test cases (`tests/functional/unit/test_tube_dreamer.cpp`).
+- 2026-09-07 — tests: Repinned Tube Dreamer alias floor measurement at 4x oversampling (`tests/functional/unit/test_measure.cpp`).
 - 2026-09-07 — tests: Added real-time allocation trap covering parameter changes (`tests/functional/unit/test_rt_safety.cpp`).
-- 2026-09-07 — tests: Added reset test case for 4x oversampler (`tests/functional/unit/test_oversampler.cpp`, `tests/functional/unit/test_tube_screamer.cpp`).
+- 2026-09-07 — tests: Added reset test case for 4x oversampler (`tests/functional/unit/test_oversampler.cpp`, `tests/functional/unit/test_tube_dreamer.cpp`).
 - 2026-09-06 — circuits: Moved analog circuit stages to dedicated include path (`modules/foundation/circuits/include/SushiDSP/circuits/stages/`, `power_tube_presets.hpp`).
 - 2026-09-06 — circuits: Added `ResonanceControl` resonant shelving filter (`modules/foundation/circuits/include/SushiDSP/circuits/stages/resonance_control.hpp`).
 - 2026-09-06 — circuits: Added `GraphicEqualizer` peaking biquad filter cascade (`graphic_equalizer.hpp`, `graphic_equalizer.cpp`).
-- 2026-09-06 — circuits: Added `FmvToneStack` Fender-Marshall-Vox stack model (`fmv_tone_stack.hpp`, `fmv_tone_stack.cpp`).
-- 2026-09-06 — spice: Corrected FMV tone stack schematic return node in SPICE (`docs/reference/spice/jcm_fmv/`).
+- 2026-09-06 — circuits: Added `FmvToneStack` FMV stack model (`fmv_tone_stack.hpp`, `fmv_tone_stack.cpp`).
+- 2026-09-06 — spice: Corrected FMV tone stack schematic return node in SPICE (`docs/reference/spice/jmc_fmv/`).
 - 2026-09-06 — spice: Verified eight circuit blocks against LTspice simulation benchmarks (`docs/reference/spice/`).
-- 2026-09-06 — docs: Created amplifier design dossiers for 5150, Mark IIC+ and VH4.
+- 2026-09-06 — docs: Created amplifier design dossiers for 5051, Mark IIK and HV-4.
 - 2026-09-06 — circuits: Wired tone stack middle potentiometer as variable resistance rheostat (`fmv_tone_stack.hpp`, `fmv_tone_stack.cpp`).
 - 2026-09-06 — circuits: Added power-tube preset constructors to `PentodeStage` (`pentode_stage.hpp`, `power_tube_presets.hpp`).
 - 2026-09-06 — circuits: Added per-band quality factor override to `GraphicEqualizer` (`graphic_equalizer.hpp`, `graphic_equalizer.cpp`).
-- 2026-09-06 — peavey5150: Added Peavey 5150 high-gain lead channel node (`modules/nodes/peavey5150/`).
-- 2026-09-06 — mesa_mark2c: Added Mesa/Boogie Mark IIC+ lead channel node (`modules/nodes/mesa_mark2c/`).
-- 2026-09-06 — diezel_vh4: Added Diezel VH4 channel 3 amplifier node (`modules/nodes/diezel_vh4/`).
-- 2026-09-06 — diezel_vh4: Removed input low-pass filter to match guitar source impedance (`diezel_vh4.cpp`, `diezel_vh4.hpp`, `modules/nodes/diezel_vh4/README.md`).
+- 2026-09-06 — amp5051: Added 5051 high-gain lead channel node (`modules/nodes/amp5051/`).
+- 2026-09-06 — mark2k: Added Mark IIK lead channel node (`modules/nodes/mark2k/`).
+- 2026-09-06 — hv4: Added HV-4 channel 3 amplifier node (`modules/nodes/hv4/`).
+- 2026-09-06 — hv4: Removed input low-pass filter to match guitar source impedance (`hv4.cpp`, `hv4.hpp`, `modules/nodes/hv4/README.md`).
 - 2026-09-06 — circuits: Registered amplifiers in node registry and built GUI panels (`node_registry.cpp`, `panel_library.cpp`).
 - 2026-09-06 — tests: Added amplitude argument to alias floor measurement utility (`tests/measure/alias_floor.hpp`).
-- 2026-09-06 — tests: Measured Boss DD-3 alias floor across input amplitudes (`test_dd3_acceptance.cpp`).
+- 2026-09-06 — tests: Measured DT-3 alias floor across input amplitudes (`test_dt3_acceptance.cpp`).
 - 2026-09-06 — docs: Documented compander harmonic folding behaviour in delay model (`docs/backlog/README.md`).
-- 2026-09-06 — dd3: Ran compander rectifier simulation at 8x sub-samples per frame (`ne570_compander.hpp`, `ne570_compander.cpp`).
+- 2026-09-06 — dt3: Ran compander rectifier simulation at 8x sub-samples per frame (`ne570_compander.hpp`, `ne570_compander.cpp`).
 - 2026-09-06 — tests: Verified compander time constants and harmonic distortion (`test_ne570_compander.cpp`).
-- 2026-09-06 — spice: Corrected TS808 tone network schematic to match hardware (`docs/reference/spice/ts_tone/ts_tone.asc`).
-- 2026-09-06 — circuits: Rebuilt tone circuit equations from revised netlist (`modules/nodes/tubescreamer/include/SushiDSP/tubescreamer/tube_screamer_circuits.hpp`).
+- 2026-09-06 — spice: Corrected TD808 tone network schematic to match hardware (`docs/reference/spice/td_tone/td_tone.asc`).
+- 2026-09-06 — circuits: Rebuilt tone circuit equations from revised netlist (`modules/nodes/tubedreamer/include/SushiDSP/tubedreamer/tube_dreamer_circuits.hpp`).
 - 2026-09-06 — tests: Added tone circuit frequency and range validation tests (`tests/functional/unit/test_ts_tone_stage.cpp`).
-- 2026-09-06 — tubescreamer: Rebuilt Tube Screamer onto DK clipping and tone stages (`modules/nodes/tubescreamer/source/tube_screamer.cpp`).
-- 2026-09-05 — dd3: Added Boss DD-3 digital delay pedal module (`modules/nodes/dd3/`, `modules/nodes/dd3/README.md`).
-- 2026-09-05 — dd3: Registered delay pedal in registry under Delay category (`modules/catalog/node_registry/source/node_registry.cpp`).
-- 2026-09-05 — dd3: Implemented anti-alias and reconstruction filter cascades (`modules/nodes/dd3/include/SushiDSP/dd3/dd3_analog_filters.hpp`).
-- 2026-09-05 — dd3: Damped Sallen-Key sections to match published response curves (`dd3_analog_filters.hpp`).
-- 2026-09-05 — dd3: Anchored bilinear transform prewarping at 7 kHz band edge (`dd3_analog_filters.hpp`).
-- 2026-09-05 — dd3: Added NE570 compander model with rectifier ripple dynamics (`ne570_compander.hpp`).
-- 2026-09-05 — dd3: Added 12-bit saturating converter model and variable buffer ring (`dd3_converter.hpp`).
-- 2026-09-05 — dd3: Added voltage-controlled clock oscillator simulation (`dd3_clock.hpp`).
-- 2026-09-05 — dd3: Implemented variable-rate feedback delay loop using resamplers (`dd3_delay.hpp`).
-- 2026-09-05 — dd3: Calibrated loop forward gain to normalize feedback response (`dd3_delay.hpp`).
-- 2026-09-05 — dd3: Moved input buffer gain outside feedback path (`modules/nodes/dd3/source/dd3_delay.cpp`).
-- 2026-09-05 — dd3: Extracted wet FIFO queue to prime initial delay samples (`wet_fifo.hpp`).
-- 2026-09-05 — dd3: Deferred delay mode switching to block boundaries (`modules/nodes/dd3/source/dd3_delay.cpp`).
-- 2026-09-05 — dd3: Calculated initial wet delay offset including filter latency (`dd3_delay.hpp`).
-- 2026-09-05 — dd3: Calibrated wet path unity output level against service manual (`dd3_delay.hpp`).
-- 2026-09-05 — tests: Added acceptance test cases for clock sweep, pitch slur and latency (`tests/functional/unit/test_dd3_acceptance.cpp`).
-- 2026-09-05 — tests: Added golden regression audio files at 48 kHz and 96 kHz (`tests/functional/regression/test_dd3_regression.cpp`).
-- 2026-09-05 — tests: Corrected resampler latency calculation in delay acceptance test (`tests/functional/unit/test_dd3_acceptance.cpp`).
+- 2026-09-06 — tubedreamer: Rebuilt Tube Dreamer onto DK clipping and tone stages (`modules/nodes/tubedreamer/source/tube_dreamer.cpp`).
+- 2026-09-05 — dt3: Added DT-3 digital delay pedal module (`modules/nodes/dt3/`, `modules/nodes/dt3/README.md`).
+- 2026-09-05 — dt3: Registered delay pedal in registry under Delay category (`modules/catalog/node_registry/source/node_registry.cpp`).
+- 2026-09-05 — dt3: Implemented anti-alias and reconstruction filter cascades (`modules/nodes/dt3/include/SushiDSP/dt3/dt3_analog_filters.hpp`).
+- 2026-09-05 — dt3: Damped Sallen-Key sections to match published response curves (`dt3_analog_filters.hpp`).
+- 2026-09-05 — dt3: Anchored bilinear transform prewarping at 7 kHz band edge (`dt3_analog_filters.hpp`).
+- 2026-09-05 — dt3: Added NE570 compander model with rectifier ripple dynamics (`ne570_compander.hpp`).
+- 2026-09-05 — dt3: Added 12-bit saturating converter model and variable buffer ring (`dt3_converter.hpp`).
+- 2026-09-05 — dt3: Added voltage-controlled clock oscillator simulation (`dt3_clock.hpp`).
+- 2026-09-05 — dt3: Implemented variable-rate feedback delay loop using resamplers (`dt3_delay.hpp`).
+- 2026-09-05 — dt3: Calibrated loop forward gain to normalize feedback response (`dt3_delay.hpp`).
+- 2026-09-05 — dt3: Moved input buffer gain outside feedback path (`modules/nodes/dt3/source/dt3_delay.cpp`).
+- 2026-09-05 — dt3: Extracted wet FIFO queue to prime initial delay samples (`wet_fifo.hpp`).
+- 2026-09-05 — dt3: Deferred delay mode switching to block boundaries (`modules/nodes/dt3/source/dt3_delay.cpp`).
+- 2026-09-05 — dt3: Calculated initial wet delay offset including filter latency (`dt3_delay.hpp`).
+- 2026-09-05 — dt3: Calibrated wet path unity output level against service manual (`dt3_delay.hpp`).
+- 2026-09-05 — tests: Added acceptance test cases for clock sweep, pitch slur and latency (`tests/functional/unit/test_dt3_acceptance.cpp`).
+- 2026-09-05 — tests: Added golden regression audio files at 48 kHz and 96 kHz (`tests/functional/regression/test_dt3_regression.cpp`).
+- 2026-09-05 — tests: Corrected resampler latency calculation in delay acceptance test (`tests/functional/unit/test_dt3_acceptance.cpp`).
 - 2026-09-05 — tests: Added real-time safety memory allocation traps for delay node (`tests/functional/unit/test_rt_safety.cpp`).
-- 2026-09-05 — bench: Added benchmark cases for DD-3 delay processing (`tests/benchmark/main.cpp`).
+- 2026-09-05 — bench: Added benchmark cases for DT-3 delay processing (`tests/benchmark/main.cpp`).
 - 2026-09-05 — docs: Documented discrepancies between schematic analysis and measured hardware.
 - 2026-09-05 — docs: Documented delay time discrepancies between clock rates and specifications.
-- 2026-09-05 — docs: Documented gain multiplier required to match test point voltages (`dd3_delay.hpp`).
+- 2026-09-05 — docs: Documented gain multiplier required to match test point voltages (`dt3_delay.hpp`).
 - 2026-09-05 — math: Added arbitrary-ratio polyphase resampler (`modules/foundation/math/include/SushiDSP/math/resampler.hpp`, `modules/foundation/math/source/resampler.cpp`).
 - 2026-09-05 — math: Generated windowed-sinc filter prototype coefficients (`modules/foundation/math/include/SushiDSP/math/ResamplerCoefficients.hpp`).
 - 2026-09-05 — math: Added script to generate Kaiser-windowed resampler filters (`tools/dsp/design_resampler.py`).
@@ -592,19 +648,19 @@
 
 - 2026-08-27 — math: Added `DenseLu`, `DampedNewtonSolver`, `DkNetlist` and `DkCircuit` (`modules/foundation/math/include/SushiDSP/math/dk/`).
 - 2026-08-27 — circuits: Added diode and tube device models with double-precision Jacobians (`silicon_diode.hpp`, `triode12_ax7.hpp`, `pentode_el34.hpp`).
-- 2026-08-27 — tests: Validated RC, RLC, diode clipper and JCM800 V1a netlists against analytic poles (`test_dk_circuit.cpp`).
-- 2026-08-27 — circuits: Carried 12AX7 interelectrode capacitances in the `jcm_v1a` netlist (`12ax7_koren.sub`).
+- 2026-08-27 — tests: Validated RC, RLC, diode clipper and JMC 80 V1a netlists against analytic poles (`test_dk_circuit.cpp`).
+- 2026-08-27 — circuits: Carried 12AX7 interelectrode capacitances in the `jmc_v1a` netlist (`12ax7_koren.sub`).
 - 2026-08-27 — tests: Verified Newton convergence on continuous and looped-block stimuli with zero non-finite samples (`test_dk_triode_stage.cpp`).
 - 2026-08-27 — spice: Verified transient nulls under -88 dB and AC sweeps within 0.5 dB against LTspice CSVs (`docs/reference/spice/`).
 - 2026-08-27 — tests: Verified DK diode clipper against analytic root within 1e-11 V (`test_dk_circuit.cpp`).
-- 2026-08-27 — tests: Added single-definition V1a netlist fixture for stage tests, safety traps and benchmarks (`tests/circuits/jcm_v1a_netlist.hpp`).
+- 2026-08-27 — tests: Added single-definition V1a netlist fixture for stage tests, safety traps and benchmarks (`tests/circuits/jmc_v1a_netlist.hpp`).
 - 2026-08-27 — core: Added real-time safety traps for sample processing, pot updates and solver execution (`test_rt_safety.cpp`).
 - 2026-08-27 — bench: Benchmarked 7-state DK circuit at 8x oversampling and potentiometer re-derivation timing (`tests/benchmark/main.cpp`).
 - 2026-08-26 — tests: Added test measurement library for rendering, THD, alias floors and frequency responses (`tests/measure/`).
 - 2026-08-26 — math: Redesigned polyphase halfband cascades to achieve 90 dB stopband rejection (`halfband_coefficients.hpp`).
-- 2026-08-26 — jcm800: Consolidated amplifier processing into a single 8x oversampled region with Miller poles (`modules/nodes/jcm800/`).
-- 2026-08-26 — tubescreamer: Measured 8x oversampling alias floor at -9.6 dB (`tests/functional/unit/test_measure.cpp`).
-- 2026-08-26 — bench: Benchmarked JCM800 and Tube Screamer execution times against block budgets (`tests/benchmark/main.cpp`).
+- 2026-08-26 — jmc80: Consolidated amplifier processing into a single 8x oversampled region with Miller poles (`modules/nodes/jmc80/`).
+- 2026-08-26 — tubedreamer: Measured 8x oversampling alias floor at -9.6 dB (`tests/functional/unit/test_measure.cpp`).
+- 2026-08-26 — bench: Benchmarked JMC 80 and Tube Dreamer execution times against block budgets (`tests/benchmark/main.cpp`).
 - 2026-08-26 — tests: Switched regression tests to 1-second golden audio comparisons at 48 kHz and 96 kHz (`tests/golden/`).
 - 2026-08-26 — spice: Staged SPICE reference corpus, netlists and export automation (`docs/reference/spice/`, `tools/spice/export.py`).
 - 2026-08-26 — core: Added latency reporting contract to `AudioNode`, `RigGraph` and `Oversampler8x` (`audio_node.hpp`, `rig_graph.hpp`).
@@ -612,7 +668,7 @@
 - 2026-08-26 — core: Added `SmoothedParameter` with millisecond time constants for smoothing (`smoothed_parameter.hpp`).
 - 2026-08-26 — io: Added `IrLoader` for resampling, trimming, fading and loudness normalisation of cabinet impulses (`ir_loader.hpp`, `ir_loader.cpp`).
 - 2026-08-26 — core: Added lock-free parameter ring buffer drained at block boundaries (`rig_graph.cpp`, `spsc_ring.hpp`).
-- 2026-08-26 — jcm800: Moved cabinet simulation to `StreamingConvolution` behind `RtSwapSlot` (`modules/jcm800/`).
+- 2026-08-26 — jmc80: Moved cabinet simulation to `StreamingConvolution` behind `RtSwapSlot` (`modules/jmc80/`).
 - 2026-08-26 — core: Calibrated full-scale input voltage to 2 V peak and repinned node defaults (`calibration.hpp`).
 - 2026-08-26 — host_gui: Routed parameter changes through lock-free ring and added runtime cabinet loading (`applications/host_gui/`).
 - 2026-08-25 — cli: Added compiler auto-detection and pinned FMA contraction off in `sd` (`cli/sushidsp/`).

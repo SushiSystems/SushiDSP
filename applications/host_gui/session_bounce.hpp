@@ -30,7 +30,9 @@
 #pragma once
 
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <thread>
 
@@ -56,11 +58,15 @@ struct BounceRequest
         BounceFormat format = BounceFormat::Wav16;  ///< The file's kind.
         int mp3_kilobits_per_second = 320;          ///< The MP3's bit rate.
         SushiDSP::PrepareInfo info{48000.0, 256, 2}; ///< The rate and block the session runs at.
+        /// Renders this track alone, past its strip and the master; empty renders the mix.
+        std::optional<std::size_t> only_track;
         /// The catalogue the rigs are built on; null reads the node registry.
         const SushiDSP::NodeCatalogue* catalogue = nullptr;
         /// The files the clips are read from and the export is written to; null reads and writes
         /// the filesystem. It outlives the render.
         SushiDSP::host::AudioFiles* files = nullptr;
+        /// Ends the render early, leaving the file incomplete, once it is set; may be null.
+        const std::atomic<bool>* cancelled = nullptr;
 };
 
 /// @brief Renders a session from frame zero to the end of its last clip and its tail, into a
@@ -90,6 +96,9 @@ class SessionBounce
         /// @return False when an export is already running.
         bool start(BounceRequest request);
 
+        /// @brief Has a running export end early. Its outcome is a failure.
+        void cancel() noexcept;
+
         /// @brief Reports whether an export is running.
         bool running() const noexcept;
 
@@ -112,6 +121,9 @@ class SessionBounce
 
         /// @brief Records that the worker has not finished.
         std::atomic<bool> running_{false};
+
+        /// @brief Asks the worker to end early.
+        std::atomic<bool> cancelled_{false};
 
         /// @brief Records that a finished export's outcome has not been collected.
         std::atomic<bool> finished_{false};

@@ -46,11 +46,4 @@ namespace ui
     /// @return The clamped size; when available cannot hold both minimums, this pane's minimum.
     float drag_pane_size(float current, float delta, float available,
                          DividerLimits limits) noexcept;
-
-    /// @brief Re-clamps a stored pane size after the window it lives in changes size.
-    /// @param current The pane's stored size.
-    /// @param available The total space split between this pane and the other one.
-    /// @param limits This pane's minimum and the other pane's minimum.
-    /// @return The clamped size; when available cannot hold both minimums, this pane's minimum.
-    float fit_pane_size(float current, float available, DividerLimits limits) noexcept;
 } // namespace ui

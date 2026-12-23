@@ -12,31 +12,35 @@ self-describing factory. This file records what the code in this directory does.
 
 | Concern | Function |
 | --- | --- |
-| The catalog: descriptor + gear-panel category per product | `node_registry()` |
+| The catalog: descriptor, gear-panel category and role per product | `node_registry()` |
 | Constructing a node by its `NodeDescriptor::id` | `make_node(id, info)` |
 
-`NodeCategory` is a single `const char*` label ("Distortion", "Amp", "Delay", "Routing",
-"Room") that only the gear panel reads; the registry attaches it to each entry so no product
-module has to know about panel grouping.
+`NodeCategory` holds a label and a `NodeRole`. The label is a heading only a gear panel reads. The role
+says what the product is to a rig, which decides the places that take it: a pedal, a rack unit, an
+amplifier, a cabinet, or an internal element no one places by hand. The registry attaches both to each
+entry, so no product module knows about grouping and no host names a product to place it.
 
 ## What is registered today
 
-| Id | Category | Product module |
-| --- | --- | --- |
-| `sushidsp.tubescreamer` | Distortion | `tubescreamer` |
-| `sushidsp.jcm800` | Amp | `jcm800` |
-| `sushidsp.peavey5150` | Amp | `peavey5150` |
-| `sushidsp.mesa_mark2c` | Amp | `mesa_mark2c` |
-| `sushidsp.diezel_vh4` | Amp | `diezel_vh4` |
-| `sushidsp.dd3` | Delay | `dd3` |
-| `sushidsp.splitter`, `sushidsp.mixer`, `sushidsp.pan`, `sushidsp.channel_strip`, `sushidsp.bus` | Routing | `routing` |
-| `sushidsp.room` | Room | `room` |
+| Id | Category | Role | Product module |
+| --- | --- | --- | --- |
+| `sushidsp.tubedreamer` | Distortion | Pedal | `tubedreamer` |
+| `sushidsp.jmc80` | Amp | Amplifier | `jmc80` |
+| `sushidsp.amp5051` | Amp | Amplifier | `amp5051` |
+| `sushidsp.mark2k` | Amp | Amplifier | `mark2k` |
+| `sushidsp.hv4` | Amp | Amplifier | `hv4` |
+| `sushidsp.dt3` | Delay | Pedal | `dt3` |
+| `sushidsp.program_eq` | Equalizer | Rack unit | `program_eq` |
+| `sushidsp.fet_limiter` | Dynamics | Rack unit | `fet_limiter` |
+| `sushidsp.splitter`, `sushidsp.mixer`, `sushidsp.pan`, `sushidsp.channel_strip`, `sushidsp.stereo_strip`, `sushidsp.bus` | Routing | Internal | `routing` |
+| `sushidsp.room` | Room | Internal | `room` |
+| `sushidsp.microphone` | Room | Internal | `microphone` |
+| `sushidsp.cabinet` | Cabinet | Cabinet | `cabinet` |
 
 ## Dependencies
 
-`node_registry` links `SushiDSP::sushi_dsp` plus every product library it registers
-(`tubescreamer`, `jcm800`, `peavey5150`, `mesa_mark2c`, `diezel_vh4`, `routing`, `dd3`, `room` , 
-see `modules/catalog/node_registry/CMakeLists.txt`). It is the one place in the tree allowed to depend
+`node_registry` links `SushiDSP::sushi_dsp` plus every product library of the table above
+(`modules/catalog/node_registry/CMakeLists.txt`). It is the one place in the tree allowed to depend
 on all of them at once; every product module itself depends only on `sushi_dsp`, so this module
 is where that fan-in happens, and nowhere else in the codebase needs to list every product by
 name.

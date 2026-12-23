@@ -29,6 +29,7 @@
 
 #pragma once
 
+#include <array>
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -51,9 +52,11 @@ namespace SushiDSP::Plugin
                     std::atomic<float> value{0.0f}; ///< Holds the value last set on either thread.
                     float minimum = 0.0f;           ///< Holds the lowest value the node accepts.
                     float maximum = 0.0f;           ///< Holds the highest value the node accepts.
-                    NodeHandle node = 0;            ///< Names the node in graph(), when has_node.
                     std::uint16_t index = 0;        ///< Holds the parameter's index in its node.
-                    bool has_node = false;          ///< Reports that graph() holds a node for it.
+                    /// @brief Names the nodes in graph() that take it: an amplifier whose loop is in
+                    /// use runs as two.
+                    std::array<NodeHandle, 2> nodes{};
+                    std::size_t node_count = 0; ///< Counts the entries of nodes in use.
             };
 
             /// @brief Sizes the table for one rig.

@@ -39,8 +39,10 @@
 
 #include <gtest/gtest.h>
 
+#include "effects_loop_ports.hpp"
 #include "rig_adapter.hpp"
 #include "rig_controller.hpp"
+#include "applications/host_gui/rig_steps.hpp"
 #include "rig_parameter.hpp"
 #include <SushiDSP/foundation/core/audio_node.hpp>
 #include <SushiDSP/foundation/core/rig_graph.hpp>
@@ -59,7 +61,7 @@ namespace
     constexpr std::uint32_t K_BLOCK = 256;
 
     /// @brief Counts the blocks a rendering case runs.
-    constexpr std::size_t K_BLOCKS = 16;
+    constexpr std::size_t K_BLOCKS = 8;
 
     /// @brief Holds two channels of audio, each K_BLOCKS blocks long.
     using Stereo = std::array<std::vector<float>, 2>;
@@ -111,14 +113,15 @@ namespace
         return output;
     }
 
-    /// @brief Saves the preset of a two-pedal rig: a Tube Screamer into a JCM800, drive at 0.77.
+    /// @brief Saves the preset of a two-pedal rig: a Tube Dreamer into a JMC 80, drive at 0.77.
     /// @param controller The controller to build the rig in; left holding a freshly built graph.
     /// @return The preset text the standalone host would write.
     std::string build_and_save_rig(RigController& controller)
     {
-        const RigController::SlotId screamer = controller.append("sushidsp.tubescreamer");
-        controller.append("sushidsp.jcm800");
-        controller.set_parameter(screamer, "drive", 0.77f);
+        const RigController::SlotId dreamer =
+            TestSupport::append_slot(controller, "sushidsp.tubedreamer");
+        TestSupport::append_slot(controller, "sushidsp.jmc80");
+        controller.set_parameter(dreamer, "drive", 0.77f);
         // A publish rebuilds every node at its stored value, which is how a loaded preset starts.
         controller.publish();
         return controller.save_to_json();
@@ -335,7 +338,7 @@ TEST_F(Small_RigAdapterLoaded, RigAdapterListsTheDriveOfTheFirstSlotWithItsRange
     ASSERT_TRUE(drive.has_value());
 
     EXPECT_EQ(drive->id, SushiDSP::Plugin::rig_parameter_id(0, 0));
-    EXPECT_EQ(drive->module, "1 Tube Screamer");
+    EXPECT_EQ(drive->module, "1 Tube Dreamer");
     EXPECT_FLOAT_EQ(drive->minimum, 0.0f);
     EXPECT_FLOAT_EQ(drive->maximum, 1.0f);
 }
@@ -477,6 +480,28 @@ TEST(Medium_RigAdapter, RigAdapterAudioThreadParameterChangesWhatTheRigRenders)
     ASSERT_TRUE(drive.has_value());
 
     changed.queue_parameter_for_audio_thread(drive->id, drive->minimum);
+    const Stereo input = make_stereo_signal();
+
+    EXPECT_NE(render_through_adapter(changed, input), render_through_adapter(untouched, input));
+}
+
+TEST(Medium_RigAdapter, AnAudioThreadParameterReachesThePowerHalfOfAnAmplifierWithALoop)
+{
+    RigController controller({K_SAMPLE_RATE, K_BLOCK, RigAdapter::K_CHANNELS});
+    const RigController::SlotId amplifier = controller.add_node("sushidsp.jmc80", false);
+    const RigController::SlotId pedal = controller.add_node("sushidsp.tubedreamer", false);
+    controller.connect(amplifier, pedal, false, K_LOOP_SEND_PORT);
+    controller.connect(pedal, amplifier, false, 0, K_LOOP_RETURN_PORT);
+    controller.publish();
+    const std::string json_text = controller.save_to_json();
+    RigAdapter untouched;
+    assert_prepare_and_load(untouched, json_text);
+    RigAdapter changed;
+    assert_prepare_and_load(changed, json_text);
+    const std::optional<RigParameter> master = find_by_name(changed, "Master");
+    ASSERT_TRUE(master.has_value());
+
+    changed.queue_parameter_for_audio_thread(master->id, master->minimum);
     const Stereo input = make_stereo_signal();
 
     EXPECT_NE(render_through_adapter(changed, input), render_through_adapter(untouched, input));

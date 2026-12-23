@@ -75,6 +75,31 @@ namespace SushiDSP::Plugin
             return found != parameters.end() ? &*found : nullptr;
         }
 
+        /// @brief Returns the name of the step a value stands on, or "" when it has none.
+        std::string step_name(const RigParameter& parameter, double value)
+        {
+            if (parameter.steps.empty())
+            {
+                return "";
+            }
+            const double last = static_cast<double>(parameter.steps.size() - 1);
+            const double place =
+                std::clamp(value - static_cast<double>(parameter.minimum), 0.0, last);
+            return parameter.steps[static_cast<std::size_t>(place + 0.5)];
+        }
+
+        /// @brief Returns the value of the step a text names, or std::nullopt when it names none.
+        std::optional<double> step_value(const RigParameter& parameter, const char* text)
+        {
+            const auto found = std::find(parameter.steps.begin(), parameter.steps.end(), text);
+            if (found == parameter.steps.end())
+            {
+                return std::nullopt;
+            }
+            return static_cast<double>(parameter.minimum) +
+                   static_cast<double>(found - parameter.steps.begin());
+        }
+
         /// @brief Reports one stereo port in each direction.
         std::uint32_t CLAP_ABI audio_ports_count(const clap_plugin_t* plugin, bool is_input)
         {
@@ -213,7 +238,7 @@ namespace SushiDSP::Plugin
                            });
         }
 
-        /// @brief Writes a value as text, with the parameter's unit when it has one.
+        /// @brief Writes a value as text: a step by its name, a number with the parameter's unit.
         bool CLAP_ABI params_value_to_text(const clap_plugin_t* plugin, clap_id id, double value,
                                            char* text, std::uint32_t capacity)
         {
@@ -224,6 +249,12 @@ namespace SushiDSP::Plugin
                                if (parameter == nullptr || text == nullptr || capacity == 0)
                                {
                                    return false;
+                               }
+                               const std::string name = step_name(*parameter, value);
+                               if (!name.empty())
+                               {
+                                   std::snprintf(text, capacity, "%s", name.c_str());
+                                   return true;
                                }
                                const char* format = parameter->is_stepped ? "%.0f" : "%.3f";
                                const int written = std::snprintf(text, capacity, format, value);
@@ -238,17 +269,22 @@ namespace SushiDSP::Plugin
                            });
         }
 
-        /// @brief Reads the number a text begins with as a value of the parameter.
+        /// @brief Reads the step a text names, or the number it begins with, as a value.
         bool CLAP_ABI params_text_to_value(const clap_plugin_t* plugin, clap_id id,
                                            const char* text, double* value)
         {
             return guarded("params.text_to_value", false,
                            [plugin, id, text, value]
                            {
-                               if (find_parameter(plugin, id) == nullptr || text == nullptr ||
-                                   value == nullptr)
+                               const RigParameter* parameter = find_parameter(plugin, id);
+                               if (parameter == nullptr || text == nullptr || value == nullptr)
                                {
                                    return false;
+                               }
+                               if (const std::optional<double> step = step_value(*parameter, text))
+                               {
+                                   *value = *step;
+                                   return true;
                                }
                                char* end = nullptr;
                                const double parsed = std::strtod(text, &end);

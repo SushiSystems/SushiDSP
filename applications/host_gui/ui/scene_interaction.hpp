@@ -23,7 +23,7 @@
 
 /**
  * @file scene_interaction.hpp
- * @brief Declares picking and dragging in the room scene, as arithmetic on a camera and a list of items.
+ * @brief Declares picking and dragging in the room scene, as arithmetic on a camera.
  * @author Mustafa Garip & Sushi Systems
  */
 
@@ -34,8 +34,11 @@
 #include <optional>
 #include <vector>
 
+#include <SushiDSP/nodes/room/room_arrangement.hpp>
+
 #include "ui/geometry.hpp"
 #include "ui/scene_camera.hpp"
+#include "ui/scene_solids.hpp"
 
 namespace ui
 {
@@ -52,7 +55,7 @@ namespace ui
     struct SceneItem
     {
             SceneItemKind kind = SceneItemKind::Listener; ///< What the marker stands for.
-            std::uint64_t id = 0;   ///< Its identity; a furnishing's index; unused for the listener.
+            std::uint64_t id = 0;   ///< Its identity; a furnishing's index; 0 for the listener.
             Point3 position{};      ///< Where it stands, in metres.
             double yaw_rad = 0.0;   ///< Which way it faces, zero facing +x.
     };
@@ -74,15 +77,34 @@ namespace ui
                                          const std::vector<SceneItem>& items, Vec2 pointer,
                                          float radius_pixels);
 
+    /// @brief Lists everything in a room that can be moved: the cabinets, the microphones, the
+    /// listener and the furnishings that have a place.
+    std::vector<SceneItem> scene_items(const SushiDSP::Room::Arrangement& arrangement);
+
+    /// @brief Writes an item's position and turn back into the arrangement it came from.
+    void place_item(SushiDSP::Room::Arrangement& arrangement, const SceneItem& item);
+
+    /// @brief Reports whether a screen point lies on a box, and how far away the box is.
+    /// @return The depth of the box's middle, or nullopt when the point is beside it.
+    std::optional<double> depth_under(const SceneCamera& camera, const SceneBox& box, Vec2 pointer);
+
+    /// @brief Finds the item someone points at. A microphone is taken within a radius of its
+    /// capsule and wins over what stands behind it; anything else is taken anywhere on its box.
+    /// @return The item, or nullopt when the point is on none.
+    std::optional<SceneItem> item_under(const SceneCamera& camera,
+                                        const SushiDSP::Room::Arrangement& arrangement,
+                                        Vec2 pointer, float radius_pixels);
+
     /// @brief Moves an item across the room at its own height to the point under the pointer,
     /// kept inside the walls.
     /// @param camera The camera the scene is drawn through.
     /// @param item The item being dragged.
     /// @param pointer The screen point.
     /// @param dimensions The room's size, in metres.
+    /// @param grip How far the item's position is from the point it was taken at.
     /// @return The item's new position; its old one when the pointer is over no part of the plane.
     Point3 drag_across(const SceneCamera& camera, const SceneItem& item, Vec2 pointer,
-                       const Point3& dimensions);
+                       const Point3& dimensions, const Point3& grip = {});
 
     /// @brief Raises or lowers an item by a vertical drag, kept between the floor and the ceiling.
     /// @param camera The camera the scene is drawn through.

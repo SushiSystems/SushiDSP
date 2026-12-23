@@ -80,10 +80,14 @@ a state load has just replaced every value anyway.
 `RigAdapter::save_state()` first writes every value the audio thread set back into the
 controller, so the preset carries the automation's last value.
 
-`RigController` does not say which node a slot became. The adapter pairs the slots that are not
-bypassed, in slot order, with the graph's nodes in the order they were added, and checks each
-pair's product id against the node's `type_id()`. If the two do not line up, no route gets a
-node: an audio-thread change is then stored and saved but not heard until the next load.
+`RigController::nodes_of(slot)` names the nodes a slot became: none when it is bypassed, two when it
+is an amplifier whose effects loop is in use, one otherwise. A route holds up to two node handles,
+and the audio thread writes the value to each, so both halves of a split amplifier follow the
+automation.
+
+A parameter that is a choice carries the names of its steps from the product's table. The shell
+writes a value of such a parameter as the step's name, `8:1` for a ratio, and reads the name back; any
+other parameter is a number with its unit.
 
 ## Sample rate and block size
 
@@ -124,8 +128,8 @@ way `tests/CMakeLists.txt` does.
 
 ## Dependencies
 
-Links `SushiDSP::sushi_dsp`, `SushiDSP::node_registry`, `SushiDSP::tubescreamer`,
-`SushiDSP::jcm800`, `SushiDSP::rig_preset`, `SushiDSP::capture`, `SushiDSP::room`,
+Links `SushiDSP::sushi_dsp`, `SushiDSP::node_registry`, `SushiDSP::tubedreamer`,
+`SushiDSP::jmc80`, `SushiDSP::rig_preset`, `SushiDSP::capture`, `SushiDSP::room`,
 `SushiDSP::microphone` and `nlohmann_json`. CLAP 1.2.2 is MIT and header-only;
 `cmake/SushiDSPDependencies.cmake` fetches it by tag and the plugin links its `clap` target privately. No CLAP
 type appears outside `clap_plugin.hpp`, `clap_plugin.cpp`, `clap_extensions.cpp` and

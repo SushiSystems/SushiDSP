@@ -28,40 +28,109 @@
 
 #include "session_timeline.hpp"
 
-#include <SushiDSP/foundation/log/log.hpp>
-
-#include "host_gui_log_category.hpp"
-
 #include <algorithm>
 #include <cmath>
 #include <exception>
-#include <iterator>
+#include <map>
 #include <memory>
 #include <set>
 #include <utility>
 
+#include <SushiDSP/foundation/log/log.hpp>
+#include <SushiDSP/nodes/capture/track_timeline.hpp>
+
+#include "arrangement_edits.hpp"
+#include "host_gui_log_category.hpp"
+#include "lane_composition.hpp"
+#include "track_palette.hpp"
+
 namespace
 {
-    /// @brief Holds the colours a new lane takes, in the order add_track() hands them out.
-    constexpr SessionTimeline::TrackColor K_TRACK_PALETTE[] = {
-        0x4E9BE8FFu, 0x59C08AFFu, 0xE8B14EFFu, 0xE0655EFFu,
-        0xA77BE8FFu, 0x4EC8C8FFu, 0xE07FB4FFu, 0x9AA7B4FFu,
+    /// @brief Holds what the player mixes a lane at.
+    struct MixState
+    {
+            float gain = 1.0f;   ///< Holds the lane's linear gain.
+            float pan = 0.0f;    ///< Holds the lane's pan position.
+            bool muted = false;  ///< Marks the lane as dropped from the mix.
+            bool soloed = false; ///< Marks the lane as soloed.
     };
+
+    /// @brief Reads what the player mixes a lane at.
+    MixState mix_of(const SushiDSP::TrackPlayer& player, std::size_t lane)
+    {
+        return {player.gain(lane), player.pan(lane), player.muted(lane), player.soloed(lane)};
+    }
+
+    /// @brief Sets what the player mixes a lane at.
+    void set_mix(SushiDSP::TrackPlayer& player, std::size_t lane, const MixState& mix)
+    {
+        player.set_gain(lane, mix.gain);
+        player.set_pan(lane, mix.pan);
+        player.set_mute(lane, mix.muted);
+        player.set_solo(lane, mix.soloed);
+    }
+
+    /// @brief Builds what a player reads of a lane.
+    /// @param take_of Gives the take of a file, or nullptr for one that plays silence.
+    template <typename TakeOf>
+    std::unique_ptr<SushiDSP::TrackTimeline> timeline_of(const LaneState& lane,
+                                                         SushiDSP::TakeLibrary& library,
+                                                         TakeOf take_of)
+    {
+        std::vector<SushiDSP::Clip> clips;
+        for (const SoundingClip& heard : sounding_clips(lane))
+        {
+            const ClipPlacement& placement = lane.clips[heard.clip];
+            const SushiDSP::Take* const take = take_of(placement.path);
+            if (take == nullptr)
+            {
+                continue;
+            }
+            SushiDSP::Clip clip{take, heard.start_frame, heard.take_offset, heard.length_frames};
+            clip.gain = std::pow(10.0f, placement.level_db / 20.0f);
+            clip.fade_in.frames = heard.fade_in_frames;
+            clip.fade_out.frames = heard.fade_out_frames;
+            clips.push_back(clip);
+        }
+        return std::make_unique<SushiDSP::TrackTimeline>(library, clips);
+    }
+
+    /// @brief Holds a clip to what its take has; a length of 0 becomes all there is.
+    void fit_to_take(ClipPlacement& clip, std::uint64_t take_frames)
+    {
+        clip.take_offset = std::min(clip.take_offset, take_frames);
+        const std::uint64_t available = take_frames - clip.take_offset;
+        clip.length_frames =
+            clip.length_frames == 0 ? available : std::min(clip.length_frames, available);
+        clip.fade_in_frames = std::min(clip.fade_in_frames, clip.length_frames);
+        clip.fade_out_frames = std::min(clip.fade_out_frames, clip.length_frames);
+    }
+
+    /// @brief Adds the files an arrangement names to a set.
+    void name_files(const Arrangement& arrangement, std::set<std::string>& files)
+    {
+        for (const LaneState& lane : arrangement.lanes)
+        {
+            for (const ClipPlacement& clip : lane.clips)
+            {
+                files.insert(clip.path);
+            }
+        }
+    }
 } // namespace
 
 SessionTimeline::SessionTimeline(const SushiDSP::PrepareInfo& info,
-                                 SushiDSP::host::AudioFiles& files)
-    : files_(files), recording_bus_(std::max(1u, info.channels), info.sample_rate,
-                                    SushiDSP::RecordingBus::K_RING_CAPACITY_FRAMES,
-                                    SushiDSP::RecordingBus::K_RING_CAPACITY_FRAMES,
-                                    files.writer_opener()),
-      tracks_(K_MAX_TRACKS), metronome_(info.sample_rate)
+                                 SushiDSP::host::AudioFiles& files,
+                                 const MakeTakeReader& make_reader)
+    : info_(info), files_(files), metronome_(info.sample_rate), lanes_(K_MAX_TRACKS),
+      takes_(make_reader(files, info.sample_rate), player_.takes()),
+      recorder_(info, *this, *this, files)
 {
-    for (std::size_t index = 0; index < tracks_.size(); ++index)
+    for (std::size_t index = 0; index < lanes_.size(); ++index)
     {
-        tracks_[index].color = palette_color(index);
+        lanes_[index].color = track_palette_color(index);
     }
-    sample_rate_ = info.sample_rate;
+    arrangement_.lanes.resize(lanes_.size());
     musical_clock_.set_sample_rate(info.sample_rate);
     // Both players are prepared here, before any speed is set; see applications/host_gui/README.md.
     player_.prepare(info.max_block);
@@ -70,25 +139,12 @@ SessionTimeline::SessionTimeline(const SushiDSP::PrepareInfo& info,
 
 void SessionTimeline::reclaim()
 {
+    if (takes_.poll())
+    {
+        publish_lanes();
+    }
     player_.reclaim();
     reamp_player_.reclaim();
-}
-
-std::unique_ptr<SushiDSP::Take> SessionTimeline::load_take(const std::string& path,
-                                                           std::string& error_out)
-{
-    error_out.clear();
-    try
-    {
-        return std::make_unique<SushiDSP::Take>(files_.read(path));
-    }
-    catch (const std::exception& error)
-    {
-        error_out = error.what();
-        SD_LOG_ERROR(K_HOST_GUI_LOG_CATEGORY, "take '{}' could not be loaded: {}; it is not placed",
-                     path, error_out);
-        return nullptr;
-    }
 }
 
 std::string SessionTimeline::path_stem(const std::string& path)
@@ -99,239 +155,208 @@ std::string SessionTimeline::path_stem(const std::string& path)
     return dot == std::string::npos ? name : name.substr(0, dot);
 }
 
-std::string SessionTimeline::join_take_path(const std::string& folder, const std::string& file_name)
+std::unique_ptr<SushiDSP::TrackTimeline> SessionTimeline::played_lane(std::size_t index)
 {
-    if (folder.empty())
+    const std::string& rendered = lanes_[index].rendered;
+    const SushiDSP::Take* const whole = rendered.empty() ? nullptr : takes_.need(rendered).take;
+    if (whole != nullptr)
     {
-        return file_name;
+        const std::vector<SushiDSP::Clip> clips = {{whole, 0, 0, whole->frames()}};
+        return std::make_unique<SushiDSP::TrackTimeline>(player_.takes(), clips,
+                                                         SushiDSP::LaneSource::Rendered);
     }
-    const char last = folder.back();
-    if (last == '/' || last == '\\')
-    {
-        return folder + file_name;
-    }
-    return folder + '/' + file_name;
+    return timeline_of(arrangement_.lanes[index], player_.takes(),
+                       [this](const std::string& path)
+                       {
+                           return takes_.need(path).take;
+                       });
 }
 
-const SushiDSP::Take* SessionTimeline::take_for_path(const std::string& path,
-                                                     std::string& error_out)
+void SessionTimeline::set_rendered_file(std::size_t track, const std::string& path)
 {
-    error_out.clear();
-    const auto found = takes_by_path_.find(path);
-    if (found != takes_by_path_.end())
-    {
-        return found->second;
-    }
-
-    std::unique_ptr<SushiDSP::Take> take = load_take(path, error_out);
-    if (take == nullptr)
-    {
-        return nullptr;
-    }
-
-    const SushiDSP::Take* borrowed = player_.takes().insert(std::move(take));
-    takes_by_path_[path] = borrowed;
-    return borrowed;
+    lanes_[track].rendered = path;
+    show(arrangement_);
 }
 
-void SessionTimeline::forget_unused_takes()
+const std::string& SessionTimeline::rendered_file(std::size_t track) const
 {
+    return lanes_[track].rendered;
+}
+
+void SessionTimeline::publish_lanes()
+{
+    for (std::size_t index = 0; index < arrangement_.lanes.size(); ++index)
+    {
+        LaneState& lane = arrangement_.lanes[index];
+        for (ClipPlacement& clip : lane.clips)
+        {
+            const StoredTake& stored = takes_.need(clip.path);
+            if (stored.state == TakeState::Ready)
+            {
+                fit_to_take(clip, stored.frames());
+            }
+        }
+        player_.set_timeline(index, played_lane(index));
+    }
+}
+
+void SessionTimeline::show(Arrangement next)
+{
+    arrangement_ = std::move(next);
+    publish_lanes();
     std::set<std::string> named;
-    for (const TrackInfo& track : tracks_)
+    name_files(arrangement_, named);
+    for (const Arrangement* neighbour : history_.neighbours())
     {
-        for (const ClipPlacement& placement : track.clips)
-        {
-            named.insert(placement.path);
-        }
+        name_files(*neighbour, named);
     }
-
-    for (auto entry = takes_by_path_.begin(); entry != takes_by_path_.end();)
+    for (const LaneInfo& lane : lanes_)
     {
-        entry = named.count(entry->first) == 0 ? takes_by_path_.erase(entry) : std::next(entry);
+        named.insert(lane.rendered);
+    }
+    takes_.keep_only(named);
+}
+
+void SessionTimeline::restore(Arrangement next)
+{
+    history_.clear();
+    show(std::move(next));
+}
+
+const Arrangement& SessionTimeline::arrangement() const noexcept
+{
+    return arrangement_;
+}
+
+void SessionTimeline::commit(Arrangement next)
+{
+    history_.note(arrangement_);
+    show(std::move(next));
+}
+
+bool SessionTimeline::can_undo() const noexcept
+{
+    return history_.can_undo();
+}
+
+bool SessionTimeline::can_redo() const noexcept
+{
+    return history_.can_redo();
+}
+
+void SessionTimeline::undo()
+{
+    if (history_.can_undo())
+    {
+        show(history_.undo(arrangement_));
     }
 }
 
-bool SessionTimeline::publish_lane(std::size_t track, std::vector<ClipPlacement> clips,
-                                   std::string& error_out)
+void SessionTimeline::redo()
 {
-    error_out.clear();
-    if (track >= tracks_.size())
+    if (history_.can_redo())
     {
-        error_out = "track index out of range";
-        return false;
+        show(history_.redo(arrangement_));
     }
+}
 
-    std::sort(clips.begin(), clips.end(),
-              [](const ClipPlacement& left, const ClipPlacement& right)
-              {
-                  return left.start_frame < right.start_frame;
-              });
-
-    std::vector<SushiDSP::Clip> lane;
-    lane.reserve(clips.size());
-    for (ClipPlacement& placement : clips)
-    {
-        const SushiDSP::Take* take = take_for_path(placement.path, error_out);
-        if (take == nullptr)
-        {
-            forget_unused_takes();
-            return false;
-        }
-
-        // The take is read frame for frame against the session's rate.
-        if (std::abs(take->sample_rate() - sample_rate_) > 0.5)
-        {
-            SD_LOG_WARN(K_HOST_GUI_LOG_CATEGORY,
-                        "take '{}' was recorded at {} Hz and the session runs at {} Hz; the clip "
-                        "plays at {} % of its speed",
-                        placement.path, take->sample_rate(), sample_rate_,
-                        100.0 * sample_rate_ / take->sample_rate());
-        }
-
-        // A zero length means the take's whole remainder; see applications/host_gui/README.md.
-        const std::uint64_t frames = static_cast<std::uint64_t>(take->frames());
-        placement.take_offset = std::min(placement.take_offset, frames);
-        const std::uint64_t available = frames - placement.take_offset;
-        placement.length_frames =
-            placement.length_frames == 0 ? available : std::min(placement.length_frames, available);
-
-        lane.push_back(SushiDSP::Clip{take, placement.start_frame, placement.take_offset,
-                                      placement.length_frames});
-    }
-
-    std::unique_ptr<SushiDSP::TrackTimeline> timeline;
-    try
-    {
-        timeline = std::make_unique<SushiDSP::TrackTimeline>(player_.takes(), lane);
-    }
-    catch (const std::exception& error)
-    {
-        error_out = error.what();
-        SD_LOG_ERROR(K_HOST_GUI_LOG_CATEGORY,
-                     "lane {} could not be built from {} clips: {}; the lane stays as it was",
-                     track, lane.size(), error_out);
-        forget_unused_takes();
-        return false;
-    }
-
-    tracks_[track].clips = std::move(clips);
-    player_.set_timeline(track, std::move(timeline));
-    forget_unused_takes();
-    return true;
+const StoredTake* SessionTimeline::take(const std::string& path) const
+{
+    return takes_.find(path);
 }
 
 bool SessionTimeline::place_clip(std::size_t track, const std::string& path,
                                  std::uint64_t start_frame, std::string& error_out)
 {
     error_out.clear();
-    if (track >= tracks_.size())
+    if (track >= lanes_.size())
     {
         error_out = "track index out of range";
         return false;
     }
-    if (tracks_[track].clips.size() >= SushiDSP::TrackTimeline::K_MAX_CLIPS)
+    const StoredTake& stored = takes_.need(path);
+    if (stored.state == TakeState::Missing)
     {
-        error_out = "lane " + std::to_string(track) + " already holds " +
-                    std::to_string(SushiDSP::TrackTimeline::K_MAX_CLIPS) + " clips";
+        error_out = stored.problem;
+        // A file no clip names is read again the next time it is asked for.
+        show(arrangement_);
         return false;
     }
 
-    std::vector<ClipPlacement> clips = tracks_[track].clips;
     ClipPlacement placement;
     placement.path = path;
     placement.start_frame = start_frame;
-    clips.push_back(placement);
-
-    if (!publish_lane(track, std::move(clips), error_out))
+    placement.length_frames = stored.frames();
+    commit(with_clip(arrangement_, track, std::move(placement)));
+    if (lanes_[track].name.empty() || lanes_[track].name == default_track_name(track))
     {
+        lanes_[track].name = path_stem(path);
+    }
+    return true;
+}
+
+bool SessionTimeline::place_takes(std::size_t track, const std::vector<ClipPlacement>& takes,
+                                  std::string& error_out)
+{
+    error_out.clear();
+    if (track >= lanes_.size())
+    {
+        error_out = "track index out of range";
         return false;
     }
-    if (tracks_[track].name.empty() || tracks_[track].name == default_track_name(track))
+    for (const ClipPlacement& take : takes)
     {
-        tracks_[track].name = path_stem(path);
+        const StoredTake& stored = takes_.need(take.path);
+        if (stored.state == TakeState::Missing)
+        {
+            error_out = stored.problem;
+            show(arrangement_);
+            return false;
+        }
     }
+    commit(with_takes(arrangement_, track, takes));
     return true;
 }
 
 bool SessionTimeline::remove_clip(std::size_t track, std::size_t clip_index, std::string& error_out)
 {
     error_out.clear();
-    if (track >= tracks_.size() || clip_index >= tracks_[track].clips.size())
+    if (clip_index >= clip_count(track))
     {
         error_out = "no clip at that index";
         return false;
     }
-
-    std::vector<ClipPlacement> clips = tracks_[track].clips;
-    clips.erase(clips.begin() + static_cast<std::ptrdiff_t>(clip_index));
-    return publish_lane(track, std::move(clips), error_out);
+    commit(without_clips(arrangement_, {clip(track, clip_index).id}));
+    return true;
 }
 
 bool SessionTimeline::move_clip(std::size_t track, std::size_t clip_index,
                                 std::uint64_t start_frame, std::string& error_out)
 {
     error_out.clear();
-    if (track >= tracks_.size() || clip_index >= tracks_[track].clips.size())
+    if (clip_index >= clip_count(track))
     {
         error_out = "no clip at that index";
         return false;
     }
-
-    std::vector<ClipPlacement> clips = tracks_[track].clips;
-    clips[clip_index].start_frame = start_frame;
-    return publish_lane(track, std::move(clips), error_out);
+    const ClipPlacement moved = clip(track, clip_index);
+    commit(with_clips_moved(arrangement_, {moved.id},
+                            static_cast<std::int64_t>(start_frame) -
+                                static_cast<std::int64_t>(moved.start_frame),
+                            0));
+    return true;
 }
 
 std::size_t SessionTimeline::clip_count(std::size_t track) const
 {
-    return track < tracks_.size() ? tracks_[track].clips.size() : 0u;
+    return track < lanes_.size() ? arrangement_.lanes[track].clips.size() : 0u;
 }
 
 SessionTimeline::ClipPlacement SessionTimeline::clip(std::size_t track,
                                                      std::size_t clip_index) const
 {
-    if (track >= tracks_.size() || clip_index >= tracks_[track].clips.size())
-    {
-        return ClipPlacement{};
-    }
-    return tracks_[track].clips[clip_index];
-}
-
-bool SessionTimeline::load_track(std::size_t index, const std::string& path, std::string& error_out)
-{
-    error_out.clear();
-    if (index >= tracks_.size())
-    {
-        error_out = "track index out of range";
-        return false;
-    }
-
-    const std::string previous_name = tracks_[index].name;
-    const std::string previous_path = track_path(index);
-
-    std::vector<ClipPlacement> single(1);
-    single[0].path = path;
-    if (!publish_lane(index, std::move(single), error_out))
-    {
-        return false;
-    }
-
-    if (previous_name.empty() || previous_name == default_track_name(index) ||
-        previous_name == path_stem(previous_path))
-    {
-        tracks_[index].name = path_stem(path);
-    }
-    return true;
-}
-
-SessionTimeline::TrackColor SessionTimeline::palette_color(std::size_t index) noexcept
-{
-    return K_TRACK_PALETTE[index % palette_size()];
-}
-
-std::size_t SessionTimeline::palette_size() noexcept
-{
-    return std::size(K_TRACK_PALETTE);
+    return clip_index < clip_count(track) ? arrangement_.lanes[track].clips[clip_index]
+                                          : ClipPlacement{};
 }
 
 std::string SessionTimeline::default_track_name(std::size_t index)
@@ -342,54 +367,38 @@ std::string SessionTimeline::default_track_name(std::size_t index)
 bool SessionTimeline::add_track(std::string& error_out)
 {
     error_out.clear();
-    if (tracks_.size() >= K_MAX_TRACKS)
+    if (lanes_.size() >= K_MAX_TRACKS)
     {
         error_out = "the arrangement already carries " + std::to_string(K_MAX_TRACKS) + " tracks";
         return false;
     }
 
-    const std::size_t index = tracks_.size();
-    TrackInfo track;
-    track.name = default_track_name(index);
-    track.color = palette_color(index);
-    tracks_.push_back(std::move(track));
-
-    std::string ignored;
-    publish_lane(index, std::vector<ClipPlacement>{}, ignored);
-    player_.set_gain(index, 1.0f);
-    player_.set_pan(index, 0.0f);
-    player_.set_mute(index, false);
-    player_.set_solo(index, false);
+    const std::size_t index = lanes_.size();
+    lanes_.push_back({default_track_name(index), track_palette_color(index), std::string()});
+    arrangement_.lanes.emplace_back();
+    history_.add_lane();
+    publish_lanes();
+    set_mix(player_, index, MixState{});
     return true;
 }
 
 std::vector<std::string> SessionTimeline::files_only_track_reads(std::size_t index) const
 {
-    if (index >= tracks_.size())
+    std::map<std::string, bool> only_here;
+    for (std::size_t lane = 0; lane < arrangement_.lanes.size(); ++lane)
     {
-        return std::vector<std::string>();
-    }
-
-    std::set<std::string> elsewhere;
-    for (std::size_t lane = 0; lane < tracks_.size(); ++lane)
-    {
-        if (lane == index)
+        for (const ClipPlacement& clip : arrangement_.lanes[lane].clips)
         {
-            continue;
-        }
-        for (const ClipPlacement& placement : tracks_[lane].clips)
-        {
-            elsewhere.insert(placement.path);
+            const auto entry = only_here.try_emplace(clip.path, true).first;
+            entry->second = entry->second && lane == index;
         }
     }
-
-    std::set<std::string> named;
     std::vector<std::string> files;
-    for (const ClipPlacement& placement : tracks_[index].clips)
+    for (const auto& [path, is_only_here] : only_here)
     {
-        if (elsewhere.count(placement.path) == 0 && named.insert(placement.path).second)
+        if (is_only_here)
         {
-            files.push_back(placement.path);
+            files.push_back(path);
         }
     }
     return files;
@@ -398,84 +407,50 @@ std::vector<std::string> SessionTimeline::files_only_track_reads(std::size_t ind
 bool SessionTimeline::erase_track(std::size_t index, std::string& error_out)
 {
     error_out.clear();
-    if (index >= tracks_.size())
+    if (index >= lanes_.size())
     {
         error_out = "track index out of range";
         return false;
     }
 
-    struct MixState
-    {
-            float gain;  ///< Holds the lane's linear gain.
-            float pan;   ///< Holds the lane's pan position.
-            bool muted;  ///< Marks the lane as dropped from the mix.
-            bool soloed; ///< Marks the lane as soloed.
-    };
-
     std::vector<MixState> mix;
-    mix.reserve(tracks_.size());
-    for (std::size_t lane = 0; lane < tracks_.size(); ++lane)
+    for (std::size_t lane = 0; lane < lanes_.size(); ++lane)
     {
-        mix.push_back(MixState{player_.gain(lane), player_.pan(lane), player_.muted(lane),
-                               player_.soloed(lane)});
+        mix.push_back(mix_of(player_, lane));
     }
-
-    const std::size_t vacated = tracks_.size() - 1;
     const auto cut = static_cast<std::ptrdiff_t>(index);
-    tracks_.erase(tracks_.begin() + cut);
     mix.erase(mix.begin() + cut);
+    lanes_.erase(lanes_.begin() + cut);
+    arrangement_.lanes.erase(arrangement_.lanes.begin() + cut);
+    history_.remove_lane(index);
 
-    // Every lane that moved down is republished even after one of them failed.
-    bool republished = true;
-    std::string lane_error;
-    for (std::size_t lane = index; lane < tracks_.size(); ++lane)
+    show(arrangement_);
+    for (std::size_t lane = index; lane < lanes_.size(); ++lane)
     {
-        std::vector<ClipPlacement> clips = tracks_[lane].clips;
-        if (!publish_lane(lane, std::move(clips), lane_error))
-        {
-            republished = false;
-            if (error_out.empty())
-            {
-                error_out = lane_error;
-            }
-        }
-        player_.set_gain(lane, mix[lane].gain);
-        player_.set_pan(lane, mix[lane].pan);
-        player_.set_mute(lane, mix[lane].muted);
-        player_.set_solo(lane, mix[lane].soloed);
+        set_mix(player_, lane, mix[lane]);
     }
-
+    const std::size_t vacated = lanes_.size();
     player_.set_timeline(vacated, std::make_unique<SushiDSP::TrackTimeline>(
                                       player_.takes(), std::vector<SushiDSP::Clip>{}));
-    player_.set_gain(vacated, 1.0f);
-    player_.set_pan(vacated, 0.0f);
-    player_.set_mute(vacated, false);
-    player_.set_solo(vacated, false);
-    forget_unused_takes();
+    set_mix(player_, vacated, MixState{});
 
-    if (reamp_track_.has_value())
+    if (reamp_track_ == index)
     {
-        if (*reamp_track_ == index)
+        clear_reamp_track();
+    }
+    for (std::optional<std::size_t>* const named :
+         {&reamp_track_, &record_track_, &selected_track_})
+    {
+        if (*named == index)
         {
-            clear_reamp_track();
+            named->reset();
         }
-        else if (*reamp_track_ > index)
+        else if (named->has_value() && **named > index)
         {
-            reamp_track_ = *reamp_track_ - 1;
+            *named = **named - 1;
         }
     }
-    if (record_track_.has_value())
-    {
-        if (*record_track_ == index)
-        {
-            record_track_ = std::nullopt;
-        }
-        else if (*record_track_ > index)
-        {
-            record_track_ = *record_track_ - 1;
-        }
-    }
-    return republished;
+    return true;
 }
 
 bool SessionTimeline::remove_track(std::size_t index, std::string& error_out)
@@ -486,7 +461,7 @@ bool SessionTimeline::remove_track(std::size_t index, std::string& error_out)
 bool SessionTimeline::remove_track_and_files(std::size_t index, std::string& error_out)
 {
     error_out.clear();
-    if (index >= tracks_.size())
+    if (index >= lanes_.size())
     {
         error_out = "track index out of range";
         return false;
@@ -513,117 +488,82 @@ bool SessionTimeline::remove_track_and_files(std::size_t index, std::string& err
 
 SessionTimeline::TrackColor SessionTimeline::track_color(std::size_t index) const
 {
-    return index < tracks_.size() ? tracks_[index].color : TrackColor{0};
+    return index < lanes_.size() ? lanes_[index].color : TrackColor{0};
 }
 
 void SessionTimeline::set_track_color(std::size_t index, TrackColor color)
 {
-    if (index < tracks_.size())
+    if (index < lanes_.size())
     {
-        tracks_[index].color = color;
+        lanes_[index].color = color;
     }
 }
 
 void SessionTimeline::clear_track(std::size_t index)
 {
-    if (index >= tracks_.size())
+    if (index >= lanes_.size())
     {
         return;
     }
-    tracks_[index] = TrackInfo{};
-    tracks_[index].color = palette_color(index);
-    std::string error;
-    publish_lane(index, std::vector<ClipPlacement>{}, error);
-    player_.set_gain(index, 1.0f);
-    player_.set_pan(index, 0.0f);
-    player_.set_mute(index, false);
-    player_.set_solo(index, false);
-    if (reamp_track_.has_value() && *reamp_track_ == index)
+    lanes_[index] = LaneInfo{std::string(), track_palette_color(index), std::string()};
+    Arrangement next = arrangement_;
+    next.lanes[index] = LaneState{};
+    commit(std::move(next));
+    set_mix(player_, index, MixState{});
+    if (reamp_track_ == index)
     {
         clear_reamp_track();
     }
 }
 
-bool SessionTimeline::track_is_loaded(std::size_t index) const
-{
-    return index < tracks_.size() && !tracks_[index].clips.empty();
-}
-
 std::string SessionTimeline::track_name(std::size_t index) const
 {
-    return index < tracks_.size() ? tracks_[index].name : std::string();
+    return index < lanes_.size() ? lanes_[index].name : std::string();
 }
 
 void SessionTimeline::set_track_name(std::size_t index, const std::string& name)
 {
-    if (index < tracks_.size())
+    if (index < lanes_.size())
     {
-        tracks_[index].name = name;
+        lanes_[index].name = name;
     }
 }
 
 std::string SessionTimeline::track_path(std::size_t index) const
 {
-    if (index >= tracks_.size() || tracks_[index].clips.empty())
-    {
-        return std::string();
-    }
-    return tracks_[index].clips.front().path;
+    return clip(index, 0).path;
 }
 
 bool SessionTimeline::set_reamp_track(std::size_t index, std::string& error_out)
 {
     error_out.clear();
-    if (index >= tracks_.size() || tracks_[index].clips.empty())
+    if (clip_count(index) == 0)
     {
         clear_reamp_track();
         return false;
     }
 
     // The re-amp leg mirrors the lane's frames; see applications/host_gui/README.md.
-    reamp_takes_by_path_.clear();
-    std::vector<SushiDSP::Clip> lane;
-    lane.reserve(tracks_[index].clips.size());
-    for (const ClipPlacement& placement : tracks_[index].clips)
+    std::map<std::string, const SushiDSP::Take*> loaded;
+    for (const ClipPlacement& clip : arrangement_.lanes[index].clips)
     {
-        const SushiDSP::Take* take = nullptr;
-        const auto found = reamp_takes_by_path_.find(placement.path);
-        if (found != reamp_takes_by_path_.end())
+        if (loaded.count(clip.path) != 0)
         {
-            take = found->second;
+            continue;
         }
-        else
+        ReadTake read = read_take(files_, clip.path, info_.sample_rate);
+        if (read.take == nullptr)
         {
-            std::unique_ptr<SushiDSP::Take> loaded = load_take(placement.path, error_out);
-            if (loaded == nullptr)
-            {
-                reamp_takes_by_path_.clear();
-                return false;
-            }
-            take = reamp_player_.takes().insert(std::move(loaded));
-            reamp_takes_by_path_[placement.path] = take;
+            error_out = read.problem;
+            return false;
         }
-        lane.push_back(SushiDSP::Clip{take, placement.start_frame, placement.take_offset,
-                                      placement.length_frames});
+        loaded[clip.path] = reamp_player_.takes().insert(std::move(read.take));
     }
-
-    std::unique_ptr<SushiDSP::TrackTimeline> timeline;
-    try
-    {
-        timeline = std::make_unique<SushiDSP::TrackTimeline>(reamp_player_.takes(), lane);
-    }
-    catch (const std::exception& error)
-    {
-        error_out = error.what();
-        SD_LOG_ERROR(K_HOST_GUI_LOG_CATEGORY,
-                     "the re-amp lane of track {} could not be built from {} clips: {}; no "
-                     "re-amp track is set",
-                     index, lane.size(), error_out);
-        reamp_takes_by_path_.clear();
-        return false;
-    }
-
-    reamp_player_.set_timeline(0, std::move(timeline));
+    reamp_player_.set_timeline(0, timeline_of(arrangement_.lanes[index], reamp_player_.takes(),
+                                              [&loaded](const std::string& path)
+                                              {
+                                                  return loaded.at(path);
+                                              }));
     reamp_player_.set_mute(0, false);
     reamp_track_ = index;
     return true;
@@ -631,81 +571,45 @@ bool SessionTimeline::set_reamp_track(std::size_t index, std::string& error_out)
 
 void SessionTimeline::clear_reamp_track()
 {
-    reamp_takes_by_path_.clear();
     reamp_player_.set_timeline(0, std::make_unique<SushiDSP::TrackTimeline>(
                                       reamp_player_.takes(), std::vector<SushiDSP::Clip>{}));
     reamp_track_ = std::nullopt;
 }
 
-void SessionTimeline::set_take_folder(const std::string& path)
-{
-    take_folder_ = path;
-}
-
-std::string SessionTimeline::take_folder() const
-{
-    return take_folder_;
-}
-
 void SessionTimeline::set_record_track(std::optional<std::size_t> track)
 {
-    record_track_ = track.has_value() && *track < tracks_.size() ? track : std::nullopt;
+    record_track_ = track.has_value() && *track < lanes_.size() ? track : std::nullopt;
 }
 
-bool SessionTimeline::arm_recording(const std::string& take_name, std::string& error_out)
+void SessionTimeline::set_selected_track(std::optional<std::size_t> track) noexcept
 {
-    error_out.clear();
-    if (take_name.empty())
-    {
-        error_out = "a take needs a name";
-        return false;
-    }
-
-    // The stamp is read before the bus opens, so no accepted block precedes the clip's start.
-    const std::uint64_t armed_at = transport_.position_frames();
-    if (!recording_bus_.arm(take_folder_, take_name))
-    {
-        error_out = "could not open the take files in '" + take_folder_ + "'";
-        SD_LOG_ERROR(K_HOST_GUI_LOG_CATEGORY,
-                     "recording '{}' could not open its take files in '{}'; nothing is armed",
-                     take_name, take_folder_);
-        return false;
-    }
-    armed_frame_ = armed_at;
-    record_take_name_ = take_name;
-    transport_.record();
-    return true;
+    selected_track_ = track.has_value() && *track < lanes_.size() ? track : std::nullopt;
 }
 
-void SessionTimeline::stop_recording(std::string* error_out)
+std::optional<std::size_t> SessionTimeline::landing_track() const
 {
-    recording_bus_.stop();
+    return record_track_.has_value() ? record_track_ : selected_track_;
+}
 
-    const std::string take_name = record_take_name_;
-    record_take_name_.clear();
-    if (!record_track_.has_value() || take_name.empty())
+const RulerSpan& SessionTimeline::span() const noexcept
+{
+    return span_;
+}
+
+void SessionTimeline::set_span(const RulerSpan& span)
+{
+    span_ = span;
+    if (span.looped && span.is_marked())
     {
-        return;
+        transport_.set_loop(span.begin_frame, span.end_frame);
     }
-
-    std::string error;
-    const bool placed = place_clip(
-        *record_track_, join_take_path(take_folder_, take_name + "-dry.wav"), armed_frame_, error);
-    if (!placed && error_out != nullptr)
+    else
     {
-        *error_out = error;
+        transport_.clear_loop();
     }
 }
 
-bool SessionTimeline::poll_recording(std::string& error_out)
+double SessionTimeline::sample_rate() const noexcept
 {
-    if (!recording_bus_.failed())
-    {
-        return false;
-    }
-
-    recording_bus_.stop();
-    transport_.stop();
-    error_out = "recording stopped: a take file could not be written";
-    return true;
+    return info_.sample_rate;
 }

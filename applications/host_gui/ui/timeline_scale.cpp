@@ -21,44 +21,33 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
+
 /**
  * @file timeline_scale.cpp
- * @brief Implements the conversion between timeline frames and canvas pixels.
- * @author Mustafa Garip
+ * @brief Implements the zoom and the scroll of the timeline.
+ * @author Mustafa Garip & Sushi Systems
  */
 
 #include "ui/timeline_scale.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 namespace ui
 {
     namespace
     {
-        /// @brief Returns the first frame of a beat named by its absolute index.
-        /// @param index The beat, counted from zero at frame zero.
-        /// @param clock The grid the beat belongs to.
-        std::uint64_t frame_of_beat(std::uint64_t index, const SushiDSP::MusicalClock& clock)
+        /// @brief Holds the narrowest and the widest zoom, in units a frame covers.
+        constexpr double K_MINIMUM_ZOOM = 0.00002;
+        constexpr double K_MAXIMUM_ZOOM = 0.2;
+
+        /// @brief Holds the share of a view left free before a frame brought into it.
+        constexpr float K_LEAD = 0.08f;
+
+        /// @brief Returns a zoom inside its limits.
+        double within_limits(double zoom)
         {
-            const std::uint64_t beats_per_bar = clock.beats_per_bar();
-
-            if (beats_per_bar == 0)
-            {
-                return 0;
-            }
-
-            return clock.frame_of(index / beats_per_bar + 1u,
-                                  static_cast<std::uint32_t>(index % beats_per_bar) + 1u);
-        }
-
-        /// @brief Returns whichever of two grid frames a frame lies nearer, taking the earlier
-        /// one when it lies exactly between them.
-        /// @param frame The frame to round.
-        /// @param lower The grid frame at or before it.
-        /// @param upper The next grid frame.
-        std::uint64_t nearer(std::uint64_t frame, std::uint64_t lower, std::uint64_t upper)
-        {
-            return frame - lower <= upper - frame ? lower : upper;
+            return std::clamp(zoom, K_MINIMUM_ZOOM, K_MAXIMUM_ZOOM);
         }
     } // namespace
 
@@ -106,34 +95,35 @@ namespace ui
         return static_cast<std::uint64_t>(std::llround(frames));
     }
 
-    std::uint64_t TimelineScale::snap(std::uint64_t frame, SnapMode mode,
-                                      const SushiDSP::MusicalClock& clock) const
+    void zoom_about(TimelineScale& scale, float x, double factor)
     {
-        if (mode == SnapMode::None)
+        const std::uint64_t anchor = scale.frame_of_x(x);
+        const double zoom = within_limits(scale.pixels_per_frame() * factor);
+        scale.set_pixels_per_frame(zoom);
+        const double origin = static_cast<double>(anchor) - static_cast<double>(x) / zoom;
+        scale.set_scroll_frames(origin > 0.0 ? static_cast<std::uint64_t>(origin) : 0u);
+    }
+
+    void scroll_by(TimelineScale& scale, float units)
+    {
+        const double moved = static_cast<double>(scale.scroll_frames()) +
+                             static_cast<double>(units) / scale.pixels_per_frame();
+        scale.set_scroll_frames(moved > 0.0 ? static_cast<std::uint64_t>(moved) : 0u);
+    }
+
+    void show_first(TimelineScale& scale, std::uint64_t frames, float width)
+    {
+        const double wanted = static_cast<double>(std::max<std::uint64_t>(frames, 1u));
+        scale.set_pixels_per_frame(within_limits(static_cast<double>(width) / wanted));
+        scale.set_scroll_frames(0);
+    }
+
+    void bring_into_view(TimelineScale& scale, std::uint64_t frame, float width)
+    {
+        const float x = scale.x_of(frame);
+        if (x < 0.0f || x > width)
         {
-            return frame;
+            scroll_by(scale, x - K_LEAD * width);
         }
-
-        const SushiDSP::BarBeat placed = clock.position_of(frame);
-        const std::uint64_t beats_per_bar = clock.beats_per_bar();
-
-        if (beats_per_bar == 0)
-        {
-            return frame;
-        }
-
-        const std::uint64_t beat_index = (placed.bar - 1u) * beats_per_bar + (placed.beat - 1u);
-        const std::uint64_t step = mode == SnapMode::Bar ? beats_per_bar : 1u;
-        const std::uint64_t lower_index = beat_index - beat_index % step;
-        const std::uint64_t lower = frame_of_beat(lower_index, clock);
-        const std::uint64_t upper = frame_of_beat(lower_index + step, clock);
-
-        // position_of floors; applications/host_gui/ui/README.md says what that does to a grid frame.
-        if (frame < lower)
-        {
-            return lower;
-        }
-
-        return nearer(frame, lower, upper);
     }
 } // namespace ui

@@ -47,8 +47,9 @@ std::array<float, 2> strip_gains(const TrackStrip& strip, bool any_soloed) noexc
 }
 
 Session::Session(const SushiDSP::PrepareInfo& info, const SushiDSP::NodeCatalogue& catalogue,
-                 SushiDSP::host::AudioFiles& files)
-    : info_(info), catalogue_(catalogue), timeline_(std::make_shared<SessionTimeline>(info, files))
+                 SushiDSP::host::AudioFiles& files, const MakeTakeReader& make_reader)
+    : info_(info), catalogue_(catalogue),
+      timeline_(std::make_shared<SessionTimeline>(info, files, make_reader)), master_(info)
 {
     // The timeline opens with every lane it can carry; a session opens with one track.
     std::string ignored;
@@ -129,6 +130,7 @@ void Session::select(std::size_t index)
     const std::size_t chosen = std::min(index, tracks_.size() - 1);
     rig_revision_ += chosen != selected_ ? 1u : 0u;
     selected_ = chosen;
+    timeline_->set_selected_track(selected_);
     audio_.selected.store(static_cast<std::uint32_t>(selected_), std::memory_order_release);
 }
 
@@ -183,6 +185,23 @@ bool Session::set_hrtf_path(const std::string& path, std::string& error_out)
         taken = track.rig->set_hrtf_path(path, error_out) && taken;
     }
     return taken;
+}
+
+float Session::take_track_peak(std::size_t index)
+{
+    AudioTrack& track = audio_.tracks[index];
+    return track.meter.read_peak() * std::max(track.gain_left.load(std::memory_order_relaxed),
+                                              track.gain_right.load(std::memory_order_relaxed));
+}
+
+MasterStrip& Session::master() noexcept
+{
+    return master_;
+}
+
+const MasterStrip& Session::master() const noexcept
+{
+    return master_;
 }
 
 SessionTimeline& Session::timeline() noexcept
@@ -267,6 +286,7 @@ void Session::publish()
         entry.rig_bypassed.store(tracks_[index].strip.rig_bypassed, std::memory_order_release);
         entry.rig.store(tracks_[index].rig.get(), std::memory_order_release);
     }
+    timeline_->set_selected_track(selected_);
     audio_.selected.store(static_cast<std::uint32_t>(selected_), std::memory_order_release);
 }
 

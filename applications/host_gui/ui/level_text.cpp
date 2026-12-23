@@ -23,7 +23,7 @@
 
 /**
  * @file level_text.cpp
- * @brief Implements the conversions from a peak to decibels, a meter fill and a label.
+ * @brief Implements the conversions from a peak to decibels and to a meter fill.
  * @author Mustafa Garip
  */
 
@@ -31,7 +31,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
 #include <limits>
 
 namespace ui
@@ -56,16 +55,5 @@ namespace ui
             return decibels >= 0.0f ? 1.0f : 0.0f;
         }
         return std::clamp((decibels - floor_db) / -floor_db, 0.0f, 1.0f);
-    }
-
-    std::string decibel_label(float decibels)
-    {
-        if (!std::isfinite(decibels))
-        {
-            return "-inf dB";
-        }
-        char buffer[32];
-        std::snprintf(buffer, sizeof(buffer), "%.1f dB", static_cast<double>(decibels));
-        return buffer;
     }
 } // namespace ui

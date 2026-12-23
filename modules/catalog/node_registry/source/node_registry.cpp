@@ -32,14 +32,16 @@
 #include <cstring>
 
 #include <SushiDSP/nodes/cabinet/cabinet_node.hpp>
-#include <SushiDSP/nodes/dd3/dd3_delay.hpp>
-#include <SushiDSP/nodes/diezel_vh4/diezel_vh4.hpp>
-#include <SushiDSP/nodes/jcm800/jcm800.hpp>
-#include <SushiDSP/nodes/mesa_mark2c/mesa_mark2c.hpp>
-#include <SushiDSP/nodes/peavey5150/peavey5150.hpp>
+#include <SushiDSP/nodes/dt3/dt3_delay.hpp>
+#include <SushiDSP/nodes/fet_limiter/fet_limiter.hpp>
+#include <SushiDSP/nodes/hv4/hv4.hpp>
+#include <SushiDSP/nodes/jmc80/jmc80.hpp>
+#include <SushiDSP/nodes/mark2k/mark2k.hpp>
+#include <SushiDSP/nodes/amp5051/amp5051.hpp>
 #include <SushiDSP/nodes/microphone/microphone_node.hpp>
+#include <SushiDSP/nodes/program_eq/program_eq.hpp>
 #include <SushiDSP/nodes/room/room_node.hpp>
-#include <SushiDSP/nodes/tubescreamer/tube_screamer.hpp>
+#include <SushiDSP/nodes/tubedreamer/tube_dreamer.hpp>
 #include <SushiDSP/nodes/routing/bus_node.hpp>
 #include <SushiDSP/nodes/routing/channel_strip_node.hpp>
 #include <SushiDSP/nodes/routing/mixer_node.hpp>
@@ -52,21 +54,23 @@ namespace SushiDSP
     const std::vector<NodeEntry>& node_registry()
     {
         static const std::vector<NodeEntry> entries{
-            {&tube_screamer_descriptor(), NodeCategory{"Distortion"}},
-            {&jcm800_descriptor(), NodeCategory{"Amp"}},
-            {&peavey5150_descriptor(), NodeCategory{"Amp"}},
-            {&mesa_mark2c_descriptor(), NodeCategory{"Amp"}},
-            {&diezel_vh4_descriptor(), NodeCategory{"Amp"}},
-            {&dd3_descriptor(), NodeCategory{"Delay"}},
-            {&splitter_descriptor(), NodeCategory{"Routing"}},
-            {&mixer_descriptor(), NodeCategory{"Routing"}},
-            {&pan_descriptor(), NodeCategory{"Routing"}},
-            {&channel_strip_descriptor(), NodeCategory{"Routing"}},
-            {&stereo_strip_descriptor(), NodeCategory{"Routing"}},
-            {&bus_descriptor(), NodeCategory{"Routing"}},
-            {&room::room_descriptor(), NodeCategory{"Room"}},
-            {&microphone_descriptor(), NodeCategory{"Room"}},
-            {&cabinet_descriptor(), NodeCategory{"Cabinet"}},
+            {&tube_dreamer_descriptor(), NodeCategory{"Distortion", NodeRole::Pedal}},
+            {&jmc80_descriptor(), NodeCategory{"Amp", NodeRole::Amplifier}},
+            {&amp5051_descriptor(), NodeCategory{"Amp", NodeRole::Amplifier}},
+            {&mark2k_descriptor(), NodeCategory{"Amp", NodeRole::Amplifier}},
+            {&hv4_descriptor(), NodeCategory{"Amp", NodeRole::Amplifier}},
+            {&dt3_descriptor(), NodeCategory{"Delay", NodeRole::Pedal}},
+            {&program_eq_descriptor(), NodeCategory{"Equalizer", NodeRole::RackUnit}},
+            {&fet_limiter_descriptor(), NodeCategory{"Dynamics", NodeRole::RackUnit}},
+            {&splitter_descriptor(), NodeCategory{"Routing", NodeRole::Internal}},
+            {&mixer_descriptor(), NodeCategory{"Routing", NodeRole::Internal}},
+            {&pan_descriptor(), NodeCategory{"Routing", NodeRole::Internal}},
+            {&channel_strip_descriptor(), NodeCategory{"Routing", NodeRole::Internal}},
+            {&stereo_strip_descriptor(), NodeCategory{"Routing", NodeRole::Internal}},
+            {&bus_descriptor(), NodeCategory{"Routing", NodeRole::Internal}},
+            {&room::room_descriptor(), NodeCategory{"Room", NodeRole::Internal}},
+            {&microphone_descriptor(), NodeCategory{"Room", NodeRole::Internal}},
+            {&cabinet_descriptor(), NodeCategory{"Cabinet", NodeRole::Cabinet}},
         };
         return entries;
     }

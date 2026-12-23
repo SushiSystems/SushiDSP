@@ -23,59 +23,45 @@
 
 /**
  * @file gear_filter.cpp
- * @brief Implements the filter that groups the gear browser's items by category.
- * @author Mustafa Garip
+ * @brief Implements the gear selector's filter.
+ * @author Mustafa Garip & Sushi Systems
  */
 
 #include "ui/gear_filter.hpp"
 
 #include <algorithm>
 #include <cctype>
-#include <unordered_map>
 
 namespace ui
 {
     namespace
     {
-        /// @brief The slot ids no tab lists, regardless of category: the chain's joins and the
-        /// cabinet section's room, microphones, strips and buses, which the rig places itself.
-        /// @param id The registry id to test.
-        /// @return True for a slot the rig places itself.
-        bool is_hidden_routing_slot(const std::string& id)
-        {
-            return id == "sushidsp.splitter" || id == "sushidsp.mixer" || id == "sushidsp.bus" ||
-                   id == "sushidsp.channel_strip" || id == "sushidsp.stereo_strip" ||
-                   id == "sushidsp.room" || id == "sushidsp.microphone";
-        }
-
-        /// @brief Lowercases a string for a case-insensitive comparison.
-        /// @param text The string to fold.
-        /// @return The lowercased copy.
+        /// @brief Returns a copy of a text in lower case.
         std::string to_lower(const std::string& text)
         {
             std::string folded = text;
             std::transform(folded.begin(), folded.end(), folded.begin(),
-                           [](unsigned char c)
+                           [](unsigned char letter)
                            {
-                               return static_cast<char>(std::tolower(c));
+                               return static_cast<char>(std::tolower(letter));
                            });
             return folded;
         }
     } // namespace
 
-    std::optional<GearTab> tab_of(const std::string& category)
+    GearTab tab_of(GearKind kind) noexcept
     {
-        if (category == "Amp")
+        switch (kind)
         {
-            return GearTab::Amps;
-        }
-        if (category == "Cabinet")
-        {
-            return GearTab::Cabs;
-        }
-        if (category == "Routing")
-        {
-            return std::nullopt;
+        case GearKind::Amplifier:
+            return GearTab::Amplifiers;
+        case GearKind::Cabinet:
+            return GearTab::Cabinets;
+        case GearKind::Rack:
+            return GearTab::Racks;
+        case GearKind::Pedal:
+        case GearKind::Hidden:
+            break;
         }
         return GearTab::Pedals;
     }
@@ -85,40 +71,25 @@ namespace ui
     {
         const std::string needle = to_lower(search);
         std::vector<GearGroup> groups;
-        std::unordered_map<std::string, std::size_t> group_index;
-
-        for (const GearItem& item : items)
+        for (std::size_t index = 0; index < items.size(); ++index)
         {
-            if (is_hidden_routing_slot(item.id))
+            const GearItem& item = items[index];
+            if (tab_of(item.kind) != tab || to_lower(item.name).find(needle) == std::string::npos)
             {
                 continue;
             }
-            const std::optional<GearTab> item_tab = tab_of(item.category);
-            if (!item_tab.has_value())
+            auto group = std::find_if(groups.begin(), groups.end(),
+                                      [&item](const GearGroup& candidate)
+                                      {
+                                          return candidate.name == item.group;
+                                      });
+            if (group == groups.end())
             {
-                continue;
+                groups.push_back(GearGroup{item.group, {}});
+                group = groups.end() - 1;
             }
-            if (tab != GearTab::All && tab != item_tab.value())
-            {
-                continue;
-            }
-            if (!needle.empty() && to_lower(item.name).find(needle) == std::string::npos)
-            {
-                continue;
-            }
-
-            const auto found = group_index.find(item.category);
-            if (found == group_index.end())
-            {
-                group_index.emplace(item.category, groups.size());
-                groups.push_back({item.category, {&item}});
-            }
-            else
-            {
-                groups[found->second].items.push_back(&item);
-            }
+            group->items.push_back(index);
         }
-
         return groups;
     }
 } // namespace ui

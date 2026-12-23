@@ -23,7 +23,7 @@
 
 /**
  *  @file session.hpp
- *  @brief Declares the session: up to eight tracks, each a lane of the timeline with a rig of its own.
+ *  @brief Declares the session: up to eight tracks, each a lane of the timeline with its own rig.
  *  @author Mustafa Garip & Sushi Systems
  */
 
@@ -38,18 +38,12 @@
 #include <vector>
 
 #include <SushiDSP/foundation/core/audio_node.hpp>
+#include <SushiDSP/foundation/core/level_probe.hpp>
+
+#include "master_strip.hpp"
 #include "rig_controller.hpp"
 #include "session_timeline.hpp"
-
-/// @brief Holds a track's strip: what the mixer does to the track's rig output.
-struct TrackStrip
-{
-        float level_db = 0.0f;     ///< The fader, in decibels.
-        float pan = 0.0f;          ///< The balance, -1 hard left to +1 hard right.
-        bool muted = false;        ///< True when the track is dropped from the mix.
-        bool soloed = false;       ///< True when the track is one of the only ones heard.
-        bool rig_bypassed = false; ///< True when the track's audio does not run through its rig.
-};
+#include "track_list.hpp"
 
 /// @brief Works out the two gains a strip gives its track: the fader, the balance, and silence
 /// when mute or another track's solo drops it.
@@ -62,12 +56,9 @@ std::array<float, 2> strip_gains(const TrackStrip& strip, bool any_soloed) noexc
 /// of its own built on that timeline, and a strip. The GUI thread edits it; the audio thread
 /// reads it through audio(), a fixed table of atomics. A session starts with one track.
 /// @see docs/agent/2026_10_13_TRACK_RIGS_AND_PLUGIN/SPEC.md, section 4
-class Session
+class Session final : public TrackList
 {
     public:
-        /// @brief Caps the tracks a session carries, which is the lanes the timeline carries.
-        static constexpr std::size_t K_MAX_TRACKS = SessionTimeline::K_MAX_TRACKS;
-
         /// @brief Counts the blocks a retired rig outlives before it is freed.
         static constexpr std::uint64_t K_RETIRE_BLOCKS = 2;
 
@@ -78,6 +69,7 @@ class Session
                 std::atomic<float> gain_left{0.0f};       ///< The strip's left gain.
                 std::atomic<float> gain_right{0.0f};      ///< The strip's right gain.
                 std::atomic<bool> rig_bypassed{false};    ///< True when the rig is passed by.
+                SushiDSP::LevelProbe meter;               ///< Reads the track before its strip.
         };
 
         /// @brief Holds everything the audio thread reads of the session.
@@ -94,22 +86,25 @@ class Session
         /// session. The default is the node registry.
         /// @param files Reads the takes and writes the recordings of the timeline; it outlives the
         /// session. The default is the filesystem.
+        /// @param make_reader Builds what reads the takes; the default reads each within the call
+        /// that names it.
         explicit Session(const SushiDSP::PrepareInfo& info,
                          const SushiDSP::NodeCatalogue& catalogue =
                              SushiDSP::registry_node_catalogue(),
-                         SushiDSP::host::AudioFiles& files = SushiDSP::host::disk_audio_files());
+                         SushiDSP::host::AudioFiles& files = SushiDSP::host::disk_audio_files(),
+                         const MakeTakeReader& make_reader = make_immediate_take_reader);
 
         ~Session();
         Session(const Session&) = delete;
         Session& operator=(const Session&) = delete;
 
         /// @brief Counts the tracks.
-        std::size_t track_count() const noexcept;
+        std::size_t track_count() const noexcept override;
 
         /// @brief Adds a track with an empty rig at the end.
         /// @param error_out Receives the reason when the session is full.
         /// @return True when the session carries one more track.
-        bool add_track(std::string& error_out);
+        bool add_track(std::string& error_out) override;
 
         /// @brief Removes a track, its lane and its rig; the tracks after it move down one. The
         /// last track is never removed.
@@ -117,13 +112,13 @@ class Session
         /// @param delete_files True also deletes the files only that lane's clips read.
         /// @param error_out Receives the reason when the track is not removed.
         /// @return True when the track is gone.
-        bool remove_track(std::size_t index, bool delete_files, std::string& error_out);
+        bool remove_track(std::size_t index, bool delete_files, std::string& error_out) override;
 
         /// @brief Reports which track the rig view shows and the live input feeds.
-        std::size_t selected() const noexcept;
+        std::size_t selected() const noexcept override;
 
         /// @brief Selects a track; an index past the last selects the last.
-        void select(std::size_t index);
+        void select(std::size_t index) override;
 
         /// @brief Returns a track's rig.
         /// @pre index is below track_count().
@@ -138,15 +133,15 @@ class Session
 
         /// @brief Reads a track's strip.
         /// @pre index is below track_count().
-        const TrackStrip& strip(std::size_t index) const;
+        const TrackStrip& strip(std::size_t index) const override;
 
         /// @brief Replaces a track's strip and republishes every track's gains.
         /// @param index The track; out of range does nothing.
-        void set_strip(std::size_t index, const TrackStrip& strip);
+        void set_strip(std::size_t index, const TrackStrip& strip) override;
 
         /// @brief Reads the path of the preset a track's rig was loaded from; empty when none.
         /// @pre index is below track_count().
-        const std::string& preset_path(std::size_t index) const;
+        const std::string& preset_path(std::size_t index) const override;
 
         /// @brief Records the path of the preset a track's rig was loaded from.
         /// @param index The track; out of range does nothing.
@@ -157,6 +152,14 @@ class Session
         /// @param error_out Receives the reason when a rig refuses the file.
         /// @return False when any rig refused it.
         bool set_hrtf_path(const std::string& path, std::string& error_out);
+
+        float take_track_peak(std::size_t index) override;
+
+        /// @brief Returns the strip the whole mix runs through.
+        MasterStrip& master() noexcept;
+
+        /// @brief Returns the master strip, for a reader.
+        const MasterStrip& master() const noexcept;
 
         /// @brief Returns the timeline every track shares.
         SessionTimeline& timeline() noexcept;
@@ -218,6 +221,9 @@ class Session
 
         /// @brief Owns the timeline every track's rig is built on.
         std::shared_ptr<SessionTimeline> timeline_;
+
+        /// @brief Runs and measures the whole mix.
+        MasterStrip master_;
 
         /// @brief Stores the tracks, in lane order.
         std::vector<Track> tracks_;

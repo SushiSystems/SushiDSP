@@ -10,68 +10,210 @@ code in this directory does.
 
 | Concern | Brick |
 | --- | --- |
-| The rig's slots, the edges between them, and the node work hanging off a slot | `SlotGraph` |
-| Tracks, clips, the recorders and the players the audio callback drives | `SessionTimeline` |
-| Reading and writing a preset that carries both of the above | `RigPersistence` |
-| The single handle the GUI reaches all three through, for one rig | `RigController` |
+| The rig's slots and edges as plain data, and the edits on them | `SlotStore` |
+| Turning slots and edges into a graph the audio thread runs | `RigGraphBuilder` |
+| The impulse responses of a rig's cabinets | `SlotCabinets` |
+| The arrangements of a rig's rooms and the pace they reach their nodes at | `SlotRooms` |
+| One rig's edits and the publishing of what they make, over the four above | `SlotGraph` |
+| The lanes, the transport, the tempo and the players the audio callback drives | `SessionTimeline` |
+| What every lane plays, as data, and every edit of it as a function | `Arrangement`, `arrangement_edits.hpp` |
+| The steps back and forth | `ArrangementHistory` |
+| Which stretch of which clip a lane sounds | `sounding_clips()` in `lane_composition.hpp` |
+| One take and one picture per file, read by a worker | `TakeStore`, `TakeReader`, `WavePeaks` |
+| Recording: the count-in, the take, the punch, the capture of what was played | `SessionRecorder`, `TakeRecorder`, `InputCapture`, `takes_of()` |
+| The end of the mix | `MasterStrip` |
+| Rendering a track into a file and playing that file | `TrackFreezer` |
+| The colours of a track | `track_palette.hpp` |
+| Reading and writing a preset that carries a rig and a timeline | `RigPersistence`: `preset_writer.hpp`, `preset_reader.hpp`, and one codec per part, `slot_codec`, `room_codec`, `rig_shape_codec`, `timeline_codec` |
+| The single handle one rig is reached through | `RigController` |
 | The tracks: up to eight, each a lane of the timeline with a rig and a strip of its own | `Session` |
 | One block of the session, for the device and for the export alike | `SessionRenderer` |
-| The project file, a new project, and one track's rig preset | `session_file.hpp` |
+| The project file, a new project, and one track's rig preset | `session_file.hpp`, `project_format.hpp` |
+| Which file a project is in, whether it changed, and the copy of unsaved work | `ProjectKeeper` |
 | Reading takes, recording into a file and deleting a lane's files | `AudioFiles`: `DiskAudioFiles`, `InMemoryAudioFiles` |
 | Reading and writing the project and preset text files | `TextFiles`: `DiskTextFiles`, `InMemoryTextFiles` |
 | The mix rendered offline into a WAV or an MP3 | `SessionBounce`, `Mp3Encoder` |
-| The chain shape, one linear run, or a split into two or three branches | `RigTopology` |
-| Compiling a chain type into slots and edges | `TopologyApplier` |
-| Opening the device, running the frame loop, owning every UI state struct | `main.cpp` |
+| The chain: its type, the gear in each stage and the room of each cabinet | `RigTopology` |
+| Every edge of a rig, as data | `wire_rig()` in `rig_wiring.hpp` |
+| Turning a chain into slots and edges | `TopologyApplier` |
+| The record of an edit, which puts the rig back when a step throws | `RigTransaction` |
+| Where the cabinets and the microphones stand after an edit | `room_arranger.hpp` |
+| Keeping the gear of a path that closes and bringing it back | `path_rest.hpp`, `RestingStage` |
+| Turning a format 1 preset's room into a room of the rig | `legacy_room_migration.hpp` |
+| The edits a person makes, the selected slot and the copied settings | `RigEditor` |
+| The gear that can be placed | `gear_catalogue()`, `GearKind` |
+| The folder of rig presets, and the preset of the selected track | `PresetLibrary`, `SessionPresets` |
+| The project's file and its export, for the Tracks page | `SessionProject` |
+| The device and the look of the last run | `RememberedSettings`, `host_settings.hpp` |
+| The device, the session it plays and the levels between them | `AudioEngine`, `audio_devices.hpp`, `GainRamp` |
+| The tuner's tap on the input and its pitch search | `InputTap`, `detect_pitch`, `Tuner` |
+| The window, ImGui and the dropped files | `HostWindow` |
+| Drawing frames until the window closes | `main.cpp` |
 | Every widget, panel, browser and view | `ui/` |
 
-`RigController` is a facade and nothing else: it forwards to the three bricks behind it and owns
-the state none of them can claim alone, such as the remembered impulse-response folder. A caller
-that wants only the graph includes `slot_graph.hpp` and links nothing extra.
+`RigController` is a facade and nothing else: it forwards to the bricks behind it and owns the
+state none of them can claim alone, such as the remembered impulse-response folder. A caller that
+wants only the graph includes `slot_graph.hpp` and links nothing extra.
 
-A preset records the rig as a flat list, so a parallel chain saved today loads back as a series
-chain. `sd backlog here applications/host_gui` lists that and the rest of the host's open work.
+## What a view may touch
+
+A view of `ui/` takes the narrowest interface that serves it and never the class behind it.
+
+| Interface | What it reaches | Implemented by |
+| --- | --- | --- |
+| `SlotSettings` | The values, the bypass and the level of a slot | `RigController` |
+| `CabinetResponses` | The impulse response of a cabinet | `RigController` |
+| `ChainEdits` | The chain, its selection and the edits of its gear | `RigEditor` |
+| `RoomEdits` | The rooms of the rig and what stands in them | `RigEditor` |
+| `MixerDesk` | The strips, the edits of their wiring and their peaks | `RigEditor` |
+| `AudioLevels` | The input's and the output's gain and peak | `AudioEngine` |
+| `ClipLanes` | The names, the colours and the arming of the lanes, and a file or a take put on one | `SessionTimeline` |
+| `ArrangementDesk` | What every lane plays, its edits, undo and redo, and the picture of a file | `SessionTimeline` |
+| `TapeDeck` | The transport, the tempo, the click and the marked stretch | `SessionTimeline` |
+| `TakeDesk` | Recording | `SessionRecorder` |
+| `MasterDesk` | The master strip and its meter | `MasterStrip` |
+| `FreezeDesk` | The frozen tracks | `TrackFreezer` |
+| `TrackList` | The tracks and their strips | `Session` |
+| `RigPresets` | The preset of the rig on show | `SessionPresets` |
+| `ProjectDesk` | The project file and the export | `SessionProject` |
+
+`Workspace` holds the concrete objects and hands each view its interfaces, and a view's test hands
+it an in-memory one.
+
+`sd backlog here applications/host_gui` lists the open work.
 
 ## Tracks and their rigs
 
 A session is up to eight tracks and starts with one. A track is a lane of the one
 `SessionTimeline`, a `RigController` of its own built on that timeline, and a `TrackStrip`:
-level, balance, mute, solo and a rig bypass. Eight tracks are eight live rigs. The rig view, the
-cabinet section and the gear browser show the selected track's rig, and `Session::rig_revision()`
-moves whenever that rig is another one, so `main.cpp` lays the rig view out again and drops every
-slot id it held.
+level, balance, mute, solo and a rig bypass. Eight tracks are eight live rigs. The window shows the
+selected track's rig, and `Session::rig_revision()` moves whenever that rig is another one, so
+`Workspace` hands it to `RigEditor::adopt` and drops every slot id it held.
 
 `SessionRenderer::render` is the one place a block is rendered. For each track it takes the
 lane's clips through `TrackPlayer::process_lane`, adds the live input when the track is the
 selected one, runs the result through the track's rig unless the rig is bypassed or empty,
-scales it by the strip's two gains and adds it to the master. Then the recorder takes the block,
-the click is added and the transport advances. A track that is neither rolling nor being played
-into is skipped, so a stopped session costs one rig.
+scales it by the strip's two gains and adds it to the mix. Then the recorder takes the block, the
+master strip works on it, the click is added and the transport advances. While bars are counted in, the
+block is rendered in two runs, and the tape rolls from the sample on which the count ends.
+
+A rig that no clip and no guitar feeds keeps running until its output has stayed under -120 dBFS for two
+seconds, longer than the gap between two repeats of any delay, and then rests until it is fed again. A
+stopped session costs one rig, and a track costs one only around its clips.
 
 The audio thread reads the tracks through `Session::audio()`, eight entries of atomics. A
 removed track's rig is taken out of that table at once and freed two blocks later.
 
-A take is recorded dry onto the armed track, and arming a track selects it: what is played is
-heard through the rig that will render the take.
+A take is recorded dry onto the armed track, or onto the selected one when none is armed. Arming a track
+selects it, so what is played is heard through the rig that will render the take.
 
-Two things are saved, and they are not the same thing. A rig is saved as a preset, from the
+Two things are saved. A rig is saved as a preset, from the
 top bar: `save_track_rig` and `load_track_rig` write and read the selected track's rig alone,
 through `RigController::save_rig_to_json` and `load_rig_from_json`, and leave every lane, the
-loop and the tempo as they are. The work in the mini-DAW is saved as a project, from the
-mini-DAW's own row: `session_to_json` writes the first track's rig and the timeline as a preset
-always did, and every track's strip, preset path and rig under `"track_rigs"`. `new_project`
-empties the session to one track with an empty rig.
-
-A file without `"track_rigs"` opened as a project is one rig: its rig becomes the first track's
-and its other lanes become tracks that pass their audio by an empty rig, which is how they
-played before. A clip on the first lane of such a file now runs through the rig.
+loop and the tempo as they are. The whole session is saved as a project, described under "The project
+document". `new_project` empties the session to one track with an empty rig.
 
 `SessionBounce` renders the mix on a thread of its own. It builds a session of its own from
 `session_to_json`'s text, so the device keeps playing the live one, renders from frame zero
 to the end of the last clip, and stops when the output has stayed under -90 dBFS for half a
-second or ten seconds after the last clip. It writes a 16-bit or a 32-bit float WAV, or an MP3
+second or ten seconds after the last clip. The master strip holds the mix back by a few frames, and the
+file begins after them, on the song's first sample. The export writes a 16-bit or a 32-bit float WAV, or
+an MP3
 through `Mp3Encoder`, the one class that touches LAME. LAME is LGPL and is linked as a DLL that
 sits beside the executable; `cmake/SushiDSPLame.cmake` builds it, on Windows only.
+
+## What a lane plays
+
+An `Arrangement` is plain data: for each lane its clips and the stretches a person chose. Every edit in
+`arrangement_edits.hpp` takes one and returns another, and `SessionTimeline::commit` shows the result
+and notes the state before it. A state names files and holds no sound, so `ArrangementHistory` keeps 200
+of them whole.
+
+A clip names its file, the frame it starts at, the stretch of the file it plays, a level, two fades and
+a `layer`, its row. A recording over a clip goes on a row of its own above it and the clip stays where it
+was. `sounding_clips()` works out what is heard: at each frame the row a person chose there, or else the
+topmost with a clip, and on one row the clip that starts last. Two rows are faded across each other over
+10 ms where the heard one changes, and two clips dragged over each other on one row fade across all they
+share. The result is handed to `SushiDSP::TrackTimeline`, which takes neither a clip inside another nor
+three at one frame; a stretch between two joints gives each of them half of itself, so neither occurs.
+
+`with_clip`, which a dropped file goes through, puts the clip on the topmost row it touches.
+`with_takes` puts each take of a recording on a new row. `in_order` closes the rows an edit left empty.
+
+`TakeStore` keeps one take and one picture per file, however many clips play it, and lets a file go
+when neither the arrangement nor a neighbouring step of the history names it. The host reads files on a
+worker (`make_background_take_reader`). A clip appears at once, silent and named, and sounds when its
+file is there; `SessionTimeline::reclaim` takes the finished files in once per frame. An export and a
+test read on the spot (`make_immediate_take_reader`).
+
+Every file is converted to the session's rate as it is read, by the sinc resampler of the core, and the
+length of a clip counts frames of that rate. A project notes the rate it was written at, and its frames
+are scaled when it opens at another.
+
+A clip whose `length_frames` is 0 plays all its file holds. That is what a preset row naming only a file
+means, and what a freshly dropped file means until it is read.
+
+`WavePeaks` holds the lowest and the highest sample of every 64 frames, and of stretches eight times as
+long, level by level, so a drawing reads a few entries whatever the zoom.
+
+## Recording
+
+`SessionRecorder` records onto `ClipLanes::landing_track()`, the armed lane or else the selected one,
+and is the only class that turns a recording into clips. The audio thread hands it every block through
+`write()`; the recorder never waits for a disk and counts a block it lost.
+
+- **Two files.** `TakeRecorder` writes what was played as `<name>-dry.wav`, which becomes the clip, and
+  the mix as `<name>-processed.wav`. A name that is taken gets a number, "-2" and on, so no take replaces
+  another. The mix is written before the master strip.
+- **Where a take lies.** `SushiDSP::RollLog` notes which timeline frame each frame of the recording ran
+  past. `takes_of()` makes a clip of each run, so every pass of a loop is a take of its own. A pass after
+  the first counts from half a second on.
+- **The delay.** A player hears the tape one output buffer late and the guitar comes in one input buffer
+  late. `AudioEngine` tells the recorder the sum, plus what a person set under "Hidden delay" for the
+  converters, and a take is moved back by it. The click is mixed in behind the master strip and is
+  not held back by it, so the tracks sound up to `MasterDesk::latency_frames()` after the click: 55 frames
+  with the ceiling alone at 48 kHz.
+- **The count-in.** One or two bars, or none. The tape stands still while they are clicked, and the take
+  begins with the tape.
+- **The punch.** With the marked stretch set to record only inside it, the whole roll is written to the
+  files and the clip shows what lies inside the stretch. Its edges can be dragged out again.
+- **The capture.** `InputCapture` keeps the last five minutes of the input in memory, 58 MB at 48 kHz.
+  Capture takes the memory from a quarter of a second before its first sound and puts it on the lane: where
+  it was played when the tape rolled, or at the playhead when it stood still.
+
+`AudioEngine::prepare` reserves the memory. A session a test builds remembers no input.
+
+## The master
+
+`MasterStrip` is what the mix of the tracks runs through: Program EQ, FET Limiter, a fader and the ceiling
+of [`modules/nodes/master`](../../modules/nodes/master/README.md). The first two are the rack units of the
+rig, run once a side. Each stage has a switch that fades it in or out over 10 ms, and a stage that is out
+does not run.
+
+A new project has the ceiling in at -1 dBTP and the two units out. The ceiling costs 55 frames at
+48 kHz, 1.15 ms, on everything the strip passes, the live guitar among it; switched out it costs none.
+
+The loudness meter listens behind the ceiling. The reading of the whole song starts over whenever
+the tape starts and rests while the tape stands still; "Measure anew" starts it over by hand.
+
+The strip belongs to the session, so a project holds it and an export runs through it. The recorder
+writes its two files before it. The Output slider of the bottom bar is the loudness of the room: it
+works in `AudioEngine`, behind the session, and reaches no file.
+
+## Frozen tracks
+
+`TrackFreezer` renders one track at a time with `SessionBounce`, its fader at rest and the master out, into
+a 32-bit float WAV under `cache/frozen_tracks/` beside the executable, and has
+`SessionTimeline::set_rendered_file` play that file in place of the clips. `TrackPlayer` answers
+`LaneSound::Rendered` for such a lane, so the renderer sends it past the rig. The strip stays live.
+
+A frozen track costs a copy out of memory in place of a rig, and 115 MB for five minutes at 48 kHz.
+
+A track thaws by itself when its clips change, when its rig is switched off, or when its rig changes.
+The rig is compared as its preset text four times a second, and for the selected track alone, since no
+other rig can be turned. The guitar still plays through the rig of a frozen track. A project does not hold
+a frozen state: it opens with every track live. The files are deleted when a track thaws and when the
+session ends.
 
 ## The audio thread's boundary
 
@@ -86,11 +228,11 @@ rendering the previous one. Parameter edits do not go that way: a knob writes th
 ## Panels
 
 A node's front panel comes from `ui::PanelLibrary`. `panel_for()` returns a hand-authored layout
-for a node type when one exists, a list of placements, each a control id, a widget kind and a
-centre in `[0, 1]` on both axes, and `auto_panel()` lays the node's declared parameters
-out on a grid when it does not. A product that registers in `node_registry()` therefore draws
-something the day it registers, and gains a designed panel later by adding one entry here.
-`DrawStagePanel` reads whichever of the two it is handed; it knows no node types.
+for a node type when one exists: the panel's shape and colors, and a list of controls, each with its
+kind, centre and caption line in the panel's own units. A product without one gets a panel laid out
+from its parameters. A product that registers in `node_registry()` therefore draws something the day
+it registers, and gains a designed panel later by adding one entry there. `ui/gear_art.cpp` draws
+whichever of the two it is handed; it knows no node types.
 
 ## Node catalogue
 
@@ -107,7 +249,8 @@ registry.
 
 ## Dropped files
 
-A song dropped on the window is decoded off the GUI thread. `FileDropQueue` carries GLFW's paths
+A WAV dropped on the window becomes a clip at once and is read by the session's worker. Any other song
+is decoded first. `FileDropQueue` carries GLFW's paths
 into the frame, `AudioImportQueue` runs the decode on a worker, `decode_mp3()` and
 `resample_channels()` turn the file into the rig's own rate and channel count, and
 `AudioImportCache` keeps the result as a WAV beside the executable so the same drop decodes once.
@@ -115,16 +258,18 @@ The frame loop collects finished imports and places them as clips.
 
 ## Assets
 
-The host resolves `assets/ir/default_4x12.wav` and `assets/hrtf/` relative to its own executable,
-which is why `CMakeLists.txt` copies both directories next to the binary after a build. Neither
-ships in the checkout: without an IR a fresh amp slot gets none, and without an HRTF set the room
-keeps the spherical-head response it builds for itself. `assets/ir/README.md` and
-`assets/hrtf/README.md` say what to put there.
+`host_folders()` names the folders beside the executable: `assets/ir/default_4x12.wav`,
+`assets/hrtf/`, `assets/fonts/`, the presets, the recordings, the projects, the import cache, the frozen
+tracks and the copy of unsaved work. `CMakeLists.txt`
+copies the three asset folders next to the binary after a build. Without an impulse response a
+cabinet passes the amplifier's raw sound on to its microphones, without an HRTF set the room keeps
+the spherical-head response it builds for itself, and without the fonts the window uses ImGui's own. Each folder's `README.md` says what
+belongs in it.
 
 ## Dependencies
 
 Links `SushiDSP::sushi_dsp`, `SushiDSP::node_registry`, the product libraries it draws panels for
-(`tubescreamer`, `jcm800`, `capture`, `room`), `SushiDSP::rig_preset`, `SushiDSP::sushi_dsp_sdl2`,
+(`tubedreamer`, `jmc80`, `capture`, `master`, `room`), `SushiDSP::rig_preset`, `SushiDSP::sushi_dsp_sdl2`,
 Dear ImGui, `nlohmann_json` and `opengl32`. `SushiDSP::sushi_dsp_asio` is linked and
 `SUSHIDSP_HAVE_ASIO` defined only when that target exists, so a checkout without the ASIO SDK
 builds the same host on SDL2 alone.
@@ -139,71 +284,48 @@ holds the same for `ui/`.
 `main()` logs through SushiLog, which writes each record to stderr from its own thread and
 delivers what is queued when the process exits. The host logs under `K_HOST_GUI_LOG_CATEGORY`,
 declared in `host_gui_log_category.hpp`. A missing bundled HRTF set, a bundled impulse response
-that fails to load and a device that fails to open each write one record there; they are
-fallbacks and failures, not answers to a command. The glfw start-up errors are still printed with
-`fprintf`.
+that fails to load, a missing font and a device that fails to open each write one record there; they
+are fallbacks and failures, not answers to a command. When `SD_PROFILE_CONFIG` names a profiler
+configuration the host runs a session for its whole life.
 
-The audio callback counts a block longer than the rig's buffers in `oversize_callback`. Each
-frame the loop polls the device's counters and the renderer's, the track player's, the room's
-and the recorder's, and writes one `WARN` per five seconds for the group that moved. When
-`SD_PROFILE_CONFIG` names a profiler configuration the host runs a session for its whole life.
+`main()` sets the C runtime's locale to UTF-8 before it opens a file. ImGui and GLFW hand paths over in
+UTF-8 and every port of files takes a path as such text, so a folder named in Turkish opens on a Windows
+of any language.
 
-The zoom, the scroll and the snap mode belong to the GUI loop and not to the rig: they are how
-the arrangement is being looked at, not what it plays.
+The window's close button does not end the program. It asks `Workspace::ask_to_close()`, and the frames
+go on until `is_finished()`.
 
-A dropped mp3 is decoded to a WAV in `cache/imported_audio`, a folder of the host's own beside
-the impulse responses it already keeps next to the executable, and the clip points at that WAV.
-A session stores a clip as a path, so the decode has to leave a file behind, and that file must
-not be written into the user's music folder. The decode runs on the queue's worker thread, so a
-five-minute song does not stop the window. A decode that finished on the worker becomes a clip
-on the GUI thread, which owns the rig.
+### `audio_engine.cpp`
 
-`rig_input`, `rig_output` and the two pointer arrays are captured by reference in the device
-callback, and that callback keeps firing on the audio thread for as long as the device runs,
-which is every frame after the one where Connect was clicked. They therefore live in `main()`'s
-own scope and not inside the `connect_device` lambda. A declaration in the lambda's body would
-be destroyed when the connect sequence returns, and the callback's references would dangle on
-the next audio callback. The buffers start empty and are sized once, inside `connect_device`,
-when the device's block size is known. That happens off the audio thread and they are never
-resized afterwards, so the callback allocates nothing. `applications/host_asio/main.cpp` sizes its
-scratch buffer the same way. The two level probes sit in the same scope for the same reason:
-the callback reports a peak into each of them on every block.
+`AudioEngine` owns the device, the session and every buffer the callback touches. The members are
+declared so that the device is destroyed first: the callback reads the session, the buffers, the
+probes and the tuner's tap until the device has stopped, and the destructor stops it before any of
+them goes. `connect()` lets the old device go before it opens the next, because
+`AsioAudioDevice` and `Sdl2AudioDevice` both wrap process-wide SDK state. The buffers are sized
+once per connection, off the audio thread.
 
-`session_storage` is declared before `device`. C++ destroys locals in reverse
-declaration order, so `device` is destroyed before the session, its controller and the `RigGraph`s they own,
-by construction and without relying on the explicit `device->stop()` call. `RigController`'s
-constructor needs a `PrepareInfo` derived from `device->format()`, so it cannot be constructed
-until the device exists; `std::optional` fixes the declaration order, and with it the
-destruction order, independently of the construction order. The buffers and the probes are
-declared earlier still, so they are destroyed last, after the device whose callback references
-them is gone.
+A session's rate and block size come from the device, so another device needs another session.
+`connect()` writes the one on show as project text and reads it back into the new one. The text is kept
+while no device opens, so the work outlives a driver that refuses.
 
-`connect_device` calls `device.reset()` before it constructs the next device. `AsioAudioDevice`
-and `Sdl2AudioDevice` both wrap process-wide SDK state. Assigning straight into the
-`std::unique_ptr` would run the new construction (`ASIOInit`, `ASIOCreateBuffers` and the rest)
-while the old device was still alive and tear the old state down only afterwards, destroying
-the SDK state the new device had just built.
+The callback takes the guitar's channel, applies the input's `GainRamp`, feeds the meter and the
+tuner, renders the session, applies the output's ramp and spreads the rig's channels over the
+device's. It counts a block longer than the buffers and outputs silence for it. `poll()` runs once
+per frame: it reads the counters of the device, the renderer, the track player, the rooms and the
+recorder, and writes one `WARN` per five seconds for the group that moved.
 
-The rig's input is always one channel, because an amplifier is a mono circuit. Its output is as
-wide as the device can take, up to `RigGraph::K_MAX_CHANNELS`, and `RigGraph` adapts a mono
-terminal node to that width itself. The channel selection still decides which physical channel
-feeds the rig and which receives its output.
+The rig has two input channels, because the Parallel chain takes one per path. A device with one
+input repeats it. The rig's output is as wide as the device can take, up to
+`RigGraph::K_MAX_CHANNELS`, and `RigGraph` adapts a mono terminal node to that width itself.
 
-A rack holding nothing and a rack whose every slot is bypassed are both a cable, so the
-callback copies the input to every output channel untouched.
+A rig holding nothing and a rig whose every slot is bypassed are both a cable. The metronome's click
+is added to the output after both recorder legs are written and behind the master strip, so it reaches no
+recorded file and no loudness reading.
 
-The metronome's click is added to the output after both recorder legs are written, so it
-reaches no recorded file. the arrangement view design spec in the version history
-§4 specifies this.
+### `host_window.cpp`
 
-GLFW delivers an Explorer drop outside the ImGui frame. The frame loop resolves each one
-against the lane rectangles the previous frame recorded, then routes it through
-`ui::route_file_drop`, the function an ImGui payload drop also calls.
-
-The bottom divider lives in a thin window of its own between the workspace and the bottom bar;
-the workspace's two dividers live inside it, between its child panes. A seam between panes that
-do not resize carries no grab handle, so it needs only enough room for its hairline and is 5 px
-thick. At the grab strip's 14 px it read as a black band.
+GLFW delivers an Explorer drop outside the ImGui frame. `HostWindow` keeps the paths until
+`take_drops()`, and `TracksView` resolves each one against the lanes as the previous frame drew them.
 
 ### `audio_import_cache.hpp`
 
@@ -217,11 +339,12 @@ The entry name reads the source's size and write time through the `SourceStatRea
 ### `audio_files.hpp`, `hrtf_files.hpp` and `text_files.hpp`
 
 `AudioFiles` is the port to the session's audio files: `read` returns a take, `writer_opener` hands a
-recorder or the export the opener of a 16-bit or a 32-bit float WAV, and `remove` deletes a file.
+recorder or the export the opener of a 16-bit or a 32-bit float WAV, `exists` answers whether a file
+is there, and `remove` deletes one.
 `SessionTimeline` and `Session` take it as a reference that outlives them, and `SessionBounce` takes
 it through `BounceRequest::files`; each defaults to `DiskAudioFiles`, which wraps `Take::load`,
 `WavWriter` and the filesystem. `InMemoryAudioFiles` keeps the files in memory, writes the 16-bit
-value a WAV file of that encoding stores, and is what a test gives a session so that `load_track`,
+value a WAV file of that encoding stores, and is what a test gives a session so that
 `place_clip`, the recorders and the export touch no file. `SlotGraph` takes the port as a last
 constructor argument too, and `RigController` passes it on; `set_cabinet` reads its impulse response
 through it, downmixes it to mono and conditions it with `IrLoader::prepare`.
@@ -251,23 +374,15 @@ kind.
 
 ### `SessionTimeline` and `RigController::place_clip`
 
-`place_clip` shares the decoded take with every clip already reading the same path. It refuses,
-with a message in `error_out` and the lane left as it was, when the file will not parse, when
-the lane already holds `SushiDSP::TrackTimeline::K_MAX_CLIPS` clips, or when the clip would
-overlap one the lane already holds.
-
-A placement whose length is zero means the take's whole remainder. That is what a preset row
-naming only a file means, and what a freshly dropped file means.
+`place_clip` shares the take of a file with every clip that already plays it. A file that is known not
+to be readable is refused with a message in `error_out` and the lane left as it was. One that a worker is
+still to read is placed, and its clip says so when the reading fails.
 
 A lane converts a clip only through a sized reader, so the constructor prepares both players
 and no caller can set a speed on an unprepared one.
 
 The re-amp leg mirrors the lane's frames, so a take recorded at a bar drives the rig at that
 bar (the arrangement view design spec in the version history §5).
-
-When a recording is armed, the transport position is read before the recording bus opens. No
-block the bus accepts then belongs to an earlier frame than the one the stopped recording's
-clip begins at.
 
 ### `rig_persistence.cpp`
 
@@ -277,8 +392,7 @@ A preset written before the timeline existed names one file per track row, and t
 that as one clip at frame 0. Such a preset carries no tempo either, which meant 120 BPM in 4/4
 with the click off; the loader applies those values when the `tempo` object is absent.
 
-The playback speed is a practice setting, not a session's. It is written nowhere, and every
-loaded session opens at 1.0.
+The playback speed is part of `"tempo"`. A document without it plays at 1.0.
 
 `load_from_json` sizes the scratch graph's buffer pool from the preset's own node count, plus
 the one buffer of headroom `publish()` uses. `RigGraph::compile()` only asserts the pool's
@@ -287,26 +401,40 @@ the guess.
 
 ### `rig_topology.cpp`
 
-A chain with one path has no master bus (the `Post` stage): the path is the run itself. A stage
-that is drawn nowhere and still carried gear would be audible with nothing on screen to explain
-it.
+`K_RULES` holds how many lanes a stage has and how many slots each takes, a row per chain type. Lane
+0 is the main path. It exists under every chain type and keeps its gear across every switch.
 
-### `slot_graph.cpp`
+### `slot_store.cpp`
 
-`remove()` finds the slot's one upstream and one downstream neighbor before it erases the
-slot's edges, and reconnects them around the gap. A removal from the middle of a chain never
-leaves the two slots that were adjacent to it disconnected. `move_before()` detaches a slot the
-same way and keeps the slot itself alive.
+`detach()` finds a slot's one upstream and one downstream neighbor before it erases the slot's
+edges, and reconnects them around the gap, port to port. A removal from the middle of a chain never
+leaves the two slots that were adjacent to it disconnected. `remove()` and `move_before()` share
+it, and `move_before()` keeps the slot itself alive.
 
 `insert_before()` retargets whichever edge pointed at the following slot to the new one, then
 connects the new slot to the following one.
 
+### `rig_graph_builder.cpp`
+
+An amplifier's effects loop is two edges on its slot: the send leaves by output port 1 and the
+return enters input port 1 (`effects_loop_ports.hpp`). The builder makes two nodes for a slot
+whose return port an edge enters, the preamp half and the power half, provided its product is a
+`SushiDSP::LoopedAmplifier`. A parameter goes to both. `nodes_of(slot)` names the nodes a slot
+became. A product without that interface keeps one node, and the loop's effects follow it.
+[`EFFECTS_LOOP`](../../docs/design/GUI_UX_REDESIGN/EFFECTS_LOOP.md) says where each amplifier is
+cut.
+
+A slot whose descriptor the catalogue does not know builds no node. The builder bridges around it as
+it does around a bypassed slot, so audio passes through, in the save's unbypassed build too.
+
+### `slot_cabinets.cpp` and `slot_rooms.cpp`
+
 A bypassed slot has no live node to ask whether a cabinet file is acceptable. `set_cabinet()`
-keeps the path, and the node decides on the publish that brings the slot back;
-`apply_cabinet_to_live_node()` drops the path if the node refuses it. A stored room scene the
+keeps the path, and the node decides on the publish that brings the slot back; `SlotCabinets` drops
+the path if the node refuses it. A stored room scene the
 fresh node refuses is dropped for the node's own scene in the same way.
 
-`apply_cabinet_to_live_node()` logs one `WARN` when the impulse response cannot be loaded and
+`SlotCabinets` logs one `WARN` when the impulse response cannot be loaded and
 one when the node refuses it, each with the slot, the path and the sample rate, before it drops
 the path.
 
@@ -314,15 +442,15 @@ the path.
 takes a pose out of the room is then refused on the frame it happens, not on the later publish
 the pacing interval allows.
 
+### `slot_graph.cpp`
+
 `restore()` writes a snapshot's values over the defaults `add_node()` already seeded, the way a
 preset's values layer over a fresh slot's defaults.
 
 `publish()` keeps a slot whose descriptor the catalogue does not know. The slot stays in the order
-with its descriptor id and stored values and builds no node. `build_graph()` bridges around it as it
-does around a bypassed slot, so audio passes through, and it does so in the save's unbypassed
-build too. `publish()` logs one `WARN` naming the descriptor id the first time it finds the slot
+with its descriptor id and stored values. `publish()` logs one `WARN` naming the descriptor id the first time it finds the slot
 unknown. `RigPersistence` writes the slot back where it sits in the order, with its values, and reads
-it back from a format 2 preset; the stage panel shows its id as an unknown node type. A format 1
+it back from a format 2 or 3 preset; the gear view shows its id in place of a panel. A format 1
 preset that names an unlisted type is still refused.
 
 ### `TopologyApplier`
@@ -332,118 +460,163 @@ publishes compiled once before the edit, so a failure there leaves the old graph
 `roll_back` logs it as one `WARN` and returns.
 
 `switch_chain_type` fills a path that opens with a copy of the main path's gear, parameter
-values included, so a split starts from what was already being heard and not from silence.
-`docs/design/GUI_UX_REDESIGN/README.md` records that behaviour. A path that closes leaves its slots
-behind as strays, and the apply removes them.
+values included, so a split starts from what was already being heard and not from silence. A path
+that closes is recorded first (`rest_stage`) and its slots leave the rig; the same path opened again
+gets its own gear back (`wake_stage`).
+[`RIG_MODEL`](../../docs/design/GUI_UX_REDESIGN/RIG_MODEL.md) records the behaviour.
 
-## The Parallel chain
+## The wiring of a rig
 
-`ChainType::Parallel` is the stereo chain: two mono paths, the left one fed by host input channel 0
-and the right one by channel 1. Each path ends in a channel strip panned to its side
-(`sushidsp.channel_strip`, pan -1 and +1), and both strips join a bus (`sushidsp.bus`), the hidden
-slot the applier owns in place of the mixer. `RigTopology::parallel_edges` builds the edges.
-
-The GUI host passes the rig two input channels every block: the one `--input` selects first, and the
-device's other input second. A mono device repeats the first, so both paths hear the same signal. The
-applier binds each path's head slot to its channel through `RigController::set_input_channel`, which
-`SlotGraph::build_graph` passes to `RigGraph::bind_input`. A path left behind by a switch to another
-chain type is rebound to channel 0.
-
-## The DI path
-
-`RigTopology::di()` turns the DI path on: a channel strip that reads the rig's input directly and
-joins the rig without passing an amplifier or a cabinet. `RigTopology::di_position()` says where it
-joins. `DiPosition::BeforeEffects` puts it on the amp bus, so it passes the post effects with the
-amplifiers' sum; `DiPosition::AfterEffects` puts it on a master bus of its own after them. A rig
-with no gear has no cabinet section, and there the DI strip and the chain's sink meet in that
-master bus whatever the position says.
-
-## The cabinet section
-
-The cabinet section is the part of the rig after the cabinets: one room, its microphones, the
-strips and the buses. `TopologyApplier` builds it whenever the topology routes at least one slot
-and takes it away with the last one, so an empty rig still passes its input through. Its slots are
-hidden: no stage of the chain shows them and the gear browser does not list them
-(`ui/gear_filter.cpp`).
+`wire_rig()` returns every edge of a rig with its ports, in connect order, every slot that reads the
+rig's input, and what feeds each input of each bus. It is a pure function of the topology, the
+hidden slots and the microphones marked far. `TopologyApplier` creates the hidden slots, connects
+the edges and moves each bus's mute and solo flags to the input their feeder now holds
+(`remap_flags`), because a bus keeps those flags by input index and an added or removed feeder
+shifts the indexes.
 
 ```
-path k:  ... -> cabinet k -> ... --+--> room, input k
-                                   +--> the chain's own join --> Cabinet
+input -> Input stage -> Shared stage -+-> path 1: Preamp -> Amplifier (Loop) -+-> cabinet lane 1
+                                      +-> path 2: ...                         +-> cabinet lane 2
 
-room:    port 0      listener (stereo) --> Listener strip
-         port 1 + m  microphone m      --> microphone slot --> Mic strip
+cabinet lane k: Cabinet -> Cabinet effects -+-> cabinet strip k -> cabinet bus
+                                            +-> the room the cabinet stands in
 
-Mic strips, room flag clear --> Bus
-Mic strips, room flag set   --> Room sum --> Room strip --> Bus
+room r: port 0      listener      -> listener strip r
+        port 1 + m  microphone m  -> microphone -> its strip -+-> room bus r
+                                     marked far -> room sum r -> room strip r -+
 
-Cabinet + Bus + Listener (+ DI before the effects) --> amp bus --> post stage
-post stage --> master bus (with the DI after the effects) --> Master strip
+direct path: input, or path 1 after its Preamp stage -> Direct input stage -> DI strip
+
+cabinet bus + room buses + listener strips + DI strip -> amp bus -> Master stage -> master strip
 ```
 
-- **Cabinet** is the chain's join as it always was: the single path's last slot, the mixer of a
-  split chain, or the Parallel chain's bus. A cabinet's impulse response is already a close
-  microphone's capture, so this input is a signal in its own right. A new rig starts with Cabinet
-  on and the listener muted, and sounds as its cabinets do until the room is brought in.
-- **A source** is a path that holds a `sushidsp.cabinet` slot. The room hears the path at its
-  last slot and keeps the source under the cabinet slot's id. A path with no cabinet reaches the
-  join only.
+- **Cabinet lanes.** A single path feeds both of its cabinets; every other chain type has one
+  cabinet per path. A lane is routed when it holds gear, and always on a path of its own. A
+  cabinet's impulse response is already a close microphone's capture, so its strip is a signal in
+  its own right: a new rig starts with the cabinets on and the listener muted, and sounds as its
+  cabinets do until a room is brought in.
+- **Rooms.** `RigTopology::cabinet_room` says which room a lane's cabinet stands in, and the applier
+  keeps one `sushidsp.room` slot per room in use, three at most. A cabinet that moves takes along
+  the microphones standing closer to it than to any other cabinet of its room. A room closes when
+  its last cabinet leaves.
 - **A microphone** is two slots the applier owns: a `sushidsp.microphone`, which carries the
-  pattern, the proximity switch, the polarity and the room flag, and a `sushidsp.channel_strip`.
-  `TopologyApplier::add_microphone` and `remove_microphone` are the only way they come and go; a
-  ninth is refused with a reason and the rig is left as it was.
-- **The strips.** A microphone and the DI use the mono `sushidsp.channel_strip`. The listener, the
-  Room sum and the master use `sushidsp.stereo_strip`.
+  pattern, the proximity switch, the polarity and the far flag, and a `sushidsp.channel_strip`.
+  `add_microphone` and `remove_microphone` are the only way they come and go; the rig takes eight
+  over all its rooms, and a ninth is refused with a reason.
+- **The Parallel chain** is two mono paths. The left one reads input channel 0 and the right one
+  channel 1, and the applier pans their cabinet strips hard left and hard right when the chain type
+  is chosen. `RigGraphBuilder` passes each head slot's channel to `RigGraph::bind_input`.
+- **The strips.** A microphone and the direct path use the mono `sushidsp.channel_strip`. The
+  cabinets, the listeners, the far sums and the master use `sushidsp.stereo_strip`.
 
-`cabinet_section_wiring.cpp` holds the wiring as a pure function: `CabinetSectionNeeds::of` says
-which optional slots the section needs for its microphones and its DI choice, and
-`wire_cabinet_section` returns every edge with its port, in connect order, plus what feeds each
-input of each bus. The applier creates the slots, connects the edges and moves each bus's mute and
-solo flags to the input its feeder now holds (`TopologyApplier::remap_flags`), because a bus keeps
-those flags by input index and an added or removed microphone shifts the indexes.
-
-The room's placements live in the room slot's `SushiDSP::Room::Arrangement`
-(`RigController::room_arrangement`, `set_room_arrangement`). On every apply the applier brings the
-arrangement in line with the rig: one source per path that carries a cabinet, one microphone per
+A room's placements live in the room slot's `SushiDSP::Room::Arrangement`
+(`RigController::room_arrangement`, `set_room_arrangement`). On every apply the applier brings each
+arrangement in line with the rig: one source per cabinet that stands there and one microphone per
 microphone slot, each new one at a default pose, each known one where it stood. It copies a
 microphone's pattern and proximity switch from its slot into the arrangement, since the room's
-solve reads them; `TopologyApplier::refresh_room` does the same without rewiring. A failed apply
-puts the arrangement back with everything else.
+solve reads them. A failed apply puts the arrangements back with everything else.
 
 After each apply the applier records the rig's `RigShape` (`rig_shape.hpp`) through
-`RigController::set_shape`: the chain type, each stage's slots, the DI choice and every hidden
-slot. A preset carries it, and a loaded rig hands it back, so `TopologyApplier::adopt` keeps the
-hidden slots a preset saved with their levels, pans and flags.
+`RigController::set_shape`: the topology and every hidden slot. A preset carries it, and a loaded
+rig hands it back, so `TopologyApplier::adopt` keeps the hidden slots a preset saved with their
+levels, pans and flags.
 
-On screen the section is a pane of the main layout, chosen by the switch under the top bar
-(`ui/cabinet_section_pane.cpp`). It holds the room scene (`ui/room_scene_view.cpp`), an inspector
-for the selected marker and for the room's shell (`ui/room_panel.cpp`), the DI switches and the
-mixer (`ui/mixer_panel.cpp`). `ui/README.md` describes each.
+## Settings file
+
+`settings.json` stands beside the executable and holds what the host remembers between two runs.
+`RememberedSettings` reads it once at the start and writes it when a value in it changes. A file that
+cannot be read costs one `WARN`, and the host starts with its defaults.
+
+| Key | Holds |
+| --- | --- |
+| `"format_version"` | 2 |
+| `"look"` | The name of the look; empty for the first one |
+| `"extra_latency_ms"` | The delay a device does not report, in milliseconds; a take is moved back by it |
+| `"count_in_bars"` | How many bars are counted before a take: 0, 1 or 2 |
+| `"device"` | The last device that opened, absent before the first: `"driver"`, and `"input"` and `"output"`, each `"left"`, `"right"` or `"stereo"` |
+
+| Version | What a reader does | How it differs |
+| --- | --- | --- |
+| 2 | Reads and writes it | The current one |
+| 1 | Reads it, with no extra delay and the count-in of a new host | No `"extra_latency_ms"` and no `"count_in_bars"` |
+| Higher | Refuses it, naming both versions | Unknown |
+
+A remembered device is opened at the start. When it does not open, the settings window comes up with
+the reason in it.
+
+## The project document
+
+A project is a file ending in `.sdproject` that holds a whole session as JSON. It starts as a preset of
+the first track's rig, described under "Preset format", and adds the timeline and the other rigs.
+
+| Key | Holds |
+| --- | --- |
+| `"format_version"` | 2 |
+| `"sample_rate"` | The rate the frames below count at, in Hz |
+| `"track_count"`, `"tracks"` | One row a lane: `"index"`, `"name"`, `"color"`, `"clips"` and `"choices"` |
+| A clip | `"path"`, `"start_frame"`, `"take_offset"`, `"length_frames"`, `"level_db"`, `"fade_in_frames"`, `"fade_out_frames"` and `"layer"` |
+| A choice | `"begin_frame"`, `"end_frame"` and the `"layer"` heard between them |
+| `"span"` | The marked stretch: `"begin_frame"`, `"end_frame"`, `"looped"` and `"punched"`; absent when none is marked |
+| `"tempo"` | `"bpm"`, `"beats_per_bar"`, `"beat_unit"`, `"metronome_enabled"`, `"metronome_level"` and `"playback_speed"` |
+| `"take_folder"` | Where takes go; absent for the host's own folder |
+| `"track_rigs"` | One row a track: `"index"`, `"strip"`, `"preset_path"` and, from the second on, `"rig"` |
+| `"master"` | `"equalizer"` and `"limiter"`, each `"on"` and its `"values"` by parameter id, then `"level_db"`, `"ceiling_on"` and `"ceiling_db"` |
+
+| Version | What a reader does | How it differs |
+| --- | --- | --- |
+| 2 | Reads and writes it. A document without `"master"` gets the strip of a new project | The current one |
+| 1, or no `"format_version"` | Reads it, its loop as the marked stretch | `"loop"` in place of `"span"`, written only while it looped; clips without a level, fades and a row |
+| Higher | Refuses it before the session is touched, naming both versions | Unknown |
+
+A file without `"track_rigs"` opened as a project is one rig: its rig becomes the first track's
+and its other lanes become tracks that pass their audio by an empty rig. A clip on the first lane of such
+a file runs through the rig.
+
+`ProjectKeeper` compares the document with what its file holds, so "unsaved" means that the text differs.
+While it does, a copy is written to `recovery.sdproject` beside the executable once a minute, and the copy
+is deleted when the program ends in order. A copy that is there at the start was left by a run that did
+not; the window offers to bring it back or to throw it away, and writes no other until one is chosen.
 
 ## Preset format
 
 A preset is the `"nodes"` document `SushiDSP::rig_preset` writes, with the host's own keys beside
-it. `"format"` names the host's format; this build writes 2 and reads 1 and 2, and refuses a
-higher number before it touches the rig.
+it. `"format"` names the host's format. This build writes 3.
 
-| Key | Format | Holds |
+| Format | What a reader does | How it differs |
 | --- | --- | --- |
-| `"format"` | 2 | The format number. A preset without it is format 1. |
-| `"edges"` | 2 | Every edge as `{"from", "to", "port"}`, because a node's own `"inputs"` carries no port. |
-| `"shape"` | 2 | The `RigShape`: `"chain_type"`, `"branches"`, `"post"`, `"di"`, `"di_position"` and `"hidden"`, every slot as its node id. |
-| A room node's `"room"` | 2 | The arrangement: the shell and the listener as a scene writes them, then `"sources"` and `"microphones"`, each row a pose with the `"node"` it stands for. A source row adds `"cabinet"`, one of `"1x12"`, `"2x12"` and `"4x12"`, and without it is the shell's cabinet. A microphone row adds `"pattern"`, `"proximity"` and `"model"`, the key of a shipped microphone, which is the flat reference when left out. A furnishing row that has a place adds `"position"`, its x and y in metres, and `"yaw"`. |
-| A room node's `"room"` | 1 | One scene: the shell and the poses of one cabinet, the listener and one microphone. |
+| 3 | Reads and writes it | The current one, below |
+| 2 | Reads it. Each path's slots go to the stage their kind belongs in, the slots after the join to the Master stage, and the one room becomes room 1. A direct path that joined behind the master effects joins in front of them, and the log says so | `"shape"` holds `"branches"`, `"post"`, `"di"`, where the direct path joins, and one flat `"hidden"`; an edge has no `"to_port"` |
+| 1, or no `"format"` | Reads it as one path, slot by slot | No `"edges"` and no `"shape"`; a room is a slot of the chain |
+| Higher | Refuses it before the rig is touched, naming both numbers | Unknown |
 
-A format 2 preset's nodes are read alone and its edges come from `"edges"`, so the rig's own
-publish is what checks the graph. A node whose `"type"` the catalogue does not list is set aside
-before the read and restored as an unavailable slot, in the file's order, with its `"params"`,
-`"cabinet_ir"` and `"bypassed"`; a save writes it back with those keys. A format 1 preset is read whole and compiled first.
+A slot of an older preset that finds no free place in its stage is dropped, and the log counts them.
+
+| Key | Holds |
+| --- | --- |
+| `"format"` | 3 |
+| `"edges"` | Every edge as `{"from", "to", "port", "to_port"}`, because a node's own `"inputs"` carries no port. `"to_port"` 1 on an amplifier is its loop's return. |
+| `"shape"."chain_type"` | `"single"`, `"two_way"`, `"three_way"` or `"parallel"` |
+| `"shape"."di_tap"` | `"input"` or `"effects"` |
+| `"shape"."cabinet_rooms"` | The room number of each of the three cabinet lanes |
+| `"shape"."stages"` | One row per stage that holds gear: `"stage"`, `"lane"` and `"slots"`, as node ids. The stages are `"input"`, `"shared"`, `"preamp"`, `"amplifier"`, `"loop"`, `"cabinet"`, `"cabinet_effects"`, `"direct_input"` and `"master"`. |
+| `"shape"."mixer"` | `"cabinet_strips"`, `"cabinet_bus"`, `"di_strip"`, `"amp_bus"`, `"master_strip"` and the two buses' `"..._feeders"` |
+| `"shape"."rooms"` | One row per room: `"room"`, `"listener_strip"`, `"bus"`, `"room_sum"`, `"room_strip"`, their feeders, and `"microphones"` as `{"microphone", "strip"}` |
+| `"shape"."resting"` | One row per stage of a path the chain type does not open, absent when none rests: `"stage"`, `"lane"`, `"gear"`, and for a cabinet stage `"cabinet"`. A row of `"gear"` holds `"type"`, `"params"`, `"cabinet_ir"` and `"bypassed"`, as a node does. |
+| A resting stage's `"cabinet"` | Where the cabinet stood: its `"id"`, the `"room"` it stood in, `"stood_alone"` when that room closed with it, its mixer `"strip"`, and the room's `"microphones"` as `{"id", "microphone", "strip"}` |
+| A room node's `"room"` | The arrangement: the shell and the listener as a scene writes them, then `"sources"` and `"microphones"`, each row a pose with the `"node"` it stands for. A source row adds `"cabinet"`, one of `"1x12"`, `"2x12"` and `"4x12"`, and without it is the shell's cabinet. A microphone row adds `"pattern"`, `"proximity"` and `"model"`, the key of a shipped microphone, which is the flat reference when left out. A furnishing row that has a place adds `"position"`, its x and y in metres, and `"yaw"`. |
+
+The nodes of a preset from format 2 on are read alone and its edges come from `"edges"`, so the
+rig's own publish is what checks the graph. An amplifier whose loop is in use is written once. A node
+whose `"type"` the catalogue does not list is set aside before the read and restored as an
+unavailable slot, in the file's order, with its `"params"`, `"cabinet_ir"` and `"bypassed"`; a save
+writes it back with those keys. A format 1 preset is read whole and compiled first.
 
 A format 1 room was a slot of the chain with `listener`, `level` and `mix` parameters. Loading
 one takes the room out of the chain, bridges what fed it to what it fed, and keeps it as a
 `LegacyRoom` for `RigController::take_legacy_room`. `TopologyApplier::migrate_legacy_room` turns
-that into the section's terms: the room's shell and poses, the listener or one microphone as its
-receiver, the old level on that receiver's strip, and Cabinet muted, because the old chain ended
-in the room. A microphone's strip gets 3 dB more than the old level, since a centred strip is
+that into a room of its own: the shell and the poses, the listener or one microphone as its
+receiver, the old level on that receiver's strip, and the cabinets muted, because the old chain
+ended in the room. A microphone's strip gets 3 dB more than the old level, since a centred strip is
 3 dB down a side and the old room put its microphone on both channels at full level. The old
 `mix` is not carried: the room has no dry path. Each step is logged.
 

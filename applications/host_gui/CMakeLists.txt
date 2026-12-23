@@ -5,55 +5,142 @@
 
 add_executable(sushidsp_host_gui
     main.cpp
-    rig_controller.cpp
-    slot_graph.cpp
-    session_timeline.cpp
-    rig_persistence.cpp
-    file_drop_queue.cpp
-    mp3_decoder.cpp
-    channel_resampler.cpp
+    arrangement.cpp
+    arrangement_edits.cpp
+    arrangement_history.cpp
+    audio_devices.cpp
+    audio_engine.cpp
     audio_import_cache.cpp
     audio_import_queue.cpp
-    ui/knob_math.cpp
-    ui/panel_library.cpp
-    ui/rig_chain_view.cpp
+    channel_resampler.cpp
+    file_drop_queue.cpp
+    file_name.cpp
+    gear_catalogue.cpp
+    gear_kind.cpp
+    host_folders.cpp
+    host_window.cpp
+    input_capture.cpp
+    lane_composition.cpp
+    master_strip.cpp
+    mp3_decoder.cpp
+    pitch_tracker.cpp
+    preset_library.cpp
+    project_format.cpp
+    project_keeper.cpp
+    recorded_takes.cpp
+    rig_controller.cpp
+    rig_editor.cpp
+    rig_persistence.cpp
+    preset_reader.cpp
+    slot_codec.cpp
+    preset_writer.cpp
+    room_codec.cpp
+    timeline_codec.cpp
+    rig_shape_codec.cpp
     rig_topology.cpp
-    cabinet_section_wiring.cpp
+    rig_wiring.cpp
+    session.cpp
+    session_bounce.cpp
+    session_file.cpp
+    session_renderer.cpp
+    session_presets.cpp
+    session_project.cpp
+    session_recorder.cpp
+    session_timeline.cpp
+    take_reader.cpp
+    take_recorder.cpp
+    take_store.cpp
+    host_settings.cpp
+    remembered_settings.cpp
+    slot_graph.cpp
+    slot_store.cpp
+    rig_graph_builder.cpp
+    slot_cabinets.cpp
+    slot_rooms.cpp
     topology_applier.cpp
-    ui/divider.cpp
-    ui/split_layout.cpp
-    ui/divider_math.cpp
-    ui/gear_filter.cpp
-    ui/level_text.cpp
-    ui/theme.cpp
-    ui/widgets.cpp
-    ui/stage_panel.cpp
-    ui/gear_browser.cpp
-    ui/meter_bar.cpp
-    ui/top_bar.cpp
-    ui/device_settings.cpp
+    track_freezer.cpp
+    track_palette.cpp
+    rig_transaction.cpp
+    room_arranger.cpp
+    path_rest.cpp
+    legacy_room_migration.cpp
+    tuner.cpp
+    wave_peaks.cpp
+    ui/arrangement_view.cpp
+    ui/bottom_bar.cpp
+    ui/canvas.cpp
+    ui/chain_layout.cpp
+    ui/chain_view.cpp
+    ui/clip_boxes.cpp
+    ui/clip_gesture.cpp
+    ui/clip_painter.cpp
+    ui/command.cpp
     ui/directory_listing.cpp
+    ui/divider.cpp
+    ui/divider_math.cpp
+    ui/field_frame.cpp
     ui/file_browser.cpp
-    ui/room_panel.cpp
+    ui/file_dialog.cpp
+    ui/fonts.cpp
+    ui/furnishing_list.cpp
+    ui/furniture_model.cpp
+    ui/gear_art.cpp
+    ui/gear_controls.cpp
+    ui/gear_drag.cpp
+    ui/gear_filter.cpp
+    ui/gear_selector.cpp
+    ui/gear_view.cpp
+    ui/icons.cpp
+    ui/knob_math.cpp
+    ui/lane_canvas.cpp
+    ui/lane_editor.cpp
+    ui/lane_layout.cpp
+    ui/level_text.cpp
+    ui/master_panel.cpp
+    ui/mixer_model.cpp
+    ui/mixer_view.cpp
+    ui/musical_grid.cpp
+    ui/musical_time_text.cpp
+    ui/notice.cpp
+    ui/panel_library.cpp
+    ui/patch_list.cpp
+    ui/project_bar.cpp
+    ui/project_files.cpp
+    ui/region.cpp
+    ui/response_field.cpp
+    ui/room_inspector.cpp
+    ui/room_model.cpp
+    ui/shell_painter.cpp
+    ui/room_picture.cpp
+    ui/ruler.cpp
     ui/scene_camera.cpp
     ui/scene_interaction.cpp
+    ui/scene_painter.cpp
     ui/scene_solids.cpp
-    ui/room_scene_view.cpp
-    ui/mixer_model.cpp
-    ui/mixer_panel.cpp
-    ui/cabinet_section_pane.cpp
-    ui/furnishing_list.cpp
-    ui/patch_list.cpp
-    ui/transport_bar.cpp
-    ui/timeline_scale.cpp
-    ui/arrangement_view.cpp
-    ui/arrangement_layout.cpp
+    ui/scroll_bar.cpp
+    ui/settings_window.cpp
+    ui/strip_controls.cpp
+    ui/studio_plan.cpp
+    ui/studio_bar.cpp
+    ui/studio_edits.cpp
+    ui/studio_hand.cpp
+    ui/studio_painter.cpp
+    ui/studio_stage.cpp
+    ui/studio_tools.cpp
+    ui/track_headers.cpp
+    ui/track_inspector.cpp
+    ui/tracks_commands.cpp
+    ui/studio_view.cpp
+    ui/surface_layout.cpp
     ui/tap_tempo.cpp
-    ui/musical_time_text.cpp
-    session.cpp
-    session_renderer.cpp
-    session_file.cpp
-    session_bounce.cpp
+    ui/tape_controls.cpp
+    ui/theme.cpp
+    ui/timeline_scale.cpp
+    ui/top_bar.cpp
+    ui/tracks_view.cpp
+    ui/tuner_view.cpp
+    ui/widgets.cpp
+    ui/workspace.cpp
 )
 # ui/*.cpp include their own headers as "ui/<Name>.hpp" and reach rig_controller.hpp beside them,
 # so the app directory itself has to be on the include path.
@@ -62,11 +149,14 @@ find_package(OpenGL REQUIRED)
 target_link_libraries(sushidsp_host_gui PRIVATE
     SushiDSP::sushi_dsp
     SushiDSP::node_registry
-    SushiDSP::tubescreamer
-    SushiDSP::jcm800
+    SushiDSP::tubedreamer
+    SushiDSP::jmc80
     SushiDSP::sushi_dsp_sdl2
     SushiDSP::rig_preset
     SushiDSP::capture
+    SushiDSP::program_eq
+    SushiDSP::fet_limiter
+    SushiDSP::master
     SushiDSP::room
     SushiDSP::microphone
     imgui
@@ -93,6 +183,15 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/assets/ir")
         COMMENT "Copying assets/ir next to sushidsp_host_gui"
     )
 endif()
+
+# The GUI bakes its fonts from assets/fonts beside its own executable; without them the window falls
+# back to ImGui's built-in font.
+add_custom_command(TARGET sushidsp_host_gui POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_SOURCE_DIR}/assets/fonts"
+        "$<TARGET_FILE_DIR:sushidsp_host_gui>/assets/fonts"
+    COMMENT "Copying assets/fonts next to sushidsp_host_gui"
+)
 
 # The room's binaural path resolves assets/hrtf next to its own executable the same way. No
 # measured set ships in the tree (see assets/hrtf/README.md); without one the node keeps the

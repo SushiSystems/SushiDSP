@@ -31,6 +31,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace SushiDSP::Plugin
 {
@@ -67,11 +68,12 @@ namespace SushiDSP::Plugin
     {
             std::uint32_t id = 0;       ///< Holds the id rig_parameter_id() builds.
             std::string name;           ///< Holds the label the product gives the parameter.
-            std::string module;         ///< Holds the slot's place and product, as "2 JCM800".
+            std::string module;         ///< Holds the slot's place and product, as "2 JMC 80".
             std::string unit;           ///< Holds the unit, or "" for a bare number.
             float minimum = 0.0f;       ///< Holds the lowest value the product accepts.
             float maximum = 0.0f;       ///< Holds the highest value the product accepts.
             float default_value = 0.0f; ///< Holds the value a fresh slot starts at.
             bool is_stepped = false;    ///< Reports a switch or a choice, which takes whole steps.
+            std::vector<std::string> steps; ///< Names a choice's steps, or is empty.
     };
 } // namespace SushiDSP::Plugin

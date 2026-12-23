@@ -21,26 +21,27 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-/** @file rig_topology.hpp
- *  @brief Declares the host's chain-type model and the stage lists it routes.
- *  @author Mustafa Garip
+/**
+ * @file rig_topology.hpp
+ * @brief Declares the rig's chain model: its type, its stages and its cabinets' rooms.
+ * @author Mustafa Garip & Sushi Systems
+ * @see docs/design/GUI_UX_REDESIGN/RIG_MODEL.md
  */
 
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <utility>
 #include <vector>
 
+#include "gear_kind.hpp"
 #include "ui/geometry.hpp"
 
-/// @brief The rig's chain shape: one path, or a split into two or three parallel paths.
-///
-/// The names follow AmpliTube 5's own, which is the behaviour this model reproduces; the
-/// routing rules and what a path change does to the gear already placed are recorded in
-/// docs/design/GUI_UX_REDESIGN/README.md.
+/// @brief The rig's chain shape: one amplifier path, a split into two or three, or two paths that
+/// each take an input channel of their own.
 enum class ChainType : std::uint8_t
 {
     Single,
@@ -49,166 +50,180 @@ enum class ChainType : std::uint8_t
     Parallel
 };
 
-/// @brief Which stage list a slot address names.
+/// @brief Names a stage of the chain, in signal order.
 enum class StageKind : std::uint8_t
 {
-    Branch,
-    Post
+    Input,          /**< Effects before the signal splits. */
+    Shared,         /**< Effects between the split and the paths. */
+    Preamp,         /**< Effects in front of a path's amplifier. */
+    Amplifier,      /**< A path's amplifier. */
+    Loop,           /**< Effects in a path's effects loop. */
+    Cabinet,        /**< One cabinet. */
+    CabinetEffects, /**< Effects after one cabinet. */
+    DirectInput,    /**< Effects on the direct path. */
+    Master          /**< Effects after the mixer. */
 };
 
-/// @brief Where the DI path joins the rig, relative to the post effects.
-enum class DiPosition : std::uint8_t
+/// @brief Counts the stage kinds.
+inline constexpr std::size_t K_STAGE_KIND_COUNT = 9;
+
+/// @brief Names where the direct path leaves the chain.
+enum class DiTap : std::uint8_t
 {
-    BeforeEffects, ///< The DI signal passes the post effects with the amplifiers' sum.
-    AfterEffects   ///< The DI signal joins after the post effects, untouched by them.
+    Input,  /**< At the rig's input, before any effect. */
+    Effects /**< After the first path's effects, in front of its amplifier. */
 };
 
-/// @brief Names one stage: the master bus, or a path picked out by index.
+/// @brief Names one stage: its kind, and the lane when the kind has several.
 struct StageAddress
 {
-        StageKind kind = StageKind::Branch;
-        std::size_t branch = 0; ///< Holds the path index; read only when kind is Branch.
+        StageKind kind = StageKind::Preamp; ///< Holds the kind.
+
+        /// @brief Holds the lane: a path for the stages up to Loop, a cabinet for the two after it.
+        std::size_t lane = 0;
+};
+
+/// @brief Reports whether two addresses name the same stage.
+inline bool operator==(const StageAddress& left, const StageAddress& right) noexcept
+{
+    return left.kind == right.kind && left.lane == right.lane;
+}
+
+/// @brief Names a stage that closed and what it held.
+struct ClosedStage
+{
+        StageAddress address;          ///< Holds the stage.
+        std::vector<ui::SlotId> slots; ///< Holds the slots that left the chain; may be empty.
 };
 
 /// @brief Reports what a chain-type switch did, so the caller can act on the slots it names.
-///
-/// The model holds identities, not nodes, so it cannot copy a path's gear itself: it says which
-/// paths were opened and leaves the duplication to whoever owns the nodes.
 struct ChainTypeChange
 {
-        /// @brief The slots the paths that closed were holding; the caller destroys them.
-        std::vector<ui::SlotId> discarded;
-
-        /// @brief The indices of the paths that opened, each to be filled from the main path.
-        std::vector<std::size_t> opened;
+        std::vector<ClosedStage> closed;  ///< Holds the stages that closed.
+        std::vector<StageAddress> opened; ///< Holds the stages that opened, each empty.
 };
 
-/// @brief Owns the chain type and the slot lists it routes: one path per branch, plus the
-/// master bus every path merges into.
+/// @brief Owns the chain type, the slots of every stage and the room of every cabinet.
 ///
-/// Branch 0 is the main path. It exists under every chain type and keeps its gear across every
-/// switch; the paths beside it open as copies of it and are discarded when they close.
+/// Lane 0 is the main path. It exists under every chain type and keeps its gear across every
+/// switch; the paths beside it open empty and hand their slots back when they close.
 class RigTopology
 {
     public:
         using SlotId = ui::SlotId;
 
-        /// @brief Reports how many parallel paths a chain type opens.
-        /// @return 1 for Single, 2 for TwoWay, 3 for ThreeWay.
-        static std::size_t branch_count(ChainType type) noexcept;
+        /// @brief Bounds the paths, the cabinets and the rooms of a rig.
+        static constexpr std::size_t K_MAX_LANES = 3;
+
+        /// @brief Reports how many amplifier paths a chain type opens.
+        static std::size_t path_count(ChainType type) noexcept;
+
+        /// @brief Reports how many lanes a chain type opens for a stage kind; 0 when it has none.
+        static std::size_t lane_count(ChainType type, StageKind kind) noexcept;
+
+        /// @brief Reports how many slots one lane of a stage takes under a chain type.
+        static std::size_t capacity(ChainType type, StageKind kind) noexcept;
+
+        /// @brief Reports whether a stage takes gear of a kind.
+        static bool accepts(StageKind stage, GearKind gear) noexcept;
+
+        /// @brief Names the path that feeds a cabinet lane under a chain type.
+        static std::size_t path_of_cabinet(ChainType type, std::size_t lane) noexcept;
 
         /// @brief Reads the active chain type.
-        /// @return The current ChainType.
         ChainType chain_type() const noexcept;
 
-        /// @brief Switches the active chain type, keeping the main path and discarding the paths the
-        /// new type closes.
-        /// @param type The chain type to switch to.
-        /// @return What closed and what opened; both lists are empty when the type does not change.
+        /// @brief Switches the chain type, keeping the main path and emptying the lanes that close.
+        /// @throws std::runtime_error when the new type has no place for the main path's effects;
+        /// the topology is then unchanged.
         ChainTypeChange set_chain_type(ChainType type);
 
-        /// @brief Reads one stage's slot list.
-        /// @param address The stage to read.
-        /// @return The stage's slots, in stage order.
+        /// @brief Lists every stage the active chain type opens, in signal order.
+        std::vector<StageAddress> stages() const;
+
+        /// @brief Reads one stage's slots, in signal order; empty for a stage that is not open.
         const std::vector<SlotId>& stage(const StageAddress& address) const;
 
-        /// @brief Reports whether a stage is reachable under the active chain type.
-        /// @param address The stage to check.
-        /// @return True for Post always; true for a Branch only at an index the type opens.
-        bool is_visible(const StageAddress& address) const;
+        /// @brief Reports whether the active chain type opens a stage.
+        bool is_open(const StageAddress& address) const noexcept;
+
+        /// @brief Reports whether a stage is open and has a free slot.
+        bool has_room(const StageAddress& address) const noexcept;
 
         /// @brief Inserts a slot into a stage at a clamped index.
-        /// @param address The stage to insert into.
-        /// @param index Where to insert; clamped to the stage's size.
-        /// @param slot The slot to insert.
-        /// @return False when the stage is not visible; true otherwise.
+        /// @return False when the stage is not open or is full.
         bool insert(const StageAddress& address, std::size_t index, SlotId slot);
 
-        /// @brief Moves a held slot to a new stage and index.
-        /// @param slot The slot to move.
-        /// @param address The destination stage.
-        /// @param index Where to insert in the post-removal list; same-stage moves adjust the index.
-        /// @return False when the slot is not held or the destination is not visible.
+        /// @brief Places a slot behind everything one path already holds: in the last stage it has
+        /// reached, or the next one that takes the gear.
+        /// @param lane The path, and the cabinet lane of the same number.
+        /// @return False when no stage from there on takes it.
+        bool append(std::size_t lane, SlotId slot, GearKind gear);
+
+        /// @brief Moves a held slot to a stage.
+        /// @param index Where to insert in the list the slot has already left.
+        /// @return False when the slot is not held, or the stage is not open or is full.
         bool move(SlotId slot, const StageAddress& address, std::size_t index);
 
-        /// @brief Removes a slot from whichever visible stage holds it.
-        /// @param slot The slot to remove.
-        /// @return False when no visible stage holds the slot.
+        /// @brief Exchanges the places of two held slots.
+        /// @return False when either is not held.
+        bool swap(SlotId first, SlotId second);
+
+        /// @brief Removes a held slot.
+        /// @return False when no stage holds it.
         bool remove(SlotId slot);
 
-        /// @brief Renames a held slot in place, keeping its stage and position.
-        /// @param from The slot's current id.
-        /// @param to The slot's new id.
+        /// @brief Puts another slot in a held slot's place.
         /// @return False when no stage holds `from`.
         bool replace(SlotId from, SlotId to);
 
-        /// @brief Finds which stage holds a slot.
-        /// @param slot The slot to find.
-        /// @return The slot's stage address, or nullopt when no stage holds it.
+        /// @brief Finds the stage that holds a slot.
         std::optional<StageAddress> find(SlotId slot) const;
 
-        /// @brief Reports whether the DI path is open. The DI signal is the rig input before any amplifier,
-        /// summed with the chain's output in the master bus the applier adds.
-        /// @return True when the DI path is open.
-        bool di() const noexcept;
-
-        /// @brief Opens or closes the DI path. The applier creates or removes the DI strip and the
-        /// master bus; this only records the choice.
-        /// @param enabled True to open the path.
-        void set_di(bool enabled) noexcept;
-
-        /// @brief Reads where the DI path joins the rig.
-        /// @return The position; AfterEffects until set otherwise.
-        DiPosition di_position() const noexcept;
-
-        /// @brief Sets where the DI path joins the rig. The applier rewires from this choice.
-        /// @param position Before or after the post effects.
-        void set_di_position(DiPosition position) noexcept;
-
-        /// @brief Reads the post stage's slots when the active chain type routes them.
-        /// @return The post slots in stage order, or an empty list for a single path.
-        std::vector<SlotId> active_post() const;
-
-        /// @brief Lists every slot the active chain type routes, in signal order.
-        /// @return Each path's slots in path order, then the master bus's.
+        /// @brief Lists every slot the rig routes, stage by stage.
         std::vector<SlotId> active_slots() const;
 
-        /// @brief Builds the edge list of the Parallel chain: two mono paths, each panned to its side
-        /// by a channel strip, joined by the bus.
-        /// @param left_strip The strip the left path ends in; required while the Parallel type is active.
-        /// @param right_strip The strip the right path ends in; required while the Parallel type is active.
-        /// @param bus The bus slot the two strips join; required while the Parallel type is active.
-        /// @return The edges, first occurrence kept when a slot repeats an edge.
-        std::vector<std::pair<SlotId, SlotId>> parallel_edges(SlotId left_strip, SlotId right_strip,
-                                                              SlotId bus) const;
+        /// @brief Reports whether a cabinet lane carries a signal to the mixer: every lane that
+        /// holds gear, every split path's lane, and a single path's first one, cabinet or not.
+        bool is_lane_routed(std::size_t lane) const noexcept;
 
-        /// @brief Builds the edge list the active chain type compiles to.
-        /// @param splitter The splitter slot; required while more than one path is open.
-        /// @param mixer The mixer slot; required while more than one path is open.
-        /// @return The edges, first occurrence kept when a slot repeats an edge.
-        std::vector<std::pair<SlotId, SlotId>> edges(std::optional<SlotId> splitter,
-                                                     std::optional<SlotId> mixer) const;
+        /// @brief Reads where the direct path leaves the chain.
+        DiTap di_tap() const noexcept;
 
-        /// @brief Builds a topology from the stages a preset names.
-        /// @param type The chain type.
-        /// @param branches Each path's slots; paths the type does not open are dropped and paths
-        /// it opens but the list lacks start empty.
-        /// @param post The post stage's slots.
-        /// @param di True while the DI path is on.
-        /// @param di_position Where the DI path joins.
-        /// @return The topology.
-        static RigTopology from_stages(ChainType type, std::vector<std::vector<SlotId>> branches,
-                                       std::vector<SlotId> post, bool di, DiPosition di_position);
+        /// @brief Sets where the direct path leaves the chain.
+        void set_di_tap(DiTap tap) noexcept;
 
-        /// @brief Builds a single-path topology from a linear slot order, for loading a preset.
-        /// @param order The slots, in signal order.
-        /// @return A RigTopology whose main path is `order`.
-        static RigTopology from_linear_order(std::vector<SlotId> order);
+        /// @brief Reports whether the active chain type carries a direct path.
+        bool has_di() const noexcept;
+
+        /// @brief Reads the room a cabinet lane stands in.
+        std::size_t cabinet_room(std::size_t lane) const noexcept;
+
+        /// @brief Puts a cabinet lane in a room.
+        /// @param room A room that is open, or room_count() to open another.
+        /// @return False when there is no such lane or room.
+        bool set_cabinet_room(std::size_t lane, std::size_t room) noexcept;
+
+        /// @brief Counts the rooms, 1 at least.
+        std::size_t room_count() const noexcept;
+
+        /// @brief Closes every room no cabinet stands in and numbers the rest without gaps.
+        /// @return The former number of each room that stays, in the new order.
+        std::vector<std::size_t> close_empty_rooms();
+
+        /// @brief Builds a single-path topology from slots in signal order, for a preset that names
+        /// no stage.
+        /// @param order The slots and the kind of each.
+        /// @throws std::runtime_error when a slot finds no stage left for its kind.
+        static RigTopology
+        from_linear_order(const std::vector<std::pair<SlotId, GearKind>>& order);
 
     private:
+        /// @brief Returns the position of a stage's list in lists_.
+        static std::size_t position(const StageAddress& address) noexcept;
+
         ChainType type_ = ChainType::Single;
-        bool di_ = false;
-        DiPosition di_position_ = DiPosition::AfterEffects;
-        std::vector<SlotId> post_;
-        std::vector<std::vector<SlotId>> branches_{1};
+        DiTap di_tap_ = DiTap::Input;
+        std::array<std::vector<SlotId>, K_STAGE_KIND_COUNT * K_MAX_LANES> lists_;
+        std::array<std::size_t, K_MAX_LANES> rooms_{};
 };

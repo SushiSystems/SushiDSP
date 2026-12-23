@@ -65,45 +65,6 @@ namespace SushiDSP::Plugin
             return nullptr;
         }
 
-        /// @brief Pairs each slot that is not bypassed with its node in the published graph.
-        /// @param order The controller's slots, in rig order.
-        /// @return One handle per live slot in order, or an empty list when the graph's nodes
-        /// do not line up with the live slots one for one.
-        std::vector<NodeHandle>
-        handles_of_live_slots(const RigController& controller, const RigGraph* graph,
-                              const std::vector<RigController::SlotId>& order)
-        {
-            if (graph == nullptr)
-            {
-                return {};
-            }
-            std::vector<NodeHandle> handles = graph->nodes();
-            std::size_t live = 0;
-            for (RigController::SlotId slot : order)
-            {
-                if (controller.is_bypassed(slot))
-                {
-                    continue;
-                }
-                if (live == handles.size())
-                {
-                    return {};
-                }
-                // SlotGraph adds a node per live slot in order; the type check holds it to that.
-                const char* type = graph->node(handles[live])->type_id();
-                if (type[0] != '\0' && controller.descriptor_id(slot) != type)
-                {
-                    return {};
-                }
-                ++live;
-            }
-            if (live != handles.size())
-            {
-                return {};
-            }
-            return handles;
-        }
-
         /// @brief Counts the parameters of a product a parameter id can address.
         std::uint32_t addressable_parameters(const NodeDescriptor* descriptor)
         {
@@ -345,7 +306,6 @@ namespace SushiDSP::Plugin
         const std::vector<RigController::SlotId> order = controller_->slot_order();
         const std::size_t slots = std::min<std::size_t>(order.size(), K_PARAMETER_ID_SPAN);
         const RigGraph* graph = controller_->active_graph();
-        const std::vector<NodeHandle> handles = handles_of_live_slots(*controller_, graph, order);
 
         std::vector<const NodeDescriptor*> descriptors(slots, nullptr);
         std::vector<std::uint32_t> parameters_per_slot(slots, 0);
@@ -361,14 +321,10 @@ namespace SushiDSP::Plugin
         parameters.reserve(routing->size());
         bindings.reserve(routing->size());
 
-        std::size_t live = 0;
         for (std::size_t position = 0; position < slots; ++position)
         {
             const RigController::SlotId slot = order[position];
-            const bool is_live = !controller_->is_bypassed(slot);
-            const bool has_node = is_live && live < handles.size();
-            const NodeHandle node = has_node ? handles[live] : 0;
-            live += is_live ? 1 : 0;
+            const std::vector<NodeHandle> nodes = controller_->nodes_of(slot);
 
             for (std::uint32_t index = 0; index < parameters_per_slot[position]; ++index)
             {
@@ -385,15 +341,20 @@ namespace SushiDSP::Plugin
                 parameter.default_value = source.default_value;
                 parameter.is_stepped =
                     source.kind == ParamKind::Boolean || source.kind == ParamKind::Choice;
+                if (source.choice_names != nullptr)
+                {
+                    const auto steps = static_cast<std::size_t>(source.max - source.min) + 1;
+                    parameter.steps.assign(source.choice_names, source.choice_names + steps);
+                }
 
                 ParameterRouting::Route& route = routing->at(parameters.size());
                 route.value.store(controller_->get_parameter(slot, source.id),
                                   std::memory_order_relaxed);
                 route.minimum = source.min;
                 route.maximum = source.max;
-                route.node = node;
                 route.index = static_cast<std::uint16_t>(index);
-                route.has_node = has_node;
+                route.node_count = std::min(nodes.size(), route.nodes.size());
+                std::copy_n(nodes.begin(), route.node_count, route.nodes.begin());
 
                 parameters.push_back(std::move(parameter));
                 bindings.push_back(Binding{slot, source.id});
@@ -444,10 +405,10 @@ namespace SushiDSP::Plugin
             }
             const float value = std::clamp(pending_[entry].value, route->minimum, route->maximum);
             route->value.store(value, std::memory_order_relaxed);
-            AudioNode* node = route->has_node ? graph->node(route->node) : nullptr;
-            if (node != nullptr)
+            for (std::size_t node = 0; node < route->node_count; ++node)
             {
-                node->set_parameter_for_audio_thread(route->index, value);
+                graph->node(route->nodes[node])
+                    ->set_parameter_for_audio_thread(route->index, value);
             }
         }
     }

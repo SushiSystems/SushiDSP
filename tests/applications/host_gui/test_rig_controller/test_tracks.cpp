@@ -23,8 +23,7 @@
 
 /**
  * @file test_tracks.cpp
- * @brief Tests the tracks a RigController loads, the re-amp leg that plays one into the rig, and the
- * mixer state a preset carries for them.
+ * @brief Tests the tracks of a RigController, its re-amp leg, and the preset they travel in.
  * @author Mustafa Garip
  */
 
@@ -38,6 +37,7 @@
 
 #include "rig_controller.hpp"
 #include "applications/host_gui/rig_products_in_memory_files.hpp"
+#include "applications/host_gui/rig_steps.hpp"
 #include "applications/host_gui/wav_fixture.hpp"
 #include <SushiDSP/nodes/capture/transport.hpp>
 
@@ -61,20 +61,20 @@ namespace
     /// @return The preset text.
     std::string save_rig_with_one_track(RigController& source, const std::string& path)
     {
-        source.append("sushidsp.tubescreamer");
+        TestSupport::append_slot(source, "sushidsp.tubedreamer");
         std::string error;
-        EXPECT_TRUE(source.load_track(0, path, error)) << error;
+        EXPECT_TRUE(source.place_clip(0, path, 0, error)) << error;
         source.set_track_name(0, "rhythm");
         source.player().set_gain(0, 0.5f);
         source.player().set_pan(0, -0.75f);
         source.player().set_mute(0, true);
-        source.transport().set_loop(4800, 9600);
+        source.session()->set_span({4800, 9600, true, false});
         source.set_take_folder("D:/takes");
         return source.save_to_json();
     }
 
     const char* const K_ONE_SCREAMER_PRESET = R"({"nodes":[
-        {"id":0,"type":"sushidsp.tubescreamer","params":{},"inputs":[]}
+        {"id":0,"type":"sushidsp.tubedreamer","params":{},"inputs":[]}
     ]})";
 
     /// @brief Runs a controller's published graph over a signal, one block at a time.
@@ -111,7 +111,8 @@ namespace
         {
             std::fill(assembled.begin(), assembled.end(), 0.0f);
             float* assembled_pointer[1] = {assembled.data()};
-            controller.reamp_player().process(assembled_pointer, 1, block, controller.transport());
+            controller.session()->reamp_player().process(assembled_pointer, 1, block,
+                                                            controller.transport());
 
             const float* input_pointer[1] = {assembled.data()};
             float* output_pointer[1] = {reamped.data() + offset};
@@ -124,42 +125,17 @@ namespace
     }
 } // namespace
 
-TEST_F(Small_RigControllerTracks, NamesALoadedTrackAfterItsFile)
-{
-    const std::string path =
-        add_wav("track.wav", TestSupport::make_test_signal(256), 48000);
-    RigController controller = rig({48000.0, 64, 2});
-
-    std::string error;
-    ASSERT_TRUE(controller.load_track(0, path, error)) << error;
-
-    EXPECT_TRUE(controller.track_is_loaded(0));
-    EXPECT_EQ(controller.track_name(0), TestSupport::path_stem_of(path));
-    EXPECT_EQ(controller.track_path(0), path);
-}
-
-TEST_F(Small_RigControllerTracks, RefusesATrackFileItCannotRead)
-{
-    RigController controller = rig({48000.0, 64, 2});
-
-    std::string error;
-    EXPECT_FALSE(controller.load_track(0, "D:/no/such/take.wav", error));
-
-    EXPECT_FALSE(controller.track_is_loaded(0));
-    EXPECT_FALSE(error.empty());
-}
-
 TEST_F(Small_RigControllerTracks, ClearingATrackEmptiesItsNameAndPath)
 {
     const std::string path =
         add_wav("track.wav", TestSupport::make_test_signal(256), 48000);
     RigController controller = rig({48000.0, 64, 2});
     std::string error;
-    ASSERT_TRUE(controller.load_track(1, path, error)) << error;
+    ASSERT_TRUE(controller.place_clip(1, path, 0, error)) << error;
 
     controller.clear_track(1);
 
-    EXPECT_FALSE(controller.track_is_loaded(1));
+    EXPECT_EQ(controller.clip_count(1), 0u);
     EXPECT_EQ(controller.track_name(1), "");
     EXPECT_EQ(controller.track_path(1), "");
 }
@@ -170,12 +146,12 @@ TEST_F(Small_RigControllerTracks, SendsALoadedTrackToTheReampLeg)
         add_wav("track.wav", TestSupport::make_test_signal(256), 48000);
     RigController controller = rig({48000.0, 64, 2});
     std::string error;
-    ASSERT_TRUE(controller.load_track(2, path, error)) << error;
+    ASSERT_TRUE(controller.place_clip(2, path, 0, error)) << error;
 
     ASSERT_TRUE(controller.set_reamp_track(2, error)) << error;
 
-    ASSERT_TRUE(controller.reamp_track().has_value());
-    EXPECT_EQ(*controller.reamp_track(), 2u);
+    ASSERT_TRUE(controller.session()->reamp_track().has_value());
+    EXPECT_EQ(*controller.session()->reamp_track(), 2u);
 }
 
 TEST_F(Small_RigControllerReamp, RefusesToReampAnEmptyTrack)
@@ -185,7 +161,7 @@ TEST_F(Small_RigControllerReamp, RefusesToReampAnEmptyTrack)
     std::string error;
     EXPECT_FALSE(controller.set_reamp_track(3, error));
 
-    EXPECT_FALSE(controller.reamp_track().has_value());
+    EXPECT_FALSE(controller.session()->reamp_track().has_value());
 }
 
 TEST_F(Small_RigControllerTracks, DropsTheReampLegWhenItsTrackIsCleared)
@@ -194,12 +170,12 @@ TEST_F(Small_RigControllerTracks, DropsTheReampLegWhenItsTrackIsCleared)
         add_wav("track.wav", TestSupport::make_test_signal(256), 48000);
     RigController controller = rig({48000.0, 64, 2});
     std::string error;
-    ASSERT_TRUE(controller.load_track(0, path, error)) << error;
+    ASSERT_TRUE(controller.place_clip(0, path, 0, error)) << error;
     ASSERT_TRUE(controller.set_reamp_track(0, error)) << error;
 
     controller.clear_track(0);
 
-    EXPECT_FALSE(controller.reamp_track().has_value());
+    EXPECT_FALSE(controller.session()->reamp_track().has_value());
 }
 
 TEST_F(Small_RigControllerTracks, ReampLegAddsTheTakeIntoAnEmptyInputBuffer)
@@ -209,13 +185,14 @@ TEST_F(Small_RigControllerTracks, ReampLegAddsTheTakeIntoAnEmptyInputBuffer)
     const std::string path = add_wav("track.wav", signal, 48000);
     RigController controller = rig({48000.0, block, 2});
     std::string error;
-    ASSERT_TRUE(controller.load_track(0, path, error)) << error;
+    ASSERT_TRUE(controller.place_clip(0, path, 0, error)) << error;
     ASSERT_TRUE(controller.set_reamp_track(0, error)) << error;
     std::vector<float> assembled(block, 0.0f);
     float* assembled_pointer[1] = {assembled.data()};
     controller.transport().play();
 
-    controller.reamp_player().process(assembled_pointer, 1, block, controller.transport());
+    controller.session()->reamp_player().process(assembled_pointer, 1, block,
+                                                    controller.transport());
 
     // The leg runs at unity gain and speed, so it adds each float32 sample of the take to zero.
     TestSupport::expect_same_signal(assembled, signal);
@@ -231,7 +208,7 @@ TEST_F(Small_RigControllerTracks, PresetCarriesTheTrackNameAndPath)
 
     target.load_from_json(saved);
 
-    EXPECT_TRUE(target.track_is_loaded(0));
+    EXPECT_EQ(target.clip_count(0), 1u);
     EXPECT_EQ(target.track_name(0), "rhythm");
     EXPECT_EQ(target.track_path(0), path);
 }
@@ -285,17 +262,17 @@ TEST_F(Small_RigControllerTracks, PresetWithNoTrackKeyLoadsWithAnEmptyTrackList)
         add_wav("track.wav", TestSupport::make_test_signal(256), 48000);
     RigController controller = rig({48000.0, 64, 2});
     std::string error;
-    ASSERT_TRUE(controller.load_track(0, path, error)) << error;
+    ASSERT_TRUE(controller.place_clip(0, path, 0, error)) << error;
 
     controller.load_from_json(K_ONE_SCREAMER_PRESET);
 
-    EXPECT_FALSE(controller.track_is_loaded(0));
+    EXPECT_EQ(controller.clip_count(0), 0u);
 }
 
 TEST_F(Small_RigControllerReamp, PresetWithNoLoopKeyLoadsWithNoLoop)
 {
     RigController controller = rig({48000.0, 64, 2});
-    controller.transport().set_loop(100, 200);
+    controller.session()->set_span({100, 200, true, false});
 
     controller.load_from_json(K_ONE_SCREAMER_PRESET);
 
@@ -308,7 +285,7 @@ TEST_F(Small_RigControllerTracks, PresetBringsItsOwnMixerStateOverASession)
         add_wav("track.wav", TestSupport::make_test_signal(256), 48000);
     RigController controller = rig({48000.0, 64, 2});
     std::string error;
-    ASSERT_TRUE(controller.load_track(0, path, error)) << error;
+    ASSERT_TRUE(controller.place_clip(0, path, 0, error)) << error;
     controller.player().set_gain(0, 0.25f);
     controller.player().set_pan(0, 0.8f);
     controller.player().set_mute(0, true);
@@ -327,15 +304,14 @@ TEST_F(Small_RigControllerTracks, ReampingADryTakeReproducesTheRigsOwnOutput)
     const std::uint32_t block = 64;
     const std::vector<float> dry = TestSupport::make_test_signal(block * 8);
     RigController live = rig({48000.0, block, 1});
-    live.append("sushidsp.tubescreamer");
+    TestSupport::append_slot(live, "sushidsp.tubedreamer");
     const std::vector<float> processed = render_through_rig(live, dry, block);
     const std::string take_path = add_wav("dry.wav", dry, 48000);
     RigController reamp = rig({48000.0, block, 1});
-    reamp.append("sushidsp.tubescreamer");
+    TestSupport::append_slot(reamp, "sushidsp.tubedreamer");
     std::string error;
-    ASSERT_TRUE(reamp.load_track(0, take_path, error)) << error;
+    ASSERT_TRUE(reamp.place_clip(0, take_path, 0, error)) << error;
     ASSERT_TRUE(reamp.set_reamp_track(0, error)) << error;
-    reamp.set_input_source(RigInputSource::Track);
     reamp.transport().play();
 
     const std::vector<float> reamped = reamp_through_rig(reamp, dry.size(), block);

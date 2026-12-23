@@ -74,7 +74,7 @@ namespace ui
             return (std::filesystem::path(directory) / name).string();
         }
 
-        /// @brief The payload type a dragged take carries, accepted by ui::DrawArrangementView.
+        /// @brief The payload type a dragged take carries, accepted by ui::ArrangementView.
         constexpr const char* K_TAKE_PAYLOAD = "TAKE_FILE_PATH";
 
         /// @brief Makes the row the caller has just drawn a drag source carrying a take's path.
@@ -89,7 +89,7 @@ namespace ui
             }
 
             ImGui::SetDragDropPayload(K_TAKE_PAYLOAD, path.c_str(), path.size() + 1u);
-            ImGui::TextColored(to_imvec4(palette().text), "%s", name.c_str());
+            ImGui::TextColored(to_imvec4(palette().ink), "%s", name.c_str());
             ImGui::EndDragDropSource();
         }
 
@@ -131,7 +131,7 @@ namespace ui
         const std::string current = directory;
 
         ImGui::PushID(id);
-        ImGui::TextColored(to_imvec4(palette().muted_text), "%s",
+        ImGui::TextColored(to_imvec4(palette().dim), "%s",
                            current.empty() ? "(no folder)" : current.c_str());
         ImGui::BeginChild("listing", ImVec2(0.0f, K_LISTING_HEIGHT), ImGuiChildFlags_Border);
 
@@ -156,7 +156,7 @@ namespace ui
             else
             {
                 const std::string full = child_path(current, entry.name);
-                if (listing_row(entry.name, palette().text))
+                if (listing_row(entry.name, palette().ink))
                 {
                     picked = full;
                 }

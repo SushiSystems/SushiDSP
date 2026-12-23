@@ -33,21 +33,31 @@
 #include <cstdint>
 #include <vector>
 
-#include "session.hpp"
-
+#include <SushiDSP/foundation/core/level_probe.hpp>
+#include <SushiDSP/foundation/core/rig_graph.hpp>
 #include <SushiDSP/foundation/core/rt_counter.hpp>
 #include <SushiDSP/foundation/core/rt_counter_report.hpp>
 
+#include "session.hpp"
+
 /// @brief Renders one block of a session: each track's lane, and the live input on the selected
-/// track, through that track's rig and strip into the master, then the recorder, the click and
-/// the transport. The device callback and the export both call it. Audio thread; allocation-free
-/// after prepare().
+/// track, through that track's rig and strip into the mix, then the recorder, the master, the
+/// click and the transport. A rig that is fed nothing rests once its tail has ended. The device
+/// callback and the export both call it. Audio thread; allocation-free after prepare().
 /// @see docs/agent/2026_10_13_TRACK_RIGS_AND_PLUGIN/SPEC.md, section 4.2
 class SessionRenderer
 {
     public:
         /// @brief Counts the channels a rig takes and gives.
         static constexpr std::uint32_t K_CHANNELS = 2;
+
+        /// @brief Holds the level under which a rig that is fed nothing counts as silent, linear:
+        /// -120 dBFS.
+        static constexpr float K_REST_LEVEL = 1.0e-6f;
+
+        /// @brief Holds how long a rig stays silent before it rests, in seconds: longer than the
+        /// gap between two repeats of any delay.
+        static constexpr double K_TAIL_HOLD_SECONDS = 2.0;
 
         /// @brief Holds what render() counts instead of logging.
         struct Counters
@@ -82,7 +92,44 @@ class SessionRenderer
                     std::uint32_t frames) noexcept;
 
     private:
-        /// @brief Returns one channel of one of the two scratch buses.
+        /// @brief Holds a stretch of a block over which the tape rolls or does not.
+        struct Run
+        {
+                std::uint32_t offset = 0; ///< Holds the stretch's first frame in the block.
+                std::uint32_t frames = 0; ///< Holds how long it is.
+                bool rolling = false;     ///< Marks the tape as rolling.
+        };
+
+        /// @brief Holds how long a track's rig has been silent.
+        struct Rest
+        {
+                const SushiDSP::RigGraph* graph = nullptr; ///< Names the rig it was counted on.
+                std::uint64_t quiet_frames = 0;            ///< Counts its silent frames in a row.
+        };
+
+        /// @brief Renders a stretch of a block.
+        void render_run(Session& session, const float* const* live, float* const* outputs,
+                        const Run& run) noexcept;
+
+        /// @brief Adds one track to the mix.
+        /// @param played The live input the track is fed, or nullptr.
+        /// @param mix The mix's channels at the run's first frame.
+        void render_track(Session& session, std::uint32_t index, const float* const* played,
+                          float* const* mix, const Run& run) noexcept;
+
+        /// @brief Reports whether a rig need not run: it is fed nothing and its tail has ended.
+        /// @param fed True when a clip or the guitar reaches the rig in this run.
+        bool is_at_rest(std::uint32_t index, const SushiDSP::RigGraph* graph, bool fed,
+                        std::uint32_t frames, double sample_rate) noexcept;
+
+        /// @brief Adds two channels to the mix at a strip's gains.
+        /// @param meter Takes their peak before the gains; nullptr adds nothing.
+        /// @return The peak.
+        static float mix_track(const float* const* from, const std::array<float, 2>& gains,
+                               float* const* mix, std::uint32_t frames,
+                               SushiDSP::LevelProbe* meter) noexcept;
+
+        /// @brief Returns one channel of a scratch bus.
         float* channel(std::vector<float>& bus, std::uint32_t index) noexcept;
 
         /// @brief Holds what render() counted.
@@ -91,15 +138,21 @@ class SessionRenderer
         /// @brief Holds the interned lane name of each track, for the profiler.
         std::array<std::uint32_t, Session::K_MAX_TRACKS> track_lanes_{};
 
+        /// @brief Holds how long each track's rig has been silent.
+        std::array<Rest, Session::K_MAX_TRACKS> rests_{};
+
         /// @brief Bounds the block length prepare() sized the buffers for.
         std::uint32_t max_block_ = 0;
 
         /// @brief Stores a track's input, K_CHANNELS blocks.
         std::vector<float> input_;
 
+        /// @brief Stores a track's lane, K_CHANNELS blocks.
+        std::vector<float> lane_;
+
         /// @brief Stores a track's rig output, K_CHANNELS blocks.
         std::vector<float> rig_out_;
 
-        /// @brief Stores the live input's first channel as the recorder's dry leg.
-        std::vector<float> dry_;
+        /// @brief Stores a block of silence, the recorder's dry leg when nothing is plugged in.
+        std::vector<float> silence_;
 };

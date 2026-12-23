@@ -31,8 +31,6 @@
 
 #include <gtest/gtest.h>
 
-#include <SushiDSP/nodes/capture/musical_clock.hpp>
-
 #include "ui/timeline_scale.hpp"
 
 TEST(Small_TimelineScale, TimelineScaleRoundTripsAFrameThroughAPixel)
@@ -57,45 +55,6 @@ TEST(Small_TimelineScale, TimelineScalePutsTheScrollOriginAtXZero)
     EXPECT_EQ(scale.scroll_frames(), 96000u);
 }
 
-TEST(Small_TimelineScale, TimelineScaleSnapsToTheNearestBar)
-{
-    SushiDSP::MusicalClock clock; // 120 BPM, 4/4, 48 kHz: a bar is 96000 frames
-    ui::TimelineScale scale;
-
-    EXPECT_EQ(scale.snap(100000u, ui::SnapMode::Bar, clock), 96000u);
-    EXPECT_EQ(scale.snap(110000u, ui::SnapMode::Bar, clock), 96000u);
-    EXPECT_EQ(scale.snap(150000u, ui::SnapMode::Bar, clock), 192000u);
-    EXPECT_EQ(scale.snap(96000u, ui::SnapMode::Bar, clock), 96000u);
-    EXPECT_EQ(scale.snap(0u, ui::SnapMode::Bar, clock), 0u);
-}
-
-TEST(Small_TimelineScale, TimelineScaleSnapsToTheNearestBeat)
-{
-    SushiDSP::MusicalClock clock; // 120 BPM, 4/4, 48 kHz: a beat is 24000 frames
-    ui::TimelineScale scale;
-
-    EXPECT_EQ(scale.snap(100000u, ui::SnapMode::Beat, clock), 96000u);
-    EXPECT_EQ(scale.snap(110000u, ui::SnapMode::Beat, clock), 120000u);
-    EXPECT_EQ(scale.snap(24000u, ui::SnapMode::Beat, clock), 24000u);
-}
-
-TEST(Small_TimelineScale, TimelineScaleSnapsATieBetweenTwoBeatsToTheEarlierBeat)
-{
-    SushiDSP::MusicalClock clock; // 120 BPM, 4/4, 48 kHz: a beat is 24000 frames
-    ui::TimelineScale scale;
-
-    EXPECT_EQ(scale.snap(12000u, ui::SnapMode::Beat, clock), 0u);
-}
-
-TEST(Small_TimelineScale, TimelineScaleSnapModeNoneReturnsTheFrameUnchanged)
-{
-    SushiDSP::MusicalClock clock;
-    ui::TimelineScale scale;
-
-    EXPECT_EQ(scale.snap(100000u, ui::SnapMode::None, clock), 100000u);
-    EXPECT_EQ(scale.snap(1u, ui::SnapMode::None, clock), 1u);
-}
-
 TEST(Small_TimelineScale, TimelineScaleDoesNotUnderflowBeforeFrameZero)
 {
     ui::TimelineScale scale;
@@ -107,4 +66,65 @@ TEST(Small_TimelineScale, TimelineScaleDoesNotUnderflowBeforeFrameZero)
 
     scale.set_scroll_frames(1000u);
     EXPECT_EQ(scale.frame_of_x(-1000.0f), 0u); // 1000 frames of scroll, 100000 frames left
+}
+
+TEST(Small_TimelineScale, ZoomingKeepsTheFrameUnderThePointer)
+{
+    ui::TimelineScale scale;
+    scale.set_pixels_per_frame(0.01);
+    scale.set_scroll_frames(48000u);
+    const std::uint64_t under = scale.frame_of_x(300.0f);
+
+    ui::zoom_about(scale, 300.0f, 2.0);
+
+    EXPECT_DOUBLE_EQ(scale.pixels_per_frame(), 0.02);
+    // Rounding the scroll to a frame moves the point by less than a frame.
+    EXPECT_NEAR(scale.x_of(under), 300.0f, 0.03f);
+}
+
+TEST(Small_TimelineScale, ZoomingStopsAtItsLimits)
+{
+    ui::TimelineScale scale;
+
+    ui::zoom_about(scale, 0.0f, 1.0e9);
+    const double nearest = scale.pixels_per_frame();
+    ui::zoom_about(scale, 0.0f, 2.0);
+
+    EXPECT_EQ(scale.pixels_per_frame(), nearest);
+}
+
+TEST(Small_TimelineScale, ScrollingStopsAtTheBeginning)
+{
+    ui::TimelineScale scale;
+    scale.set_pixels_per_frame(0.01);
+
+    ui::scroll_by(scale, 100.0f);
+    EXPECT_EQ(scale.scroll_frames(), 10000u);
+    ui::scroll_by(scale, -500.0f);
+
+    EXPECT_EQ(scale.scroll_frames(), 0u);
+}
+
+TEST(Small_TimelineScale, ShowingTheFirstFramesFillsTheWidthWithThem)
+{
+    ui::TimelineScale scale;
+    scale.set_scroll_frames(48000u);
+
+    ui::show_first(scale, 1000000u, 500.0f);
+
+    EXPECT_FLOAT_EQ(scale.x_of(0u), 0.0f);
+    EXPECT_FLOAT_EQ(scale.x_of(1000000u), 500.0f);
+}
+
+TEST(Small_TimelineScale, AFrameIsBroughtIntoViewOnlyWhenItIsOutOfIt)
+{
+    ui::TimelineScale scale;
+    scale.set_pixels_per_frame(0.01);
+
+    ui::bring_into_view(scale, 50000u, 1000.0f);
+    EXPECT_EQ(scale.scroll_frames(), 0u);
+    ui::bring_into_view(scale, 500000u, 1000.0f);
+
+    EXPECT_GT(scale.x_of(500000u), 0.0f);
+    EXPECT_LT(scale.x_of(500000u), 200.0f);
 }

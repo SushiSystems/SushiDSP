@@ -15,8 +15,9 @@ modules/session/       rig_preset
   ↓
 modules/catalog/       node_registry
   ↓
-modules/nodes/         jcm800, tubescreamer, dd3, peavey5150, mesa_mark2c, diezel_vh4,
-                        cabinet, room, routing, capture
+modules/nodes/         jmc80, tubedreamer, dt3, amp5051, mark2k, hv4,
+                        program_eq, fet_limiter,
+                        cabinet, microphone, room, routing, capture, master
   ↓
 include+src: core/     AudioNode, RigGraph, NodeDescriptor, BufferPool, AudioDevice,
                         SpscRing, the portable graph plumbing
@@ -63,28 +64,29 @@ kernels down from here, never the reverse.
 
 ## Products (`modules/`)
 
-Each of `jcm800`, `tubescreamer`, `dd3`, `peavey5150`, `mesa_mark2c` and `diezel_vh4` is a
+Each of `jmc80`, `tubedreamer`, `dt3`, `amp5051`, `mark2k`, `hv4`, `program_eq` and `fet_limiter` is a
 library that composes `math`/`circuits` kernels behind one `AudioNode` implementation and
 exposes exactly one `NodeDescriptor`. `cabinet` is the impulse-response convolution, a node of its
 own that follows the amplifier. `routing` supplies the rig graph's own
 `SplitterNode`/`MixerNode`/`PanNode` as ordinary products rather than `RigGraph` special
-cases; `capture` and `room` (phases 12 and 14) are phase modules the same way. `node_registry` is the one
+cases; `capture` and `room` (phases 12 and 14) are phase modules the same way. `master` holds what a
+stereo mix ends in and registers no node. `node_registry` is the one
 module allowed to depend on every product at once, `node_registry()` and `make_node()` are
 the id-to-instance catalog every host in `applications/` builds a rig from today. Adding a product
 adds one entry there; the host GUI still names products by id in
-`applications/host_gui/ui/panel_library.cpp`, `ui/gear_filter.cpp` and `topology_applier.cpp`. The plugin in `applications/plugin`
+`applications/host_gui/ui/panel_library.cpp`, `gear_catalogue.cpp` and `topology_applier.cpp`. The plugin in `applications/plugin`
 draws from the same catalog through the host's `RigController`. `rig_preset` serializes
 a rig (descriptor id plus parameter values) to and from JSON. This is the dependency rule
 design spec §8 states for `modules/`; what is verified here is that `modules/catalog/node_registry/`
-and `modules/session/rig_preset/` exist in the tree and match that description, alongside the six
-product modules and `cabinet`/`routing`/`capture`/`room` under `modules/nodes/`.
+and `modules/session/rig_preset/` exist in the tree and match that description, alongside the eight
+product modules and `cabinet`/`routing`/`capture`/`master`/`room` under `modules/nodes/`.
 
 ## Hosts (`applications/`)
 
 `applications/host` is a minimal SDL2-backed standalone host; `applications/host_asio` is the ASIO-backed
 counterpart; `applications/host_gui` is the full rig-editing GUI, with its own audio import, resampling
-and MP3-decode support classes alongside `RigController` and the UI tree under
-`applications/host_gui/ui/`. All three sit above `modules/` and `core/`: they own an `AudioDevice`,
+and MP3-decode support classes alongside `RigController`, the chain model `RigTopology` and the UI
+tree under `applications/host_gui/ui/`. All three sit above `modules/` and `core/`: they own an `AudioDevice`,
 build a `RigGraph` from `node_registry()`, and drive `process()` per audio callback.
 `applications/plugin` is the fourth: a CLAP plugin that owns no device and renders one rig for a
 DAW, through `RigAdapter`, which knows no plugin format, and a CLAP shell around it.
@@ -94,7 +96,7 @@ DAW, through `RigAdapter`, which knows no plugin format, and a CLAP shell around
 Every constant in a model comes from somewhere, and each module's README says where. A figure read
 off a schematic is marked as read; a figure derived from it shows the arithmetic; a figure nobody
 has published is listed in that module's stand-in table, with what would settle it.
-`modules/nodes/mesa_mark2c/README.md` is the longest of these: it records, among other things,
+`modules/nodes/mark2k/README.md` is the longest of these: it records, among other things,
 that the output transformer's primary impedance appears on no sheet and in no published source,
 and which of the model's constants stand in for it.
 

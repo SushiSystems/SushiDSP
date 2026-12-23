@@ -100,16 +100,57 @@ namespace ui
         return distance_m_;
     }
 
-    SceneCamera::Frame SceneCamera::frame() const noexcept
+    const Point3& SceneCamera::target() const noexcept
+    {
+        return target_;
+    }
+
+    SceneCamera SceneCamera::seen_from(const Point3& origin) const noexcept
+    {
+        SceneCamera other = *this;
+        other.target_ = minus(target_, origin);
+        return other;
+    }
+
+    SceneCamera::View SceneCamera::view() const noexcept
     {
         const double flat = std::cos(elevation_rad_);
-        Frame result;
-        result.eye = Point3{target_.x + distance_m_ * flat * std::cos(azimuth_rad_),
-                            target_.y + distance_m_ * flat * std::sin(azimuth_rad_),
-                            target_.z + distance_m_ * std::sin(elevation_rad_)};
-        result.forward = unit(minus(target_, result.eye));
-        result.right = unit(cross(result.forward, Point3{0.0, 0.0, 1.0}));
-        result.up = cross(result.right, result.forward);
+        View result;
+        result.eye_ = Point3{target_.x + distance_m_ * flat * std::cos(azimuth_rad_),
+                             target_.y + distance_m_ * flat * std::sin(azimuth_rad_),
+                             target_.z + distance_m_ * std::sin(elevation_rad_)};
+        result.forward_ = unit(minus(target_, result.eye_));
+        result.right_ = unit(cross(result.forward_, Point3{0.0, 0.0, 1.0}));
+        result.up_ = cross(result.right_, result.forward_);
+        result.focal_ = focal_pixels();
+        result.centre_x_ = static_cast<double>(origin_.x) + 0.5 * static_cast<double>(size_.x);
+        result.centre_y_ = static_cast<double>(origin_.y) + 0.5 * static_cast<double>(size_.y);
+        return result;
+    }
+
+    const Point3& SceneCamera::View::eye() const noexcept
+    {
+        return eye_;
+    }
+
+    double SceneCamera::View::depth_of(const Point3& world) const noexcept
+    {
+        return dot(minus(world, eye_), forward_);
+    }
+
+    SceneCamera::Projection SceneCamera::View::project(const Point3& world) const noexcept
+    {
+        const Point3 offset = minus(world, eye_);
+        Projection result;
+        result.depth = dot(offset, forward_);
+        result.visible = result.depth > K_NEAR_PLANE;
+        if (!result.visible)
+        {
+            return result;
+        }
+        const double scale = focal_ / result.depth;
+        result.screen = Vec2{static_cast<float>(centre_x_ + dot(offset, right_) * scale),
+                             static_cast<float>(centre_y_ - dot(offset, up_) * scale)};
         return result;
     }
 
@@ -120,43 +161,29 @@ namespace ui
 
     SceneCamera::Projection SceneCamera::project(const Point3& world) const noexcept
     {
-        const Frame view = frame();
-        const Point3 offset = minus(world, view.eye);
-        Projection result;
-        result.depth = dot(offset, view.forward);
-        result.visible = result.depth > K_NEAR_PLANE;
-        if (!result.visible)
-        {
-            return result;
-        }
-        const double scale = focal_pixels() / result.depth;
-        result.screen = Vec2{static_cast<float>(origin_.x + 0.5 * size_.x +
-                                                dot(offset, view.right) * scale),
-                             static_cast<float>(origin_.y + 0.5 * size_.y -
-                                                dot(offset, view.up) * scale)};
-        return result;
+        return view().project(world);
     }
 
     bool SceneCamera::unproject_onto_plane(Vec2 screen, double height,
                                            Point3& world_out) const noexcept
     {
-        const Frame view = frame();
+        const View seen = view();
         const double across = static_cast<double>(screen.x) - (origin_.x + 0.5 * size_.x);
         const double upward = (origin_.y + 0.5 * size_.y) - static_cast<double>(screen.y);
         const double focal = focal_pixels();
-        const Point3 ray{view.forward.x * focal + view.right.x * across + view.up.x * upward,
-                         view.forward.y * focal + view.right.y * across + view.up.y * upward,
-                         view.forward.z * focal + view.right.z * across + view.up.z * upward};
+        const Point3 ray{seen.forward_.x * focal + seen.right_.x * across + seen.up_.x * upward,
+                         seen.forward_.y * focal + seen.right_.y * across + seen.up_.y * upward,
+                         seen.forward_.z * focal + seen.right_.z * across + seen.up_.z * upward};
         if (ray.z == 0.0)
         {
             return false;
         }
-        const double along = (height - view.eye.z) / ray.z;
+        const double along = (height - seen.eye_.z) / ray.z;
         if (along <= 0.0)
         {
             return false;
         }
-        world_out = Point3{view.eye.x + along * ray.x, view.eye.y + along * ray.y, height};
+        world_out = Point3{seen.eye_.x + along * ray.x, seen.eye_.y + along * ray.y, height};
         return true;
     }
 

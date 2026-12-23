@@ -36,6 +36,7 @@
 
 #include "session.hpp"
 #include "applications/host_gui/rig_products.hpp"
+#include "applications/host_gui/rig_steps.hpp"
 #include "tolerance.hpp"
 
 namespace
@@ -173,7 +174,7 @@ TEST_F(Small_SessionTracks, ASlotAppendedToOneTracksRigLeavesTheOtherRigsEmpty)
     std::string error;
     ASSERT_TRUE(session_.add_track(error)) << error;
 
-    session_.rig(1).append("sushidsp.tubescreamer");
+    TestSupport::append_slot(session_.rig(1), "sushidsp.tubedreamer");
 
     EXPECT_EQ(session_.rig(1).slot_order().size(), 1u);
     EXPECT_TRUE(session_.rig(0).slot_order().empty());

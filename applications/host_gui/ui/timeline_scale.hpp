@@ -21,73 +21,69 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
+
 /**
  * @file timeline_scale.hpp
- * @brief Declares the conversion between timeline frames and canvas pixels.
- * @author Mustafa Garip
+ * @brief Declares the zoom and the scroll of the timeline.
+ * @author Mustafa Garip & Sushi Systems
  */
 
 #pragma once
 
 #include <cstdint>
 
-#include <SushiDSP/nodes/capture/musical_clock.hpp>
-
 namespace ui
 {
-    /// @brief What a frame is rounded to when it is dropped or dragged onto a lane.
-    enum class SnapMode : std::uint32_t
-    {
-        None = 0u,
-        Beat = 1u,
-        Bar = 2u
-    };
-
-    /// @brief Converts between timeline frames and canvas pixels, and rounds a frame to the
-    /// musical grid. The ruler, a clip's rectangle and a dropped file's landing frame all go
-    /// through this one object, so a clip is never drawn a pixel off the bar it plays on.
-    /// @see the arrangement view design spec in the version history §6
+    /// @brief Converts between timeline frames and canvas units. The ruler, a clip's rectangle and
+    /// a dropped file's landing frame all go through this one object, so a clip is never drawn off
+    /// the bar it plays on.
     class TimelineScale
     {
         public:
-            /// @brief Sets the zoom, in pixels a frame covers.
-            /// @param pixels_per_frame Pixels per frame; a value that is not finite and greater
-            /// than zero leaves the zoom as it was.
+            /// @brief Sets the zoom, in units a frame covers.
+            /// @param pixels_per_frame A value that is not finite and greater than zero leaves the
+            /// zoom as it was.
             void set_pixels_per_frame(double pixels_per_frame);
 
-            /// @brief Returns the zoom, in pixels a frame covers.
+            /// @brief Returns the zoom, in units a frame covers.
             double pixels_per_frame() const;
 
             /// @brief Sets the frame the canvas draws at x zero.
-            /// @param frames The leftmost visible frame.
             void set_scroll_frames(std::uint64_t frames);
 
             /// @brief Returns the frame the canvas draws at x zero.
             std::uint64_t scroll_frames() const;
 
-            /// @brief Returns the canvas x a frame is drawn at.
-            /// @param frame The timeline frame to place.
-            /// @return The x in pixels, negative for a frame left of the scroll origin.
+            /// @brief Returns the canvas x a frame is drawn at, negative left of the scroll origin.
             float x_of(std::uint64_t frame) const;
 
             /// @brief Returns the frame a canvas x lands on, clamped at frame zero so a pointer
             /// left of the origin never wraps into a huge frame.
-            /// @param x The canvas x in pixels.
             std::uint64_t frame_of_x(float x) const;
 
-            /// @brief Rounds a frame to the nearest bar, the nearest beat, or leaves it alone.
-            /// @param frame The frame to round.
-            /// @param mode What to round to.
-            /// @param clock The grid the bars and beats come from.
-            /// @return The rounded frame; the frame itself when mode is None.
-            std::uint64_t snap(std::uint64_t frame, SnapMode mode,
-                               const SushiDSP::MusicalClock& clock) const;
-
         private:
-            /// @brief Holds the zoom, in pixels a frame covers.
+            /// @brief Holds the zoom, in units a frame covers.
             double pixels_per_frame_{0.002};
 
             /// @brief Holds the frame the canvas draws at x zero.
             std::uint64_t scroll_frames_{0};
     };
+
+    /// @brief Holds what one zoom step multiplies the units a frame covers by.
+    inline constexpr double K_ZOOM_STEP = 1.25;
+
+    /// @brief Zooms about a point, so that the frame under it stays under it.
+    /// @param x The canvas x to hold still.
+    /// @param factor What the zoom is multiplied by.
+    void zoom_about(TimelineScale& scale, float x, double factor);
+
+    /// @brief Scrolls the canvas, no further left than frame zero.
+    /// @param units Positive moves towards later frames.
+    void scroll_by(TimelineScale& scale, float units);
+
+    /// @brief Zooms so that the first frames of the timeline fill a width.
+    void show_first(TimelineScale& scale, std::uint64_t frames, float width);
+
+    /// @brief Scrolls a canvas of a width so that a frame it does not show stands near its left.
+    void bring_into_view(TimelineScale& scale, std::uint64_t frame, float width);
 } // namespace ui

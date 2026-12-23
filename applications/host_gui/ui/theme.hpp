@@ -23,11 +23,15 @@
 
 /**
  * @file theme.hpp
- * @brief Declares the GUI's palette and the theme written into ImGui's style.
- * @author Mustafa Garip
+ * @brief Declares the two looks of the GUI and the colors each draws with.
+ * @author Mustafa Garip & Sushi Systems
+ * @see docs/design/GUI_UX_REDESIGN/LOOK.md
  */
 
 #pragma once
+
+#include <cstddef>
+#include <cstdint>
 
 #include <imgui.h>
 
@@ -35,33 +39,59 @@
 
 namespace ui
 {
-    /// @brief Every color the GUI draws with.
-    struct Palette
+    /// @brief Names the looks a person can choose.
+    enum class ThemeKind : std::uint8_t
     {
-            Color window_background;
-            Color panel_background;
-            Color accent;
-            Color text;
-            Color muted_text;
-            Color meter_normal;
-            Color meter_clipping;
+        Urushi, /**< Black lacquer, vermilion and gold. */
+        Hinoki  /**< Pale cypress, ink and vermilion. */
     };
 
-    /// @brief The palette, for drawing code that reaches ImDrawList directly.
-    /// @return The palette.
-    const Palette& palette();
+    /// @brief Counts the looks.
+    inline constexpr std::size_t K_THEME_COUNT = 2;
 
-    /// @brief Writes the palette, corner radii and spacing into ImGui's active style. Call once,
-    /// after ImGui::CreateContext().
-    void apply_theme();
+    /// @brief Holds every color the GUI draws with, by role.
+    struct Palette
+    {
+            const char* name;     ///< Holds the look's name on screen.
+            Color background;     ///< Holds the window behind everything.
+            Color bar;            ///< Holds the top, bottom and gear bars.
+            Color panel;          ///< Holds side panes and popups.
+            Color well;           ///< Holds sunken fields: text, lists, meters.
+            Color edge;           ///< Holds hairlines and frames.
+            Color button;         ///< Holds a button at rest.
+            Color ink;            ///< Holds text and icons.
+            Color dim;            ///< Holds secondary text.
+            Color accent;         ///< Holds selection and whatever is switched on.
+            Color first_cable;    ///< Holds the first path's cable.
+            Color other_cable;    ///< Holds a second or third path's cable.
+            Color direct_cable;   ///< Holds the direct path's cable.
+            Color stage_light;    ///< Holds the floor the gear stands on, near the light.
+            Color stage_dark;     ///< Holds the floor away from it.
+            Color meter;          ///< Holds a level in range.
+            Color meter_hot;      ///< Holds a level at full scale.
+            Color notice;         ///< Holds a line that says something needs attention.
+            Color refusal;        ///< Holds a line that says something was refused.
+    };
 
-    /// @brief Converts a Geometry Color to the packed form ImDrawList takes.
-    /// @param color The 0xRRGGBBAA color.
-    /// @return The ImU32 equivalent.
-    ImU32 to_imu32(Color color);
+    /// @brief Reads the active look.
+    ThemeKind theme() noexcept;
 
-    /// @brief Converts a Geometry Color to an ImVec4, for ImGui style slots.
-    /// @param color The 0xRRGGBBAA color.
-    /// @return The ImVec4 equivalent, each channel in [0, 1].
-    ImVec4 to_imvec4(Color color);
+    /// @brief Reads one look's colors.
+    const Palette& palette_of(ThemeKind kind) noexcept;
+
+    /// @brief Reads the active look's colors.
+    const Palette& palette() noexcept;
+
+    /// @brief Makes a look the active one; apply_theme() carries it into ImGui.
+    void set_theme(ThemeKind kind) noexcept;
+
+    /// @brief Writes the active look and its spacing into ImGui's style.
+    /// @param scale How many pixels one design unit takes.
+    void apply_theme(float scale);
+
+    /// @brief Converts a color to the packed form ImDrawList takes.
+    ImU32 to_imu32(Color color) noexcept;
+
+    /// @brief Converts a color to an ImVec4, for ImGui style slots.
+    ImVec4 to_imvec4(Color color) noexcept;
 } // namespace ui

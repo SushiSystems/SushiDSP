@@ -30,13 +30,13 @@
 #include <gtest/gtest.h>
 
 #include <cctype>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <string>
 #include <vector>
 
-#include <SushiDSP/nodes/jcm800/jcm800.hpp>
 #include <SushiDSP/catalog/node_registry/node_registry.hpp>
 
 #include "ui/panel_library.hpp"
@@ -87,16 +87,13 @@ namespace
         return rows;
     }
 
-    /// @brief One row per hand-authored panel, leaving out the panel of the id given.
-    std::vector<NodeRow> panel_rows_except(const char* excluded_id)
+    /// @brief Makes a row of every panel drawn by hand.
+    std::vector<NodeRow> panel_rows()
     {
         std::vector<NodeRow> rows;
         for (const ui::PanelDescriptor& panel : ui::panel_table())
         {
-            if (excluded_id == nullptr || std::strcmp(panel.descriptor_id, excluded_id) != 0)
-            {
-                rows.push_back(row_of(panel.descriptor_id));
-            }
+            rows.push_back(row_of(panel.descriptor_id));
         }
         return rows;
     }
@@ -124,9 +121,9 @@ namespace
         {
             const char* id = node.parameters[index].id;
             bool placed = false;
-            for (std::size_t control = 0; control < panel.control_count; ++control)
+            for (const ui::ControlPlacement& control : panel.controls)
             {
-                placed = placed || std::strcmp(panel.controls[control].param_id, id) == 0;
+                placed = placed || std::strcmp(control.param_id, id) == 0;
             }
             if (!placed)
             {
@@ -141,9 +138,9 @@ namespace
                                                         const SushiDSP::NodeDescriptor& node)
     {
         std::vector<std::string> stray;
-        for (std::size_t control = 0; control < panel.control_count; ++control)
+        for (const ui::ControlPlacement& control : panel.controls)
         {
-            const char* id = panel.controls[control].param_id;
+            const char* id = control.param_id;
             bool declared = false;
             for (std::uint16_t index = 0; index < node.parameter_count; ++index)
             {
@@ -157,49 +154,79 @@ namespace
         return stray;
     }
 
-    /// @brief Lists the parameter ids of the sliders a panel draws, in control order.
-    std::vector<std::string> slider_ids(const ui::PanelDescriptor& panel)
+    /// @brief Lists the parameter ids of the faders a panel draws, from left to right.
+    std::vector<std::string> fader_ids(const ui::PanelDescriptor& panel)
     {
         std::vector<std::string> ids;
-        for (std::size_t control = 0; control < panel.control_count; ++control)
+        for (const ui::ControlPlacement& control : panel.controls)
         {
-            if (panel.controls[control].kind == ui::ControlKind::Slider)
+            if (control.kind == ui::ControlKind::Fader)
             {
-                ids.push_back(panel.controls[control].param_id);
+                ids.push_back(control.param_id);
             }
         }
         return ids;
     }
 
-    /// @brief Counts the runs of placements that share a y position.
-    std::size_t distinct_rows(const std::vector<ui::ControlPlacement>& placements)
+    /// @brief Returns half the width a control takes on its panel.
+    float half_width(const ui::ControlPlacement& control)
     {
-        std::size_t rows = 0;
-        float previous_y = -1.0f;
-        for (const ui::ControlPlacement& placement : placements)
-        {
-            rows += placement.position.y != previous_y ? 1u : 0u;
-            previous_y = placement.position.y;
-        }
-        return rows;
+        const bool round = control.kind == ui::ControlKind::Knob ||
+                           control.kind == ui::ControlKind::Selector;
+        return round ? control.size : 10.0f;
     }
 
-    /// @brief The hand-authored panel of a node, or its generic panel when it has none.
-    ui::PanelDescriptor panel_of(const SushiDSP::NodeDescriptor& node,
-                                 std::vector<ui::ControlPlacement>& storage)
+    /// @brief Returns half the height a control takes on its panel.
+    float half_height(const ui::ControlPlacement& control)
     {
-        const ui::PanelDescriptor* hand_authored = ui::panel_for(node.id);
-        return hand_authored != nullptr ? *hand_authored : ui::auto_panel(node, storage);
+        const bool round = control.kind == ui::ControlKind::Knob ||
+                           control.kind == ui::ControlKind::Selector;
+        return round ? control.size : 0.5f * control.size;
+    }
+
+    /// @brief Counts the pairs of a panel's controls that cover each other.
+    std::size_t overlaps(const ui::PanelDescriptor& panel)
+    {
+        std::size_t count = 0;
+        for (std::size_t a = 0; a < panel.controls.size(); ++a)
+        {
+            for (std::size_t b = a + 1; b < panel.controls.size(); ++b)
+            {
+                const ui::ControlPlacement& left = panel.controls[a];
+                const ui::ControlPlacement& right = panel.controls[b];
+                const bool apart =
+                    std::fabs(left.centre.x - right.centre.x) >=
+                        half_width(left) + half_width(right) ||
+                    std::fabs(left.centre.y - right.centre.y) >=
+                        half_height(left) + half_height(right);
+                count += apart ? 0u : 1u;
+            }
+        }
+        return count;
+    }
+
+    /// @brief Counts the controls that reach past the edges of their panel.
+    std::size_t outside(const ui::PanelDescriptor& panel)
+    {
+        std::size_t count = 0;
+        for (const ui::ControlPlacement& control : panel.controls)
+        {
+            const bool within = control.centre.x - half_width(control) >= 0.0f &&
+                                control.centre.x + half_width(control) <= panel.size.x &&
+                                control.centre.y - half_height(control) >= panel.plate_y &&
+                                control.caption_y <= panel.size.y;
+            count += within ? 0u : 1u;
+        }
+        return count;
+    }
+
+    /// @brief Returns the panel drawn by hand for a node, or the one built for it.
+    ui::PanelDescriptor panel_of(const SushiDSP::NodeDescriptor& node)
+    {
+        const ui::PanelDescriptor* drawn = ui::panel_for(node.id);
+        return drawn != nullptr ? *drawn : ui::auto_panel(node);
     }
 } // namespace
-
-TEST(Small_PanelLibrary, PanelLibraryReturnsAHandAuthoredPanelForAKnownNodeType)
-{
-    const ui::PanelDescriptor* panel = ui::panel_for("sushidsp.jcm800");
-    ASSERT_NE(panel, nullptr);
-    EXPECT_EQ(panel->control_count, 8u);
-    EXPECT_GT(panel->aspect.x, panel->aspect.y);
-}
 
 TEST(Small_PanelLibrary, PanelLibraryRegistryListsAtLeastOneAmplifier)
 {
@@ -210,29 +237,47 @@ class Small_PanelLibraryAmplifier : public ::testing::TestWithParam<NodeRow>
 {
 };
 
-TEST_P(Small_PanelLibraryAmplifier, PanelLibraryReturnsAHandAuthoredPanelForTheAmplifier)
+TEST_P(Small_PanelLibraryAmplifier, AnAmplifierHasAHeadDrawnByHand)
 {
     // The registry says which products are amplifiers. See tests/applications/host_gui/ui/README.md.
-    const ui::PanelDescriptor* panel = ui::panel_for(GetParam().id.c_str());
+    const ui::PanelDescriptor* panel = ui::panel_for(GetParam().id);
 
     ASSERT_NE(panel, nullptr);
-    EXPECT_GT(panel->control_count, 0u);
-    EXPECT_GT(panel->aspect.x, panel->aspect.y);
+    EXPECT_EQ(panel->shape, ui::PanelShape::Head);
+    EXPECT_GT(panel->size.x, panel->size.y);
 }
 
-INSTANTIATE_TEST_SUITE_P(Rows, Small_PanelLibraryAmplifier, ::testing::ValuesIn(registered_rows("Amp")),
+INSTANTIATE_TEST_SUITE_P(Rows, Small_PanelLibraryAmplifier,
+                         ::testing::ValuesIn(registered_rows("Amp")), row_name);
+
+class Small_PanelLibraryRackUnit : public ::testing::TestWithParam<NodeRow>
+{
+};
+
+TEST_P(Small_PanelLibraryRackUnit, ARackUnitHasAWideFrontDrawnByHand)
+{
+    const ui::PanelDescriptor* panel = ui::panel_for(GetParam().id);
+
+    ASSERT_NE(panel, nullptr);
+    EXPECT_EQ(panel->shape, ui::PanelShape::Rack);
+    EXPECT_GT(panel->size.x, 2.0f * panel->size.y);
+}
+
+INSTANTIATE_TEST_SUITE_P(Rows, Small_PanelLibraryRackUnit,
+                         ::testing::Values(row_of("sushidsp.program_eq"),
+                                           row_of("sushidsp.fet_limiter")),
                          row_name);
 
-TEST(Small_PanelLibrary, PanelLibraryDrawsTheMarkTwoCPlusEqualizerBandsAsFaders)
+TEST(Small_PanelLibrary, TheMarkIIKsEqualizerBandsAreFadersFromLowToHigh)
 {
-    const ui::PanelDescriptor* panel = ui::panel_for("sushidsp.mesa_mark2c");
+    const ui::PanelDescriptor* panel = ui::panel_for("sushidsp.mark2k");
     ASSERT_NE(panel, nullptr);
 
     const std::vector<std::string> expected{"eq_80", "eq_240", "eq_750", "eq_2200", "eq_6600"};
-    EXPECT_EQ(slider_ids(*panel), expected);
+    EXPECT_EQ(fader_ids(*panel), expected);
 }
 
-TEST(Small_PanelLibrary, PanelLibraryReturnsNullForANodeTypeWithNoEntry)
+TEST(Small_PanelLibrary, AProductWithNoDrawnPanelIsNotFound)
 {
     EXPECT_EQ(ui::panel_for("sushidsp.not_a_real_node"), nullptr);
 }
@@ -241,103 +286,59 @@ class Small_PanelLibraryTableEntry : public ::testing::TestWithParam<NodeRow>
 {
 };
 
-TEST_P(Small_PanelLibraryTableEntry, PanelLibraryTableNamesOnlyParametersTheDescriptorDeclares)
+TEST_P(Small_PanelLibraryTableEntry, ADrawnPanelNamesOnlyParametersItsProductDeclares)
 {
     const SushiDSP::NodeDescriptor* node = registered_descriptor(GetParam().id);
-    const ui::PanelDescriptor* panel = ui::panel_for(GetParam().id.c_str());
+    const ui::PanelDescriptor* panel = ui::panel_for(GetParam().id);
     ASSERT_NE(node, nullptr);
     ASSERT_NE(panel, nullptr);
 
     EXPECT_EQ(controls_without_parameter(*panel, *node), std::vector<std::string>{});
 }
 
-TEST_P(Small_PanelLibraryTableEntry, PanelLibraryEveryTableEntryNamesARegisteredNodeType)
+INSTANTIATE_TEST_SUITE_P(Rows, Small_PanelLibraryTableEntry, ::testing::ValuesIn(panel_rows()),
+                         row_name);
+
+TEST(Small_PanelLibrary, ABuiltPanelPicksTheControlFromTheParametersKind)
 {
-    EXPECT_NE(registered_descriptor(GetParam().id), nullptr);
-}
-
-INSTANTIATE_TEST_SUITE_P(Rows, Small_PanelLibraryTableEntry,
-                         ::testing::ValuesIn(panel_rows_except(nullptr)), row_name);
-
-TEST(Small_PanelLibrary, PanelLibraryAutoPanelPlacesOneControlPerParameter)
-{
-    const SushiDSP::NodeDescriptor& jcm = SushiDSP::jcm800_descriptor();
-    std::vector<ui::ControlPlacement> storage;
-    const ui::PanelDescriptor panel = ui::auto_panel(jcm, storage);
-
-    EXPECT_EQ(panel.control_count, jcm.parameter_count);
-    EXPECT_EQ(storage.size(), jcm.parameter_count);
-}
-
-TEST(Small_PanelLibrary, PanelLibraryAutoPanelLaysEightParametersOutInThreeRows)
-{
-    const SushiDSP::NodeDescriptor& jcm = SushiDSP::jcm800_descriptor();
-    std::vector<ui::ControlPlacement> storage;
-    static_cast<void>(ui::auto_panel(jcm, storage));
-
-    // 8 parameters fit a 3-column grid, so rows 0, 1 and 2 are used.
-    EXPECT_EQ(distinct_rows(storage), 3u);
-}
-
-TEST(Small_PanelLibrary, PanelLibraryAutoPanelPicksTheControlKindFromTheParameterKind)
-{
-    constexpr SushiDSP::ParameterDescriptor params[] = {
+    constexpr SushiDSP::ParameterDescriptor K_PARAMETERS[] = {
         {"a", "A", 0.0f, 1.0f, 0.0f, SushiDSP::ParamKind::Linear, ""},
         {"b", "B", 0.0f, 1.0f, 0.0f, SushiDSP::ParamKind::Boolean, ""},
         {"c", "C", 0.0f, 3.0f, 0.0f, SushiDSP::ParamKind::Choice, ""},
     };
-    const SushiDSP::NodeDescriptor node{"test.node", "Test", params, 3, {1, 1}, nullptr};
+    const SushiDSP::NodeDescriptor node{"test.node", "Test", K_PARAMETERS, 3, {1, 1}, nullptr};
 
-    std::vector<ui::ControlPlacement> storage;
-    ui::auto_panel(node, storage);
+    const ui::PanelDescriptor panel = ui::auto_panel(node);
 
-    ASSERT_EQ(storage.size(), 3u);
-    EXPECT_EQ(storage[0].kind, ui::ControlKind::Knob);
-    EXPECT_EQ(storage[1].kind, ui::ControlKind::Switch);
-    EXPECT_EQ(storage[2].kind, ui::ControlKind::Readout);
+    ASSERT_EQ(panel.controls.size(), 3u);
+    EXPECT_EQ(panel.shape, ui::PanelShape::Pedal);
+    EXPECT_EQ(panel.controls[0].kind, ui::ControlKind::Knob);
+    EXPECT_EQ(panel.controls[1].kind, ui::ControlKind::Rocker);
+    EXPECT_EQ(panel.controls[2].kind, ui::ControlKind::Selector);
 }
-
-TEST(Small_PanelLibrary, PanelLibraryMixerShowsOneGainKnobPerConnectedInput)
-{
-    const ui::PanelDescriptor* panel = ui::panel_for("sushidsp.mixer");
-    ASSERT_NE(panel, nullptr);
-    ASSERT_NE(panel->is_control_visible, nullptr);
-
-    EXPECT_TRUE(panel->is_control_visible(0, 2));
-    EXPECT_TRUE(panel->is_control_visible(1, 2));
-    EXPECT_FALSE(panel->is_control_visible(2, 2));
-    EXPECT_FALSE(panel->is_control_visible(0, 0));
-}
-
-class Small_PanelLibraryNonMixerPanel : public ::testing::TestWithParam<NodeRow>
-{
-};
-
-TEST_P(Small_PanelLibraryNonMixerPanel, PanelLibraryLeavesTheVisibilityRuleUnsetForThePanel)
-{
-    const ui::PanelDescriptor* panel = ui::panel_for(GetParam().id.c_str());
-    ASSERT_NE(panel, nullptr);
-
-    EXPECT_EQ(panel->is_control_visible, nullptr);
-}
-
-INSTANTIATE_TEST_SUITE_P(Rows, Small_PanelLibraryNonMixerPanel,
-                         ::testing::ValuesIn(panel_rows_except("sushidsp.mixer")), row_name);
 
 class Small_PanelLibraryRegisteredNode : public ::testing::TestWithParam<NodeRow>
 {
 };
 
-TEST_P(Small_PanelLibraryRegisteredNode, PanelLibraryGivesTheNodeAPanelWithAControlPerParameter)
+TEST_P(Small_PanelLibraryRegisteredNode, EveryParameterHasAControl)
 {
     const SushiDSP::NodeDescriptor* node = registered_descriptor(GetParam().id);
     ASSERT_NE(node, nullptr);
-    std::vector<ui::ControlPlacement> storage;
-    const ui::PanelDescriptor panel = panel_of(*node, storage);
 
     // Every parameter of every node has a control. See tests/applications/host_gui/ui/README.md.
+    EXPECT_EQ(parameters_without_control(panel_of(*node), *node), std::vector<std::string>{});
+}
 
-    EXPECT_EQ(parameters_without_control(panel, *node), std::vector<std::string>{});
+TEST_P(Small_PanelLibraryRegisteredNode, ItsControlsStandApartInsideItsPanel)
+{
+    const SushiDSP::NodeDescriptor* node = registered_descriptor(GetParam().id);
+    ASSERT_NE(node, nullptr);
+
+    const ui::PanelDescriptor panel = panel_of(*node);
+
+    EXPECT_EQ(overlaps(panel), 0u);
+    EXPECT_EQ(outside(panel), 0u);
 }
 
 INSTANTIATE_TEST_SUITE_P(Rows, Small_PanelLibraryRegisteredNode,

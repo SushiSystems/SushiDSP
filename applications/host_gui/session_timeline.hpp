@@ -33,39 +33,34 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <unordered_map>
 #include <vector>
 
+#include <SushiDSP/foundation/core/audio_node.hpp>
 #include <SushiDSP/nodes/capture/metronome.hpp>
 #include <SushiDSP/nodes/capture/musical_clock.hpp>
-#include <SushiDSP/nodes/capture/recording_bus.hpp>
 #include <SushiDSP/nodes/capture/take.hpp>
 #include <SushiDSP/nodes/capture/track_player.hpp>
-#include <SushiDSP/nodes/capture/track_timeline.hpp>
 #include <SushiDSP/nodes/capture/transport.hpp>
-#include <SushiDSP/foundation/core/audio_node.hpp>
-#include "audio_files.hpp"
 
-/// @brief Owns the host's arrangement - the playback lanes, their clips, the re-amp leg, the
-/// tempo and the take recorders - and keeps the audible players in step with it. App-local
-/// glue, GUI thread only. It knows nothing of the rig's topology.
-/// @see the arrangement view design spec in the version history
-class SessionTimeline
+#include "arrangement.hpp"
+#include "arrangement_desk.hpp"
+#include "arrangement_history.hpp"
+#include "audio_files.hpp"
+#include "clip_lanes.hpp"
+#include "session_recorder.hpp"
+#include "take_reader.hpp"
+#include "take_store.hpp"
+#include "tape_deck.hpp"
+
+/// @brief Owns the host's arrangement - the lanes, their clips, the re-amp leg, the tempo and the
+/// recorder - and keeps the audible players in step with it. GUI thread only. It knows nothing of
+/// the rig's topology.
+/// @see applications/host_gui/README.md, "What a lane plays"
+class SessionTimeline final : public ClipLanes, public ArrangementDesk, public TapeDeck
 {
     public:
-        /// @brief Names one run of a take on a lane: the file it reads, where on the timeline it
-        /// lands, where in the take it starts and how much of the take it plays.
-        struct ClipPlacement
-        {
-                std::string path; ///< Holds the file the clip's take was read from.
-                std::uint64_t start_frame =
-                    0; ///< Holds the timeline frame the clip's first sample lands on.
-                std::uint64_t take_offset = 0;   ///< Holds the first take frame the clip plays.
-                std::uint64_t length_frames = 0; ///< Holds how many take frames the clip plays.
-        };
-
-        /// @brief A lane's colour, packed as 0xRRGGBBAA, which is the form the view draws with.
-        using TrackColor = std::uint32_t;
+        /// @brief Names one run of a take on a lane.
+        using ClipPlacement = ::ClipPlacement;
 
         /// @brief Caps how many lanes the arrangement carries, which is what the player mixes.
         static constexpr std::size_t K_MAX_TRACKS = SushiDSP::TrackPlayer::K_MAX_TRACKS;
@@ -73,18 +68,21 @@ class SessionTimeline
         /// @param info The sample rate, block size and channel count the timeline is prepared at.
         /// @param files Reads the takes and writes the recordings; it outlives the timeline. The
         /// default is the filesystem.
+        /// @param make_reader Builds what reads the takes; the default reads each within the call
+        /// that names it.
         explicit SessionTimeline(
             const SushiDSP::PrepareInfo& info,
-            SushiDSP::host::AudioFiles& files = SushiDSP::host::disk_audio_files());
+            SushiDSP::host::AudioFiles& files = SushiDSP::host::disk_audio_files(),
+            const MakeTakeReader& make_reader = make_immediate_take_reader);
 
         /// @brief Reports how many playback lanes the arrangement carries.
-        std::size_t track_count() const noexcept
+        std::size_t track_count() const noexcept override
         {
-            return tracks_.size();
+            return lanes_.size();
         }
 
-        /// @brief Appends an empty lane, named default_track_name() and coloured palette_color() for
-        /// its new index, at index track_count() - 1. Control thread only.
+        /// @brief Appends an empty lane at index track_count() - 1, with default_track_name() and
+        /// track_palette_color() of that index. Control thread only.
         /// @param error_out Receives the failure message when the arrangement already carries
         /// K_MAX_TRACKS lanes.
         /// @return True when the arrangement now carries one more lane.
@@ -94,8 +92,7 @@ class SessionTimeline
         /// moves down one index, so a caller holding an index above the removed one must lower it by
         /// one. Control thread only.
         /// @param index Lane index; out of range does nothing and reports failure.
-        /// @param error_out Receives the failure message when the index is out of range or a lane
-        /// that moved down could not be republished.
+        /// @param error_out Receives the failure message when the index is out of range.
         /// @return True when the arrangement no longer carries that lane.
         bool remove_track(std::size_t index, std::string& error_out);
 
@@ -103,29 +100,20 @@ class SessionTimeline
         /// only that lane's clips read, leaving a file another lane still reads alone. Every lane
         /// after it moves down one index. Control thread only; it touches the filesystem.
         /// @param index Lane index; out of range does nothing and reports failure.
-        /// @param error_out Receives the failure message when the index is out of range, a lane that
-        /// moved down could not be republished, or a file could not be deleted; the lane is gone
-        /// either way once the index was in range.
+        /// @param error_out Receives the failure message when the index is out of range or a file
+        /// could not be deleted; the lane is gone either way once the index was in range.
         /// @return True when the lane is gone and every file it alone read is deleted.
         bool remove_track_and_files(std::size_t index, std::string& error_out);
 
         /// @brief Reports a lane's colour.
         /// @param index Lane index.
         /// @return The colour, or 0 for an index out of range.
-        TrackColor track_color(std::size_t index) const;
+        TrackColor track_color(std::size_t index) const override;
 
         /// @brief Recolours a lane. Control thread only.
         /// @param index Lane index; out of range does nothing.
         /// @param color The new colour, packed as 0xRRGGBBAA.
-        void set_track_color(std::size_t index, TrackColor color);
-
-        /// @brief Reports the colour the palette gives an index, cycling once the palette runs out.
-        /// @param index Lane index; any value is answered.
-        /// @return The packed colour.
-        static TrackColor palette_color(std::size_t index) noexcept;
-
-        /// @brief Reports how many colours the palette holds before it repeats.
-        static std::size_t palette_size() noexcept;
+        void set_track_color(std::size_t index, TrackColor color) override;
 
         /// @brief Reports the name add_track() gives a lane at an index, which is "Track" and the
         /// one-based index.
@@ -133,28 +121,19 @@ class SessionTimeline
         /// @return The name.
         static std::string default_track_name(std::size_t index);
 
-        /// @brief Reclaims the takes both players have retired. Control thread only; call once per
-        /// GUI frame.
+        /// @brief Takes in the files that were read and reclaims the takes both players have
+        /// retired. Control thread only; call once per GUI frame.
         void reclaim();
 
-        /// @brief Replaces a track's clips with one clip of a WAV file starting at frame 0. Control
-        /// thread only.
-        /// @param index Track index; out of range does nothing and reports failure.
-        /// @param path Filesystem path to the WAV file.
-        /// @param error_out Receives the failure message when the load fails.
-        /// @return True when the track now holds the file's audio.
-        bool load_track(std::size_t index, const std::string& path, std::string& error_out);
-
-        /// @brief Loads a WAV file and adds it to a lane as one clip beginning at a timeline frame.
-        /// @param track Lane index; out of range does nothing and reports failure.
-        /// @param path Filesystem path to the WAV file.
-        /// @param start_frame Timeline frame the clip's first sample lands on.
-        /// @param error_out Receives the failure message; applications/host_gui/README.md lists the
-        /// refusals.
+        /// @brief Puts a file on a lane as one clip beginning at a timeline frame, over what is
+        /// there, and names a lane that still has its first name after the file.
+        /// @param error_out Receives why the file could not be read or that there is no such lane.
         /// @return True when the lane now holds the clip; the lane is left as it was otherwise.
-        /// @pre Called on the control thread.
         bool place_clip(std::size_t track, const std::string& path, std::uint64_t start_frame,
-                        std::string& error_out);
+                        std::string& error_out) override;
+
+        bool place_takes(std::size_t track, const std::vector<ClipPlacement>& takes,
+                         std::string& error_out) override;
 
         /// @brief Removes one clip from a lane and republishes the lane. Control thread only.
         /// @param track Lane index; out of range does nothing and reports failure.
@@ -163,14 +142,10 @@ class SessionTimeline
         /// @return True when the lane no longer holds that clip.
         bool remove_clip(std::size_t track, std::size_t clip_index, std::string& error_out);
 
-        /// @brief Moves one clip to a new timeline frame and republishes its lane. Control thread
-        /// only.
-        /// @param track Lane index; out of range does nothing and reports failure.
+        /// @brief Moves one clip to a new timeline frame. Control thread only.
         /// @param clip_index The clip's index in start_frame order.
-        /// @param start_frame The timeline frame the clip's first sample is to land on.
-        /// @param error_out Receives the failure message when either index is out of range or the
-        /// move would overlap another clip on the lane.
-        /// @return True when the clip now starts there; the lane is left as it was otherwise.
+        /// @param error_out Receives the failure message when either index is out of range.
+        /// @return True when the clip now starts there.
         bool move_clip(std::size_t track, std::size_t clip_index, std::uint64_t start_frame,
                        std::string& error_out);
 
@@ -185,18 +160,31 @@ class SessionTimeline
         /// @return The clip, or a default-built one when either index is out of range.
         ClipPlacement clip(std::size_t track, std::size_t clip_index) const;
 
-        /// @brief Builds a lane's timeline from a clip list and publishes it, leaving the lane as it
-        /// was when the list will not build.
-        /// @param track Lane index; out of range does nothing and reports failure.
-        /// @param clips The lane's new clips, in any order.
-        /// @param error_out Receives the failure message when a file will not parse or the timeline
-        /// refuses the list.
-        /// @return True when the lane now holds those clips.
-        bool publish_lane(std::size_t track, std::vector<ClipPlacement> clips,
-                          std::string& error_out);
+        /// @brief Has a lane play a file its rig was rendered into, from frame 0, instead of its
+        /// clips; the clips stay as they are. The clips go on playing until the file is read.
+        /// @param path The file, or "" to go back to the clips.
+        /// @pre track is below track_count().
+        void set_rendered_file(std::size_t track, const std::string& path);
+
+        /// @brief Reads the file a lane plays instead of its clips, or "".
+        /// @pre track is below track_count().
+        const std::string& rendered_file(std::size_t track) const;
+
+        /// @brief Replaces what every lane plays, as a project does when it is opened, and forgets
+        /// the steps that could be undone.
+        /// @pre next has as many lanes as arrangement().
+        void restore(Arrangement next);
+
+        const Arrangement& arrangement() const noexcept override;
+        void commit(Arrangement next) override;
+        bool can_undo() const noexcept override;
+        bool can_redo() const noexcept override;
+        void undo() override;
+        void redo() override;
+        const StoredTake* take(const std::string& path) const override;
 
         /// @brief The tempo and the meter every bar line, beat line and click is read from.
-        SushiDSP::MusicalClock& musical_clock() noexcept
+        SushiDSP::MusicalClock& musical_clock() noexcept override
         {
             return musical_clock_;
         }
@@ -208,7 +196,7 @@ class SessionTimeline
         }
 
         /// @brief The click the host adds to the monitor path once the recorders have been written.
-        SushiDSP::Metronome& metronome() noexcept
+        SushiDSP::Metronome& metronome() noexcept override
         {
             return metronome_;
         }
@@ -225,20 +213,15 @@ class SessionTimeline
         /// @param index Track index; out of range does nothing.
         void clear_track(std::size_t index);
 
-        /// @brief Reports whether a track holds audio.
-        /// @param index Track index.
-        /// @return True when the track holds at least one clip.
-        bool track_is_loaded(std::size_t index) const;
-
         /// @brief Reports a track's display name, which defaults to its file's stem.
         /// @param index Track index.
         /// @return The name, or "" for an index out of range.
-        std::string track_name(std::size_t index) const;
+        std::string track_name(std::size_t index) const override;
 
         /// @brief Renames a track. Control thread only.
         /// @param index Track index; out of range does nothing.
         /// @param name The new display name.
-        void set_track_name(std::size_t index, const std::string& name);
+        void set_track_name(std::size_t index, const std::string& name) override;
 
         /// @brief Reports the file a track's first clip was loaded from.
         /// @param index Track index.
@@ -263,61 +246,48 @@ class SessionTimeline
             return reamp_track_;
         }
 
-        /// @brief Remembers the folder recorded takes are written into. Saved with the preset.
-        /// @param path The folder.
-        void set_take_folder(const std::string& path);
+        /// @brief Arms a lane for recording. Control thread.
+        /// @param track Lane index, or std::nullopt to arm none; an index out of range is read as
+        /// std::nullopt.
+        void set_record_track(std::optional<std::size_t> track) override;
 
-        /// @brief The remembered take folder, or "" when the preset carried none.
-        std::string take_folder() const;
-
-        /// @brief Chooses the lane a stopped recording's dry file becomes a clip on. Control thread.
-        /// @param track Lane index, or std::nullopt to have a recording place no clip; an index out
-        /// of range is read as std::nullopt.
-        void set_record_track(std::optional<std::size_t> track);
-
-        /// @brief Reports the lane a stopped recording's dry file becomes a clip on.
-        /// @return The lane index, or std::nullopt when a recording places no clip.
-        std::optional<std::size_t> record_track() const
+        /// @brief Reports the lane armed for recording.
+        std::optional<std::size_t> record_track() const override
         {
             return record_track_;
         }
 
-        /// @brief Reports the transport frame the last arm_recording() stamped, which is the frame a
-        /// stopped recording's clip begins at.
-        /// @return The frame, or 0 when nothing has been armed.
-        std::uint64_t armed_frame() const noexcept
+        /// @brief Tells the timeline which lane is selected, where a take lands when none is armed.
+        void set_selected_track(std::optional<std::size_t> track) noexcept;
+
+        std::optional<std::size_t> landing_track() const override;
+
+        /// @brief Returns what records takes onto the lanes.
+        SessionRecorder& recorder() noexcept
         {
-            return armed_frame_;
+            return recorder_;
         }
 
-        /// @brief Opens the processed and dry files for a take, stamps the transport frame the take
-        /// begins at, and puts the transport into Recording. Control thread only.
-        /// @param take_name Base name both file names are built from.
-        /// @param error_out Receives the failure message when either file cannot be opened.
-        /// @return True when both files opened.
-        bool arm_recording(const std::string& take_name, std::string& error_out);
+        /// @brief Returns what records takes, for a reader.
+        const SessionRecorder& recorder() const noexcept
+        {
+            return recorder_;
+        }
 
-        /// @brief Closes both take files, leaves the transport where it is, and places the dry file
-        /// on record_track() as a clip beginning at armed_frame(). Control thread only.
-        /// @param error_out Receives the message when the dry file will not become a clip; a null
-        /// pointer discards it.
-        void stop_recording(std::string* error_out = nullptr);
-
-        /// @brief Stops both legs and the transport when either recorder has lost its file, so a
-        /// disk failure never leaves a recording that only appears to continue. Control thread;
-        /// call it once per GUI frame.
-        /// @param error_out Receives the message when a leg failed; left untouched otherwise.
-        /// @return True when this call stopped a failed recording.
-        bool poll_recording(std::string& error_out);
+        const RulerSpan& span() const noexcept override;
+        void set_span(const RulerSpan& span) override;
 
         /// @brief The shared sample clock the audio callback advances once per block.
-        SushiDSP::Transport& transport() noexcept
+        SushiDSP::Transport& transport() noexcept override
         {
             return transport_;
         }
 
+        /// @brief Reads the rate every take and the transport were prepared at, in Hz.
+        double sample_rate() const noexcept override;
+
         /// @brief The shared sample clock, for a reader.
-        const SushiDSP::Transport& transport() const noexcept
+        const SushiDSP::Transport& transport() const noexcept override
         {
             return transport_;
         }
@@ -340,38 +310,24 @@ class SessionTimeline
             return reamp_player_;
         }
 
-        /// @brief The pair of recorders the callback writes both legs of a take into.
-        SushiDSP::RecordingBus& recording_bus() noexcept
-        {
-            return recording_bus_;
-        }
-
-        /// @brief The pair of recorders, for a reader.
-        const SushiDSP::RecordingBus& recording_bus() const noexcept
-        {
-            return recording_bus_;
-        }
-
         /// @brief Strips a path down to its file name without an extension.
         /// @param path The path to reduce.
         /// @return The stem, or "" for a path that ends in a separator.
         static std::string path_stem(const std::string& path);
 
     private:
-        /// @brief One playback track's control-thread metadata; the audible state lives in player_.
-        struct TrackInfo
+        /// @brief Holds a lane's name and colour; what it plays is in arrangement_.
+        struct LaneInfo
         {
                 std::string name;     ///< Holds the lane's display name.
                 TrackColor color = 0; ///< Holds the lane's colour, packed as 0xRRGGBBAA.
-                std::vector<ClipPlacement> clips; ///< Holds the lane's clips, in start_frame order.
+                std::string rendered; ///< Holds the file played instead of the clips, or "".
         };
 
-        /// @brief Drops a lane from the list, republishes every lane that moved down onto the player
-        /// lane it now occupies, silences the lane the list no longer reaches, and lowers the re-amp
-        /// and record indices that pointed above it.
-        /// @param index Lane index; out of range does nothing and reports failure.
-        /// @param error_out Receives the first failure message a republished lane produced.
-        /// @return True when every lane that moved down was republished.
+        /// @brief Drops a lane from the list, plays the lanes that moved down where they now lie,
+        /// silences the lane the list no longer reaches, and lowers every index that pointed above
+        /// it.
+        /// @return False, with the reason, when there is no such lane.
         bool erase_track(std::size_t index, std::string& error_out);
 
         /// @brief Lists the files a lane's clips read that no other lane's clips read.
@@ -379,62 +335,40 @@ class SessionTimeline
         /// @return The paths, each once; empty for an index out of range.
         std::vector<std::string> files_only_track_reads(std::size_t index) const;
 
-        /// @brief Returns the take a path was loaded into, loading the file the first time a clip
-        /// names it so two clips of one file hold one copy of its samples.
-        /// @param path Filesystem path to the WAV file.
-        /// @param error_out Receives the failure message when the file will not parse.
-        /// @return The borrowed take, or nullptr when the file will not parse.
-        const SushiDSP::Take* take_for_path(const std::string& path, std::string& error_out);
+        /// @brief Shows an arrangement: asks for the files it names, lets the others go and plays
+        /// it.
+        void show(Arrangement next);
 
-        /// @brief Drops every path no lane's clip names any more, so takes_by_path_ never hands out
-        /// a take the library is free to collect.
-        void forget_unused_takes();
+        /// @brief Builds what the player reads of a lane: its rendered file or its clips.
+        std::unique_ptr<SushiDSP::TrackTimeline> played_lane(std::size_t index);
 
-        /// @brief Joins a take folder and a file name the way RecordingBus does, so a stopped
-        /// recording's clip names the file the recorder actually wrote.
-        /// @param folder Directory the file lives in; may be empty.
-        /// @param file_name Name of the file inside that directory.
-        /// @return The joined path.
-        static std::string join_take_path(const std::string& folder, const std::string& file_name);
+        /// @brief Gives the clips of files that came in their lengths, and plays every lane.
+        void publish_lanes();
 
-        /// @brief Reads a WAV file into a take, or reports why it could not be read.
-        /// @param path Filesystem path to the WAV file.
-        /// @param error_out Receives the failure message when the load fails.
-        /// @return The take, or nullptr on failure.
-        std::unique_ptr<SushiDSP::Take> load_take(const std::string& path, std::string& error_out);
+        /// @brief Names the rate, the block size and the width the timeline was prepared at.
+        SushiDSP::PrepareInfo info_;
 
-        /// @brief Reads the takes, writes the recordings and deletes the files of a removed lane.
         SushiDSP::host::AudioFiles& files_;
         SushiDSP::Transport transport_;
+        SushiDSP::MusicalClock musical_clock_;
+        SushiDSP::Metronome metronome_;
         SushiDSP::TrackPlayer player_;
         SushiDSP::TrackPlayer reamp_player_;
-        SushiDSP::RecordingBus recording_bus_;
-        std::vector<TrackInfo> tracks_;
+
+        /// @brief Holds the lanes' names and colours, one entry for each lane of arrangement_.
+        std::vector<LaneInfo> lanes_;
+
+        Arrangement arrangement_;
+        ArrangementHistory history_;
+
+        /// @brief Holds the takes the clips play. Declared after player_, whose library owns them.
+        TakeStore takes_;
+
+        RulerSpan span_;
         std::optional<std::size_t> reamp_track_;
-        std::string take_folder_;
-
-        /// @brief Maps a clip's path to the take player_'s library owns for it, holding only paths
-        /// some lane's clip still names.
-        std::unordered_map<std::string, const SushiDSP::Take*> takes_by_path_;
-
-        /// @brief Maps a re-amped clip's path to the take reamp_player_'s own library owns for it.
-        std::unordered_map<std::string, const SushiDSP::Take*> reamp_takes_by_path_;
-
-        /// @brief Holds the tempo and the meter the ruler and the click read.
-        SushiDSP::MusicalClock musical_clock_;
-
-        /// @brief Holds the click the host adds after both recorder legs are written.
-        SushiDSP::Metronome metronome_;
-
-        /// @brief Holds the rate the session was prepared at, in hertz.
-        double sample_rate_ = 0.0;
-
-        /// @brief Holds the lane a stopped recording's dry file becomes a clip on.
         std::optional<std::size_t> record_track_;
+        std::optional<std::size_t> selected_track_;
 
-        /// @brief Holds the name the armed take's two files were built from.
-        std::string record_take_name_;
-
-        /// @brief Holds the transport frame arm_recording() stamped.
-        std::uint64_t armed_frame_ = 0;
+        /// @brief Records onto the lanes; declared last, since it is built on the members above.
+        SessionRecorder recorder_;
 };

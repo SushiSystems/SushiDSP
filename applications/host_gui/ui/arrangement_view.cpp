@@ -21,833 +21,342 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
+
 /**
  * @file arrangement_view.cpp
- * @brief Implements the arrangement view and the route a dropped file takes onto a lane.
- * @author Mustafa Garip
+ * @brief Implements the tracks on their timeline.
+ * @author Mustafa Garip & Sushi Systems
  */
 
 #include "ui/arrangement_view.hpp"
 
-#include "session_file.hpp"
-
-#include <utility>
-#include <exception>
 #include <algorithm>
-#include <array>
+#include <cmath>
 #include <cstdint>
-#include <cstdio>
-#include <filesystem>
-#include <optional>
-#include <vector>
+
+#include <SushiDSP/nodes/capture/transport.hpp>
 
 #include "audio_import_cache.hpp"
-
-#include "ui/arrangement_layout.hpp"
-#include "ui/divider.hpp"
-#include "ui/musical_time_text.hpp"
-#include "ui/text_field.hpp"
+#include "file_name.hpp"
+#include "ui/musical_grid.hpp"
+#include "ui/project_bar.hpp"
+#include "ui/region.hpp"
+#include "ui/scroll_bar.hpp"
 #include "ui/theme.hpp"
+#include "ui/widgets.hpp"
 
 namespace ui
 {
     namespace
     {
-        /// @brief How many lanes the view lays out, one per playback track.
-        constexpr std::size_t K_LANE_COUNT = SushiDSP::TrackPlayer::K_MAX_TRACKS;
+        /// @brief Holds the width of the headers.
+        constexpr float K_HEADERS = 232.0f;
 
-        /// @brief Width of the colour strip down a lane header's leading edge, in pixels.
-        constexpr float K_COLOR_STRIP_WIDTH = 5.0f;
+        /// @brief Holds the height of the scroll bar under the lanes with its margin.
+        constexpr float K_SCROLL = 18.0f;
 
-        /// @brief Where a lane header's controls start, clear of the colour strip, in pixels.
-        constexpr float K_HEADER_INSET = 11.0f;
+        /// @brief Holds the share of a view the wheel scrolls by at one notch.
+        constexpr float K_WHEEL_SHARE = 0.12f;
 
-        /// @brief Characters a lane's name box holds, terminator included.
-        constexpr std::size_t K_NAME_CAPACITY = 64;
+        /// @brief Holds how far a notch moves the lanes up or down, in units.
+        constexpr float K_WHEEL_DOWN = 48.0f;
 
-        /// @brief The header column's narrowest and the grid's narrowest width, in pixels.
-        constexpr DividerLimits K_HEADER_DIVIDER_LIMITS{120.0f, 160.0f};
-
-        /// @brief The width of the divider strip between the header column and the grid.
-        constexpr float K_HEADER_DIVIDER_THICKNESS = 14.0f;
-
-        /// @brief The height of the bar ruler above the lanes, in pixels.
-        constexpr float K_RULER_HEIGHT = 26.0f;
-
-        /// @brief Holds the gap between two rows of a track's header, in pixels.
-        constexpr float K_HEADER_ROW_GAP = 4.0f;
-
-        /// @brief Holds the space above the first and under the last row of a header, in pixels.
-        constexpr float K_HEADER_PADDING = 6.0f;
-
-        /// @brief Returns a lane's height: three rows of controls at the font in use.
-        float lane_height()
+        /// @brief Counts the rows of takes each lane shows.
+        std::vector<std::uint32_t> open_takes(const Arrangement& arrangement,
+                                              const TimelineLook& look)
         {
-            return 3.0f * ImGui::GetFrameHeight() + 2.0f * K_HEADER_ROW_GAP +
-                   2.0f * K_HEADER_PADDING;
-        }
-
-        /// @brief Returns the top of one of a header's three rows, from the header's own top.
-        float header_row_y(int row)
-        {
-            return K_HEADER_PADDING +
-                   static_cast<float>(row) * (ImGui::GetFrameHeight() + K_HEADER_ROW_GAP);
-        }
-
-        /// @brief Returns the width a button of one label takes.
-        float button_width(const char* label)
-        {
-            return ImGui::CalcTextSize(label).x + 2.0f * ImGui::GetStyle().FramePadding.x;
-        }
-
-        /// @brief The gap between two lanes, in pixels.
-        constexpr float K_LANE_GAP = 2.0f;
-
-        /// @brief The narrowest zoom the view offers, in pixels a frame covers.
-        constexpr double K_MINIMUM_ZOOM = 0.00002;
-
-        /// @brief The widest zoom the view offers, in pixels a frame covers.
-        constexpr double K_MAXIMUM_ZOOM = 0.05;
-
-        /// @brief What one wheel notch multiplies the zoom by.
-        constexpr double K_ZOOM_STEP = 1.25;
-
-        /// @brief Index meaning no clip is being dragged.
-        constexpr std::size_t K_NO_CLIP = static_cast<std::size_t>(-1);
-
-        /// @brief Names the clip the pointer is dragging and the frame it started at.
-        struct ClipDrag
-        {
-                std::size_t track = 0;              ///< Holds the lane the clip sits on.
-                std::size_t clip_index = K_NO_CLIP; ///< Holds the clip's index in start order.
-                std::uint64_t origin_frame = 0;     ///< Holds the frame the drag started at.
-        };
-
-        /// @brief Reports whether a drag names a clip.
-        /// @param drag The drag to test.
-        bool drag_is_live(const ClipDrag& drag)
-        {
-            return drag.clip_index != K_NO_CLIP;
-        }
-
-        /// @brief Names a file by its stem alone, so a clip is labelled with what the take is
-        /// called rather than where it lives.
-        /// @param path The file's path.
-        /// @return The stem, or "clip" for a path with none.
-        std::string file_stem(const std::string& path)
-        {
-            const std::string stem = std::filesystem::path(path).stem().string();
-            return stem.empty() ? std::string("clip") : stem;
-        }
-
-        /// @brief Moves the scroll so the frame under a canvas x stays under it while the zoom
-        /// changes.
-        /// @param scale In/out: the scale being zoomed.
-        /// @param canvas_x The x the zoom pivots about.
-        /// @param factor What the zoom is multiplied by.
-        void zoom_about(TimelineScale& scale, float canvas_x, double factor)
-        {
-            const std::uint64_t anchor = scale.frame_of_x(canvas_x);
-            const double zoom =
-                std::clamp(scale.pixels_per_frame() * factor, K_MINIMUM_ZOOM, K_MAXIMUM_ZOOM);
-
-            scale.set_pixels_per_frame(zoom);
-
-            const double origin =
-                static_cast<double>(anchor) - static_cast<double>(canvas_x) / zoom;
-            scale.set_scroll_frames(origin > 0.0 ? static_cast<std::uint64_t>(origin) : 0u);
-        }
-
-        /// @brief Scrolls the shared origin by a pixel distance, clamped at frame zero.
-        /// @param scale In/out: the scale being scrolled.
-        /// @param pixels How far to scroll, negative towards the timeline's front.
-        void scroll_by_pixels(TimelineScale& scale, float pixels)
-        {
-            const double moved = static_cast<double>(scale.scroll_frames()) +
-                                 static_cast<double>(pixels) / scale.pixels_per_frame();
-            scale.set_scroll_frames(moved > 0.0 ? static_cast<std::uint64_t>(moved) : 0u);
-        }
-
-        /// @brief Draws the toolbar above the ruler: the zoom, the snap and the clip counter.
-        /// @param rig The rig whose lanes the counter reads.
-        /// @param scale In/out: the zoom the buttons change.
-        /// @param snap In/out: the snap the combo chooses.
-        void draw_toolbar(RigController& rig, TimelineScale& scale, SnapMode& snap)
-        {
-            if (ImGui::SmallButton("-"))
+            std::vector<std::uint32_t> takes;
+            for (std::size_t lane = 0; lane < arrangement.lanes.size(); ++lane)
             {
-                zoom_about(scale, 0.0f, 1.0 / K_ZOOM_STEP);
+                const std::uint32_t count = layer_count(arrangement.lanes[lane]);
+                takes.push_back(count > 1 && look.open_lanes.count(lane) != 0 ? count : 0);
             }
-            ImGui::SameLine();
-            if (ImGui::SmallButton("+"))
-            {
-                zoom_about(scale, 0.0f, K_ZOOM_STEP);
-            }
-            ImGui::SameLine();
-            if (ImGui::SmallButton("|<"))
-            {
-                scale.set_scroll_frames(0u);
-            }
-
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(104.0f);
-            int chosen = static_cast<int>(snap);
-            if (ImGui::Combo("##snap", &chosen, "Snap off\0Snap beat\0Snap bar\0"))
-            {
-                snap = static_cast<SnapMode>(chosen);
-            }
-
-            std::size_t placed = 0;
-            for (std::size_t lane = 0; lane < rig.track_count(); ++lane)
-            {
-                placed += rig.clip_count(lane);
-            }
-
-            ImGui::SameLine();
-            ImGui::TextColored(to_imvec4(palette().muted_text), "%zu clips", placed);
+            return takes;
         }
 
-        /// @brief Draws the line naming what the import worker is decoding, so a song that takes
-        /// seconds to convert says so instead of appearing to do nothing.
-        /// @param imports The queue whose progress is reported.
-        void draw_import_notice(const SushiDSP::host::AudioImportQueue& imports)
+        /// @brief Names the file being decoded and how many wait behind it.
+        void draw_decoding(const Canvas& canvas, const Rect& rect,
+                           const SushiDSP::host::AudioImportQueue& imports)
         {
             const std::string decoding = imports.decoding();
             if (decoding.empty())
             {
                 return;
             }
-
             const std::size_t counted = imports.pending();
-            const std::size_t queued = counted > 0u ? counted - 1u : 0u;
-            const std::string name = std::filesystem::path(decoding).filename().string();
-            if (queued == 0)
+            std::string line = "Reading " + file_name_of(decoding);
+            if (counted > 1)
             {
-                ImGui::TextColored(to_imvec4(palette().accent), "Decoding %s...", name.c_str());
+                line += ", " + std::to_string(counted - 1) + " waiting";
             }
-            else
-            {
-                ImGui::TextColored(to_imvec4(palette().accent), "Decoding %s... (%zu waiting)",
-                                   name.c_str(), queued);
-            }
+            canvas.text_within({rect.x + 6.0f, rect.centre().y}, rect.w - 12.0f, line,
+                               {FontFace::Condensed, 13.0f, palette().accent});
         }
 
-        /// @brief Draws the project row: the project's path with New, Open and Save, and the
-        /// export of the mix with its file and format.
-        /// @param status In/out: the last refusal or the last thing done.
-        void draw_project_row(Session& session, SessionBounce& bounce,
-                              const std::string& hrtf_path, std::string& status)
+        /// @brief Draws the line where the tape stands down a height.
+        void draw_playhead(const Canvas& canvas, float x, Vec2 size, bool has_head)
         {
-            static char project_path[256] = "project.sdproject";
-            static char export_path[256] = "mix.wav";
-            static int export_format = 0;
-
-            std::string finished;
-            if (bounce.take_result(finished))
+            if (x < 0.0f || x > size.x)
             {
-                status = finished.empty() ? std::string("Exported ") + export_path
-                                          : "Export failed: " + finished;
-            }
-
-            ImGui::TextUnformatted("Project");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(240.0f);
-            ImGui::InputText("##project_path", project_path, sizeof(project_path));
-            ImGui::SameLine();
-            if (ImGui::Button("New"))
-            {
-                ImGui::OpenPopup("new_project");
-            }
-            if (ImGui::BeginPopup("new_project"))
-            {
-                ImGui::TextUnformatted("Start a new project? What is not saved is lost.");
-                if (ImGui::Button("Start new"))
-                {
-                    new_project(session);
-                    status.clear();
-                    ImGui::CloseCurrentPopup();
-                }
-                ImGui::SameLine();
-                if (ImGui::Button("Cancel"))
-                {
-                    ImGui::CloseCurrentPopup();
-                }
-                ImGui::EndPopup();
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Open"))
-            {
-                try
-                {
-                    std::string text;
-                    if (read_text_file(project_path, text, status))
-                    {
-                        session_from_json(session, text);
-                        status = std::string("Opened ") + project_path;
-                    }
-                }
-                catch (const std::exception& refusal)
-                {
-                    status = std::string("Open failed: ") + refusal.what();
-                }
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Save"))
-            {
-                try
-                {
-                    // The project is serialized before the file is opened, which truncates it.
-                    const std::string text = session_to_json(session);
-                    if (write_text_file(project_path, text, status))
-                    {
-                        status = std::string("Saved ") + project_path;
-                    }
-                }
-                catch (const std::exception& refusal)
-                {
-                    status = std::string("Save failed: ") + refusal.what();
-                }
-            }
-
-            ImGui::SameLine(0.0f, 24.0f);
-            if (bounce.running())
-            {
-                ImGui::ProgressBar(bounce.progress(), ImVec2(140.0f, 0.0f), "Exporting");
                 return;
             }
-            if (ImGui::Button("Export"))
+            const Color color = palette().accent;
+            canvas.fill({x - 0.75f, 0.0f, 1.5f, size.y}, color);
+            if (has_head)
             {
-                ImGui::OpenPopup("export_mix");
-            }
-            if (ImGui::BeginPopup("export_mix"))
-            {
-                ImGui::TextUnformatted("Export the mix of every track");
-                ImGui::SetNextItemWidth(280.0f);
-                ImGui::InputText("file", export_path, sizeof(export_path));
-                ImGui::SetNextItemWidth(280.0f);
-                ImGui::Combo("format", &export_format,
-                             "WAV, 16-bit\0WAV, 32-bit float\0MP3, 320 kbit/s\0MP3, 192 kbit/s\0");
-                if (ImGui::Button("Export"))
-                {
-                    try
-                    {
-                        BounceRequest request;
-                        request.session_json = session_to_json(session);
-                        request.path = export_path;
-                        request.hrtf_path = hrtf_path;
-                        request.info = session.info();
-                        request.format = export_format == 0   ? BounceFormat::Wav16
-                                         : export_format == 1 ? BounceFormat::Wav32Float
-                                                              : BounceFormat::Mp3;
-                        request.mp3_kilobits_per_second = export_format == 3 ? 192 : 320;
-                        status = bounce.start(std::move(request))
-                                     ? std::string("Exporting ") + export_path
-                                     : std::string("An export is already running.");
-                    }
-                    catch (const std::exception& refusal)
-                    {
-                        status = std::string("Export failed: ") + refusal.what();
-                    }
-                    ImGui::CloseCurrentPopup();
-                }
-                ImGui::SameLine();
-                if (ImGui::Button("Cancel"))
-                {
-                    ImGui::CloseCurrentPopup();
-                }
-                ImGui::EndPopup();
-            }
-        }
-
-        /// @brief Draws one track's header: the name, the rig button that selects the track, the
-        /// rig bypass, the level, the arm, mute and solo buttons and the pan.
-        /// @param session The session whose track the header drives.
-        /// @param index The track.
-        /// @param origin The strip's top-left in screen pixels.
-        /// @param header_width The header strip's width.
-        /// @param names In/out: the name boxes' character buffers.
-        /// @param error_out In/out: the last refusal.
-        void draw_lane_header(Session& session, std::size_t index, ImVec2 origin,
-                              float header_width,
-                              std::array<std::array<char, K_NAME_CAPACITY>, K_LANE_COUNT>& names,
-                              std::optional<std::size_t>& remove_request, std::string& error_out)
-        {
-            RigController& rig = session.selected_rig();
-            TrackStrip strip = session.strip(index);
-            bool strip_changed = false;
-            const bool is_selected = session.selected() == index;
-            ImDrawList* draw = ImGui::GetWindowDrawList();
-
-            draw->AddRectFilled(origin, ImVec2(origin.x + header_width, origin.y + lane_height()),
-                                to_imu32(is_selected ? rgba(52, 52, 62) : rgba(38, 38, 44)), 4.0f);
-            if (is_selected)
-            {
-                draw->AddRect(origin, ImVec2(origin.x + header_width, origin.y + lane_height()),
-                              to_imu32(rgba(214, 168, 74)), 4.0f);
-            }
-
-            // Strip click: palette; header right-click: removal; see applications/host_gui/ui/README.md.
-            ImGui::SetCursorScreenPos(origin);
-            ImGui::InvisibleButton("color", ImVec2(K_COLOR_STRIP_WIDTH, lane_height()));
-            const bool color_hovered = ImGui::IsItemHovered();
-            draw->AddRectFilled(origin,
-                                ImVec2(origin.x + K_COLOR_STRIP_WIDTH, origin.y + lane_height()),
-                                rig.track_color(index), 4.0f);
-            if (color_hovered)
-            {
-                ImGui::SetTooltip("Track colour; right-click the lane to remove it");
-            }
-            if (ImGui::IsItemClicked())
-            {
-                ImGui::OpenPopup("palette");
-            }
-            if (ImGui::BeginPopup("palette"))
-            {
-                for (std::size_t entry = 0; entry < SessionTimeline::palette_size(); ++entry)
-                {
-                    if (entry != 0)
-                    {
-                        ImGui::SameLine(0.0f, 4.0f);
-                    }
-                    ImGui::PushID(static_cast<int>(entry));
-                    const ImVec2 swatch = ImGui::GetCursorScreenPos();
-                    if (ImGui::InvisibleButton("swatch", ImVec2(18.0f, 18.0f)))
-                    {
-                        rig.set_track_color(index, SessionTimeline::palette_color(entry));
-                        ImGui::CloseCurrentPopup();
-                    }
-                    ImGui::GetWindowDrawList()->AddRectFilled(
-                        swatch, ImVec2(swatch.x + 18.0f, swatch.y + 18.0f),
-                        SessionTimeline::palette_color(entry), 3.0f);
-                    ImGui::PopID();
-                }
-                ImGui::EndPopup();
-            }
-
-            // Every row spans the header: the name takes what the three buttons leave.
-            const float row_width = header_width - K_HEADER_INSET - 8.0f;
-            const float buttons_width =
-                button_width("rig") + button_width("byp") + button_width("x") + 3.0f * 4.0f;
-            ImGui::SetCursorScreenPos(
-                ImVec2(origin.x + K_HEADER_INSET, origin.y + header_row_y(0)));
-            ImGui::SetNextItemWidth(std::max(row_width - buttons_width, 40.0f));
-            if (TextField("##name", names[index].data(), K_NAME_CAPACITY, rig.track_name(index)))
-            {
-                rig.set_track_name(index, names[index].data());
-            }
-
-            // The rig button selects the track, so the rig view shows this track's rig.
-            ImGui::SameLine(0.0f, 4.0f);
-            ImGui::PushStyleColor(ImGuiCol_Button,
-                                  to_imvec4(is_selected ? rgba(150, 118, 52) : rgba(52, 52, 60)));
-            if (ImGui::Button("rig"))
-            {
-                session.select(index);
-            }
-            ImGui::PopStyleColor();
-            if (ImGui::IsItemHovered())
-            {
-                const std::string& preset = session.preset_path(index);
-                ImGui::SetTooltip("Select this track: the rig view shows its rig, and the preset "
-                                  "in the top bar saves and loads it.\n%s",
-                                  preset.empty() ? "No preset loaded." : preset.c_str());
-            }
-
-            ImGui::SameLine(0.0f, 4.0f);
-            ImGui::PushStyleColor(ImGuiCol_Button, to_imvec4(strip.rig_bypassed ? rgba(120, 120, 130)
-                                                                               : rgba(52, 52, 60)));
-            if (ImGui::Button("byp"))
-            {
-                strip.rig_bypassed = !strip.rig_bypassed;
-                strip_changed = true;
-            }
-            ImGui::PopStyleColor();
-            if (ImGui::IsItemHovered())
-            {
-                ImGui::SetTooltip("Pass this track's audio by its rig, for a play-along track");
-            }
-
-            ImGui::SameLine(0.0f, 4.0f);
-            if (ImGui::Button("x"))
-            {
-                remove_request = index;
-            }
-            if (ImGui::IsItemHovered())
-            {
-                ImGui::SetTooltip("Remove this track");
-            }
-
-            ImGui::SetCursorScreenPos(
-                ImVec2(origin.x + K_HEADER_INSET, origin.y + header_row_y(1)));
-            ImGui::SetNextItemWidth(row_width);
-            if (ImGui::SliderFloat("##level", &strip.level_db, -60.0f, 12.0f, "%+.1f dB"))
-            {
-                strip_changed = true;
-            }
-
-            ImGui::SetCursorScreenPos(
-                ImVec2(origin.x + K_HEADER_INSET, origin.y + header_row_y(2)));
-            const bool armed = rig.record_track().has_value() && *rig.record_track() == index;
-            ImGui::PushStyleColor(ImGuiCol_Button,
-                                  to_imvec4(armed ? rgba(196, 54, 46) : rgba(52, 52, 60)));
-            if (ImGui::Button("R"))
-            {
-                rig.set_record_track(armed ? std::optional<std::size_t>()
-                                           : std::optional<std::size_t>(index));
-                // What is played is heard through the rig of the track it is recorded onto.
-                if (!armed)
-                {
-                    session.select(index);
-                }
-            }
-            ImGui::PopStyleColor();
-
-            ImGui::SameLine(0.0f, 4.0f);
-            ImGui::PushStyleColor(ImGuiCol_Button,
-                                  to_imvec4(strip.muted ? rgba(184, 148, 40) : rgba(52, 52, 60)));
-            if (ImGui::Button("M"))
-            {
-                strip.muted = !strip.muted;
-                strip_changed = true;
-            }
-            ImGui::PopStyleColor();
-
-            ImGui::SameLine(0.0f, 4.0f);
-            ImGui::PushStyleColor(ImGuiCol_Button,
-                                  to_imvec4(strip.soloed ? rgba(64, 152, 196) : rgba(52, 52, 60)));
-            if (ImGui::Button("S"))
-            {
-                strip.soloed = !strip.soloed;
-                strip_changed = true;
-            }
-            ImGui::PopStyleColor();
-
-            ImGui::SameLine(0.0f, 8.0f);
-            ImGui::SetNextItemWidth(std::max(
-                row_width - button_width("R") - button_width("M") - button_width("S") - 16.0f,
-                40.0f));
-            if (ImGui::SliderFloat("##pan", &strip.pan, -1.0f, 1.0f, "pan %.2f"))
-            {
-                strip_changed = true;
-            }
-            if (strip_changed)
-            {
-                session.set_strip(index, strip);
-            }
-        }
-
-        /// @brief Draws one lane's clips and runs their drag and their right-click menu.
-        /// @param rig The rig whose clips the lane holds.
-        /// @param scale The zoom and scroll every lane shares.
-        /// @param snap What a dragged clip's frame is rounded to.
-        /// @param origin The canvas's top-left in screen pixels.
-        /// @param canvas_width The canvas width in pixels.
-        /// @param drag In/out: the clip the pointer is dragging, if any.
-        /// @param error_out In/out: the last refusal.
-        void draw_lane_clips(RigController& rig, const TimelineScale& scale, SnapMode snap,
-                             std::size_t index, ImVec2 origin, float canvas_width, ClipDrag& drag,
-                             std::string& error_out)
-        {
-            ImDrawList* draw = ImGui::GetWindowDrawList();
-            const SushiDSP::MusicalClock& clock = rig.musical_clock();
-            const std::size_t count = rig.clip_count(index);
-
-            for (std::size_t clip_index = 0; clip_index < count; ++clip_index)
-            {
-                const RigController::ClipPlacement placement = rig.clip(index, clip_index);
-                const bool dragged =
-                    drag_is_live(drag) && drag.track == index && drag.clip_index == clip_index;
-                const std::uint64_t start =
-                    dragged ? dragged_start_frame(scale, snap, clock, drag.origin_frame,
-                                                  ImGui::GetMouseDragDelta(ImGuiMouseButton_Left).x)
-                            : placement.start_frame;
-                const ClipSpan span = clip_span(scale, start, placement.length_frames);
-
-                if (span.right < 0.0f || span.left > canvas_width)
-                {
-                    continue;
-                }
-
-                const float left = std::max(span.left, 0.0f);
-                const float right = std::min(std::max(span.right, left + 2.0f), canvas_width);
-                const ImVec2 top_left(origin.x + left, origin.y + 3.0f);
-                const ImVec2 bottom_right(origin.x + right, origin.y + lane_height() - 3.0f);
-
-                draw->AddRectFilled(top_left, bottom_right,
-                                    to_imu32(dragged ? rgba(96, 132, 176) : rgba(64, 96, 136)),
-                                    4.0f);
-                draw->AddRect(top_left, bottom_right, to_imu32(palette().accent), 4.0f, 0, 1.0f);
-
-                const std::string label =
-                    file_stem(placement.path) + "  " + bar_beat_text(start, clock);
-                draw->PushClipRect(top_left, bottom_right, true);
-                draw->AddText(ImVec2(top_left.x + 5.0f, top_left.y + 4.0f),
-                              to_imu32(palette().text), label.c_str());
-                draw->PopClipRect();
-
-                // A clip's id is its start frame, unique on a lane; see applications/host_gui/ui/README.md.
-                std::array<char, 32> clip_id{};
-                std::snprintf(clip_id.data(), clip_id.size(), "clip%llu",
-                              static_cast<unsigned long long>(placement.start_frame));
-                ImGui::PushID(clip_id.data());
-                ImGui::SetCursorScreenPos(top_left);
-                ImGui::InvisibleButton("clip", ImVec2(std::max(bottom_right.x - top_left.x, 2.0f),
-                                                      bottom_right.y - top_left.y));
-
-                if (ImGui::IsItemActivated())
-                {
-                    drag.track = index;
-                    drag.clip_index = clip_index;
-                    drag.origin_frame = placement.start_frame;
-                }
-
-                if (dragged && ImGui::IsItemDeactivated())
-                {
-                    if (start != placement.start_frame)
-                    {
-                        rig.move_clip(index, clip_index, start, error_out);
-                    }
-                    drag.clip_index = K_NO_CLIP;
-                }
-
-                if (ImGui::BeginPopupContextItem("clip_menu"))
-                {
-                    ImGui::TextColored(to_imvec4(palette().muted_text), "%s", label.c_str());
-                    if (ImGui::MenuItem("Remove clip"))
-                    {
-                        rig.remove_clip(index, clip_index, error_out);
-                    }
-                    ImGui::EndPopup();
-                }
-                ImGui::PopID();
-            }
-        }
-
-        /// @brief Draws the bar numbers, the bar lines and the beat lines over the ruler and
-        /// down every lane.
-        /// @param lines The grid the canvas shows.
-        /// @param canvas_x The canvas's left edge in screen pixels.
-        /// @param top The ruler's top in screen pixels.
-        /// @param bottom The last lane's bottom in screen pixels.
-        void draw_grid(const std::vector<GridLine>& lines, float canvas_x, float top, float bottom)
-        {
-            ImDrawList* draw = ImGui::GetWindowDrawList();
-
-            for (const GridLine& line : lines)
-            {
-                const float x = canvas_x + line.x;
-                draw->AddLine(ImVec2(x, line.is_bar ? top : top + K_RULER_HEIGHT * 0.55f),
-                              ImVec2(x, bottom),
-                              to_imu32(line.is_bar ? rgba(84, 84, 96) : rgba(46, 46, 54)));
-
-                if (!line.is_bar)
-                {
-                    continue;
-                }
-
-                std::array<char, 24> text{};
-                std::snprintf(text.data(), text.size(), "%llu",
-                              static_cast<unsigned long long>(line.bar));
-                draw->AddText(ImVec2(x + 4.0f, top + 4.0f), to_imu32(palette().muted_text),
-                              text.data());
+                canvas.polygon({{x - 6.0f, size.y - 11.0f}, {x + 6.0f, size.y - 11.0f},
+                                {x, size.y}},
+                               color);
             }
         }
     } // namespace
 
-    bool route_file_drop(RigController& rig, const TimelineScale& scale, SnapMode snap,
-                         const std::string& path, ImVec2 canvas_position, std::size_t track,
-                         SushiDSP::host::AudioImportQueue& imports, std::string& error_out)
+    void ArrangementView::lay_out(const TracksDesks& desks, float height)
     {
-        const std::uint64_t start =
-            dropped_frame(scale, snap, rig.musical_clock(), canvas_position.x);
-        if (SushiDSP::host::AudioImportCache::can_import(path))
-        {
-            imports.request(path, track, start, rig.sample_rate());
-            error_out.clear();
-            return true;
-        }
-        return rig.place_clip(track, path, start, error_out);
+        drawn_.rows = lay_out_lanes(open_takes(desks.clips.arrangement(), state_.look), height);
+        const float below = std::max(height_of(drawn_.rows) - height, 0.0f);
+        scrolled_down_ = std::clamp(scrolled_down_, 0.0f, below);
     }
 
-    void DrawArrangementView(Session& session, TimelineScale& scale, SnapMode& snap,
-                             SushiDSP::host::AudioImportQueue& imports,
-                             std::string& arrangement_error, LaneGeometry& geometry_out,
-                             float& header_width, SessionBounce& bounce,
-                             const std::string& hrtf_path)
+    std::string ArrangementView::place_file(const TracksDesks& desks,
+                                            SushiDSP::host::AudioImportQueue& imports,
+                                            const std::string& path, const LanePlace& place) const
     {
-        static std::array<std::array<char, K_NAME_CAPACITY>, K_LANE_COUNT> names{};
-        static ClipDrag drag;
-        static std::optional<std::size_t> pending_removal;
-        std::optional<std::size_t> remove_request;
-        // Every track's rig forwards to the one timeline, so the selected one stands for it.
-        RigController& rig = session.selected_rig();
-
-        draw_project_row(session, bounce, hrtf_path, arrangement_error);
-        draw_toolbar(rig, scale, snap);
-
-        const SushiDSP::MusicalClock& clock = rig.musical_clock();
-        SushiDSP::Transport& transport = rig.transport();
-        ImDrawList* draw = ImGui::GetWindowDrawList();
-        const ImVec2 origin = ImGui::GetCursorScreenPos();
-        const float total_width = ImGui::GetContentRegionAvail().x;
-        const float canvas_x = origin.x + header_width + K_HEADER_DIVIDER_THICKNESS;
-        const float canvas_width =
-            std::max(total_width - header_width - K_HEADER_DIVIDER_THICKNESS, 32.0f);
-        const float lanes_top = origin.y + K_RULER_HEIGHT;
-        const float lanes_bottom =
-            lanes_top + static_cast<float>(rig.track_count()) * (lane_height() + K_LANE_GAP);
-
-        ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
-        ImGui::SetCursorScreenPos(ImVec2(origin.x + header_width, origin.y));
-        ImGui::BeginChild("##header_divider",
-                          ImVec2(K_HEADER_DIVIDER_THICKNESS, lanes_bottom - origin.y), false,
-                          ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
-        DrawDivider("header_divider", DividerAxis::Vertical, header_width, total_width,
-                    K_HEADER_DIVIDER_LIMITS, false);
-        ImGui::EndChild();
-        ImGui::PopStyleColor();
-
-        geometry_out.canvas_left = canvas_x;
-        geometry_out.canvas_top = lanes_top;
-        geometry_out.canvas_width = canvas_width;
-        geometry_out.lane_height = lane_height();
-        geometry_out.lane_stride = lane_height() + K_LANE_GAP;
-        geometry_out.lane_count = rig.track_count();
-
-        draw->AddRectFilled(ImVec2(canvas_x, origin.y),
-                            ImVec2(canvas_x + canvas_width, origin.y + K_RULER_HEIGHT),
-                            to_imu32(rgba(30, 30, 36)), 3.0f);
-        draw->AddRectFilled(ImVec2(canvas_x, lanes_top),
-                            ImVec2(canvas_x + canvas_width, lanes_bottom),
-                            to_imu32(rgba(22, 22, 26)));
-        draw_grid(grid_lines(scale, clock, canvas_width), canvas_x, origin.y, lanes_bottom);
-
-        ImGui::SetCursorScreenPos(ImVec2(canvas_x, origin.y));
-        ImGui::InvisibleButton("ruler", ImVec2(canvas_width, K_RULER_HEIGHT));
-        if (ImGui::IsItemActive())
+        const SushiDSP::MusicalClock& clock = desks.tape.musical_clock();
+        const TimelineLook& look = state_.look;
+        const std::uint64_t start =
+            look.is_snapping
+                ? snapped(place.frame, grid_step(look.scale, clock, look.feel), clock)
+                : place.frame;
+        if (SushiDSP::host::AudioImportCache::can_import(path))
         {
-            const float pointer = ImGui::GetIO().MousePos.x - canvas_x;
-            transport.seek(scale.snap(scale.frame_of_x(pointer), snap, clock));
+            imports.request(path, place.lane, start, desks.tape.sample_rate());
+            return "";
         }
+        std::string refusal;
+        return desks.lanes.place_clip(place.lane, path, start, refusal) ? "" : refusal;
+    }
 
-        const std::size_t lane_count = rig.track_count();
-        for (std::size_t index = 0; index < lane_count; ++index)
+    std::string ArrangementView::take_file(const TracksDesks& desks,
+                                           SushiDSP::host::AudioImportQueue& imports,
+                                           const std::string& path, ImVec2 screen)
+    {
+        const Vec2 point{(screen.x - drawn_.corner.x) / drawn_.scale,
+                         (screen.y - drawn_.corner.y) / drawn_.scale};
+        const bool is_inside = Rect{0.0f, 0.0f, drawn_.size.x, drawn_.size.y}.holds(point);
+        const std::optional<std::size_t> lane =
+            is_inside ? lane_at(drawn_.rows, point.y + scrolled_down_) : std::nullopt;
+        return lane.has_value()
+                   ? place_file(desks, imports, path,
+                                {state_.look.scale.frame_of_x(point.x), *lane})
+                   : "Drop the file on a lane.";
+    }
+
+    void ArrangementView::carry_out(Command command, const TracksDesks& desks)
+    {
+        ui::carry_out(command, desks, state_);
+    }
+
+    void ArrangementView::draw_headers(const Canvas& canvas, const Rect& rect,
+                                       const TracksDesks& desks, const Peaks& peaks)
+    {
+        canvas.fill({rect.x, rect.y, rect.w, Ruler::K_HEIGHT}, palette().bar);
+        std::string refusal;
+        if (text_button(canvas, "add_track",
+                        {rect.x + 6.0f, rect.y + 5.0f, rect.w - 12.0f, Ruler::K_HEIGHT - 10.0f},
+                        "+ Add track", std::nullopt, "Add a track with an empty rig") &&
+            !desks.tracks.add_track(refusal))
         {
-            const float lane_y =
-                lanes_top + static_cast<float>(index) * (lane_height() + K_LANE_GAP);
-
-            ImGui::PushID(static_cast<int>(index));
-            draw_lane_header(session, index, ImVec2(origin.x, lane_y), header_width, names,
-                             remove_request, arrangement_error);
-
-            ImGui::SetCursorScreenPos(ImVec2(canvas_x, lane_y));
-            ImGui::SetNextItemAllowOverlap();
-            ImGui::InvisibleButton("canvas", ImVec2(canvas_width, lane_height()));
-            if (ImGui::BeginDragDropTarget())
+            desks.notice.say(refusal, Notice::Tone::Refused);
+        }
+        const Rect under{rect.x, rect.y + Ruler::K_HEIGHT, rect.w, rect.h - Ruler::K_HEIGHT};
+        const Region region(canvas, "headers", under);
+        const Canvas inside = region.canvas().moved({0.0f, -scrolled_down_});
+        const Arrangement& arrangement = desks.clips.arrangement();
+        const std::size_t count = std::min(drawn_.rows.size(), desks.tracks.track_count());
+        for (std::size_t track = 0; track < count; ++track)
+        {
+            const LaneRow& row = drawn_.rows[track];
+            const TrackHeaders::Takes takes{layer_count(arrangement.lanes[track]), row.takes > 0};
+            if (headers_.draw(inside, {2.0f, row.top, rect.w - 4.0f, row.clip_height},
+                              {desks.tracks, desks.lanes, desks.freezer}, track, peaks[track],
+                              takes))
             {
-                if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("TAKE_FILE_PATH"))
+                if (state_.look.open_lanes.erase(track) == 0)
                 {
-                    const std::string path(static_cast<const char*>(payload->Data));
-                    const ImVec2 landed(ImGui::GetIO().MousePos.x - canvas_x, 0.0f);
-                    if (route_file_drop(rig, scale, snap, path, landed, index, imports,
-                                        arrangement_error))
-                    {
-                        arrangement_error.clear();
-                    }
+                    state_.look.open_lanes.insert(track);
                 }
-                ImGui::EndDragDropTarget();
             }
-
-            draw_lane_clips(rig, scale, snap, index, ImVec2(canvas_x, lane_y), canvas_width, drag,
-                            arrangement_error);
-            ImGui::PopID();
-
-            draw->AddLine(ImVec2(canvas_x, lane_y + lane_height()),
-                          ImVec2(canvas_x + canvas_width, lane_y + lane_height()),
-                          to_imu32(rgba(46, 46, 54)));
+            TrackHeaders::draw_takes(inside, rect.w, row, desks.clips, track);
         }
+    }
 
+    void ArrangementView::work_wheel(const Canvas& canvas, const Rect& rect)
+    {
+        const ImGuiIO& io = ImGui::GetIO();
+        const Vec2 point = canvas.from_screen(io.MousePos);
+        if (!ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows |
+                                    ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) ||
+            !rect.holds(point))
+        {
+            return;
+        }
+        TimelineScale& scale = state_.look.scale;
+        if (ImGui::IsMouseDragging(ImGuiMouseButton_Middle, 0.0f))
+        {
+            scroll_by(scale, -io.MouseDelta.x / canvas.scale());
+            scrolled_down_ -= io.MouseDelta.y / canvas.scale();
+        }
+        scroll_by(scale, -io.MouseWheelH * rect.w * K_WHEEL_SHARE);
+        if (io.MouseWheel == 0.0f)
+        {
+            return;
+        }
+        if (io.KeyCtrl)
+        {
+            zoom_about(scale, point.x - rect.x,
+                       std::pow(K_ZOOM_STEP, static_cast<double>(io.MouseWheel)));
+        }
+        else if (io.KeyShift)
+        {
+            scrolled_down_ -= io.MouseWheel * K_WHEEL_DOWN;
+        }
+        else
+        {
+            scroll_by(scale, -io.MouseWheel * rect.w * K_WHEEL_SHARE);
+        }
+    }
+
+    void ArrangementView::draw_timeline(const Canvas& canvas, const Rect& rect,
+                                        const TracksDesks& desks,
+                                        SushiDSP::host::AudioImportQueue& imports)
+    {
+        TimelineLook& look = state_.look;
+        state_.lanes_width = rect.w;
+        const SushiDSP::Transport& transport = desks.tape.transport();
+        const bool is_held = ImGui::IsMouseDown(ImGuiMouseButton_Left);
+        if (look.is_following && !is_held &&
+            transport.state() != SushiDSP::TransportState::Stopped)
+        {
+            bring_into_view(look.scale, transport.position_frames(), rect.w);
+        }
+        {
+            const Region region(canvas, "ruler", {rect.x, rect.y, rect.w, Ruler::K_HEIGHT});
+            ruler_.draw(region.canvas(), rect.w, desks.tape, look);
+            draw_playhead(region.canvas(), look.scale.x_of(transport.position_frames()),
+                          {rect.w, Ruler::K_HEIGHT}, true);
+        }
+        const Rect view{rect.x, rect.y + Ruler::K_HEIGHT, rect.w,
+                        rect.h - Ruler::K_HEIGHT - K_SCROLL};
+        drawn_.corner = canvas.at({view.x, view.y});
+        drawn_.size = {view.w, view.h};
+        drawn_.scale = canvas.scale();
+        std::optional<LaneCanvas::DroppedFile> dropped;
+        {
+            const Region region(canvas, "lanes", view);
+            const Canvas inside = region.canvas().moved({0.0f, -scrolled_down_});
+            dropped = lanes_.draw(
+                inside, {view.w, view.h + scrolled_down_}, drawn_.rows, look,
+                {desks.tracks, desks.lanes, desks.clips, desks.tape, desks.takes, state_.editor});
+            draw_playhead(region.canvas(), look.scale.x_of(transport.position_frames()),
+                          {view.w, view.h}, false);
+        }
+        draw_scroll_bar(canvas, {rect.x, rect.y + rect.h - K_SCROLL + 3.0f, rect.w, 13.0f},
+                        look.scale, arrangement_end(desks.clips.arrangement()));
+        work_wheel(canvas, {rect.x, rect.y, rect.w, rect.h - K_SCROLL});
+        if (dropped.has_value())
+        {
+            desks.notice.say(place_file(desks, imports, dropped->path, dropped->place),
+                             Notice::Tone::Refused);
+        }
+    }
+
+    void ArrangementView::draw_removal(const TracksDesks& desks)
+    {
         // Removing a track asks about its files every time; see applications/host_gui/ui/README.md.
-        ImGui::SetCursorScreenPos(ImVec2(
-            origin.x,
-            lanes_top + static_cast<float>(lane_count) * (lane_height() + K_LANE_GAP) + 4.0f));
-        if (ImGui::SmallButton("+ Add track"))
+        if (removal_.has_value() && !ImGui::IsPopupOpen("Remove track"))
         {
-            std::string error;
-            if (!session.add_track(error))
-            {
-                arrangement_error = error;
-            }
-        }
-
-        if (remove_request.has_value())
-        {
-            pending_removal = remove_request;
             ImGui::OpenPopup("Remove track");
         }
-        if (ImGui::BeginPopupModal("Remove track", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        if (!ImGui::BeginPopupModal("Remove track", nullptr,
+                                    ImGuiWindowFlags_AlwaysAutoResize |
+                                        ImGuiWindowFlags_NoSavedSettings))
         {
-            ImGui::TextUnformatted("Remove the lane, or the lane and the files it reads?");
-            std::string error;
-            if (ImGui::Button("Lane only"))
-            {
-                if (pending_removal.has_value() &&
-                    !session.remove_track(*pending_removal, false, error))
-                {
-                    arrangement_error = error;
-                }
-                pending_removal.reset();
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Lane and files"))
-            {
-                if (pending_removal.has_value() &&
-                    !session.remove_track(*pending_removal, true, error))
-                {
-                    arrangement_error = error;
-                }
-                pending_removal.reset();
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Cancel"))
-            {
-                pending_removal.reset();
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::EndPopup();
+            return;
         }
-
-        const float playhead_x = canvas_x + scale.x_of(transport.position_frames());
-        if (playhead_x >= canvas_x && playhead_x <= canvas_x + canvas_width)
+        ImGui::TextUnformatted("Remove the lane, or the lane and the files it reads?");
+        ImGui::Spacing();
+        const bool lane_only = ImGui::Button("Lane only");
+        ImGui::SameLine();
+        const bool lane_and_files = ImGui::Button("Lane and files");
+        ImGui::SameLine();
+        const bool is_cancelled =
+            ImGui::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape);
+        std::string refusal;
+        if ((lane_only || lane_and_files) && removal_.has_value())
         {
-            draw->AddLine(ImVec2(playhead_x, origin.y), ImVec2(playhead_x, lanes_bottom),
-                          to_imu32(rgba(220, 72, 60)), 1.6f);
-            draw->AddTriangleFilled(
-                ImVec2(playhead_x - 5.0f, origin.y), ImVec2(playhead_x + 5.0f, origin.y),
-                ImVec2(playhead_x, origin.y + 8.0f), to_imu32(rgba(220, 72, 60)));
-        }
-
-        const ImGuiIO& io = ImGui::GetIO();
-        if (ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) && io.MouseWheel != 0.0f)
-        {
-            const float pointer = io.MousePos.x - canvas_x;
-            if (io.KeyCtrl)
+            state_.look.open_lanes.clear();
+            if (!desks.tracks.remove_track(*removal_, lane_and_files, refusal))
             {
-                zoom_about(scale, pointer, io.MouseWheel > 0.0f ? K_ZOOM_STEP : 1.0 / K_ZOOM_STEP);
-            }
-            else
-            {
-                scroll_by_pixels(scale, -io.MouseWheel * canvas_width * 0.12f);
+                desks.notice.say(refusal, Notice::Tone::Refused);
             }
         }
-
-        ImGui::SetCursorScreenPos(ImVec2(origin.x, lanes_bottom + 4.0f));
-        draw_import_notice(imports);
-        if (!arrangement_error.empty())
+        if (lane_only || lane_and_files || is_cancelled)
         {
-            ImGui::TextColored(to_imvec4(rgba(220, 72, 60)), "%s", arrangement_error.c_str());
+            removal_.reset();
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
+
+    void ArrangementView::draw(const Canvas& canvas, Vec2 size, const TracksDesks& desks,
+                               SushiDSP::host::AudioImportQueue& imports)
+    {
+        canvas.fill({0.0f, 0.0f, size.x, size.y}, palette().background);
+        const std::optional<Command> asked =
+            draw_project_bar(canvas, size.x, desks.project, desks.clips, state_);
+        if (asked.has_value())
+        {
+            carry_out(*asked, desks);
+        }
+
+        Peaks peaks{};
+        for (std::size_t track = 0; track < desks.tracks.track_count(); ++track)
+        {
+            peaks[track] = desks.tracks.take_track_peak(track);
+        }
+        const float top = K_PROJECT_BAR_HEIGHT;
+        const float height = size.y - top;
+        {
+            const Region region(canvas, "inspector", {0.0f, top, TrackInspector::K_WIDTH, height});
+            const std::optional<std::size_t> removed = inspector_.draw(
+                region.canvas(), {TrackInspector::K_WIDTH, height},
+                {desks.tracks, desks.lanes, desks.clips, desks.freezer, state_.editor,
+                 desks.tape.sample_rate(), desks.notice, desks.page},
+                peaks[desks.tracks.selected()]);
+            removal_ = removed.has_value() ? removed : removal_;
+        }
+
+        lay_out(desks, height - Ruler::K_HEIGHT - K_SCROLL);
+        const float left = TrackInspector::K_WIDTH + K_HEADERS;
+        const float right = state_.has_master ? MasterPanel::K_WIDTH : 0.0f;
+        const Rect headers{TrackInspector::K_WIDTH, top, K_HEADERS, height - K_SCROLL};
+        draw_headers(canvas, headers, desks, peaks);
+        draw_decoding(canvas, {headers.x, size.y - K_SCROLL, headers.w, K_SCROLL}, imports);
+        draw_timeline(canvas, {left, top, size.x - left - right, height}, desks, imports);
+        if (state_.has_master)
+        {
+            const Region region(canvas, "master", {size.x - right, top, right, height});
+            master_.draw(region.canvas(), {right, height}, desks.master);
+        }
+        draw_removal(desks);
+
+        if (const std::optional<std::string> chosen = state_.import.draw())
+        {
+            const std::uint64_t playhead = desks.tape.transport().position_frames();
+            desks.notice.say(
+                place_file(desks, imports, *chosen, {playhead, desks.tracks.selected()}),
+                Notice::Tone::Refused);
         }
     }
 } // namespace ui

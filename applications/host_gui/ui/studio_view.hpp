@@ -1,0 +1,103 @@
+/**************************************************************************/
+/* studio_view.hpp                                                        */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiDSP                                */
+/*                https://github.com/SushiSystems/SushiDSP                */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file studio_view.hpp
+ * @brief Declares the 3D view of the rooms the cabinets stand in.
+ * @author Mustafa Garip & Sushi Systems
+ * @see docs/design/GUI_UX_REDESIGN/STUDIO.md
+ */
+
+#pragma once
+
+#include <optional>
+#include <string>
+
+#include <SushiDSP/nodes/room/microphone_model.hpp>
+#include <SushiDSP/nodes/room/room_preset.hpp>
+
+#include "cabinet_responses.hpp"
+#include "chain_edits.hpp"
+#include "room_edits.hpp"
+#include "slot_settings.hpp"
+#include "ui/canvas.hpp"
+#include "ui/page.hpp"
+#include "ui/room_inspector.hpp"
+#include "ui/studio_hand.hpp"
+#include "ui/studio_selection.hpp"
+#include "ui/studio_stage.hpp"
+
+namespace ui
+{
+    /// @brief Shows every room of the rig in 3D, side by side, or one of them alone. Cabinets,
+    /// microphones, the listener and the furniture are moved by hand; a cabinet dropped on another
+    /// room's floor moves there. A room is taken from the shipped ones or edited freely.
+    class StudioView
+    {
+        public:
+            /// @brief Holds what the view shows and changes outside itself.
+            struct Surroundings
+            {
+                    ChainEdits& chain;           ///< Holds the chain with the cabinets.
+                    RoomEdits& rooms;            ///< Holds the rooms.
+                    SlotSettings& slots;         ///< Holds the settings of the slots.
+                    CabinetResponses& responses; ///< Holds the cabinets' impulse responses.
+            };
+
+            /// @brief Binds the view to the folder impulse responses are looked for in.
+            explicit StudioView(std::string response_directory);
+
+            /// @brief Forgets the selection and the camera, for another rig.
+            void reset();
+
+            /// @brief Draws the view and carries out its edits.
+            /// @param size The view's size, the bar under it included.
+            /// @param page The page on show; the bar's mixer button turns it.
+            void draw(const Canvas& canvas, Vec2 size, const Surroundings& around, Page& page);
+
+            /// @brief Moves everything in the room worked on into a shipped room.
+            void move_into(RoomEdits& rooms, SushiDSP::room::RoomKind kind);
+
+            /// @brief Reads the room and the item someone works on.
+            const StudioSelection& selection() const noexcept;
+
+        private:
+            /// @brief Follows the cabinet selected in the chain.
+            void follow(const ChainEdits& chain);
+
+            /// @brief Draws the rooms and hands them the pointer.
+            void draw_rooms(const Canvas& canvas, const Rect& view, const Surroundings& around);
+
+            /// @brief Draws the pane that edits the room by number.
+            void draw_inspector(const Canvas& canvas, const Rect& side,
+                                const Surroundings& around);
+
+            std::string response_directory_;
+            RoomInspector inspector_;
+            StudioStage stage_;
+            StudioHand hand_;
+            StudioSelection selection_;
+            std::optional<SlotId> followed_;
+            bool inspector_open_ = true;
+    };
+} // namespace ui

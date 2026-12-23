@@ -29,6 +29,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -37,10 +38,21 @@
 
 namespace SushiDSP
 {
-    /// @brief A gear-panel grouping label for a NodeRegistry entry (e.g. "Distortion", "Amp").
+    /// @brief Names what a product is to a rig, which decides the places that take it.
+    enum class NodeRole : std::uint8_t
+    {
+        Pedal,     /**< A stompbox. */
+        RackUnit,  /**< A rack unit; it goes wherever a pedal goes. */
+        Amplifier, /**< An amplifier head. */
+        Cabinet,   /**< A speaker cabinet. */
+        Internal   /**< A routing or room element no one places by hand. */
+    };
+
+    /// @brief Holds the heading a product stands under in a gear panel, and its role in a rig.
     struct NodeCategory
     {
-            const char* name;
+            const char* name; ///< Holds the heading, e.g. "Distortion".
+            NodeRole role;    ///< Holds the role.
     };
 
     /// @brief One constructible product: its descriptor plus its gear-panel category.
@@ -56,7 +68,7 @@ namespace SushiDSP
     const std::vector<NodeEntry>& node_registry();
 
     /// @brief Constructs a node by its NodeDescriptor::id.
-    /// @param id The product id, e.g. "sushidsp.tubescreamer".
+    /// @param id The product id, e.g. "sushidsp.tubedreamer".
     /// @param info Sample rate, max block size, and channel count for the new node.
     /// @return The constructed node, or nullptr if id is not registered.
     std::unique_ptr<AudioNode> make_node(const char* id, const PrepareInfo& info);

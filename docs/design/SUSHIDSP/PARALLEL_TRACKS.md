@@ -45,23 +45,23 @@ graph's stereo routing and nothing from the circuit core. "The room path" descri
 | 1 | `EarlyReflectionRenderer`, `RoomRenderSet`, `RoomHost`, and `RoomNode` swapping sets under a raised cosine, registered as `sushidsp.room` | built |
 | 2 | `EyringDecay`, `LateReverbDesign`, `FdnDesign` and the 16-line Hadamard `LateReverb` | built |
 | 3 | `ModalSolver`, `ModalBank`, `CrossoverPair`, the seam at f_s and the level match across it, in both quality modes | built |
-| 4 | `CabinetDirectivity`, `MicrophoneModel` and the `listener` parameter; the SM57 preset is not in it | built |
+| 4 | `CabinetDirectivity`, `MicrophoneModel` and the `listener` parameter; no close-up stage microphone is in it | built |
 | 5 | `HrtfSet`, `HrtfSetLoader`, `SphericalHeadHrtf`, `AmbisonicEncoder`, `BinauralDecoder`, `direct_delay` at `compensated`, `tools/dsp/convert_hrtf.py` and `assets/hrtf/README.md`; no measured asset ships | built |
 | 6 | The room panel, `RoomHost` from `RigController`, the scene in the preset, the 30 Hz publish pacing | built |
-| 7 | AVX2 lanes in `EarlyReflectionRenderer` behind `SUSHIDSP_ENABLE_AVX2`. Its gate is the step 1 benchmark passing 2.0 ms with an amplifier in the graph; the JCM800 with a room measures 0.893 ms per 256-frame block | planned |
+| 7 | AVX2 lanes in `EarlyReflectionRenderer` behind `SUSHIDSP_ENABLE_AVX2`. Its gate is the step 1 benchmark passing 2.0 ms with an amplifier in the graph; the JMC 80 with a room measures 0.893 ms per 256-frame block | planned |
 | 8 | `max/RayTracer`, `max/LateIrSynthesizer` and the `quality` parameter; the spec's section 9a.3 designs it and no task builds it | planned |
 
 ## Phase 15: delay and reverb
 
-Spec the dd3 spx90 design spec in the version history. It runs beside phases 1 to 8
+Spec the dt3 sxp90 design spec in the version history. It runs beside phases 1 to 8
 because neither unit needs the DK core: no block in either is a nonlinear network wanting a Newton
-solve. Step 1 built `math/Resampler`, step 2 built the DD-3 (`modules/nodes/dd3/`), step 3 builds the SPX90
+solve. Step 1 built `math/Resampler`, step 2 built the DT-3 (`modules/nodes/dt3/`), step 3 builds the SXP90
 engine and the eight programs that calibrate against the Surefyre IR pack, and step 4 adds the
 remaining 22 and the graph integration.
 
 | Step | What it builds | State |
 | --- | --- | --- |
 | 1 | `math/Resampler` | built |
-| 2 | The Boss DD-3 delay, `modules/nodes/dd3/` | built |
-| 3 | The SPX90 engine and eight programs calibrated against the Surefyre IR pack | planned |
+| 2 | The DT-3 delay, `modules/nodes/dt3/` | built |
+| 3 | The SXP90 engine and eight programs calibrated against the Surefyre IR pack | planned |
 | 4 | The remaining 22 programs and the graph integration | planned |

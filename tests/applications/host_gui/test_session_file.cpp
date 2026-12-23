@@ -36,6 +36,7 @@
 #include "session.hpp"
 #include "session_file.hpp"
 #include "applications/host_gui/rig_products.hpp"
+#include "applications/host_gui/rig_steps.hpp"
 #include "applications/host_gui/rig_products_in_memory_files.hpp"
 
 namespace
@@ -58,16 +59,16 @@ namespace
     class Small_SessionFile : public TestSupport::RigProducts
     {
         protected:
-            /// @brief Writes a two-track session as a project document: a screamer on the first
-            /// track, a delay and a screamer on the second, a strip and a preset path on the second.
+            /// @brief Writes a two-track session as a project document: a dreamer on the first
+            /// track, a delay and a dreamer on the second, a strip and a preset path on the second.
             std::string two_track_document()
             {
                 Session source(K_INFO, catalogue());
                 std::string error;
                 source.add_track(error);
-                source.rig(0).append("sushidsp.tubescreamer");
-                source.rig(1).append("sushidsp.dd3");
-                source.rig(1).append("sushidsp.tubescreamer");
+                TestSupport::append_slot(source.rig(0), "sushidsp.tubedreamer");
+                TestSupport::append_slot(source.rig(1), "sushidsp.dt3");
+                TestSupport::append_slot(source.rig(1), "sushidsp.tubedreamer");
                 source.set_strip(1, second_track_strip());
                 source.set_preset_path(1, "lead.json");
                 return session_to_json(source);
@@ -88,7 +89,7 @@ namespace
             std::string write_delay_preset()
             {
                 RigController source = rig(K_INFO);
-                source.append("sushidsp.dd3");
+                TestSupport::append_slot(source, "sushidsp.dt3");
                 const std::string path = "memory/delay_preset.json";
                 text_files().add(path, source.save_rig_to_json());
                 return path;
@@ -107,7 +108,7 @@ TEST_F(Small_SessionFile, ADocumentReloadsEveryTracksRig)
     ASSERT_EQ(target.track_count(), 2u);
     EXPECT_EQ(target.rig(0).slot_order().size(), 1u);
     ASSERT_EQ(target.rig(1).slot_order().size(), 2u);
-    EXPECT_EQ(target.rig(1).descriptor_id(target.rig(1).slot_order()[0]), "sushidsp.dd3");
+    EXPECT_EQ(target.rig(1).descriptor_id(target.rig(1).slot_order()[0]), "sushidsp.dt3");
 }
 
 // A float crosses JSON as its double, which parses back to the same float.
@@ -146,7 +147,7 @@ TEST_F(Small_SessionFile, AReloadedDocumentWritesTheSameDocumentAgain)
 TEST_F(Small_SessionFile, ALoneRigPresetLoadsAsTheFirstTracksRig)
 {
     RigController alone = rig(K_INFO);
-    alone.append("sushidsp.tubescreamer");
+    TestSupport::append_slot(alone, "sushidsp.tubedreamer");
     Session session(K_INFO, catalogue());
 
     session_from_json(session, alone.save_to_json());
@@ -158,7 +159,7 @@ TEST_F(Small_SessionFile, ALoneRigPresetLoadsAsTheFirstTracksRig)
 TEST_F(Small_SessionFile, ALoneRigPresetGivesEachOtherLaneATrackThatPassesItsAudioByAnEmptyRig)
 {
     RigController alone = rig(K_INFO);
-    alone.append("sushidsp.tubescreamer");
+    TestSupport::append_slot(alone, "sushidsp.tubedreamer");
     Session session(K_INFO, catalogue());
 
     session_from_json(session, alone.save_to_json());
@@ -185,7 +186,7 @@ TEST_F(Small_SessionFile, NewProjectLeavesOneTrackAndSelectsIt)
 TEST_F(Small_SessionFile, NewProjectEmptiesTheRigOfTheFirstTrack)
 {
     Session session(K_INFO, catalogue());
-    session.rig(0).append("sushidsp.tubescreamer");
+    TestSupport::append_slot(session.rig(0), "sushidsp.tubedreamer");
 
     new_project(session);
 
@@ -220,7 +221,7 @@ TEST_F(Small_SessionFileOnFiles, SavingATrackRigWritesTheRigDocumentOfThatTrack)
 {
     std::string error;
     ASSERT_TRUE(session_.add_track(error)) << error;
-    session_.rig(1).append("sushidsp.dd3");
+    TestSupport::append_slot(session_.rig(1), "sushidsp.dt3");
     const std::string path = "memory/saved_rig.json";
 
     ASSERT_TRUE(save_track_rig(session_, 1, path, error, text_files())) << error;
@@ -244,13 +245,13 @@ TEST_F(Small_SessionFileOnFiles, SavingATrackRigRemembersTheFileAsItsPresetPath)
 TEST_F(Small_SessionFileOnFiles, LoadingATrackRigReplacesTheRigOfThatTrack)
 {
     const std::string path = write_delay_preset();
-    session_.rig(0).append("sushidsp.tubescreamer");
+    TestSupport::append_slot(session_.rig(0), "sushidsp.tubedreamer");
     std::string error;
 
     ASSERT_TRUE(load_track_rig(session_, 0, path, error, text_files())) << error;
 
     ASSERT_EQ(session_.rig(0).slot_order().size(), 1u);
-    EXPECT_EQ(session_.rig(0).descriptor_id(session_.rig(0).slot_order()[0]), "sushidsp.dd3");
+    EXPECT_EQ(session_.rig(0).descriptor_id(session_.rig(0).slot_order()[0]), "sushidsp.dt3");
 }
 
 TEST_F(Small_SessionFileOnFiles, LoadingATrackRigRemembersTheFileAsItsPresetPath)

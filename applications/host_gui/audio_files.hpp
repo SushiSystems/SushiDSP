@@ -72,6 +72,10 @@ namespace SushiDSP::host
             virtual SushiDSP::AudioFileWriterOpener writer_opener(
                 SushiDSP::WavWriter::Format format = SushiDSP::WavWriter::Format::Float32) = 0;
 
+            /// @brief Reports whether a file exists, readable or not.
+            /// @param path The file's path.
+            virtual bool exists(const std::string& path) const = 0;
+
             /// @brief Deletes a file.
             /// @param path The file's path.
             /// @return Empty when the file is gone, which includes a file that was never there;
@@ -80,7 +84,7 @@ namespace SushiDSP::host
     };
 
     /// @brief Adapter that reads WAV files through Take::load, writes WAV files through
-    /// WavWriter and deletes with the filesystem.
+    /// WavWriter, making the folder they go to, and deletes with the filesystem.
     class DiskAudioFiles final : public AudioFiles
     {
         public:
@@ -94,9 +98,18 @@ namespace SushiDSP::host
             {
                 return [format](const std::string& path, double sample_rate, std::uint32_t channels)
                 {
+                    std::error_code ignored;
+                    std::filesystem::create_directories(
+                        std::filesystem::u8path(path).parent_path(), ignored);
                     return std::unique_ptr<SushiDSP::AudioFileWriter>(
                         new SushiDSP::WavWriter(path, sample_rate, channels, format));
                 };
+            }
+
+            bool exists(const std::string& path) const override
+            {
+                std::error_code code;
+                return std::filesystem::exists(std::filesystem::u8path(path), code);
             }
 
             std::string remove(const std::string& path) override
@@ -157,9 +170,7 @@ namespace SushiDSP::host
                 store_.refuse(path);
             }
 
-            /// @brief Reports whether a file exists, readable or not.
-            /// @param path The file's path.
-            bool exists(const std::string& path) const
+            bool exists(const std::string& path) const override
             {
                 return store_.recording(path) != nullptr || unreadable_.count(path) != 0u;
             }

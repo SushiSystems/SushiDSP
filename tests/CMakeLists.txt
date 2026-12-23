@@ -40,6 +40,9 @@ add_executable(sushidsp_tests
     foundation/benchmark_harness/test_profiled_node.cpp
     foundation/core/test_core_counter_report.cpp
     foundation/core/compile_core_log_category.cpp
+    foundation/core/compile_looped_amplifier.cpp
+    foundation/core/compile_metered_node.cpp
+    foundation/core/test_level_probe.cpp
     foundation/core/test_counter_poll_thread.cpp
     foundation/core/test_node_counters.cpp
     foundation/core/test_parameter_report.cpp
@@ -61,12 +64,12 @@ add_executable(sushidsp_tests
     foundation/profile/test_profile_runtime.cpp
     foundation/profile/test_profile_session.cpp
     foundation/profile/test_sushidsp_profile_names.cpp
-    nodes/diezel_vh4/test_diezel_vh4/test_profile.cpp
-    nodes/jcm800/test_jcm800/test_profile.cpp
-    nodes/mesa_mark2c/test_mesa_mark2c/test_profile.cpp
-    nodes/peavey5150/test_peavey5150/test_profile.cpp
-    nodes/tubescreamer/test_tube_screamer/test_profile.cpp
-    nodes/tubescreamer/compile_tubescreamer_log_category.cpp
+    nodes/hv4/test_hv4/test_profile.cpp
+    nodes/jmc80/test_jmc80/test_profile.cpp
+    nodes/mark2k/test_mark2k/test_profile.cpp
+    nodes/amp5051/test_amp5051/test_profile.cpp
+    nodes/tubedreamer/test_tube_dreamer/test_profile.cpp
+    nodes/tubedreamer/compile_tubedreamer_log_category.cpp
     # --- Unit tests written for the units that had none ---
     nodes/room/compile_room_log_category.cpp
     nodes/room/test_fade_window.cpp
@@ -89,15 +92,15 @@ add_executable(sushidsp_tests
     nodes/capture/compile_capture_log_category.cpp
     nodes/capture/test_recording_bus.cpp
     nodes/capture/test_take.cpp
-    nodes/dd3/test_wet_fifo.cpp
-    nodes/diezel_vh4/test_diezel_vh4_tone_stack.cpp
-    nodes/mesa_mark2c/test_mesa_mark2c_tone_stack.cpp
-    nodes/peavey5150/test_peavey5150_tone_stack.cpp
+    nodes/dt3/test_wet_fifo.cpp
+    nodes/hv4/test_hv4_tone_stack.cpp
+    nodes/mark2k/test_mark2k_tone_stack.cpp
+    nodes/amp5051/test_amp5051_tone_stack.cpp
     nodes/room_scenes/test_room_fixtures.cpp
     nodes/room_scenes/compile_room_ports.cpp
     # --- Unit tests written for the units that had none ---
     foundation/circuit_blocks/test_dk_block_node.cpp
-    foundation/circuit_blocks/test_jcm_v1a_netlist.cpp
+    foundation/circuit_blocks/test_jmc_v1a_netlist.cpp
     foundation/spice_reference/test_spice_block_compare.cpp
     # --- Unit tests written for the units that had none ---
     foundation/signal_measure/test_render.cpp
@@ -173,13 +176,21 @@ add_executable(sushidsp_tests
     nodes/capture/test_vari_rate_reader.cpp
     nodes/capture/test_metronome.cpp
     nodes/capture/test_track_timeline.cpp
+    nodes/capture/test_block_walk.cpp
+    nodes/capture/test_roll_log.cpp
+    nodes/capture/test_input_history.cpp
+    nodes/capture/test_count_in.cpp
+    nodes/master/test_true_peak.cpp
+    nodes/master/test_ceiling_limiter.cpp
+    nodes/master/test_loudness_meter.cpp
     applications/host_gui/ui/test_timeline_scale.cpp
     session/rig_preset/test_rig_preset.cpp
     session/rig_preset/test_node_catalogue.cpp
     foundation/core/test_rt_graph_slot.cpp
     foundation/core/test_rt_swap_slot.cpp
     foundation/audio_format/test_channel_selection.cpp
-    catalog/node_registry/test_node_registry.cpp
+    catalog/node_registry/test_node_registry/test_effects_loop.cpp
+    catalog/node_registry/test_node_registry/test_entries.cpp
     foundation/core/test_spsc_ring.cpp
 
     nodes/capture/test_track_recorder/test_logging.cpp
@@ -196,9 +207,9 @@ add_executable(sushidsp_tests
     foundation/math/dk/test_dk_circuit/test_behaviour.cpp
     foundation/circuits/stages/test_triode_stage/test_dk_netlist.cpp
     foundation/math/dk/test_dk_circuit/test_op_amp.cpp
-    nodes/tubescreamer/test_diode_pair_port_adapters.cpp
-    nodes/tubescreamer/test_tube_screamer_circuits/test_clip_stage.cpp
-    nodes/tubescreamer/test_tube_screamer_circuits/test_tone_stage.cpp
+    nodes/tubedreamer/test_diode_pair_port_adapters.cpp
+    nodes/tubedreamer/test_tube_dreamer_circuits/test_clip_stage.cpp
+    nodes/tubedreamer/test_tube_dreamer_circuits/test_tone_stage.cpp
 
     # --- Circuits: stages ---
     foundation/circuits/stages/test_triode_stage/test_behaviour.cpp
@@ -218,17 +229,17 @@ add_executable(sushidsp_tests
     foundation/circuits/test_audio_taper_pot.cpp
 
     # --- Products ---
-    nodes/tubescreamer/test_tube_screamer/test_behaviour.cpp
-    nodes/jcm800/test_jcm_tone_stack.cpp
-    nodes/jcm800/test_jcm800/test_behaviour.cpp
+    nodes/tubedreamer/test_tube_dreamer/test_behaviour.cpp
+    nodes/jmc80/test_jmc_tone_stack.cpp
+    nodes/jmc80/test_jmc80/test_behaviour.cpp
     nodes/cabinet/test_cabinet_node.cpp
     nodes/cabinet/test_sushilog_cabinet_log.cpp
     nodes/cabinet/compile_cabinet_log.cpp
     nodes/cabinet/test_in_memory_cabinet_log.cpp
     nodes/cabinet/compile_cabinet_log_category.cpp
-    nodes/peavey5150/test_peavey5150/test_behaviour.cpp
-    nodes/diezel_vh4/test_diezel_vh4/test_behaviour.cpp
-    nodes/mesa_mark2c/test_mesa_mark2c/test_behaviour.cpp
+    nodes/amp5051/test_amp5051/test_behaviour.cpp
+    nodes/hv4/test_hv4/test_behaviour.cpp
+    nodes/mark2k/test_mark2k/test_behaviour.cpp
 
     # --- Math ---
     foundation/math/test_biquad.cpp
@@ -265,12 +276,12 @@ add_executable(sushidsp_tests
     foundation/core/test_audio_node.cpp
     foundation/core/test_rig_graph/test_rt_safety.cpp
     foundation/math/dk/test_dk_circuit/test_rt_safety.cpp
-    nodes/tubescreamer/test_tube_screamer/test_rt_safety.cpp
-    nodes/jcm800/test_jcm800/test_rt_safety.cpp
-    nodes/peavey5150/test_peavey5150/test_rt_safety.cpp
-    nodes/mesa_mark2c/test_mesa_mark2c/test_rt_safety.cpp
-    nodes/diezel_vh4/test_diezel_vh4/test_rt_safety.cpp
-    nodes/dd3/test_dd3_delay/test_rt_safety.cpp
+    nodes/tubedreamer/test_tube_dreamer/test_rt_safety.cpp
+    nodes/jmc80/test_jmc80/test_rt_safety.cpp
+    nodes/amp5051/test_amp5051/test_rt_safety.cpp
+    nodes/mark2k/test_mark2k/test_rt_safety.cpp
+    nodes/hv4/test_hv4/test_rt_safety.cpp
+    nodes/dt3/test_dt3_delay/test_rt_safety.cpp
     nodes/capture/test_track_recorder/test_rt_safety.cpp
     nodes/room/test_room_node/test_rt_safety.cpp
 
@@ -279,6 +290,7 @@ add_executable(sushidsp_tests
     ${CMAKE_SOURCE_DIR}/applications/host/sine_tone_node.cpp
     applications/host_gui/test_rig_controller/test_chain.cpp
     applications/host_gui/test_rig_controller/test_bypass.cpp
+    applications/host_gui/test_rig_controller/test_effects_loop.cpp
     applications/host_gui/test_rig_controller/test_preset.cpp
     applications/host_gui/test_rig_controller/test_cabinet.cpp
     applications/host_gui/test_rig_controller/test_tracks.cpp
@@ -286,12 +298,120 @@ add_executable(sushidsp_tests
     applications/host_gui/test_rig_controller/test_room.cpp
     applications/host_gui/test_rig_controller/test_logging.cpp
     applications/host_gui/test_session_timeline.cpp
-    applications/host_gui/test_slot_selection.cpp
+    applications/host_gui/test_arrangement.cpp
+    applications/host_gui/test_arrangement_edits.cpp
+    applications/host_gui/test_arrangement_history.cpp
+    applications/host_gui/test_file_name.cpp
+    applications/host_gui/test_input_capture.cpp
+    applications/host_gui/test_lane_composition.cpp
+    applications/host_gui/test_master_strip.cpp
+    applications/host_gui/test_project_format.cpp
+    applications/host_gui/test_project_keeper.cpp
+    applications/host_gui/test_recorded_takes.cpp
+    applications/host_gui/test_session_recorder.cpp
+    applications/host_gui/test_take_reader.cpp
+    applications/host_gui/test_take_recorder.cpp
+    applications/host_gui/test_take_store.cpp
+    applications/host_gui/test_track_freezer.cpp
+    applications/host_gui/test_wave_peaks.cpp
+    applications/host_gui/compile_arrangement_desk.cpp
+    applications/host_gui/compile_audio_devices.cpp
+    applications/host_gui/compile_audio_levels.cpp
+    applications/host_gui/compile_cabinet_responses.cpp
+    applications/host_gui/compile_chain_edits.cpp
+    applications/host_gui/compile_clip_lanes.cpp
+    applications/host_gui/compile_effects_loop_ports.cpp
+    applications/host_gui/compile_freeze_desk.cpp
+    applications/host_gui/compile_host_gui_log_category.cpp
+    applications/host_gui/compile_master_desk.cpp
+    applications/host_gui/compile_mixer_desk.cpp
+    applications/host_gui/compile_preset_format.cpp
+    applications/host_gui/compile_project_desk.cpp
+    applications/host_gui/compile_resting_stage.cpp
+    applications/host_gui/compile_rig_presets.cpp
+    applications/host_gui/compile_room_edits.cpp
+    applications/host_gui/compile_slot_settings.cpp
+    applications/host_gui/compile_slot_snapshot.cpp
+    applications/host_gui/compile_take_desk.cpp
+    applications/host_gui/compile_tape_deck.cpp
+    applications/host_gui/compile_track_list.cpp
+    applications/host_gui/test_host_settings.cpp
+    applications/host_gui/test_legacy_room_migration.cpp
+    applications/host_gui/test_path_rest.cpp
+    applications/host_gui/test_preset_reader.cpp
+    applications/host_gui/test_preset_writer.cpp
+    applications/host_gui/test_remembered_settings.cpp
+    applications/host_gui/test_rig_graph_builder.cpp
+    applications/host_gui/test_rig_persistence.cpp
+    applications/host_gui/test_rig_shape.cpp
+    applications/host_gui/test_rig_transaction.cpp
+    applications/host_gui/test_room_arranger.cpp
+    applications/host_gui/test_room_codec.cpp
+    applications/host_gui/test_session_presets.cpp
+    applications/host_gui/test_session_project.cpp
+    applications/host_gui/test_slot_cabinets.cpp
+    applications/host_gui/test_slot_codec.cpp
+    applications/host_gui/test_slot_graph.cpp
+    applications/host_gui/test_slot_rooms.cpp
+    applications/host_gui/test_slot_store.cpp
+    applications/host_gui/test_timeline_codec.cpp
+    applications/host_gui/test_track_palette.cpp
+    applications/host_gui/ui/compile_page.cpp
+    applications/host_gui/ui/compile_scene_model.cpp
+    applications/host_gui/ui/compile_studio_selection.cpp
+    applications/host_gui/ui/compile_timeline_look.cpp
+    applications/host_gui/ui/test_clip_boxes.cpp
+    applications/host_gui/ui/test_clip_gesture.cpp
+    applications/host_gui/ui/test_falling_level.cpp
+    applications/host_gui/ui/test_lane_editor.cpp
+    applications/host_gui/ui/test_lane_layout.cpp
+    applications/host_gui/ui/test_musical_grid.cpp
+    applications/host_gui/ui/test_tape_controls.cpp
+    applications/host_gui/ui/test_geometry.cpp
+    applications/host_gui/ui/test_scene_interaction.cpp
+    applications/host_gui/ui/test_studio_edits.cpp
+    applications/host_gui/ui/test_studio_hand.cpp
+    applications/host_gui/ui/test_studio_stage.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/arrangement.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/arrangement_edits.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/arrangement_history.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/file_name.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/input_capture.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/lane_composition.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/master_strip.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/project_format.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/project_keeper.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/recorded_takes.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/session_recorder.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/take_reader.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/take_recorder.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/take_store.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/track_freezer.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/wave_peaks.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/session_presets.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/session_project.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/host_settings.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/remembered_settings.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/track_palette.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/studio_edits.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/studio_hand.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/studio_stage.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/rig_controller.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/slot_graph.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/slot_store.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/rig_graph_builder.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/slot_cabinets.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/slot_rooms.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/session_timeline.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/rig_persistence.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/preset_reader.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/slot_codec.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/preset_writer.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/room_codec.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/timeline_codec.cpp
     applications/plugin/test_rig_adapter.cpp
+    applications/plugin/test_parameter_routing.cpp
+    applications/plugin/test_rig_parameter.cpp
     applications/plugin/test_log_join.cpp
     ${CMAKE_SOURCE_DIR}/applications/plugin/log_join.cpp
     ${CMAKE_SOURCE_DIR}/applications/plugin/rig_adapter.cpp
@@ -309,8 +429,28 @@ add_executable(sushidsp_tests
     ${CMAKE_SOURCE_DIR}/applications/host_gui/audio_import_cache.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/audio_import_queue.cpp
     applications/host_gui/test_rig_topology.cpp
-    applications/host_gui/test_cabinet_section_wiring.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/cabinet_section_wiring.cpp
+    applications/host_gui/test_rig_wiring.cpp
+    applications/host_gui/test_rig_shape_codec.cpp
+    applications/host_gui/test_rig_editor.cpp
+    applications/host_gui/test_gear_catalogue.cpp
+    applications/host_gui/test_pitch_tracker.cpp
+    applications/host_gui/test_preset_library.cpp
+    applications/host_gui/test_audio_engine.cpp
+    applications/host_gui/test_gain_ramp.cpp
+    applications/host_gui/test_gear_kind.cpp
+    applications/host_gui/test_host_folders.cpp
+    applications/host_gui/test_tuner.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/host_folders.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/gear_kind.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/gear_catalogue.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/rig_shape_codec.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/rig_wiring.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/rig_editor.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/pitch_tracker.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/tuner.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/preset_library.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/audio_engine.cpp
+    applications/host_gui/ui/test_mixer_model.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/mixer_model.cpp
     applications/host_gui/ui/test_scene_camera.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/scene_camera.cpp
@@ -320,38 +460,59 @@ add_executable(sushidsp_tests
     ${CMAKE_SOURCE_DIR}/applications/host_gui/rig_topology.cpp
     applications/host_gui/test_topology_applier.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/topology_applier.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/rig_transaction.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/room_arranger.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/path_rest.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/legacy_room_migration.cpp
 
     # --- host_gui view layer ---
-    # Only the three ImGui-free units are compiled here: sushidsp_tests does not link imgui, and
+    # Only the ImGui-free units are compiled here: sushidsp_tests does not link imgui, and
     # the imgui target only exists when SUSHIDSP_BUILD_GUI is ON.
     applications/host_gui/ui/test_knob_math.cpp
     applications/host_gui/ui/test_panel_library.cpp
-    applications/host_gui/ui/test_level_probe.cpp
     applications/host_gui/ui/test_directory_listing/test_behaviour.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/knob_math.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/panel_library.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/directory_listing.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/timeline_scale.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/arrangement_layout.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/clip_boxes.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/clip_gesture.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/lane_editor.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/lane_layout.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/musical_grid.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/tape_controls.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/tap_tempo.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/musical_time_text.cpp
-    applications/host_gui/ui/test_split_layout.cpp
+    applications/host_gui/ui/test_chain_layout.cpp
+    applications/host_gui/ui/test_studio_plan.cpp
+    applications/host_gui/ui/test_surface_layout.cpp
+    applications/host_gui/ui/test_furniture_model.cpp
+    applications/host_gui/ui/test_room_model.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/furniture_model.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/room_model.cpp
     applications/host_gui/ui/test_divider_math.cpp
     applications/host_gui/ui/test_gear_filter.cpp
     applications/host_gui/ui/test_level_text.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/split_layout.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/chain_layout.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/studio_plan.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/surface_layout.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/divider_math.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/gear_filter.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/level_text.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/furnishing_list.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/patch_list.cpp
 
-    # --- DD-3 ---
-    nodes/dd3/test_dd3_analog_filters.cpp
-    nodes/dd3/test_ne570_compander.cpp
-    nodes/dd3/test_dd3_converter.cpp
-    nodes/dd3/test_dd3_clock.cpp
-    nodes/dd3/test_dd3_delay/test_behaviour.cpp
+    # --- DT-3 ---
+    nodes/dt3/test_dt3_analog_filters.cpp
+    nodes/dt3/test_ne570_compander.cpp
+    nodes/dt3/test_dt3_converter.cpp
+    nodes/fet_limiter/test_fet_limiter.cpp
+    nodes/fet_limiter/test_gain_cell.cpp
+    nodes/program_eq/compile_program_eq_log_category.cpp
+    nodes/program_eq/test_program_eq.cpp
+    nodes/program_eq/test_program_eq_circuit.cpp
+    nodes/dt3/test_dt3_clock.cpp
+    nodes/dt3/test_dt3_delay/test_behaviour.cpp
     nodes/room/test_band_response.cpp
     nodes/room/test_materials.cpp
     nodes/room/test_furniture.cpp
@@ -367,6 +528,7 @@ add_executable(sushidsp_tests
     nodes/room/test_room_scene/test_behaviour.cpp
     nodes/room/test_room_scene/test_furnishings.cpp
     nodes/room/test_starter_scene.cpp
+    nodes/room/test_room_preset.cpp
     applications/host_gui/ui/test_furnishing_list.cpp
     applications/host_gui/ui/test_patch_list.cpp
     nodes/room/test_built_room_loss/test_motus_reference.cpp
@@ -405,18 +567,17 @@ add_executable(sushidsp_tests
     applications/host_gui/test_hrtf_files.cpp
     applications/host_gui/test_audio_import_queue.cpp
     applications/host_gui/test_audio_importer.cpp
-    applications/host_gui/ui/test_arrangement_layout.cpp
     applications/host_gui/ui/test_tap_tempo.cpp
     applications/host_gui/ui/test_musical_time_text.cpp
-    nodes/dd3/test_dd3_delay/test_acceptance.cpp
+    nodes/dt3/test_dt3_delay/test_acceptance.cpp
 
     # --- Regression ---
-    nodes/dd3/test_dd3_delay/test_output.cpp
-    nodes/tubescreamer/test_tube_screamer/test_output.cpp
-    nodes/jcm800/test_jcm800/test_output.cpp
-    nodes/peavey5150/test_peavey5150/test_output.cpp
-    nodes/diezel_vh4/test_diezel_vh4/test_output.cpp
-    nodes/mesa_mark2c/test_mesa_mark2c/test_output.cpp
+    nodes/dt3/test_dt3_delay/test_output.cpp
+    nodes/tubedreamer/test_tube_dreamer/test_output.cpp
+    nodes/jmc80/test_jmc80/test_output.cpp
+    nodes/amp5051/test_amp5051/test_output.cpp
+    nodes/hv4/test_hv4/test_output.cpp
+    nodes/mark2k/test_mark2k/test_output.cpp
     foundation/circuits/stages/test_triode_stage/test_output.cpp
     foundation/circuits/stages/test_pentode_stage/test_output.cpp
 )
@@ -434,13 +595,16 @@ target_include_directories(sushidsp_tests PRIVATE ${CMAKE_SOURCE_DIR}/applicatio
 target_include_directories(sushidsp_tests PRIVATE ${CMAKE_SOURCE_DIR}/third_party)
 target_link_libraries(sushidsp_tests PRIVATE
     SushiDSP::sushi_dsp
-    SushiDSP::tubescreamer
-    SushiDSP::jcm800
+    SushiDSP::tubedreamer
+    SushiDSP::jmc80
     SushiDSP::cabinet
-    SushiDSP::peavey5150
-    SushiDSP::diezel_vh4
-    SushiDSP::mesa_mark2c
-    SushiDSP::dd3
+    SushiDSP::amp5051
+    SushiDSP::hv4
+    SushiDSP::mark2k
+    SushiDSP::dt3
+    SushiDSP::program_eq
+    SushiDSP::fet_limiter
+    SushiDSP::master
     SushiDSP::node_registry
     SushiDSP::routing
     SushiDSP::capture
@@ -477,6 +641,7 @@ endif()
 if(SUSHIDSP_BUILD_PLUGIN)
     target_sources(sushidsp_tests PRIVATE
         applications/plugin/test_clap_boundary.cpp
+        applications/plugin/test_clap_extensions.cpp
         applications/plugin/test_clap_plugin.cpp
         applications/plugin/compile_plugin_log_category.cpp
         applications/plugin/test_startup_rig.cpp
@@ -487,22 +652,144 @@ if(SUSHIDSP_BUILD_PLUGIN)
     target_link_libraries(sushidsp_tests PRIVATE clap)
 endif()
 
+# The ASIO backend's test needs the Steinberg SDK, and no driver.
+if(TARGET SushiDSP::sushi_dsp_asio)
+    target_sources(sushidsp_tests PRIVATE foundation/device/test_asio_audio_device.cpp)
+    target_link_libraries(sushidsp_tests PRIVATE SushiDSP::sushi_dsp_asio)
+endif()
+
+# The views' tests draw into ImGui's draw lists; they open no window and need no graphics driver.
+if(TARGET imgui)
+    target_sources(sushidsp_tests PRIVATE
+        applications/host_gui/compile_host_window.cpp
+        applications/host_gui/ui/compile_tracks_desks.cpp
+        applications/host_gui/ui/test_arrangement_view.cpp
+        applications/host_gui/ui/test_bottom_bar.cpp
+        applications/host_gui/ui/test_canvas.cpp
+        applications/host_gui/ui/test_chain_view.cpp
+        applications/host_gui/ui/test_clip_painter.cpp
+        applications/host_gui/ui/test_command.cpp
+        applications/host_gui/ui/test_divider.cpp
+        applications/host_gui/ui/test_field_frame.cpp
+        applications/host_gui/ui/test_file_browser.cpp
+        applications/host_gui/ui/test_file_dialog.cpp
+        applications/host_gui/ui/test_fonts.cpp
+        applications/host_gui/ui/test_gear_art.cpp
+        applications/host_gui/ui/test_gear_controls.cpp
+        applications/host_gui/ui/test_gear_drag.cpp
+        applications/host_gui/ui/test_gear_selector.cpp
+        applications/host_gui/ui/test_gear_view.cpp
+        applications/host_gui/ui/test_icons.cpp
+        applications/host_gui/ui/test_lane_canvas.cpp
+        applications/host_gui/ui/test_master_panel.cpp
+        applications/host_gui/ui/test_mixer_view.cpp
+        applications/host_gui/ui/test_notice.cpp
+        applications/host_gui/ui/test_project_bar.cpp
+        applications/host_gui/ui/test_project_files.cpp
+        applications/host_gui/ui/test_region.cpp
+        applications/host_gui/ui/test_response_field.cpp
+        applications/host_gui/ui/test_room_inspector.cpp
+        applications/host_gui/ui/test_room_picture.cpp
+        applications/host_gui/ui/test_ruler.cpp
+        applications/host_gui/ui/test_scene_painter.cpp
+        applications/host_gui/ui/test_scroll_bar.cpp
+        applications/host_gui/ui/test_settings_window.cpp
+        applications/host_gui/ui/test_shell_painter.cpp
+        applications/host_gui/ui/test_strip_controls.cpp
+        applications/host_gui/ui/test_studio_bar.cpp
+        applications/host_gui/ui/test_studio_painter.cpp
+        applications/host_gui/ui/test_studio_tools.cpp
+        applications/host_gui/ui/test_studio_view.cpp
+        applications/host_gui/ui/test_text_field.cpp
+        applications/host_gui/ui/test_theme.cpp
+        applications/host_gui/ui/test_top_bar.cpp
+        applications/host_gui/ui/test_track_headers.cpp
+        applications/host_gui/ui/test_track_inspector.cpp
+        applications/host_gui/ui/test_tracks_commands.cpp
+        applications/host_gui/ui/test_tracks_view.cpp
+        applications/host_gui/ui/test_tuner_view.cpp
+        applications/host_gui/ui/test_widgets.cpp
+        applications/host_gui/ui/test_workspace.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/arrangement_view.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/bottom_bar.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/canvas.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/chain_view.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/clip_painter.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/command.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/divider.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/field_frame.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/file_browser.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/file_dialog.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/fonts.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/gear_art.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/gear_controls.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/gear_drag.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/gear_selector.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/gear_view.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/icons.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/lane_canvas.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/master_panel.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/mixer_view.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/notice.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/project_bar.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/project_files.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/region.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/response_field.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/room_inspector.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/room_picture.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/ruler.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/scene_painter.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/scroll_bar.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/settings_window.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/shell_painter.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/strip_controls.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/studio_bar.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/studio_painter.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/studio_tools.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/studio_view.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/theme.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/top_bar.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/track_headers.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/track_inspector.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/tracks_commands.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/tracks_view.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/tuner_view.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/widgets.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/workspace.cpp)
+    target_link_libraries(sushidsp_tests PRIVATE imgui)
+    set_source_files_properties(applications/host_gui/ui/test_fonts.cpp PROPERTIES COMPILE_DEFINITIONS
+        "SUSHIDSP_FONT_DIR=\"${CMAKE_SOURCE_DIR}/assets/fonts\"")
+endif()
+
+# The MP3 tests need LAME, whose library has to sit beside the test program.
+if(TARGET mp3lame)
+    target_sources(sushidsp_tests PRIVATE
+        applications/host_gui/test_mp3_decoder.cpp
+        applications/host_gui/test_mp3_encoder.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/mp3_encoder.cpp)
+    target_link_libraries(sushidsp_tests PRIVATE mp3lame)
+    add_custom_command(TARGET sushidsp_tests POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "$<TARGET_FILE:mp3lame>" "$<TARGET_FILE_DIR:sushidsp_tests>"
+        COMMENT "Copying the LAME library next to sushidsp_tests")
+endif()
+
 sushidsp_apply_optimization_flags(sushidsp_tests)
 sushidsp_apply_sanitizers(sushidsp_tests)
 
 # Each regression case names its golden folder; the folder sits beside the unit's tests.
-set_source_files_properties(nodes/dd3/test_dd3_delay/test_output.cpp PROPERTIES COMPILE_DEFINITIONS
-    "SUSHIDSP_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/nodes/dd3/goldens/dd3_delay\"")
-set_source_files_properties(nodes/diezel_vh4/test_diezel_vh4/test_output.cpp PROPERTIES COMPILE_DEFINITIONS
-    "SUSHIDSP_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/nodes/diezel_vh4/goldens/diezel_vh4\"")
-set_source_files_properties(nodes/jcm800/test_jcm800/test_output.cpp PROPERTIES COMPILE_DEFINITIONS
-    "SUSHIDSP_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/nodes/jcm800/goldens/jcm800\"")
-set_source_files_properties(nodes/mesa_mark2c/test_mesa_mark2c/test_output.cpp PROPERTIES COMPILE_DEFINITIONS
-    "SUSHIDSP_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/nodes/mesa_mark2c/goldens/mesa_mark2c\"")
-set_source_files_properties(nodes/peavey5150/test_peavey5150/test_output.cpp PROPERTIES COMPILE_DEFINITIONS
-    "SUSHIDSP_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/nodes/peavey5150/goldens/peavey5150\"")
-set_source_files_properties(nodes/tubescreamer/test_tube_screamer/test_output.cpp PROPERTIES COMPILE_DEFINITIONS
-    "SUSHIDSP_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/nodes/tubescreamer/goldens/tube_screamer\"")
+set_source_files_properties(nodes/dt3/test_dt3_delay/test_output.cpp PROPERTIES COMPILE_DEFINITIONS
+    "SUSHIDSP_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/nodes/dt3/goldens/dt3_delay\"")
+set_source_files_properties(nodes/hv4/test_hv4/test_output.cpp PROPERTIES COMPILE_DEFINITIONS
+    "SUSHIDSP_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/nodes/hv4/goldens/hv4\"")
+set_source_files_properties(nodes/jmc80/test_jmc80/test_output.cpp PROPERTIES COMPILE_DEFINITIONS
+    "SUSHIDSP_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/nodes/jmc80/goldens/jmc80\"")
+set_source_files_properties(nodes/mark2k/test_mark2k/test_output.cpp PROPERTIES COMPILE_DEFINITIONS
+    "SUSHIDSP_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/nodes/mark2k/goldens/mark2k\"")
+set_source_files_properties(nodes/amp5051/test_amp5051/test_output.cpp PROPERTIES COMPILE_DEFINITIONS
+    "SUSHIDSP_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/nodes/amp5051/goldens/amp5051\"")
+set_source_files_properties(nodes/tubedreamer/test_tube_dreamer/test_output.cpp PROPERTIES COMPILE_DEFINITIONS
+    "SUSHIDSP_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/nodes/tubedreamer/goldens/tube_dreamer\"")
 
 # Each test that reads a fixture names the folder of its owner's fixtures.
 set_source_files_properties(nodes/room/test_built_room_loss/test_bras_reference.cpp PROPERTIES COMPILE_DEFINITIONS
@@ -560,11 +847,11 @@ add_executable(sushidsp_bench
     foundation/math/benchmark_resampler.cpp
     foundation/math/dk/benchmark_dk_circuit.cpp
     nodes/capture/benchmark_track_player.cpp
-    nodes/dd3/benchmark_dd3_delay.cpp
-    nodes/diezel_vh4/benchmark_diezel_vh4.cpp
-    nodes/jcm800/benchmark_jcm800.cpp
-    nodes/mesa_mark2c/benchmark_mesa_mark2c.cpp
-    nodes/peavey5150/benchmark_peavey5150.cpp
+    nodes/dt3/benchmark_dt3_delay.cpp
+    nodes/hv4/benchmark_hv4.cpp
+    nodes/jmc80/benchmark_jmc80.cpp
+    nodes/mark2k/benchmark_mark2k.cpp
+    nodes/amp5051/benchmark_amp5051.cpp
     nodes/room/benchmark_band_response_fit.cpp
     nodes/room/benchmark_binaural_decoder.cpp
     nodes/room/benchmark_early_reflection_renderer.cpp
@@ -572,23 +859,36 @@ add_executable(sushidsp_bench
     nodes/room/benchmark_modal_bank.cpp
     nodes/room/benchmark_room_node.cpp
     nodes/room/benchmark_room_render_set.cpp
-    nodes/tubescreamer/benchmark_tube_screamer.cpp
-    nodes/tubescreamer/benchmark_tube_screamer_circuits.cpp
+    nodes/tubedreamer/benchmark_tube_dreamer.cpp
+    nodes/tubedreamer/benchmark_tube_dreamer_circuits.cpp
 )
 target_link_libraries(sushidsp_bench PRIVATE
     SushiDSP::sushi_dsp_benchmark_harness
     SushiDSP::sushi_dsp
-    SushiDSP::tubescreamer
-    SushiDSP::jcm800
-    SushiDSP::mesa_mark2c
-    SushiDSP::peavey5150
-    SushiDSP::diezel_vh4
+    SushiDSP::tubedreamer
+    SushiDSP::jmc80
+    SushiDSP::mark2k
+    SushiDSP::amp5051
+    SushiDSP::hv4
     SushiDSP::capture
-    SushiDSP::dd3
+    SushiDSP::dt3
     SushiDSP::room
     SushiDSP::sushi_dsp_circuit_blocks
     SushiDSP::room_scenes
 )
+# The host's benchmarks link the objects of the host itself, all but its main().
+if(TARGET sushidsp_host_gui)
+    find_package(OpenGL REQUIRED)
+    target_sources(sushidsp_bench PRIVATE
+        applications/host_gui/benchmark_session.cpp
+        applications/host_gui/benchmark_take_reader.cpp
+        applications/host_gui/ui/benchmark_tracks_view.cpp
+        "$<FILTER:$<TARGET_OBJECTS:sushidsp_host_gui>,EXCLUDE,/main[.]cpp[.]>")
+    target_link_libraries(sushidsp_bench PRIVATE
+        "$<TARGET_PROPERTY:sushidsp_host_gui,LINK_LIBRARIES>")
+    target_include_directories(sushidsp_bench PRIVATE
+        ${CMAKE_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/applications/host_gui)
+endif()
 sushidsp_apply_optimization_flags(sushidsp_bench)
 sushidsp_apply_lto(sushidsp_bench)
 sushidsp_apply_sanitizers(sushidsp_bench)

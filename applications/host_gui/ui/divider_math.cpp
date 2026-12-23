@@ -33,31 +33,13 @@
 
 namespace ui
 {
-    namespace
-    {
-        /// @brief Clamps size to [limits.minimum, available - limits.other_minimum].
-        /// @param size The candidate pane size.
-        /// @param available The total space split between this pane and the other one.
-        /// @param limits This pane's minimum and the other pane's minimum.
-        /// @return The clamped size; this pane's minimum when available cannot hold both.
-        float clamp_pane_size(float size, float available, DividerLimits limits) noexcept
-        {
-            const float maximum = available - limits.other_minimum;
-            if (maximum < limits.minimum)
-            {
-                return limits.minimum;
-            }
-            return std::clamp(size, limits.minimum, maximum);
-        }
-    } // namespace
-
     float drag_pane_size(float current, float delta, float available, DividerLimits limits) noexcept
     {
-        return clamp_pane_size(current + delta, available, limits);
-    }
-
-    float fit_pane_size(float current, float available, DividerLimits limits) noexcept
-    {
-        return clamp_pane_size(current, available, limits);
+        const float maximum = available - limits.other_minimum;
+        if (maximum < limits.minimum)
+        {
+            return limits.minimum;
+        }
+        return std::clamp(current + delta, limits.minimum, maximum);
     }
 } // namespace ui

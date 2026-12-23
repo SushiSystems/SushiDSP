@@ -1,55 +1,102 @@
 # `applications/host_gui/ui`: the host's widgets and views
 
-Every widget, panel, browser and view the host draws. The units that only do arithmetic
-(`ArrangementLayout`, `DividerMath`, `GearFilter`, `KnobMath`, `LevelText`, `SplitLayout`,
-`TimelineScale`, `TapTempo`) include no ImGui, so they can be tested without a window.
-[`../README.md`](../README.md) describes the host as a whole. The source comments in this
-directory cite the sections below.
+Everything the host draws. The units that only do arithmetic (`chain_layout.hpp`,
+`clip_boxes.hpp`, `clip_gesture.hpp`, `divider_math.hpp`, `furniture_model.hpp`, `gear_filter.hpp`,
+`knob_math.hpp`, `lane_editor.hpp`, `lane_layout.hpp`, `level_text.hpp`, `mixer_model.hpp`,
+`musical_grid.hpp`, `room_model.hpp`, `scene_camera.hpp`, `scene_interaction.hpp`,
+`scene_solids.hpp`, `studio_plan.hpp`, `surface_layout.hpp`, `timeline_scale.hpp`, `tap_tempo.hpp`)
+include no ImGui, so they can be tested without a window. [`../README.md`](../README.md) describes
+the host as a whole. The source comments in this directory cite the sections below.
 
-## `DrawArrangementView`
+## The window
 
-`DrawArrangementView` draws the bar ruler, the playhead, the lane headers and the clip canvas
-beside each header, into the current window. One unit owns a
-track's whole appearance. It allocates and it draws, which is why it runs on the control thread
-only. `session` is the session whose tracks, clips, transport and musical clock the view drives.
-`imports` is the queue a dropped mp3 is sent to, and the view also reports what that queue is
-decoding. `geometry_out` exists so that a drop arriving outside the ImGui frame can be resolved
-to a lane on the next frame. `header_width` is resized by a divider drawn between the header
-column and the grid. The design is
-the arrangement view design spec in the version history §6.
+`Workspace` draws the window and owns every view. The design is
+[`GUI_UX_REDESIGN`](../../../docs/design/GUI_UX_REDESIGN/README.md).
 
-`route_file_drop` is the one route both an ImGui payload drop and an Explorer drop take, so the
-two land a file on the same frame. `rig` is the rig the clip is placed on; `scale` and `snap`
-are the zoom, the scroll and the rounding the position is read through. A file the tree cannot
-read is sent to `imports` for decoding and not loaded, and its clip appears on the frame the
-decode finishes. Of `canvas_position`, only the x names a frame. `error_out` receives the
-message when the file will not load or the lane refuses the clip.
+| Part of the window | Unit |
+| --- | --- |
+| The bar on top: preset name, step, save, open, tracks, settings | `TopBar`, `SettingsWindow` |
+| The selected amplifier, rack unit or row of pedals | `draw_gear_view`, `gear_controls`, `gear_art`, `PanelLibrary` |
+| The rooms, when a cabinet is selected | `StudioView` and its parts, `RoomInspector` |
+| The mixer | `mixer_groups`, `mixer_view` |
+| The tuner | `tuner_view` |
+| The recorder's tracks, over the whole middle | `TracksView` and the units under "The tracks page" |
+| The chain | `lay_out_chain`, `chain_view` |
+| The list of gear, rooms and microphones | `GearSelector`, `gear_filter.hpp` |
+| The bar below: levels, tuner, transport, tempo | `BottomBar` |
 
-Above the ruler sits the project row: the project's path with New, Open and Save, which empty,
-read and write the whole session, and Export, which opens a popup for the mix's file and format
-and becomes a progress bar while `SessionBounce` runs. New asks first, since what is not saved
-is lost.
+`Page` names which of the middle views is on show. A view reports the page it wants through the
+`Page` it is handed, and changes the rig, the rooms, the mixer and the recorder through the narrow
+interfaces [`../README.md`](../README.md) lists under "What a view may touch".
 
-A track's header holds its name, a rig button, a bypass button, its level in decibels, record
-arm, mute, solo and its balance, in three rows that span the header and follow the font's
-height. The rig button selects the track, which puts its rig in the rig view, the live input on
-it, and the top bar's preset on it. The selected track's header is outlined. The bypass passes the track's audio by its rig,
-for a play-along track.
+## `Canvas` and `Region`
 
-In a lane header, the track's own color runs down the leading edge. A click on that strip opens
-the palette, and a right-click anywhere on the header offers to remove the track. Removing a
-track asks what to do with its files every time and never chooses for the person, because one
-of the answers cannot be undone.
+Every view places its shapes in design units on a `Canvas`, which holds an origin and a scale and
+knows the ImGui draw list. The scale comes from the window's size, so the whole window grows as one
+piece. `press_area` turns a rectangle of a canvas into an ImGui item. `Region` opens an ImGui child
+over a rectangle, for a part that clips or scrolls. `FieldFrame` fits one of ImGui's own fields,
+where a person types, into a rectangle of a canvas.
 
-A clip's ImGui id is the frame it starts on. Clips on a lane may not overlap, so that frame is
-unique on the lane, and a reorder retires an open popup where an index would have pointed it at
-the neighbor that took the index.
+## Themes and typefaces
 
-## `device_settings.hpp`
+`palette()` returns the colors of the active look by role and `set_theme` switches it. `Workspace`
+keeps the look's name with the audio device in the host's settings file. `load_fonts` bakes each face at the sizes
+the views use, times the window's scale, and `text` picks the nearest baked size. The reasons are in
+[`LOOK`](../../../docs/design/GUI_UX_REDESIGN/LOOK.md).
 
-The settings window draws in its own window and does not block input to the windows behind it.
-It draws only while `open` is true. Close clears `open`. Connect leaves it set, so a failed
-connection keeps the window up to show the error; the caller clears it once the device opens.
+## The tracks page
+
+`TracksView` is the page of the recorder and `ArrangementView` its middle. `TracksDesks` names what the
+page works on, each part through one of the interfaces of [`../README.md`](../README.md). The design is
+[`RECORDER`](../../../docs/design/GUI_UX_REDESIGN/RECORDER.md).
+
+| Part of the page | Unit |
+| --- | --- |
+| The bar over the lanes: project menu, undo, edits, snap, zoom, export, master | `project_bar` |
+| The selected track at the left, and the clips that are selected | `TrackInspector` |
+| A header per lane, and the names of its takes | `TrackHeaders`, `strip_controls` |
+| The ruler with the marked stretch | `Ruler` |
+| The lanes and their clips | `LaneCanvas`, `clip_painter`, `lane_layout` |
+| The bar under the lanes | `scroll_bar` |
+| The master strip at the right | `MasterPanel` |
+| The windows for projects and exports | `ProjectFiles`, `FileDialog` |
+
+**What a drag does is decided without a window.** `lane_layout` says which lane and which take a height
+belongs to, `clip_boxes` which rectangle a clip covers, `clip_gesture` which part of it a pointer holds,
+`musical_grid` which line a frame snaps to and `LaneEditor` what an arrangement looks like while the drag
+lasts. `LaneCanvas` only draws that state and hands the pointer on. An edit is committed when the button
+is let go, so a drag is one step of undo however far it went.
+
+**The grid follows the zoom.** `musical_grid` picks the finest of bars, beats and halves of a beat down
+to a sixteenth, or their triplets, whose lines stand at least eleven units apart. Alt lifts the snap while it is held.
+
+**One command, one place.** `Command` names what a key or a button asks for. `pressed_command()` reads the
+keys and gives nothing while a person types or a popup is open; `carry_out()` does what the command says,
+so a key and a button cannot differ. `works_everywhere()` lists the commands the other pages take as
+well: play, record, rewind and save. `TapeControls` holds the transport's part, since the bottom bar works
+it too.
+
+**Takes.** A lane of more than one row shows how many in its header, and a click opens them under the
+lane. A click on a take's name has it heard throughout, and a drag along its row over that stretch.
+
+**Files.** `ProjectFiles` asks before unsaved work is lost: on New, on Open and when the window closes.
+Each question is a popup that keeps what it stands in the way of and goes on with it after the answer.
+`FileDialog` draws the list of `FileBrowser`, adds a missing extension to a new name and asks before it
+replaces a file.
+
+A dropped file goes to the lane and the grid line under it. `TracksView` resolves a drop from Explorer
+against the lanes the frame before drew, since it arrives outside the ImGui frame. A file only a decoder reads
+goes to the import queue, and its clip appears on the frame the decoding finishes. Removing a track asks
+what to do with its files every time, because one of the answers cannot be undone.
+
+A clip's name in ImGui is its `ClipPlacement::id`, which no edit changes and no other clip gets, so an
+open menu stays with its clip.
+
+## `settings_window.hpp`
+
+`SettingsWindow` draws in its own window and does not block input to the windows behind it. It
+chooses the driver, the channels, the hidden delay of the converters and the look. Connect leaves the window open when the device does
+not open, so the reason stays on screen.
 
 ## `directory_listing.cpp`
 
@@ -68,38 +115,42 @@ centered 3x36 px rounded handle, and advances the cursor like a normal item. `av
 total space split between this pane and the other one along the resize axis; the strip's own
 drawn length follows the current content region.
 
-## `gear_browser.cpp`
+## `gear_selector.hpp` and `gear_filter.hpp`
 
-Each of the List and Grid toggles is as wide as its own caption plus padding. A fixed box
-narrower than the text lets the two labels overlap each other and the window's edge.
-
-The tab captions are centered in their boxes. A `Selectable` puts its caption in the top-left of
-the box it is given, which reads as text that has come loose from its button once the box is
-wider than the word.
+`GearSelector` lists the catalogue in tabs with a search field: amplifiers, cabinets, pedals and
+racks, and beside the rig's gear the shipped rooms and the shipped microphones. Each entry shows the
+drawing the chain and the large view use. A double click places an entry where `RigEditor::place`
+decides, and a drag carries a `GearDrag` to the chain. A rack unit is listed in the Racks tab and goes
+wherever a pedal goes. `gear_filter.hpp` groups the entries of a tab and narrows them by the search text.
 
 ## `panel_library.cpp`
 
-The Mark IIC+ front panel has the knobs on the left and the graphic equalizer's faders on the
+The Mark IIK front panel has the knobs on the left and the graphic equalizer's faders on the
 right. The knobs sit in two rows because eight knobs across half of a 900x420 panel crowd.
 
-## `rig_chain_view.cpp`
+## `chain_layout.hpp`
 
-A chain with one path is the run itself and carries no master bus, so that path is the only
-stage the view shows, and it takes the geometry `layout_split` builds when no branch sizes are
-given. A chain with more than one path puts each path in its own row, then the master bus.
+`lay_out_chain` places a rig from left to right in a strip 298 units high: the tuner, the stages in
+signal order, the mixer and the output. The lanes of a stage stand one above the other, and the
+layout is symmetric about the strip's centre line. An empty amplifier or cabinet place is drawn as a
+place to drop gear, and between two effects there is a gap that opens under a dragged one. A loop's
+effects hang below their amplifier's cable. `node_at` and `gap_at` find what a pointer is over, so
+the view and the tests read one geometry.
 
-## `room_panel.hpp`
+## `room_inspector.hpp`
 
-`DrawRoomPanel` draws a room's shell. Shell holds the shoebox's dimensions and its openings and
-coverings. Finishes holds a material and a scattering word per surface. Furnishings holds a list
-of furniture rows with a quantity each. Under them sit the node's direct-delay choice, the
-Schroeder frequency the node split its last set at, Weyl's estimate of the modes under it, and
-where the HRTF came from.
+`RoomInspector` edits one room by number, in the pane beside the 3D view. Its first part follows the
+selection: a cabinet's box and pose, a microphone's capsule, pattern, proximity switch and place, the
+listener's pose, or a furnishing's place, turn and quantity. A microphone's place is given against a
+cone: the distance in front of the baffle, aside of the cone's axis and above it, each in
+centimetres, and `microphone_on_cone` turns the three numbers into a pose that faces the baffle.
 
-Where the cabinets, the listener and the microphones stand is the room scene's to edit. The panel
-only keeps them inside the shell when a dimension shrinks under one of them, and writes the whole
-arrangement through `RigController::set_room_arrangement`, which paces a drag. The design is
-the room acoustics design spec in the version history §9.2 and §14, decision phase 14 step 6.
+The second part is the room: the shipped rooms, the shoebox's dimensions, a material and a
+scattering word per surface, the openings and coverings, and the furnishings with their quantities.
+Under them sit the direct-delay choice, the Schroeder frequency the node split its last set at,
+Weyl's estimate of the modes under it, and where the HRTF came from. Every edit writes the whole
+arrangement through `RigEditor::arrange_room`, and the rig paces a drag. A dimension that shrinks
+under a cabinet, a microphone or the listener moves it inside (`keep_inside`).
 
 ## `scene_camera.hpp` and `scene_interaction.hpp`
 
@@ -113,18 +164,39 @@ or along the floor and both directions always have an answer.
 under the pointer, the nearer one when two share a pixel; `drag_across` moves an item over the
 room at its own height; `drag_height` raises or lowers it by a vertical drag scaled by its depth;
 `drag_turn` turns it. Each keeps the item 5 cm inside the walls. Neither file includes ImGui, so
-`tests/applications/host_gui/ui/test_scene_camera.cpp` checks both against hand-computed coordinates.
+`test_scene_camera.cpp` and `test_scene_interaction.cpp` in `tests/applications/host_gui/ui` check them
+against hand-computed coordinates.
 
-## `room_scene_view.hpp`
+## `studio_view.hpp`
 
-`draw_room_scene` draws the room through a `SceneCamera`: the floor's grid at one line a metre,
-the shoebox's twelve edges, and one marker per cabinet (`C1`..), microphone (`M1`..), placed
-furnishing (`F1`..) and the listener (`L`), each with a stem down to the floor and a line along
-its facing. A cabinet is also drawn as its box with the rim of each cone on the baffle, and a
-placed furnishing as its box. A drag on a marker moves it across the room; with Shift it changes
-its height, except a furnishing, which stands on the floor; with Alt it turns it. A drag on
-empty space orbits the camera and the wheel zooms. The view writes a moved item back into the
-`Room::Arrangement` it was given and says so; the caller hands the arrangement to the rig.
+`StudioView` draws every room of the rig on one floor, side by side, or one of them alone.
+`plan_studio` stands them along x with a gap between them, and `room_at` finds the room under a
+point of the floor. A drag moves a cabinet, a microphone, the listener or a placed furnishing; with
+Shift it changes its height, except a furnishing, which stands on the floor; with Alt it turns it. A
+cabinet let go over another room's floor moves to that room. A drag on empty space orbits the camera
+and the wheel zooms. The bar under the view names the room the cabinet stands in, offers the others
+and isolates the cabinet in a room of its own.
+
+The view itself only joins its parts:
+
+| Part | Does |
+| --- | --- |
+| `StudioStage` | Holds the rooms on show, where they stand and the camera over them |
+| `StudioHand` | Picks, moves and turns what is under the pointer, and the camera |
+| `studio_edits.hpp` | The edits the buttons and lists make: another shell, another capsule, one thing more |
+| `studio_painter.hpp` | Draws the rooms, what stands in them, their names and the marks |
+| `studio_tools.hpp`, `studio_bar.hpp` | The buttons over the view and the bar under it |
+| `StudioSelection` | The room and the item being worked on |
+
+`room_objects` lists what stands in a room as `SceneObject`s, colored shapes free of ImGui, and
+`paint_shell` (`shell_painter.hpp`) draws the floor and the walls the camera sees from inside. `surface_layout` places
+the patches on a face, and each material has its own color and joints. `ScenePainter` cuts the shapes
+to the view, lights them from one direction and draws them the farthest first. A shape that passes
+through another can therefore show a wrong edge; the gear stands apart enough that it does not.
+
+A furnishing without a place absorbs evenly over the room. `spread_out` finds places for those so
+that they can be drawn: chairs and people in rows that face the first cabinet, everything else along
+the walls. Their number on screen is bounded, and the acoustics never read these places.
 
 ## `scene_solids.hpp`
 
@@ -135,97 +207,37 @@ and where it stands to it, `microphone_on_cone` is its inverse, and `cone_label`
 as someone facing the baffle sees it.
 `tests/applications/host_gui/ui/test_scene_solids.cpp` checks each against hand-computed coordinates.
 
-## `mixer_model.hpp` and `mixer_panel.hpp`
+## `mixer_model.hpp` and `mixer_view.hpp`
 
-The strip of the chain's join is named for what it carries, a `JoinContent` the applier works
-out from the paths: "Cabinet" when every path holds a cabinet, "Line" when none does, and
-"Cabinet + Line" when the chain has already summed a path with a cabinet and one without. A
-path with no cabinet moves no air, so the room never hears it; the pane says so in a line above
-the scene.
+`mixer_groups` turns the topology and its `HiddenSlots` into the groups the mixer shows, in drawing
+order: the cabinets, each room with its microphones, its far sum and its listener, the direct path
+and the master. A strip names the slot that holds its level and where its mute and solo live, which
+is one input of one bus: a cabinet's are on the cabinet bus, a microphone's on its room's bus or on
+the far sum when it is marked far, and the listener's and the direct path's on the amp bus. A group
+that has a bus of its own has a mute and a solo too. The function is pure and
+`tests/applications/host_gui/ui/test_mixer_model.cpp` checks it.
 
-`mixer_strips` turns the rig's `HiddenSlots` into the list of strips the mixer shows, in drawing
-order: each microphone, Room, Listener, Cabinet, Bus, DI and Master. A strip names the slot that
-holds its level and where its mute and solo live, which is one input of one bus: a microphone's
-are on the bus, or on the Room sum when it is marked room; the listener's, Cabinet's and the
-Bus's are on the amp bus; the DI's are on the amp bus or the master bus, by its position. The
-function is pure and `tests/applications/host_gui/test_cabinet_section_wiring.cpp` checks it.
+`mixer_view` draws each strip as a column: a level fader, pan and delay for a mono strip or
+balance and width for a stereo one, mute, solo and polarity, and for a microphone its far switch and a remove button.
+Levels, pans and flags are written through the rig as they change. The two edits that change wiring,
+a changed far switch and a removed microphone, go through `MixerDesk`.
 
-`draw_mixer_panel` draws each strip as a column: a level fader, pan and delay for a mono strip or
-balance and width for a stereo one, mute and solo, and for a microphone its polarity, its room
-flag and a remove button. Cabinet and Bus have no fader, since nothing but a bus input stands
-behind them. Levels, pans and flags are written through the rig as they change. The panel
-returns a `MixerEdit` for the two edits that change wiring, a changed room flag and a removed
-microphone, and leaves them to the caller.
+Beside every fader stands the strip's level. `MixerDesk::take_strip_peak` reads the largest magnitude
+the strip's node has played since the frame before, and a `FallingLevel` per strip jumps to it and falls
+back slowly. A strip that plays nothing shows nothing, whatever its fader says.
 
-## `cabinet_section_pane.hpp`
+## `top_bar.hpp`
 
-`DrawCabinetSectionPane` lays the cabinet section out over the workspace: a row with the Add
-microphone button, an Add furniture list that stands the chosen row at the room's centre and
-selects it, and the DI path's switch and position, the room scene, an inspector beside it,
-and the mixer under both. The inspector shows the selected marker's coordinates and facing. For
-a cabinet it adds the choice of 1x12, 2x12 or 4x12. For a microphone it opens with the list of
-shipped microphones, each named with how it transduces, such as "Flat reference (condenser)",
-and the source of the chosen one's curve, so nobody takes the flat capsule for a dynamic
-microphone. The list is `microphone_preset` over `K_MICROPHONE_KIND_COUNT`, so a row added to
-the room module's table appears here with no change to the pane. Under it is the place against a
-cone: a list of every cone named as seen from the front, and the distance in front of the
-baffle, aside of the cone's axis and above it, each in centimetres. Choosing a cone puts the
-capsule on its axis, and `microphone_on_cone` turns the three numbers into a pose that faces
-the baffle. Under them are the pattern and the proximity switch, which it writes to the
-microphone's slot and to the arrangement together. For a
-furnishing it shows the place, the turn and the quantity, with a button that removes it. Under them a collapsed Room header opens
-`DrawRoomPanel`, whose furnishing rows each carry an "In the room" switch: on, the row stands at
-a place, first the room's centre; off, it absorbs evenly. A refused
-edit's reason is shown in the row at the top until an edit lands.
+`TopBar` works on the selected track's rig alone. The preset's name opens the list of the preset
+folder, the arrows step through it, and Save writes the rig under the name typed. The SushiDSP mark
+stands at the window's centre whatever the two sides hold. A load rebuilds the slot id space from
+zero, so `Workspace` hands the rig to the editor again and no view keeps a `SlotId` across it.
 
-## `SplitLayout`
+## `bottom_bar.hpp`
 
-`layout_split` has two shapes. With `branch_sizes` empty it lays out `series_size` nodes between
-IN and OUT and leaves `pre`, `post`, `branches`, `splitter`, `mixer` and `cables` empty.
-Otherwise it lays out `pre_size` nodes, a splitter glyph, one row per entry of `branch_sizes`
-stacked around the block's vertical centre, a mixer glyph, then `post_size` nodes.
-
-A stage has one drop gap before each node and one after the last, so a caller can always drop
-at either end. An empty stage collapses to a single gap `empty_slot_width` wide, which keeps an
-empty branch a valid drop target.
-
-A cable is routed the way the mockup's `redrawSplitWires` draws it: an orthogonal step from the
-source's right edge, halfway across the gap, into the target's left edge.
-
-## `timeline_scale.cpp`
-
-`snap` rounds a frame to the nearer of the grid frames below and above it. `position_of` floors,
-so a frame that is itself a grid frame can be placed on the beat before it with a fraction just
-under one. `upper` is then that frame and the rounding finds zero distance to it.
-
-## `DrawTopBar`
-
-`DrawTopBar` draws three columns into the current window. The left column holds the rig
-preset's path box, Save and Load, which write and read the selected track's rig and nothing of
-the project, then the last Save or Load status,
-elided so it never runs into the brand mark. The centre column is the "SushiDSP" brand mark,
-placed at (window width - its width) / 2 whatever either side group drew. The right column
-holds the connection pill, or the "No device connected." label when there is no device, and the
-settings button, pinned to the bar's right edge. `device_label` names the connected device and
-its channel selection.
-
-`rig_replaced` reads true on the frame a Load succeeded. A load rebuilds the slot id space from
-zero, so ids that survive the load name different gear; every caller holding a `SlotId` must
-drop it on that frame.
-
-## `DrawTransportBar`
-
-`DrawTransportBar` draws, into the current window: record, play, stop and rewind, the loop
-switch, the transport position, the metronome's switch, the tempo, the time signature, TAP, the
-playback speed, the disabled Pitch field, the Mini-DAW toggle and, pinned to the right, the
-input and output level meters. The take folder and name boxes, the loop range, the metronome's level and the recorder's dropped-block count are not in the mockup this
-bar follows; they stay, wrapped into a second row after Speed. The Mini-DAW button toggles
-`mini_daw_active` and reads "Mini-DAW" or "Back to Rig" accordingly. The design is
-the arrangement view design spec in the version history §5a and §6 and
-`docs/design/GUI_UX_REDESIGN/README.md` §12.
-
-A tempo typed by hand ends whatever tap run was in progress, so the next tap opens a run of its
-own and does not average across the change.
-
-The speed slider consumes its own clicks. The way back to unity is therefore the "1x" button
-beside it; a double-click on the slider would have been swallowed.
+`BottomBar` holds the input's and the output's level with their meters, the tuner's note, record,
+capture, play, stop and rewind, the loop switch, the position, the metronome, the tempo, the
+time signature, TAP and the playback speed. The record button's menu holds the take's name, its folder and
+the count-in, and the position shows the beats left while bars are counted. A tempo typed by hand ends
+whatever tap run was in progress, so the next tap opens a run of its own and does not average across the
+change.

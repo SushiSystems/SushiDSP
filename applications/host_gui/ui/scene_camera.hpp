@@ -60,7 +60,7 @@ namespace ui
             static constexpr double K_MIN_DISTANCE = 1.0;
 
             /// @brief Holds the farthest the camera stands from its target, in metres.
-            static constexpr double K_MAX_DISTANCE = 60.0;
+            static constexpr double K_MAX_DISTANCE = 120.0;
 
             /// @brief Holds the depth in front of the camera below which a point is not drawn.
             static constexpr double K_NEAR_PLANE = 0.05;
@@ -72,6 +72,38 @@ namespace ui
                     double depth = 0.0;      ///< The distance along the view axis, in metres.
                     bool visible = false;    ///< True when the point is in front of the near plane.
             };
+
+            /// @brief Holds the camera worked out once, to project many points with.
+            class View
+            {
+                public:
+                    /// @brief Reads the camera's position.
+                    const Point3& eye() const noexcept;
+
+                    /// @brief Projects a room point onto the screen.
+                    Projection project(const Point3& world) const noexcept;
+
+                    /// @brief Returns how far a point stands in front of the camera, in metres.
+                    double depth_of(const Point3& world) const noexcept;
+
+                private:
+                    friend class SceneCamera;
+
+                    Point3 eye_;           ///< Holds the camera's position.
+                    Point3 forward_;       ///< Holds the view axis, toward the target.
+                    Point3 right_;         ///< Holds the screen's +x in room space.
+                    Point3 up_;            ///< Holds the screen's up in room space.
+                    double focal_ = 1.0;   ///< Holds the focal length in pixels.
+                    double centre_x_ = 0.0; ///< Holds the viewport's middle, in pixels.
+                    double centre_y_ = 0.0; ///< Holds the viewport's middle, in pixels.
+            };
+
+            /// @brief Works the camera out for a frame's drawing.
+            View view() const noexcept;
+
+            /// @brief Returns this camera as someone sees it who counts from another origin.
+            /// @param origin The other origin, in this camera's room space.
+            SceneCamera seen_from(const Point3& origin) const noexcept;
 
             /// @brief Sets the screen rectangle the camera draws into.
             /// @param origin The rectangle's top-left corner, in pixels.
@@ -101,6 +133,9 @@ namespace ui
             /// @param factor Multiplies the distance; below 1 comes closer. The result is clamped.
             void zoom(double factor) noexcept;
 
+            /// @brief Reads the room point at the centre of the view.
+            const Point3& target() const noexcept;
+
             /// @brief Reads the camera's distance to its target.
             /// @return The distance in metres.
             double distance() const noexcept;
@@ -123,18 +158,6 @@ namespace ui
             double metres_per_pixel(const Point3& world) const noexcept;
 
         private:
-            /// @brief Holds the camera's position and its three unit axes in room space.
-            struct Frame
-            {
-                    Point3 eye;     ///< The camera's position.
-                    Point3 forward; ///< The view axis, toward the target.
-                    Point3 right;   ///< The screen's +x in room space.
-                    Point3 up;      ///< The screen's up in room space.
-            };
-
-            /// @brief Works the frame out from the target, the angles and the distance.
-            Frame frame() const noexcept;
-
             /// @brief Returns the focal length in pixels: half the viewport's height over
             /// tan(fov / 2).
             double focal_pixels() const noexcept;

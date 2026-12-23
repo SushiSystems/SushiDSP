@@ -22,39 +22,38 @@
 /**************************************************************************/
 
 /** @file slot_graph.hpp
- *  @brief Declares the rig's authoritative slot-and-edge graph and the node work hanging off a slot.
+ *  @brief Declares the rig graph: its edits, and the publishing of what they make.
  *  @author Mustafa Garip
  */
 
 #pragma once
 
 #include <atomic>
-#include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <functional>
-#include <map>
 #include <memory>
 #include <optional>
 #include <set>
 #include <string>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
 #include <SushiDSP/foundation/core/audio_node.hpp>
 #include <SushiDSP/foundation/core/rig_graph.hpp>
 #include <SushiDSP/foundation/core/rt_graph_slot.hpp>
-#include <SushiDSP/foundation/io/ir.hpp>
-#include <SushiDSP/nodes/room/hrtf_set.hpp>
-#include <SushiDSP/nodes/room/room_host.hpp>
 #include <SushiDSP/nodes/room/room_arrangement.hpp>
-#include "audio_files.hpp"
-#include "hrtf_files.hpp"
-#include "rig_shape.hpp"
+#include <SushiDSP/nodes/room/room_host.hpp>
 #include <SushiDSP/nodes/room/room_scene.hpp>
 #include <SushiDSP/session/rig_preset/node_catalogue.hpp>
 
+#include "audio_files.hpp"
+#include "hrtf_files.hpp"
+#include "rig_graph_builder.hpp"
+#include "rig_shape.hpp"
+#include "slot_cabinets.hpp"
+#include "slot_rooms.hpp"
+#include "slot_snapshot.hpp"
+#include "slot_store.hpp"
 #include "ui/geometry.hpp"
 
 /// @brief Names the signal the host assembles into the rig's input buffer. Track and Both are
@@ -67,9 +66,9 @@ enum class RigInputSource : std::uint32_t
     Both = 2
 };
 
-/// @brief Owns the authoritative rig topology - slots carrying a descriptor id and parameter
-/// values, plus the edges between them - and republishes a freshly compiled SushiDSP::RigGraph
-/// through an SushiDSP::RtGraphSlot on every structural edit. App-local glue, GUI thread only.
+/// @brief Edits a rig's SlotStore and republishes a freshly compiled SushiDSP::RigGraph through an
+/// SushiDSP::RtGraphSlot on every structural edit. RigGraphBuilder builds the graph, SlotCabinets
+/// and SlotRooms give its nodes their responses and rooms. GUI thread only.
 /// A slot is named by a SlotId, stable across every insert, move and remove, and unrelated to
 /// the SushiDSP::NodeHandle RigGraph::add_node() assigns fresh on each rebuild.
 /// @see the stereo tracks design spec in the version history
@@ -80,18 +79,14 @@ class SlotGraph
         /// without including this header.
         using SlotId = ui::SlotId;
 
-        /// @brief Holds what a slot needs to be rebuilt: descriptor, parameters, cabinet, bypass, room.
-        struct SlotSnapshot
-        {
-                std::string descriptor_id;
-                std::map<std::string, float> parameters;
-                std::string cabinet_path;
-                bool bypassed = false;
-                std::optional<SushiDSP::Room::Arrangement> room_arrangement;
-        };
+        /// @brief Names what a slot is rebuilt from.
+        using SlotSnapshot = ::SlotSnapshot;
+
+        /// @brief Names the nodes one slot runs as in a built graph.
+        using SlotNodes = ::SlotNodes;
 
         /// @brief Names where the room publish interval reads the time; tests inject their own.
-        using ClockSource = std::function<std::chrono::steady_clock::time_point()>;
+        using ClockSource = SlotRooms::ClockSource;
 
         /// @brief Builds a graph prepared at @p info.
         /// @param clock Returns the present time for the room publish interval; empty reads the
@@ -117,14 +112,13 @@ class SlotGraph
         SlotId add_node(const std::string& descriptor_id, bool publish_now = true);
 
         /// @brief Connects one slot's output to another's input and republishes. An edge the rig
-        /// already holds is a no-op: the rig never carries the same edge twice.
-        /// @param publish_now Pass false to batch several structural edits (e.g. building a
-        /// multi-node shape where every individual add_node()/connect() call would otherwise leave
-        /// the graph in a state RigGraph::compile() rejects) into one rebuild; call publish() once
-        /// when done. Every existing single-call use is unaffected — the default republishes
-        /// immediately, exactly as before.
-        void connect(SlotId from, SlotId to, bool publish_now = true,
-                     std::uint32_t from_port = 0);
+        /// already holds is a no-op.
+        /// @param publish_now Pass false to batch edits, as add_node() does.
+        /// @param from_port The upstream output port; K_LOOP_SEND_PORT is an amplifier's send.
+        /// @param to_port The downstream input port; an edge into an amplifier's K_LOOP_RETURN_PORT
+        /// makes it run as two nodes with the loop between them.
+        void connect(SlotId from, SlotId to, bool publish_now = true, std::uint32_t from_port = 0,
+                     std::uint32_t to_port = 0);
 
         /// @brief Removes a single edge, if present, and republishes.
         /// @param publish_now Pass false to batch several structural edits (e.g. building a
@@ -245,9 +239,9 @@ class SlotGraph
         /// A slot added while bypassed has never had a node and reads false until it goes live.
         bool hosts_cabinet(SlotId slot) const;
 
-        /// @brief Bounds how many scenes a second one slot's room takes; a drag inside 1 / K_ROOM_PUBLISH_HZ
-        /// of the last publish keeps the newest scene for reclaim() to publish.
-        static constexpr double K_ROOM_PUBLISH_HZ = 30.0;
+        /// @brief Bounds how many scenes a second one slot's room takes; a drag inside
+        /// 1 / K_ROOM_PUBLISH_HZ of the last publish keeps the newest one for reclaim() to publish.
+        static constexpr double K_ROOM_PUBLISH_HZ = SlotRooms::K_PUBLISH_HZ;
 
         /// @brief Reports whether a slot's node renders a room.
         /// @param slot The slot.
@@ -258,6 +252,10 @@ class SlotGraph
         /// @brief The room node in a slot, or nullptr when that slot holds something else or is
         /// bypassed. Control thread only.
         SushiDSP::room::RoomHost* room_host(SlotId slot);
+
+        /// @brief Reads the largest sample a slot played since the last call, and starts over.
+        /// @return The peak; 0 for a slot whose node has no meter. Control thread only.
+        float take_peak(SlotId slot);
 
         /// @brief The arrangement a slot's room carries, the stored one whether or not the last
         /// drag has reached the node yet; a slot with none reads the bare starter room.
@@ -308,18 +306,12 @@ class SlotGraph
         /// @brief Every edge the rig holds, in stored (connect() call) order.
         std::vector<std::pair<SlotId, SlotId>> edges() const;
 
-        /// @brief One edge with the upstream output port it reads.
-        struct EdgeRecord
-        {
-                SlotId from;             ///< Holds the upstream slot.
-                SlotId to;               ///< Holds the downstream slot.
-                std::uint32_t from_port; ///< Holds the upstream output port.
-        };
+        /// @brief Names one edge with the ports it joins.
+        using EdgeRecord = SlotStore::Edge;
 
-        /// @brief Every edge the graph holds, with its port, in stored order.
+        /// @brief Every edge the graph holds, with its ports, in stored order.
         /// @return The records.
         std::vector<EdgeRecord> edge_records() const;
-
 
         /// @brief Records the rig's shape: its stages, its DI choice and its hidden slots. Whoever
         /// lays the rig out writes it after each layout, and a preset carries it.
@@ -365,13 +357,17 @@ class SlotGraph
         /// any slot whose descriptor_id the node registry does not know.
         /// @param apply_bypass True leaves bypassed slots out and bridges around them; false adds
         /// every live slot and honours every edge, the shape a preset records.
-        /// @param handles_out Receives the slot-to-handle mapping for the graph that was built.
+        /// @param nodes_out Receives the nodes each slot runs as in the graph that was built.
         /// @return The compiled graph.
         /// @throws std::runtime_error if the edges exceed RigGraph::K_MAX_FAN_IN_OUT or the graph does
         /// not compile.
         std::unique_ptr<SushiDSP::RigGraph>
         build_graph(bool apply_bypass,
-                    std::unordered_map<SlotId, SushiDSP::NodeHandle>& handles_out) const;
+                    RigGraphBuilder::NodesBySlot& nodes_out) const;
+
+        /// @brief Lists the nodes a slot runs as in the active graph: one, two for an amplifier
+        /// whose loop is in use, or none for a slot that is bypassed or not live.
+        std::vector<SushiDSP::NodeHandle> nodes_of(SlotId slot) const;
 
         /// @brief The currently active, published RigGraph (for the RT thread to acquire from).
         SushiDSP::RigGraph* active_graph();
@@ -402,109 +398,23 @@ class SlotGraph
         }
 
     private:
-        /// @brief Names a moment on the clock the room publish interval is measured on.
-        using Clock = std::chrono::steady_clock;
+        /// @brief Finds the node a slot runs as in the active graph.
+        /// @return The node, or nullptr for a slot that is bypassed or not live.
+        SushiDSP::AudioNode* live_node(SlotId slot);
 
-        struct Slot
-        {
-                std::string descriptor_id;
-                std::map<std::string, float> parameters;
-                std::string cabinet_path;
-                bool bypassed = false;
-                bool hosts_cabinet = false;
+        /// @brief Gives freshly built nodes the parameter values their slots hold.
+        void apply_parameters(SushiDSP::RigGraph& graph, SlotId slot, const SlotNodes& nodes);
 
-                /// @brief Holds the host input channel the slot reads when it is a root of the graph.
-                std::uint32_t input_channel = 0;
-
-                /// @brief Records that the node this slot last published implements RoomHost.
-                bool hosts_room = false;
-
-                /// @brief Holds the arrangement the slot's room renders, once one was set or loaded.
-                std::optional<SushiDSP::Room::Arrangement> room_arrangement;
-
-                /// @brief Records that room_arrangement changed since the node last took it.
-                bool room_pending = false;
-
-                /// @brief Records that a failed publish in reclaim() has been logged and the
-                /// streak has not ended.
-                bool room_reclaim_failing = false;
-
-                /// @brief Stamps the last scene handed to the node, for the publish interval.
-                std::optional<Clock::time_point> room_published_at;
-
-                /// @brief Counts the scenes handed to the node since the slot went live.
-                std::size_t room_publishes = 0;
-        };
-        struct Edge
-        {
-                SlotId from;
-                SlotId to;
-
-                /// @brief Holds the upstream output port the edge reads; 0 is the main output.
-                std::uint32_t from_port = 0;
-        };
-
-        /// @brief The slot a forward walk out of a splitter's branch stopped on.
-        struct BranchEnd
-        {
-                SlotId slot;
-                bool is_join;
-        };
-
-        /// @brief Lists the ids of every slot `slot` has an edge into, in connect() call order.
-        /// @param slot The upstream slot to query.
-        /// @return The downstream ids.
-        std::vector<SlotId> downstream_of(SlotId slot) const;
-
-        /// @brief Walks forward from `start`, one successor per step, stopping at the first slot two
-        /// or more edges enter or at the first slot that does not have exactly one downstream edge.
-        /// @param start The branch's first slot.
-        /// @return The slot the walk stopped on, flagged as a join when two or more edges enter it.
-        BranchEnd walk_branch(SlotId start) const;
-
-        /// @brief Reads an impulse-response file through the files port, downmixes it to mono and
-        /// conditions it at the graph's rate.
-        /// @param path The file's path.
-        /// @return The conditioned impulse response.
-        /// @throws std::runtime_error when the file cannot be read.
-        SushiDSP::Ir read_impulse_response(const std::string& path) const;
-
-        void apply_cabinet_to_live_node(SlotId slot);
-        void seed_defaults(Slot& slot) const;
-
-        /// @brief Hands a slot's stored arrangement to its live room node when the interval since
-        /// the last publish has run, or when force is set, and stamps the publish.
-        /// @param error_out Receives the node's reason when it refuses the arrangement.
-        /// @return False when the node refused it; true when it took it or nothing was due.
-        bool publish_room(SlotId slot, bool force, std::string& error_out);
-
-        /// @brief Installs the HRTF set in place and the stored arrangement into a freshly built
-        /// room node, adopting the node's own arrangement when the slot stores none.
-        void apply_room_to_live_node(SlotId slot);
-
-        /// @brief Lists every edge with the slots that have no node collapsed away: an edge into
-        /// a bypassed slot, or into one whose descriptor the catalogue does not know, is followed
-        /// through to each live slot reachable past it, so a run of such slots bridges in one
-        /// step. Duplicate edges are dropped.
-        /// @param live The slot-to-handle mapping for the graph being built.
-        /// @return The bridged edges, as (from, to) pairs.
-        std::vector<std::pair<SlotId, SlotId>>
-        bridged_edges(const std::unordered_map<SlotId, SushiDSP::NodeHandle>& live) const;
-
-        SushiDSP::PrepareInfo info_;
+        /// @brief Logs, once each, the slots whose product the catalogue does not list.
+        void report_unavailable();
 
         /// @brief Resolves descriptor ids; the registry unless a caller injected another.
         const SushiDSP::NodeCatalogue& catalogue_;
 
-        /// @brief Reads the impulse-response files; the disk unless a caller injected another.
-        SushiDSP::host::AudioFiles& files_;
-
-        /// @brief Reads the HRTF asset; the disk unless a caller injected another.
-        SushiDSP::host::HrtfFiles& hrtf_files_;
-
-        /// @brief Finds the upstream port the stored edge from `from` to `to` reads.
-        /// @return The port, or 0 when no stored edge joins the pair.
-        std::uint32_t port_of(SlotId from, SlotId to) const;
+        SlotStore store_;
+        RigGraphBuilder builder_;
+        SlotCabinets cabinets_;
+        SlotRooms rooms_;
 
         /// @brief Holds the shape last recorded or loaded.
         std::optional<RigShape> shape_;
@@ -512,27 +422,11 @@ class SlotGraph
         /// @brief Holds the old room a loaded preset carried, until a host takes it.
         std::optional<LegacyRoom> legacy_room_;
 
-        std::unordered_map<SlotId, Slot> slots_;
-        std::vector<Edge> edges_;
         std::string ir_folder_;
-        std::vector<SlotId> slot_order_;
-
-        /// @brief Holds the measured HRTF set every room takes; empty when none loaded.
-        SushiDSP::room::HrtfSet hrtf_;
-
-        /// @brief Names the file hrtf_ was read from; "" when hrtf_ is empty.
-        std::string hrtf_path_;
-        SlotId next_slot_id_ = 0;
-        std::unordered_map<SlotId, SushiDSP::NodeHandle> slot_to_handle_;
+        RigGraphBuilder::NodesBySlot slot_nodes_;
         SushiDSP::RtGraphSlot graph_slot_;
         SushiDSP::RigGraph* active_graph_ = nullptr;
         std::size_t dropped_parameter_changes_ = 0;
-
-        /// @brief Returns the present time on the injected clock, or the steady clock.
-        Clock::time_point now() const;
-
-        /// @brief Holds the injected clock; empty reads the steady clock.
-        ClockSource clock_;
 
         /// @brief Records that a write to an unknown slot has been logged since the last good one.
         bool unknown_slot_reported_ = false;

@@ -27,6 +27,7 @@
  * @author Mustafa Garip
  */
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -35,6 +36,7 @@
 #include "host_gui_log_category.hpp"
 #include "rig_controller.hpp"
 #include "applications/host_gui/rig_products.hpp"
+#include "applications/host_gui/rig_steps.hpp"
 #include <SushiDSP/foundation/log_capture/log_capture.hpp>
 #include <SushiDSP/foundation/log_capture/log_level_scope.hpp>
 
@@ -49,7 +51,7 @@ namespace
     struct UnknownWriteRow
     {
             const char* name;
-            bool on_screamer;
+            bool on_dreamer;
             const char* parameter;
             const char* named;
     };
@@ -77,6 +79,19 @@ namespace
         SushiDSP::LogCapture capture;
         controller.load_from_json(text);
         return capture.lines();
+    }
+
+    /// @brief Returns what the only line of a level says, or "" when there is none or another.
+    std::string only_message(const std::vector<SushiDSP::CapturedLogLine>& lines,
+                             SushiLog::LogLevel level)
+    {
+        const auto has_level = [level](const SushiDSP::CapturedLogLine& line)
+        {
+            return line.level == level && line.category == "host_gui";
+        };
+        return std::count_if(lines.begin(), lines.end(), has_level) == 1
+                   ? std::find_if(lines.begin(), lines.end(), has_level)->message
+                   : std::string();
     }
 } // namespace
 
@@ -110,9 +125,9 @@ TEST_F(Small_RigControllerLogging, AnUnknownDescriptorIsWarnedOnceNamingItsId)
     RigController controller = rig({48000.0, 256, 1});
 
     SushiDSP::LogCapture capture;
-    controller.append("sushidsp.does_not_exist");
-    controller.append("sushidsp.tubescreamer");
-    controller.append("sushidsp.jcm800");
+    TestSupport::append_slot(controller, "sushidsp.does_not_exist");
+    TestSupport::append_slot(controller, "sushidsp.tubedreamer");
+    TestSupport::append_slot(controller, "sushidsp.jmc80");
 
     const std::vector<SushiDSP::CapturedLogLine> lines = capture.lines();
     ASSERT_EQ(lines.size(), 1u);
@@ -125,8 +140,9 @@ TEST_F(Small_RigControllerLogging, AnUnknownDescriptorIsWarnedOnceNamingItsId)
 TEST_P(Small_RigControllerUnknownWrite, AnUnknownWriteIsLoggedOncePerStreak)
 {
     RigController controller = rig({48000.0, 256, 1});
-    const RigController::SlotId screamer = controller.append("sushidsp.tubescreamer");
-    const RigController::SlotId slot = GetParam().on_screamer ? screamer : 777u;
+    const RigController::SlotId dreamer =
+        TestSupport::append_slot(controller, "sushidsp.tubedreamer");
+    const RigController::SlotId slot = GetParam().on_dreamer ? dreamer : 777u;
 
     SushiDSP::LogCapture capture;
     controller.set_parameter(slot, GetParam().parameter, 1.0f);
@@ -146,12 +162,13 @@ INSTANTIATE_TEST_SUITE_P(
 TEST_F(Small_RigControllerLogging, AnUnknownParameterRearmsItsRecordOnAGoodWrite)
 {
     RigController controller = rig({48000.0, 256, 1});
-    const RigController::SlotId screamer = controller.append("sushidsp.tubescreamer");
-    controller.set_parameter(screamer, "no_such_knob", 1.0f);
+    const RigController::SlotId dreamer =
+        TestSupport::append_slot(controller, "sushidsp.tubedreamer");
+    controller.set_parameter(dreamer, "no_such_knob", 1.0f);
 
     SushiDSP::LogCapture capture;
-    controller.set_parameter(screamer, "drive", 0.4f);
-    controller.set_parameter(screamer, "no_such_knob", 0.2f);
+    controller.set_parameter(dreamer, "drive", 0.4f);
+    controller.set_parameter(dreamer, "no_such_knob", 0.2f);
 
     const std::vector<SushiDSP::CapturedLogLine> lines = capture.lines();
     ASSERT_EQ(lines.size(), 1u);
@@ -162,7 +179,7 @@ TEST_F(Small_RigControllerLogging, AnUnknownParameterRearmsItsRecordOnAGoodWrite
 TEST_F(Small_RigControllerLogging, ACompleteSessionPresetLoadsWithoutARecord)
 {
     RigController writer = rig({48000.0, 64, 1});
-    writer.append("sushidsp.tubescreamer");
+    TestSupport::append_slot(writer, "sushidsp.tubedreamer");
     const std::string text = writer.save_to_json();
     RigController reader = rig({48000.0, 64, 1});
 
@@ -176,27 +193,22 @@ TEST_F(Small_RigControllerLogging, GapsInTheTrackRowsWriteOneWarnWithTheCounts)
 {
     RigController controller = rig({48000.0, 64, 1});
 
-    const std::vector<SushiDSP::CapturedLogLine> lines =
-        load_recording_info(controller, K_PRESET_WITH_TRACK_ROW_GAPS);
+    const std::string warning = only_message(
+        load_recording_info(controller, K_PRESET_WITH_TRACK_ROW_GAPS), SushiLog::LogLevel::Warn);
 
-    ASSERT_EQ(lines.size(), 2u);
-    EXPECT_EQ(lines[0].level, SushiLog::LogLevel::Warn);
-    EXPECT_EQ(lines[0].category, "host_gui");
-    EXPECT_NE(lines[0].message.find("1 track row(s)"), std::string::npos) << lines[0].message;
-    EXPECT_NE(lines[0].message.find("1 track key(s)"), std::string::npos) << lines[0].message;
-    EXPECT_NE(lines[0].message.find("1 clip(s)"), std::string::npos) << lines[0].message;
+    EXPECT_NE(warning.find("1 track row(s)"), std::string::npos) << warning;
+    EXPECT_NE(warning.find("1 track key(s)"), std::string::npos) << warning;
+    EXPECT_NE(warning.find("1 clip(s)"), std::string::npos) << warning;
 }
 
 TEST_F(Small_RigControllerLogging, APresetWithNoFormatKeyWritesOneInfoNamingFormatOne)
 {
     RigController controller = rig({48000.0, 64, 1});
 
-    const std::vector<SushiDSP::CapturedLogLine> lines =
-        load_recording_info(controller, K_PRESET_WITH_TRACK_ROW_GAPS);
+    const std::string notice = only_message(
+        load_recording_info(controller, K_PRESET_WITH_TRACK_ROW_GAPS), SushiLog::LogLevel::Info);
 
-    ASSERT_EQ(lines.size(), 2u);
-    EXPECT_EQ(lines[1].level, SushiLog::LogLevel::Info);
-    EXPECT_NE(lines[1].message.find("format 1"), std::string::npos) << lines[1].message;
+    EXPECT_NE(notice.find("format 1"), std::string::npos) << notice;
 }
 
 TEST_F(Small_RigControllerLogging, ATrackCountPastTheLimitIsHeldAndNamedInTheWarn)

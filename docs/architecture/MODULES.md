@@ -15,15 +15,18 @@ tier and the ones below it; `sushicore.tools.layering.check_layering` holds the 
 | --- | --- | --- |
 | [`cabinet`](../../modules/nodes/cabinet/README.md) | `sushidsp.cabinet` | Cabinet impulse-response convolution |
 | [`capture`](../../modules/nodes/capture/README.md) | none | Recording takes and playing them back |
-| [`dd3`](../../modules/nodes/dd3/README.md) | `sushidsp.dd3` | Boss DD-3 digital delay |
-| [`diezel_vh4`](../../modules/nodes/diezel_vh4/README.md) | `sushidsp.diezel_vh4` | Diezel VH4, channel 3 |
-| [`jcm800`](../../modules/nodes/jcm800/README.md) | `sushidsp.jcm800` | Marshall JCM800 2203 |
-| [`mesa_mark2c`](../../modules/nodes/mesa_mark2c/README.md) | `sushidsp.mesa_mark2c` | Mesa/Boogie Mark IIC+, lead mode |
-| [`peavey5150`](../../modules/nodes/peavey5150/README.md) | `sushidsp.peavey5150` | Peavey 5150, lead channel |
+| [`master`](../../modules/nodes/master/README.md) | none | The end of a mix: a true-peak ceiling and a loudness meter |
+| [`dt3`](../../modules/nodes/dt3/README.md) | `sushidsp.dt3` | DT-3 digital delay |
+| [`hv4`](../../modules/nodes/hv4/README.md) | `sushidsp.hv4` | HV-4, channel 3 |
+| [`jmc80`](../../modules/nodes/jmc80/README.md) | `sushidsp.jmc80` | JMC 80 |
+| [`mark2k`](../../modules/nodes/mark2k/README.md) | `sushidsp.mark2k` | Mark IIK, lead mode |
+| [`amp5051`](../../modules/nodes/amp5051/README.md) | `sushidsp.amp5051` | 5051, lead channel |
 | [`microphone`](../../modules/nodes/microphone/README.md) | `sushidsp.microphone` | A microphone as a rig element: pattern, proximity, polarity and the room flag |
 | [`room`](../../modules/nodes/room/README.md) | `sushidsp.room` | One room holding up to three cabinets, a listener and up to eight microphones |
 | [`routing`](../../modules/nodes/routing/README.md) | `sushidsp.splitter`, `sushidsp.mixer`, `sushidsp.pan`, `sushidsp.channel_strip`, `sushidsp.stereo_strip`, `sushidsp.bus` | The rig graph's routing nodes and the mixer's strips and buses |
-| [`tubescreamer`](../../modules/nodes/tubescreamer/README.md) | `sushidsp.tubescreamer` | Ibanez Tube Screamer |
+| [`program_eq`](../../modules/nodes/program_eq/README.md) | `sushidsp.program_eq` | Program EQ, a passive equalizer as a rack unit |
+| [`fet_limiter`](../../modules/nodes/fet_limiter/README.md) | `sushidsp.fet_limiter` | FET Limiter, a feedback limiter as a rack unit |
+| [`tubedreamer`](../../modules/nodes/tubedreamer/README.md) | `sushidsp.tubedreamer` | Tube Dreamer overdrive |
 
 ## `catalog`
 

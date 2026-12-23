@@ -54,14 +54,10 @@ RigController::SlotId RigController::add_node(const std::string& descriptor_id, 
     return graph_.add_node(descriptor_id, publish_now);
 }
 
-void RigController::connect(SlotId from, SlotId to, bool publish_now, std::uint32_t from_port)
+void RigController::connect(SlotId from, SlotId to, bool publish_now, std::uint32_t from_port,
+                            std::uint32_t to_port)
 {
-    graph_.connect(from, to, publish_now, from_port);
-}
-
-void RigController::disconnect(SlotId from, SlotId to, bool publish_now)
-{
-    graph_.disconnect(from, to, publish_now);
+    graph_.connect(from, to, publish_now, from_port, to_port);
 }
 
 void RigController::remove(SlotId slot, bool publish_now)
@@ -82,28 +78,6 @@ void RigController::set_bypassed(SlotId slot, bool bypassed)
 bool RigController::is_bypassed(SlotId slot) const
 {
     return graph_.is_bypassed(slot);
-}
-
-RigController::SlotId RigController::append(const std::string& descriptor_id)
-{
-    return graph_.append(descriptor_id);
-}
-
-RigController::SlotId RigController::insert_before(std::optional<SlotId> following,
-                                                   const std::string& descriptor_id)
-{
-    return graph_.insert_before(following, descriptor_id);
-}
-
-std::optional<RigController::SlotId> RigController::add_branch(SlotId splitter,
-                                                               const std::string& descriptor_id)
-{
-    return graph_.add_branch(splitter, descriptor_id);
-}
-
-void RigController::move_before(SlotId moved, std::optional<SlotId> following)
-{
-    graph_.move_before(moved, following);
 }
 
 void RigController::set_parameter(SlotId slot, const char* param_id, float value)
@@ -147,6 +121,11 @@ std::vector<RigController::SlotId> RigController::slot_order() const
     return graph_.slot_order();
 }
 
+std::vector<SushiDSP::NodeHandle> RigController::nodes_of(SlotId slot) const
+{
+    return graph_.nodes_of(slot);
+}
+
 std::string RigController::descriptor_id(SlotId slot) const
 {
     return graph_.descriptor_id(slot);
@@ -172,6 +151,11 @@ SushiDSP::room::RoomHost* RigController::room_host(SlotId slot)
     return graph_.room_host(slot);
 }
 
+float RigController::take_peak(SlotId slot)
+{
+    return graph_.take_peak(slot);
+}
+
 SushiDSP::Room::Arrangement RigController::room_arrangement(SlotId slot) const
 {
     return graph_.room_arrangement(slot);
@@ -181,17 +165,6 @@ bool RigController::set_room_arrangement(SlotId slot, const SushiDSP::Room::Arra
                                          std::string& error_out)
 {
     return graph_.set_room_arrangement(slot, arrangement, error_out);
-}
-
-SushiDSP::room::RoomScene RigController::room_scene(SlotId slot) const
-{
-    return graph_.room_scene(slot);
-}
-
-bool RigController::set_room_scene(SlotId slot, const SushiDSP::room::RoomScene& scene,
-                                   std::string& error_out)
-{
-    return graph_.set_room_scene(slot, scene, error_out);
 }
 
 std::size_t RigController::room_publishes(SlotId slot) const
@@ -274,16 +247,6 @@ std::string RigController::ir_folder() const
     return graph_.ir_folder();
 }
 
-void RigController::set_input_source(RigInputSource source)
-{
-    graph_.set_input_source(source);
-}
-
-bool RigController::load_track(std::size_t index, const std::string& path, std::string& error_out)
-{
-    return session_.load_track(index, path, error_out);
-}
-
 bool RigController::place_clip(std::size_t track, const std::string& path,
                                std::uint64_t start_frame, std::string& error_out)
 {
@@ -314,11 +277,6 @@ RigController::ClipPlacement RigController::clip(std::size_t track, std::size_t 
 void RigController::clear_track(std::size_t index)
 {
     session_.clear_track(index);
-}
-
-bool RigController::track_is_loaded(std::size_t index) const
-{
-    return session_.track_is_loaded(index);
 }
 
 std::string RigController::track_name(std::size_t index) const
@@ -371,19 +329,14 @@ bool RigController::set_reamp_track(std::size_t index, std::string& error_out)
     return session_.set_reamp_track(index, error_out);
 }
 
-void RigController::clear_reamp_track()
-{
-    session_.clear_reamp_track();
-}
-
 void RigController::set_take_folder(const std::string& path)
 {
-    session_.set_take_folder(path);
+    session_.recorder().set_take_folder(path);
 }
 
 std::string RigController::take_folder() const
 {
-    return session_.take_folder();
+    return session_.recorder().take_folder();
 }
 
 void RigController::set_record_track(std::optional<std::size_t> track)
@@ -393,17 +346,17 @@ void RigController::set_record_track(std::optional<std::size_t> track)
 
 bool RigController::arm_recording(const std::string& take_name, std::string& error_out)
 {
-    return session_.arm_recording(take_name, error_out);
+    return session_.recorder().arm_recording(take_name, error_out);
 }
 
 void RigController::stop_recording(std::string* error_out)
 {
-    session_.stop_recording(error_out);
+    session_.recorder().stop_recording(error_out);
 }
 
 bool RigController::poll_recording(std::string& error_out)
 {
-    return session_.poll_recording(error_out);
+    return session_.recorder().poll_recording(error_out);
 }
 
 std::string RigController::save_to_json() const

@@ -1,0 +1,168 @@
+/**************************************************************************/
+/* test_mixer_view.cpp                                                    */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiDSP                                */
+/*                https://github.com/SushiSystems/SushiDSP                */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file test_mixer_view.cpp
+ * @brief Checks that a strip of the mixer edits the slots it stands for.
+ * @author Mustafa Garip & Sushi Systems
+ */
+
+#include <optional>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include "applications/host_gui/ui/in_memory_screen.hpp"
+#include "applications/host_gui/ui/in_memory_slots.hpp"
+#include "ui/mixer_view.hpp"
+
+namespace
+{
+    constexpr ui::Vec2 K_VIEW{1130.0f, 540.0f};
+    constexpr float K_MIDDLE = 0.5f * K_VIEW.x;
+
+    /// @brief Holds the middles of a strip's lowest row of switches and of the row over it.
+    constexpr float K_FLAGS_Y = 454.0f;
+    constexpr float K_FAR_Y = 426.0f;
+
+    constexpr ui::SlotId K_STRIP = 4;
+    constexpr ui::SlotId K_MICROPHONE = 5;
+    constexpr ui::SlotId K_BUS = 6;
+
+    /// @brief Holds a desk with one microphone's strip and counts what is asked of it.
+    class OneStripDesk final : public MixerDesk
+    {
+        public:
+            std::vector<ui::MixerGroup> strips() const override
+            {
+                ui::MixerStrip strip;
+                strip.kind = ui::MixerStripKind::Microphone;
+                strip.label = "MS 57";
+                strip.strip = K_STRIP;
+                strip.microphone = K_MICROPHONE;
+                strip.flags = ui::MixerFlags{K_BUS, 0};
+                ui::MixerGroup group;
+                group.kind = ui::MixerGroupKind::Room;
+                group.strips = {strip};
+                return empty ? std::vector<ui::MixerGroup>() : std::vector<ui::MixerGroup>{group};
+            }
+
+            float take_strip_peak(ui::SlotId) override
+            {
+                return 0.0f;
+            }
+
+            void remove_microphone(ui::SlotId microphone) override
+            {
+                removed = microphone;
+            }
+
+            void rewire() override
+            {
+                ++rewired;
+            }
+
+            bool empty = false;                ///< True for a rig without gear.
+            std::optional<ui::SlotId> removed; ///< Holds the microphone taken out.
+            int rewired = 0;                   ///< Counts the rewirings.
+    };
+
+    /// @brief Holds the mixer over that desk; its one strip stands in the middle.
+    class Small_MixerView : public ::testing::Test
+    {
+        protected:
+            Small_MixerView()
+            {
+                slots_.add(K_STRIP, "sushidsp.channel_strip");
+            }
+
+            TestSupport::InMemorySlots slots_;
+            OneStripDesk desk_;
+            ui::MixerView view_;
+            ui::Page page_ = ui::Page::Mixer;
+            TestSupport::InMemoryScreen screen_{
+                [this](const ui::Canvas& canvas)
+                {
+                    view_.draw(canvas, K_VIEW, slots_, desk_, page_);
+                }};
+    };
+} // namespace
+
+TEST_F(Small_MixerView, ARigWithoutGearIsSaidToHaveNone)
+{
+    desk_.empty = true;
+
+    screen_.show();
+
+    EXPECT_TRUE(screen_.shows("Put an amplifier in the chain first."));
+}
+
+TEST_F(Small_MixerView, TheMuteOfAStripIsAParameterOfItsBus)
+{
+    screen_.click(ui::Vec2{K_MIDDLE - 29.0f, K_FLAGS_Y});
+
+    EXPECT_EQ(slots_.get_parameter(K_BUS, "mute_0"), 1.0f);
+}
+
+TEST_F(Small_MixerView, TheSoloOfAStripIsAParameterOfItsBus)
+{
+    screen_.click(ui::Vec2{K_MIDDLE, K_FLAGS_Y});
+
+    EXPECT_EQ(slots_.get_parameter(K_BUS, "solo_0"), 1.0f);
+}
+
+TEST_F(Small_MixerView, AMicrophonesPolarityIsItsOwn)
+{
+    screen_.click(ui::Vec2{K_MIDDLE + 29.0f, K_FLAGS_Y});
+
+    EXPECT_EQ(slots_.get_parameter(K_MICROPHONE, "polarity"), 1.0f);
+}
+
+TEST_F(Small_MixerView, AFaderDraggedUpRaisesTheStripsLevel)
+{
+    screen_.drag({K_MIDDLE, 260.0f}, {K_MIDDLE, 230.0f});
+
+    EXPECT_GT(slots_.get_parameter(K_STRIP, "level"), 0.0f);
+}
+
+TEST_F(Small_MixerView, SendingAMicrophoneToTheFarStripWiresTheMixerAnew)
+{
+    screen_.click(ui::Vec2{K_MIDDLE - 14.0f, K_FAR_Y});
+
+    EXPECT_EQ(slots_.get_parameter(K_MICROPHONE, "room"), 1.0f);
+    EXPECT_EQ(desk_.rewired, 1);
+}
+
+TEST_F(Small_MixerView, TheCrossTakesTheMicrophoneOut)
+{
+    screen_.click(ui::Vec2{K_MIDDLE + 29.0f, K_FAR_Y});
+
+    EXPECT_EQ(desk_.removed, K_MICROPHONE);
+}
+
+TEST_F(Small_MixerView, TheBarsCrossGoesBackToTheGear)
+{
+    screen_.click(ui::Vec2{K_VIEW.x - 37.0f, K_VIEW.y - 26.0f});
+
+    EXPECT_EQ(page_, ui::Page::Gear);
+}

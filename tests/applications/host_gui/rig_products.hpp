@@ -37,17 +37,17 @@
 #include <gtest/gtest.h>
 
 #include <SushiDSP/nodes/cabinet/cabinet_node.hpp>
-#include <SushiDSP/nodes/dd3/dd3_delay.hpp>
-#include <SushiDSP/nodes/jcm800/jcm800.hpp>
+#include <SushiDSP/nodes/dt3/dt3_delay.hpp>
+#include <SushiDSP/nodes/jmc80/jmc80.hpp>
 #include <SushiDSP/nodes/microphone/microphone_node.hpp>
-#include <SushiDSP/nodes/peavey5150/peavey5150.hpp>
+#include <SushiDSP/nodes/amp5051/amp5051.hpp>
 #include <SushiDSP/nodes/room/room_node.hpp>
 #include <SushiDSP/nodes/routing/bus_node.hpp>
 #include <SushiDSP/nodes/routing/channel_strip_node.hpp>
 #include <SushiDSP/nodes/routing/mixer_node.hpp>
 #include <SushiDSP/nodes/routing/splitter_node.hpp>
 #include <SushiDSP/nodes/routing/stereo_strip_node.hpp>
-#include <SushiDSP/nodes/tubescreamer/tube_screamer.hpp>
+#include <SushiDSP/nodes/tubedreamer/tube_dreamer.hpp>
 #include <SushiDSP/session/rig_preset/node_catalogue.hpp>
 
 #include "rig_controller.hpp"
@@ -69,10 +69,10 @@ namespace TestSupport
             /// adapter for a test that wires a rig and asks nothing of the acoustics.
             explicit RigProducts(const SushiDSP::NodeDescriptor& room)
             {
-                catalogue_.add(SushiDSP::tube_screamer_descriptor());
-                catalogue_.add(SushiDSP::jcm800_descriptor());
-                catalogue_.add(SushiDSP::peavey5150_descriptor());
-                catalogue_.add(SushiDSP::dd3_descriptor());
+                catalogue_.add(SushiDSP::tube_dreamer_descriptor());
+                catalogue_.add(SushiDSP::jmc80_descriptor());
+                catalogue_.add(SushiDSP::amp5051_descriptor());
+                catalogue_.add(SushiDSP::dt3_descriptor());
                 catalogue_.add(SushiDSP::splitter_descriptor());
                 catalogue_.add(SushiDSP::mixer_descriptor());
                 catalogue_.add(SushiDSP::channel_strip_descriptor());

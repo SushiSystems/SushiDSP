@@ -23,7 +23,7 @@
 
 /**
  * @file test_divider_math.cpp
- * @brief Tests the drag and fit arithmetic of DividerMath.
+ * @brief Tests the drag arithmetic of DividerMath.
  * @author Mustafa Garip
  */
 
@@ -49,14 +49,8 @@ TEST(Small_DividerMath, DividerMathDragStopsAtItsOwnMinimum)
     EXPECT_FLOAT_EQ(size, 80.0f);
 }
 
-TEST(Small_DividerMath, DividerMathFitShrinksWithTheWindow)
-{
-    const float size = ui::fit_pane_size(300.0f, 350.0f, {80.0f, 80.0f});
-    EXPECT_FLOAT_EQ(size, 270.0f);
-}
-
 TEST(Small_DividerMath, DividerMathTooSmallWindowKeepsTheMinimum)
 {
-    const float size = ui::fit_pane_size(300.0f, 100.0f, {80.0f, 80.0f});
+    const float size = ui::drag_pane_size(300.0f, 0.0f, 100.0f, {80.0f, 80.0f});
     EXPECT_FLOAT_EQ(size, 80.0f);
 }

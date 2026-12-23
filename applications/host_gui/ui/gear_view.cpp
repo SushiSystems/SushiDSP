@@ -1,0 +1,277 @@
+/**************************************************************************/
+/* gear_view.cpp                                                          */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiDSP                                */
+/*                https://github.com/SushiSystems/SushiDSP                */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file gear_view.cpp
+ * @brief Implements the large view of the selected gear.
+ * @author Mustafa Garip & Sushi Systems
+ */
+
+#include "ui/gear_view.hpp"
+
+#include <algorithm>
+#include <cstddef>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "ui/gear_art.hpp"
+#include "ui/gear_controls.hpp"
+#include "ui/gear_drag.hpp"
+#include "ui/theme.hpp"
+#include "ui/widgets.hpp"
+
+namespace ui
+{
+    namespace
+    {
+        /// @brief Counts the pedals a row shows at once.
+        constexpr std::size_t K_ROW = 6;
+
+        /// @brief Draws the boards the pedals stand on.
+        void draw_boards(const Canvas& canvas, Vec2 size)
+        {
+            const Palette& colors = palette();
+            canvas.fill({0.0f, 0.0f, size.x, size.y}, colors.stage_dark);
+            constexpr float K_BOARD = 49.0f;
+            int row = 0;
+            for (float y = 0.0f; y < size.y; y += K_BOARD, ++row)
+            {
+                const float light = 0.55f + 0.12f * static_cast<float>((row * 3) % 4);
+                canvas.fill({0.0f, y, size.x, K_BOARD - 2.0f},
+                            with_opacity(colors.stage_light, light));
+                for (float x = 140.0f + 95.0f * static_cast<float>(row % 3); x < size.x;
+                     x += 300.0f)
+                {
+                    canvas.fill({x, y, 2.0f, K_BOARD - 2.0f}, rgba(0, 0, 0, 72));
+                }
+            }
+            canvas.shade({0.0f, 0.0f, size.x, size.y}, rgba(255, 255, 255, 14), rgba(0, 0, 0, 96));
+        }
+
+        /// @brief Draws the wall and the floor an amplifier stands before.
+        void draw_stage(const Canvas& canvas, Vec2 size)
+        {
+            const Palette& colors = palette();
+            const float floor = size.y - 62.0f;
+            canvas.shade({0.0f, 0.0f, size.x, floor}, colors.stage_light, colors.stage_dark);
+            canvas.fill({0.0f, floor, size.x, size.y - floor},
+                        mix(colors.stage_dark, rgba(0, 0, 0), 0.35f));
+            canvas.fill({0.0f, floor, size.x, 1.5f}, rgba(255, 255, 255, 26));
+        }
+
+        /// @brief Draws the bar strip under a view.
+        void draw_bar_strip(const Canvas& canvas, Vec2 size)
+        {
+            const Palette& colors = palette();
+            canvas.fill({0.0f, size.y - K_GEAR_BAR_HEIGHT, size.x, K_GEAR_BAR_HEIGHT}, colors.bar);
+            canvas.fill({0.0f, size.y - K_GEAR_BAR_HEIGHT, size.x, 1.0f}, colors.edge);
+        }
+
+        /// @brief Draws one amplifier or rack unit as large as the view allows.
+        void draw_single(const Canvas& canvas, Vec2 size, const GearItem& item, SlotSettings& slots,
+                         ChainEdits& chain, SlotId slot)
+        {
+            const float height = size.y - K_GEAR_BAR_HEIGHT;
+            draw_stage(canvas, {size.x, height});
+            const Rect box{40.0f, 14.0f, size.x - 80.0f, height - 28.0f};
+            const Vec2 gear = gear_size(item);
+            const float fit = std::min(box.w / gear.x, box.h / gear.y);
+            const float bottom = box.centre().y + 0.5f * gear.y * fit;
+            canvas.shade({box.centre().x - 0.5f * gear.x * fit, bottom - 6.0f, gear.x * fit, 20.0f},
+                         rgba(0, 0, 0, 130), rgba(0, 0, 0, 0), 10.0f);
+            draw_working_gear(gear_canvas(canvas, box, item), item, slots, chain, slot);
+            draw_bar_strip(canvas, size);
+            gear_bar(canvas, rect_around({0.5f * size.x, size.y - 0.5f * K_GEAR_BAR_HEIGHT},
+                                         {330.0f, 38.0f}),
+                     "", slots, chain, slot);
+        }
+
+        /// @brief Draws the cables that come down to a pedal from behind.
+        void draw_pedal_cables(const Canvas& canvas, const Rect& pedal)
+        {
+            for (const float along : {0.24f, 0.76f})
+            {
+                const float x = pedal.x + along * pedal.w;
+                canvas.fill({x - 7.0f, 0.0f, 14.0f, pedal.y}, rgba(10, 7, 6));
+                canvas.fill({x - 3.5f, 0.0f, 3.0f, pedal.y}, rgba(255, 255, 255, 20));
+                canvas.shade({x - 9.0f, pedal.y - 36.0f, 18.0f, 38.0f}, rgba(168, 160, 148),
+                             rgba(92, 84, 76), 3.0f);
+            }
+        }
+
+        /// @brief Draws the row's place in a stage that holds more pedals than one row and moves
+        /// to another row.
+        void draw_row_steps(const Canvas& canvas, Vec2 size, const std::vector<SlotId>& pedals,
+                            std::size_t first, std::size_t capacity, ChainEdits& chain)
+        {
+            if (capacity <= K_ROW || pedals.size() < K_ROW)
+            {
+                return;
+            }
+            const std::size_t rows = std::min(capacity, pedals.size() + 1) / K_ROW +
+                                     (std::min(capacity, pedals.size() + 1) % K_ROW != 0 ? 1 : 0);
+            for (std::size_t row = 0; row < rows; ++row)
+            {
+                const Rect box{size.x - 14.0f - 30.0f * static_cast<float>(rows - row), 10.0f,
+                               26.0f, 24.0f};
+                const bool shown = row == first / K_ROW;
+                ImGui::PushID(static_cast<int>(row));
+                const bool clicked =
+                    text_button(canvas, "row", box, std::to_string(row + 1),
+                                shown ? std::optional<Color>(palette().first_cable) : std::nullopt,
+                                "Show this row of the stage's pedals");
+                ImGui::PopID();
+                if (clicked && row * K_ROW < pedals.size())
+                {
+                    chain.select(pedals[row * K_ROW]);
+                }
+            }
+        }
+
+        /// @brief Draws the selected pedal's stage as a row of places.
+        void draw_row(const Canvas& canvas, Vec2 size, SlotSettings& slots, ChainEdits& chain,
+                      SlotId selected)
+        {
+            const float height = size.y - K_GEAR_BAR_HEIGHT;
+            draw_boards(canvas, {size.x, height});
+            draw_bar_strip(canvas, size);
+            const RigTopology& topology = chain.topology();
+            const StageAddress address = *topology.find(selected);
+            // A drop or a step below may change the stage, so the row is drawn from a copy.
+            const std::vector<SlotId> pedals = topology.stage(address);
+            const std::size_t capacity =
+                RigTopology::capacity(topology.chain_type(), address.kind);
+            const std::size_t place = static_cast<std::size_t>(
+                std::find(pedals.begin(), pedals.end(), selected) - pedals.begin());
+            const std::size_t first = place / K_ROW * K_ROW;
+            const float step = (size.x - 24.0f) / static_cast<float>(K_ROW);
+            const float pedal_height = std::min(height - 104.0f, (step - 18.0f) * 360.0f / 220.0f);
+            const float pedal_width = pedal_height * 220.0f / 360.0f;
+            const std::optional<GearDrag> drag = current_drag();
+            const bool takes = drag.has_value() && drag->gear.has_value() &&
+                               is_effect(gear_catalogue()[*drag->gear].kind);
+
+            for (std::size_t column = 0; column < K_ROW && first + column < capacity; ++column)
+            {
+                const std::size_t index = first + column;
+                const Vec2 centre{12.0f + step * (static_cast<float>(column) + 0.5f),
+                                  height - 18.0f - 0.5f * pedal_height};
+                const Rect box = rect_around(centre, {pedal_width, pedal_height});
+                ImGui::PushID(static_cast<int>(column));
+                const std::optional<std::size_t> gear =
+                    index < pedals.size() ? chain.gear_of(pedals[index]) : std::nullopt;
+                if (gear.has_value())
+                {
+                    draw_pedal_cables(canvas, box);
+                    draw_working_gear(gear_canvas(canvas, box, gear_catalogue()[*gear]),
+                                      gear_catalogue()[*gear], slots, chain, pedals[index]);
+                    const Press press = press_area(canvas, "pedal", box);
+                    if (press.clicked)
+                    {
+                        chain.select(pedals[index]);
+                    }
+                    if (pedals[index] == selected)
+                    {
+                        canvas.outline(box.inset(-5.0f), palette().accent, 14.0f, 2.0f);
+                    }
+                    gear_bar(canvas,
+                             rect_around({centre.x, size.y - 0.5f * K_GEAR_BAR_HEIGHT},
+                                         {step - 14.0f, 38.0f}),
+                             "", slots, chain, pedals[index]);
+                }
+                else
+                {
+                    canvas.dashes(box, with_opacity(rgba(255, 255, 255), takes ? 0.7f : 0.24f));
+                    draw_icon(canvas, Icon::Plus, centre,
+                              with_opacity(rgba(255, 255, 255), takes ? 0.8f : 0.28f));
+                }
+                if (const std::optional<GearDrag> drop = take_drop(canvas, "place", box, takes))
+                {
+                    if (gear.has_value())
+                    {
+                        chain.exchange(pedals[index], gear_catalogue()[*drop->gear]);
+                    }
+                    else
+                    {
+                        chain.place(gear_catalogue()[*drop->gear], address, index);
+                    }
+                }
+                ImGui::PopID();
+            }
+            draw_row_steps(canvas, size, pedals, first, capacity, chain);
+        }
+
+        /// @brief Draws a slot whose gear this build does not carry.
+        void draw_missing(const Canvas& canvas, Vec2 size, SlotSettings& slots, ChainEdits& chain,
+                          SlotId slot)
+        {
+            draw_stage(canvas, {size.x, size.y - K_GEAR_BAR_HEIGHT});
+            draw_bar_strip(canvas, size);
+            const Vec2 middle{0.5f * size.x, 0.45f * size.y};
+            canvas.text(middle, "This gear is not in this build: " + slots.descriptor_id(slot),
+                        {FontFace::Condensed, 23.0f, rgba(243, 234, 219), Align::Centre});
+            gear_bar(canvas, rect_around({middle.x, size.y - 0.5f * K_GEAR_BAR_HEIGHT},
+                                         {330.0f, 38.0f}),
+                     "", slots, chain, slot);
+        }
+    } // namespace
+
+    void draw_gear_view(const Canvas& canvas, Vec2 size, SlotSettings& slots, ChainEdits& chain)
+    {
+        const std::optional<SlotId> selected = chain.selected();
+        if (!selected.has_value())
+        {
+            draw_stage(canvas, size);
+            canvas.text({0.5f * size.x, 0.45f * size.y},
+                        "Choose gear in the chain, or double-click it in the list on the right.",
+                        {FontFace::Condensed, 23.0f, rgba(243, 234, 219), Align::Centre});
+            return;
+        }
+        const std::optional<std::size_t> gear = chain.gear_of(*selected);
+        if (!gear.has_value())
+        {
+            draw_missing(canvas, size, slots, chain, *selected);
+            return;
+        }
+        const GearItem& item = gear_catalogue()[*gear];
+        if (panel_of(item).shape == PanelShape::Pedal)
+        {
+            draw_row(canvas, size, slots, chain, *selected);
+            return;
+        }
+        draw_single(canvas, size, item, slots, chain, *selected);
+        const std::optional<GearDrag> drag = current_drag();
+        const bool takes = drag.has_value() && drag->gear.has_value() &&
+                           is_exchangeable(gear_catalogue()[*drag->gear].kind, item.kind);
+        const Rect view{0.0f, 0.0f, size.x, size.y - K_GEAR_BAR_HEIGHT};
+        if (takes)
+        {
+            canvas.outline(view.inset(6.0f), palette().accent, 8.0f, 2.0f);
+        }
+        if (const std::optional<GearDrag> drop = take_drop(canvas, "amplifier", view, takes))
+        {
+            chain.exchange(*selected, gear_catalogue()[*drop->gear]);
+        }
+    }
+} // namespace ui

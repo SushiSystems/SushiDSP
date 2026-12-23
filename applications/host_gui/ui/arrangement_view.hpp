@@ -21,51 +21,104 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
+
 /**
  * @file arrangement_view.hpp
- * @brief Declares the arrangement view and the route a dropped file takes onto a lane.
- * @author Mustafa Garip
+ * @brief Declares the tracks on their timeline.
+ * @author Mustafa Garip & Sushi Systems
  */
 
 #pragma once
 
+#include <array>
 #include <cstddef>
+#include <optional>
 #include <string>
+#include <vector>
 
 #include <imgui.h>
 
 #include "audio_import_queue.hpp"
-#include "rig_controller.hpp"
-#include "session.hpp"
-#include "session_bounce.hpp"
-
-#include "ui/arrangement_layout.hpp"
-#include "ui/timeline_scale.hpp"
+#include "track_list.hpp"
+#include "ui/canvas.hpp"
+#include "ui/command.hpp"
+#include "ui/geometry.hpp"
+#include "ui/lane_canvas.hpp"
+#include "ui/lane_layout.hpp"
+#include "ui/master_panel.hpp"
+#include "ui/ruler.hpp"
+#include "ui/track_headers.hpp"
+#include "ui/track_inspector.hpp"
+#include "ui/tracks_commands.hpp"
+#include "ui/tracks_desks.hpp"
 
 namespace ui
 {
-    /// @brief Draws the project row, the bar ruler, the playhead, the track headers and each
-    /// track's clip canvas; applications/host_gui/ui/README.md describes each parameter.
-    /// @param session The session whose tracks are drawn and edited.
-    /// @param arrangement_error In/out: the last refusal, shown until an action succeeds.
-    /// @param bounce The export; started here and polled every frame.
-    /// @param hrtf_path The HRTF set an export's rooms read; empty for none.
-    /// @pre Called on the control thread.
-    void DrawArrangementView(Session& session, TimelineScale& scale, SnapMode& snap,
-                             SushiDSP::host::AudioImportQueue& imports,
-                             std::string& arrangement_error, LaneGeometry& geometry_out,
-                             float& header_width, SessionBounce& bounce,
-                             const std::string& hrtf_path);
+    /// @brief Lays the tracks page out: the project's bar on top, the selected track on the left,
+    /// the headers beside their lanes, the ruler over them and the master strip on the right.
+    /// @see applications/host_gui/ui/README.md, "The tracks page"
+    class ArrangementView
+    {
+        public:
+            /// @brief Draws the page from the canvas's origin and carries out its edits.
+            /// @param imports Decodes the files that only a decoder reads.
+            void draw(const Canvas& canvas, Vec2 size, const TracksDesks& desks,
+                      SushiDSP::host::AudioImportQueue& imports);
 
-    /// @brief Places a file on a lane as a clip beginning at the frame a canvas position names.
-    /// @param path The file to load; one the tree cannot read is queued for decoding instead.
-    /// @param canvas_position The drop's position in the lane canvas's pixels; only x is read.
-    /// @param track The lane index.
-    /// @param error_out Receives the message when the file or the lane refuses.
-    /// @return True when the lane holds the clip or the file is queued for decoding.
-    /// @pre Called on the control thread.
-    /// @see applications/host_gui/ui/README.md
-    bool route_file_drop(RigController& rig, const TimelineScale& scale, SnapMode snap,
-                         const std::string& path, ImVec2 canvas_position, std::size_t track,
-                         SushiDSP::host::AudioImportQueue& imports, std::string& error_out);
+            /// @brief Takes a file dropped at a position of the screen: puts it on the lane there
+            /// as a clip, or queues it for decoding.
+            /// @return Why it was refused, or "".
+            std::string take_file(const TracksDesks& desks,
+                                  SushiDSP::host::AudioImportQueue& imports,
+                                  const std::string& path, ImVec2 screen);
+
+            /// @brief Carries out what a key asks for.
+            void carry_out(Command command, const TracksDesks& desks);
+
+        private:
+            /// @brief Holds the peak of every track, read once a frame.
+            using Peaks = std::array<float, TrackList::K_MAX_TRACKS>;
+
+            /// @brief Holds where the lanes were drawn last, to find the one under a point.
+            struct Drawn
+            {
+                    ImVec2 corner{0.0f, 0.0f};  ///< Holds the lanes' top-left corner on the screen.
+                    Vec2 size{};                ///< Holds the size of what is in view.
+                    float scale = 1.0f;         ///< Holds how many pixels a unit takes.
+                    std::vector<LaneRow> rows;  ///< Holds the lanes.
+            };
+
+            /// @brief Works out where the lanes stand in a height and keeps them in view.
+            void lay_out(const TracksDesks& desks, float height);
+
+            /// @brief Draws the headers and the button that adds a track.
+            void draw_headers(const Canvas& canvas, const Rect& rect, const TracksDesks& desks,
+                              const Peaks& peaks);
+
+            /// @brief Draws the ruler, the lanes, the playhead and the scroll bar.
+            void draw_timeline(const Canvas& canvas, const Rect& rect, const TracksDesks& desks,
+                               SushiDSP::host::AudioImportQueue& imports);
+
+            /// @brief Zooms and scrolls with the wheel and the middle button over a rectangle.
+            void work_wheel(const Canvas& canvas, const Rect& rect);
+
+            /// @brief Draws the question before a track is removed.
+            void draw_removal(const TracksDesks& desks);
+
+            /// @brief Puts a file on a lane, laid against the grid, or queues it for decoding.
+            /// @return Why it was refused, or "".
+            std::string place_file(const TracksDesks& desks,
+                                   SushiDSP::host::AudioImportQueue& imports,
+                                   const std::string& path, const LanePlace& place) const;
+
+            TracksState state_;
+            TrackHeaders headers_;
+            TrackInspector inspector_;
+            MasterPanel master_;
+            LaneCanvas lanes_;
+            Ruler ruler_;
+            Drawn drawn_;
+            float scrolled_down_ = 0.0f;
+            std::optional<std::size_t> removal_;
+    };
 } // namespace ui

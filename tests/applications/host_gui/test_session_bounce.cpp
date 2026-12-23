@@ -87,7 +87,10 @@ namespace
 
             /// @brief Builds the request that exports the one-clip session to @p path.
             /// @param format The file's kind.
-            BounceRequest request_for_the_clip(const std::string& path, BounceFormat format)
+            /// @param master The master strip of the session.
+            BounceRequest request_for_the_clip(const std::string& path, BounceFormat format,
+                                               const MasterSettings& master =
+                                                   default_master_settings())
             {
                 const std::string wav = add_wav(
                     "bounce_source.wav", std::vector<float>(K_CLIP_FRAMES, K_CLIP_LEVEL), 48000);
@@ -97,6 +100,7 @@ namespace
                 TrackStrip strip;
                 strip.level_db = K_FADER_DB;
                 session.set_strip(0, strip);
+                session.master().set_settings(master);
 
                 BounceRequest request;
                 request.session_json = session_to_json(session);
@@ -181,4 +185,27 @@ TEST_F(Small_SessionBounceRefusal, ASessionWithNoClipIsRefused)
     request.catalogue = &catalogue();
 
     EXPECT_FALSE(SessionBounce::render(request, nullptr).empty());
+}
+
+TEST_F(Small_SessionBounce, TheExportBeginsWithTheFirstSampleOfTheClip)
+{
+    const std::vector<std::vector<float>> channels = bounce_the_clip();
+
+    ASSERT_EQ(channels.size(), 2u);
+    EXPECT_EQ(channels[0][0], channels[0][2400]);
+    EXPECT_GT(channels[0][0], 0.0f);
+}
+
+// 10^(-20 / 20) is a tenth.
+TEST_F(Small_SessionBounce, TheMastersFaderIsHeardInTheExport)
+{
+    MasterSettings master = default_master_settings();
+    master.level_db = -20.0f;
+    const std::string path = track_path("mastered.wav");
+
+    SessionBounce::render(request_for_the_clip(path, BounceFormat::Wav32Float, master), nullptr);
+
+    const std::vector<std::vector<float>> channels = channels_of(files().read(path));
+    ASSERT_GT(channels.at(0).size(), 2400u);
+    EXPECT_NEAR(channels[0][2400], 0.025f, 1.0e-5f);
 }

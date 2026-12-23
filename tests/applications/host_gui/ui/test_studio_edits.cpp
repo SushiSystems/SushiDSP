@@ -1,0 +1,100 @@
+/**************************************************************************/
+/* test_studio_edits.cpp                                                  */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiDSP                                */
+/*                https://github.com/SushiSystems/SushiDSP                */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file test_studio_edits.cpp
+ * @brief Checks what each button of the studio changes in the rooms and the selection.
+ * @author Mustafa Garip & Sushi Systems
+ */
+
+#include <optional>
+
+#include <gtest/gtest.h>
+
+#include "applications/host_gui/ui/edited_rig.hpp"
+#include "ui/studio_edits.hpp"
+
+namespace
+{
+    using SushiDSP::room::FurnitureId;
+    using SushiDSP::room::MicrophoneKind;
+    using SushiDSP::room::RoomKind;
+
+    /// @brief Holds the starter rig's one room and nothing selected in it.
+    class Small_StudioEdits : public TestSupport::EditedRig
+    {
+        protected:
+            ui::StudioSelection selection_;
+    };
+} // namespace
+
+TEST_F(Small_StudioEdits, ANewMicrophoneIsTheSelectedOne)
+{
+    ui::add_microphone(editor_, selection_);
+
+    ASSERT_TRUE(selection_.item.has_value());
+    EXPECT_EQ(selection_.item->kind, ui::SceneItemKind::Microphone);
+    EXPECT_NE(editor_.room(0).find_microphone(selection_.item->id), nullptr);
+}
+
+TEST_F(Small_StudioEdits, AChosenMicrophoneTakesTheSelectedOnesPlace)
+{
+    ui::add_microphone(editor_, selection_);
+
+    ui::choose_microphone(editor_, selection_, MicrophoneKind::Ribbon4083);
+
+    EXPECT_EQ(ui::selected_microphone_kind(editor_, selection_), MicrophoneKind::Ribbon4083);
+}
+
+TEST_F(Small_StudioEdits, AnotherRoomKeepsTheCabinetsAndTheMicrophones)
+{
+    const std::size_t cabinets = editor_.room(0).sources().size();
+    const std::size_t microphones = editor_.room(0).microphones().size();
+
+    ui::move_into(editor_, selection_, RoomKind::Garage);
+
+    EXPECT_EQ(ui::selected_room_kind(editor_, selection_), RoomKind::Garage);
+    EXPECT_EQ(editor_.room(0).sources().size(), cabinets);
+    EXPECT_EQ(editor_.room(0).microphones().size(), microphones);
+}
+
+TEST_F(Small_StudioEdits, NewFurnitureStandsInTheMiddleOfTheRoomAndIsSelected)
+{
+    ui::add_furniture(editor_, selection_, static_cast<FurnitureId>(0));
+
+    ASSERT_TRUE(selection_.item.has_value());
+    EXPECT_EQ(selection_.item->kind, ui::SceneItemKind::Furnishing);
+    const SushiDSP::room::RoomScene shell = editor_.room(0).shell();
+    EXPECT_DOUBLE_EQ(shell.furnishings[selection_.item->id].x_m, 0.5 * shell.dimensions.x);
+}
+
+TEST_F(Small_StudioEdits, AChangedShellIsNoShippedRoom)
+{
+    SushiDSP::Room::Arrangement room = editor_.room(0);
+    SushiDSP::room::RoomScene shell = room.shell();
+    shell.dimensions.x += 0.5;
+    room.set_shell(shell);
+    editor_.arrange_room(0, room);
+
+    EXPECT_FALSE(ui::selected_room_kind(editor_, selection_).has_value());
+}

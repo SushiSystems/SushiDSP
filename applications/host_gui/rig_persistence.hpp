@@ -30,9 +30,6 @@
 
 #include <cstdint>
 #include <string>
-#include <unordered_map>
-
-#include <nlohmann/json_fwd.hpp>
 
 #include <SushiDSP/foundation/core/audio_node.hpp>
 #include <SushiDSP/session/rig_preset/node_catalogue.hpp>
@@ -48,7 +45,8 @@ enum class PresetScope : std::uint8_t
 };
 
 /// @brief Writes a preset from a SlotGraph and a SessionTimeline and reads one back into them.
-/// It reads both; neither knows it exists, so a preset field is added here and nowhere else.
+/// It reads both; neither knows it exists. The rig half is preset_writer.hpp's and
+/// preset_reader.hpp's, the session half timeline_codec.hpp's.
 /// GUI thread only.
 class RigPersistence
 {
@@ -65,7 +63,7 @@ class RigPersistence
                            SushiDSP::registry_node_catalogue());
 
         /// @brief Serializes the current rig to JSON via SushiDSP::serialize_rig_to_json(), as
-        /// format 2. Cabinet IR is included via the `"cabinet_ir"` JSON field and a room's
+        /// format 3. Cabinet IR is included via the `"cabinet_ir"` JSON field and a room's
         /// arrangement via `"room"`. Every slot is written, a bypassed one included, and a bypassed
         /// slot carries `"bypassed": true`. Beside `"nodes"` sit `"format"`, the `"edges"` with
         /// their ports, the rig's `"shape"` when one was recorded, and a non-empty ir_folder() as
@@ -84,22 +82,6 @@ class RigPersistence
                             PresetScope scope = PresetScope::Session);
 
     private:
-        /// @brief Serializes the slots and edges through SushiDSP::serialize_rig_to_json(), with no
-        /// rig-level key of the host's own. save_to_json() adds those on top.
-        /// @param handles_out Receives the id each slot's node carries in the document.
-        /// @return The `"nodes"` document.
-        /// @throws std::runtime_error if the unbypassed graph does not compile.
-        std::string serialize_nodes(
-            std::unordered_map<SlotGraph::SlotId, SushiDSP::NodeHandle>& handles_out) const;
-
-        /// @brief Writes the slots that built no node, because their descriptor is not in the
-        /// catalogue, into the `"nodes"` document at their place in the slot order.
-        /// @param document The document serialize_nodes() produced; its `"nodes"` is rewritten.
-        /// @param handles Gains the id each unavailable slot carries in the document.
-        void append_unavailable_nodes(
-            nlohmann::json& document,
-            std::unordered_map<SlotGraph::SlotId, SushiDSP::NodeHandle>& handles) const;
-
         SushiDSP::PrepareInfo info_;
         SlotGraph& graph_;
         SessionTimeline& session_;

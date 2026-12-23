@@ -1,0 +1,74 @@
+# Rig model
+
+The chain a rig holds and what a person does to it. The model is `RigTopology`
+(`applications/host_gui/rig_topology.hpp`), the edits `RigEditor`, the wiring `wire_rig()`, and
+the applier that turns both into a graph `TopologyApplier`.
+
+## Stages
+
+A slot stands in a stage, and a stage takes one kind of gear. A stage exists once, once per path,
+or once per cabinet, which the lane of a `StageAddress` says.
+
+| Stage | Takes | Single | 2-way | 3-way | Parallel |
+| --- | --- | --- | --- | --- | --- |
+| Input | effects | none | 6 | 6 | 6 per path |
+| Shared | effects | none | 3 | 3 | none |
+| Preamp | effects | 12 | 6 per path | 6 per path | 6 per path |
+| Amplifier | an amplifier | 1 | 1 per path | 1 per path | 1 per path |
+| Loop | effects | 4 | 4 per path | 4 per path | 4 per path |
+| Cabinet | a cabinet | 2 cabinets | 1 per path | 1 per path | 1 per path |
+| Cabinet effects | effects | 2 per cabinet | 2 per cabinet | 2 per cabinet | 2 per cabinet |
+| Direct input | effects | 2 | 2 | none | 2 |
+| Master | effects | 6 | 6 | 6 | 6 |
+
+The table is one array, `K_RULES`. A stage that a chain type leaves out has no lanes.
+
+## Chain types
+
+| Type | Paths | Input |
+| --- | --- | --- |
+| Single | One amplifier into one or two cabinets | One channel |
+| 2-way | Two amplifiers behind a split | One channel |
+| 3-way | Three amplifiers behind a split | One channel |
+| Parallel | Two separate rigs, the left and the right | One channel each |
+
+The first path keeps its gear across every switch. A path that opens is filled with a copy of the
+first, values included, so a split starts from the sound that was already heard. A path that
+closes keeps its gear at rest: nothing of it sounds, and when a chain type opens the path again its gear
+returns with its settings, and its cabinet to the place it stood, with the room it had to itself and that
+room's microphones. A preset keeps what rests. A switch that has no place for the first path's effects is refused
+with a sentence that counts them, and the rig stays as it was.
+
+## The direct path
+
+The direct path leaves at the rig's input, or after the first path's effects (`DiTap`). It passes
+its own two effects and its strip and joins at the mixer. Three amplifiers leave no direct path, as
+in the reference.
+
+It starts muted. A click on the DI box lets it be heard or mutes it, the same mute the mixer's DI strip
+shows. The chain draws its cable only while it is heard. The box's right button chooses where it leaves.
+
+## Edits
+
+Every edit is one transaction. `TopologyApplier::edit` records what it changes, rewires, compiles
+and publishes; when a step throws, the rig, the topology and the hidden slots are put back.
+`RigEditor` adds what a person expects around it:
+
+- Gear dropped on a stage goes in at the place shown. Gear dropped on a slot of its own kind takes
+  that slot's place.
+- An amplifier dropped on another keeps the rig around it.
+- A copied slot's settings paste onto a slot of the same product.
+- The slot that was placed is selected, so its large view opens.
+- A chain with gear always has a selected slot: when the selected one is removed or its path
+  closes, the first amplifier takes its place.
+
+## Hidden slots
+
+The strips, the buses, the rooms and the microphones are slots no stage shows (`HiddenSlots`). The
+applier owns them and creates them with the first piece of gear. An empty rig is a cable.
+
+## Presets
+
+A preset writes the stages and the hidden slots under `"shape"`, in format 3. Format 2 is read:
+its paths go into stages by the kind of each slot, its pre and post stages into Input and Master,
+its one room into room 0. `applications/host_gui/README.md` holds the schema.

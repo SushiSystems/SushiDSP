@@ -50,22 +50,6 @@
 
 namespace
 {
-    /// @brief Returns the timeline frame the last clip of a session ends at.
-    std::uint64_t last_clip_end(const Session& session)
-    {
-        const SessionTimeline& timeline = session.timeline();
-        std::uint64_t end = 0;
-        for (std::size_t track = 0; track < session.track_count(); ++track)
-        {
-            for (std::size_t clip = 0; clip < timeline.clip_count(track); ++clip)
-            {
-                const SessionTimeline::ClipPlacement placement = timeline.clip(track, clip);
-                end = std::max(end, placement.start_frame + placement.length_frames);
-            }
-        }
-        return end;
-    }
-
     /// @brief Returns the largest magnitude of a block's two channels.
     float block_peak(const float* left, const float* right, std::uint32_t frames) noexcept
     {
@@ -75,6 +59,23 @@ namespace
             peak = std::max(peak, std::max(std::fabs(left[frame]), std::fabs(right[frame])));
         }
         return peak;
+    }
+
+    /// @brief Leaves one track of a session, its fader at rest and the master out.
+    void keep_only_track(Session& session, std::size_t track)
+    {
+        std::string ignored;
+        for (std::size_t index = session.track_count(); index-- > 0;)
+        {
+            if (index != track)
+            {
+                session.remove_track(index, false, ignored);
+            }
+        }
+        session.set_strip(0, TrackStrip());
+        MasterSettings master = default_master_settings();
+        master.ceiling_on = false;
+        session.master().set_settings(master);
     }
 } // namespace
 
@@ -98,7 +99,9 @@ bool SessionBounce::start(BounceRequest request)
     }
     progress_.store(0.0f, std::memory_order_release);
     finished_.store(false, std::memory_order_release);
+    cancelled_.store(false, std::memory_order_release);
     running_.store(true, std::memory_order_release);
+    request.cancelled = &cancelled_;
     worker_ = std::thread(
         [this, request = std::move(request)]
         {
@@ -107,6 +110,11 @@ bool SessionBounce::start(BounceRequest request)
             running_.store(false, std::memory_order_release);
         });
     return true;
+}
+
+void SessionBounce::cancel() noexcept
+{
+    cancelled_.store(true, std::memory_order_release);
 }
 
 bool SessionBounce::running() const noexcept
@@ -145,16 +153,20 @@ std::string SessionBounce::render(const BounceRequest& request, std::atomic<floa
             session.set_hrtf_path(request.hrtf_path, ignored);
         }
         session_from_json(session, request.session_json);
+        if (request.only_track.has_value())
+        {
+            keep_only_track(session, *request.only_track);
+        }
 
         SessionTimeline& timeline = session.timeline();
-        timeline.transport().clear_loop();
+        timeline.set_span({});
         timeline.transport().set_speed(1.0);
         timeline.metronome().set_enabled(false);
         timeline.transport().seek(0);
         timeline.transport().play();
 
         const std::uint32_t block = request.info.max_block;
-        const std::uint64_t body = last_clip_end(session);
+        const std::uint64_t body = arrangement_end(timeline.arrangement());
         if (body == 0)
         {
             return "The session holds no clip to export.";
@@ -194,10 +206,23 @@ std::string SessionBounce::render(const BounceRequest& request, std::atomic<floa
         float* const outputs[SessionRenderer::K_CHANNELS] = {left.data(), right.data()};
         const float* const written[SessionRenderer::K_CHANNELS] = {left.data(), right.data()};
 
+        // The master holds the mix back, so the file begins where the mix comes out of it.
+        const std::uint32_t late = session.master().latency_frames();
+        for (std::uint32_t skipped = 0; skipped < late;)
+        {
+            const std::uint32_t frames = std::min(block, late - skipped);
+            renderer.render(session, nullptr, outputs, frames);
+            skipped += frames;
+        }
+
         std::uint64_t rendered = 0;
         std::uint64_t quiet = 0;
         while (true)
         {
+            if (request.cancelled != nullptr && request.cancelled->load(std::memory_order_acquire))
+            {
+                return "The render was cancelled.";
+            }
             renderer.render(session, nullptr, outputs, block);
             session.reclaim();
             // A float sample past full scale would wrap in a 16-bit file and clip in an MP3.

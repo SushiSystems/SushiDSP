@@ -23,13 +23,14 @@
 
 /**
  * @file panel_library.hpp
- * @brief Declares the front-panel descriptors and the table that looks them up.
- * @author Mustafa Garip
+ * @brief Declares each product's front panel: its shape, its colors and the place of each control.
+ * @author Mustafa Garip & Sushi Systems
  */
 
 #pragma once
 
-#include <cstddef>
+#include <cstdint>
+#include <string>
 #include <vector>
 
 #include <SushiDSP/foundation/core/node_descriptor.hpp>
@@ -38,72 +39,64 @@
 
 namespace ui
 {
-    /// @brief Which widget a placement draws.
-    enum class ControlKind
+    /// @brief Names what a control is drawn as.
+    enum class ControlKind : std::uint8_t
     {
-        Knob,
-        Switch,
-        Readout,
-
-        /// @brief A vertical fader, whose size is its travel as a fraction of panel height.
-        Slider
+        Knob,     /**< A knob; its size is the radius. */
+        Selector, /**< A knob that snaps from step to step; its size is the radius. */
+        Rocker,   /**< A two-way switch; its size is the height. */
+        Fader     /**< A vertical fader; its size is the height. */
     };
 
-    /// @brief One control's place on a panel. position is the control's center in [0, 1] on both
-    /// axes and size is its diameter as a fraction of panel height, so a panel scales with the
-    /// window without being laid out again. A Slider reads size as its travel rather than its
-    /// diameter and takes its width from that travel.
+    /// @brief Holds one control's place on a panel, in the panel's own units.
     struct ControlPlacement
     {
-            const char* param_id;
-            ControlKind kind;
-            Vec2 position;
-            float size;
-            const char* caption; ///< nullptr means use ParameterDescriptor::label.
+            const char* param_id = "";            ///< Holds the parameter it drives.
+            ControlKind kind = ControlKind::Knob; ///< Holds what it is drawn as.
+            Vec2 centre{0.0f, 0.0f};              ///< Holds its centre.
+            float size = 0.0f;                    ///< Holds its size, as its kind reads it.
+            std::string caption;                  ///< Holds the word under it.
+            float caption_y = 0.0f;               ///< Holds the height of that word.
     };
 
-    /// @brief A panel's colors. texture_id is the hook a later bitmap-skin change fills in; every
-    /// panel defined today leaves it nullptr and the drawing code ignores it.
+    /// @brief Names what a product is built as.
+    enum class PanelShape : std::uint8_t
+    {
+        Head,  /**< An amplifier head: cloth above, control plate below. */
+        Pedal, /**< A stompbox: controls above, footswitch below. */
+        Rack   /**< A rack unit: one wide plate. */
+    };
+
+    /// @brief Holds a product's colors.
     struct PanelSkin
     {
-            Color body;
-            Color face;
-            Color accent;
-            Color text;
-            const char* texture_id;
+            Color body;         ///< Holds the box.
+            Color cloth;        ///< Holds the grille cloth.
+            Color plate_top;    ///< Holds the control plate's upper edge.
+            Color plate_bottom; ///< Holds the control plate's lower edge.
+            Color ink;          ///< Holds the lettering on the plate.
+            Color name;         ///< Holds the product's name.
     };
 
-    /// @brief Everything the stage needs to draw one node type's front panel.
+    /// @brief Holds everything needed to draw one product's front.
     struct PanelDescriptor
     {
-            const char* descriptor_id;
-            Vec2 aspect; ///< Width and height in arbitrary units; only the ratio matters.
-            PanelSkin skin;
-            const ControlPlacement* controls;
-            std::size_t control_count;
-
-            /// @brief Optional per-control visibility rule; nullptr draws every control.
-            /// @param control_index The control's index in controls.
-            /// @param upstream_count How many slots feed this node.
-            /// @return True to draw the control.
-            bool (*is_control_visible)(std::size_t control_index, std::size_t upstream_count);
+            const char* descriptor_id = "";         ///< Holds the node type's id.
+            PanelShape shape = PanelShape::Pedal;   ///< Holds the shape.
+            Vec2 size{0.0f, 0.0f};                  ///< Holds the front's width and height.
+            float plate_y = 0.0f;                   ///< Holds a head's plate's upper edge.
+            PanelSkin skin{};                       ///< Holds the colors.
+            std::vector<ControlPlacement> controls; ///< Holds the controls, left to right.
     };
 
-    /// @brief Every hand-authored panel.
-    /// @return The table, for callers that need to walk it rather than look one entry up.
+    /// @brief Lists every panel drawn by hand.
     const std::vector<PanelDescriptor>& panel_table();
 
-    /// @brief Looks up the hand-authored panel for a node type.
-    /// @param descriptor_id The NodeDescriptor id.
-    /// @return The panel, or nullptr when the table has no entry for it.
-    const PanelDescriptor* panel_for(const char* descriptor_id);
+    /// @brief Looks up the panel drawn by hand for a node type.
+    /// @return The panel, or nullptr when the table has none.
+    const PanelDescriptor* panel_for(const std::string& descriptor_id);
 
-    /// @brief Builds a generic grid panel for a node type with no hand-authored entry, laying its
-    /// parameters out row-major across ceil(sqrt(parameter_count)) columns.
-    /// @param node The node type to lay out.
-    /// @param storage Receives the generated placements and must outlive the returned descriptor,
-    /// which points into it.
-    /// @return The generated panel.
-    PanelDescriptor auto_panel(const SushiDSP::NodeDescriptor& node,
-                               std::vector<ControlPlacement>& storage);
+    /// @brief Builds a panel for a node type with none drawn by hand: a pedal for up to six
+    /// parameters, else a rack unit, its controls on an even grid.
+    PanelDescriptor auto_panel(const SushiDSP::NodeDescriptor& node);
 } // namespace ui

@@ -23,254 +23,245 @@
 
 /**
  * @file test_rig_topology.cpp
- * @brief Tests the paths and edges of RigTopology.
- * @author Mustafa Garip
+ * @brief Checks the stages of a chain, its chain types and the rooms of its cabinets.
+ * @author Mustafa Garip & Sushi Systems
  */
+
+#include <algorithm>
+#include <cstddef>
+#include <stdexcept>
+#include <vector>
 
 #include <gtest/gtest.h>
 
 #include "rig_topology.hpp"
 
-TEST(Small_RigTopology, RigTopologySinglePathEdgesJoinNeighboursInOrder)
-{
-    RigTopology topology = RigTopology::from_linear_order({4, 7, 9});
-    const auto edges = topology.edges(std::nullopt, std::nullopt);
-    ASSERT_EQ(edges.size(), 2u);
-    EXPECT_EQ(edges[0], std::make_pair(RigTopology::SlotId{4}, RigTopology::SlotId{7}));
-    EXPECT_EQ(edges[1], std::make_pair(RigTopology::SlotId{7}, RigTopology::SlotId{9}));
-}
-
 namespace
 {
-    class Small_RigTopologySwitch : public ::testing::TestWithParam<ChainType>
+    using Slots = std::vector<RigTopology::SlotId>;
+
+    constexpr StageAddress K_PREAMP{StageKind::Preamp, 0};
+    constexpr StageAddress K_AMPLIFIER{StageKind::Amplifier, 0};
+    constexpr StageAddress K_CABINET{StageKind::Cabinet, 0};
+
+    /// @brief Builds a single path: pedal 1, amplifier 2, cabinet 3 and an effect 4 after it.
+    RigTopology single_path()
     {
+        return RigTopology::from_linear_order({{1, GearKind::Pedal},
+                                               {2, GearKind::Amplifier},
+                                               {3, GearKind::Cabinet},
+                                               {4, GearKind::Pedal}});
+    }
+
+    /// @brief Holds a chain type with the paths and the inputs it opens.
+    struct ChainTypeRow
+    {
+            ChainType type;     ///< Holds the type.
+            std::size_t paths;  ///< Counts its amplifiers.
+            std::size_t inputs; ///< Counts its input stages.
+            bool direct;        ///< True when it carries a direct path.
     };
 
-    class Small_RigTopologyMasterBus : public ::testing::TestWithParam<ChainType>
-    {
-    };
-
-    /// @brief Holds a chain state, the branch an insert aims at and the reason it is refused.
-    struct ClosedPathRow
-    {
-        ChainType type;
-        std::size_t branch;
-    };
-
-    class Small_RigTopologyClosedPath : public ::testing::TestWithParam<ClosedPathRow>
-    {
-    };
-
-    /// @brief Holds a stage and the slot a topology places in it.
-    struct StageSlotRow
-    {
-        StageAddress address;
-        RigTopology::SlotId slot;
-    };
-
-    class Small_RigTopologyRemove : public ::testing::TestWithParam<StageSlotRow>
+    class Small_RigTopologyChainTypes : public ::testing::TestWithParam<ChainTypeRow>
     {
     };
 } // namespace
 
-TEST_P(Small_RigTopologySwitch, RigTopologyMainPathSurvivesEverySwitch)
+TEST(Small_RigTopology, ALinearOrderFillsTheStagesInSignalOrder)
 {
-    RigTopology topology = RigTopology::from_linear_order({1, 2});
+    const RigTopology topology = single_path();
 
-    const ChainTypeChange change = topology.set_chain_type(GetParam());
-
-    EXPECT_TRUE(change.discarded.empty());
-    EXPECT_EQ(topology.stage({StageKind::Branch, 0}), (std::vector<RigTopology::SlotId>{1, 2}));
+    EXPECT_EQ(topology.stage(K_PREAMP), (Slots{1}));
+    EXPECT_EQ(topology.stage(K_AMPLIFIER), (Slots{2}));
+    EXPECT_EQ(topology.stage(K_CABINET), (Slots{3}));
+    EXPECT_EQ(topology.stage({StageKind::CabinetEffects, 0}), (Slots{4}));
 }
 
-INSTANTIATE_TEST_SUITE_P(ChainTypes, Small_RigTopologySwitch,
-                         ::testing::Values(ChainType::TwoWay, ChainType::ThreeWay, ChainType::Single));
-
-TEST(Small_RigTopology, RigTopologyOpeningTheSecondPathReportsItAndLeavesItEmpty)
+TEST(Small_RigTopology, ALinearOrderWithTwoAmplifiersIsRefused)
 {
-    RigTopology topology = RigTopology::from_linear_order({1});
-
-    const ChainTypeChange change = topology.set_chain_type(ChainType::TwoWay);
-
-    EXPECT_EQ(change.opened, (std::vector<std::size_t>{1}));
-    EXPECT_TRUE(change.discarded.empty());
-    // The path the model opens starts empty. See tests/applications/host_gui/README.md.
-    EXPECT_TRUE(topology.stage({StageKind::Branch, 1}).empty());
+    EXPECT_THROW(RigTopology::from_linear_order(
+                     {{1, GearKind::Amplifier}, {2, GearKind::Amplifier}}),
+                 std::runtime_error);
 }
 
-TEST(Small_RigTopology, RigTopologyOpeningTheThirdPathReportsIt)
+TEST_P(Small_RigTopologyChainTypes, AChainTypeOpensItsPathsAndInputs)
 {
-    RigTopology topology = RigTopology::from_linear_order({1});
-    topology.set_chain_type(ChainType::TwoWay);
+    const ChainTypeRow& row = GetParam();
 
-    const ChainTypeChange change = topology.set_chain_type(ChainType::ThreeWay);
-
-    EXPECT_EQ(change.opened, (std::vector<std::size_t>{2}));
+    EXPECT_EQ(RigTopology::path_count(row.type), row.paths);
+    EXPECT_EQ(RigTopology::lane_count(row.type, StageKind::Input), row.inputs);
+    EXPECT_EQ(RigTopology::lane_count(row.type, StageKind::DirectInput), row.direct ? 1u : 0u);
 }
 
-TEST(Small_RigTopology, RigTopologyClosingAPathDiscardsOnlyItsOwnSlots)
+TEST_P(Small_RigTopologyChainTypes, TheMainPathSurvivesEverySwitch)
 {
-    RigTopology topology = RigTopology::from_linear_order({10});
-    topology.set_chain_type(ChainType::ThreeWay);
-    topology.insert({StageKind::Branch, 1}, 0, 11);
-    topology.insert({StageKind::Branch, 2}, 0, 12);
-    topology.insert({StageKind::Post}, 0, 13);
+    RigTopology topology = single_path();
 
-    const ChainTypeChange change = topology.set_chain_type(ChainType::TwoWay);
-    EXPECT_EQ(change.discarded, (std::vector<RigTopology::SlotId>{12}));
-    EXPECT_TRUE(change.opened.empty());
-    EXPECT_EQ(topology.stage({StageKind::Branch, 0}), (std::vector<RigTopology::SlotId>{10}));
-    EXPECT_EQ(topology.stage({StageKind::Branch, 1}), (std::vector<RigTopology::SlotId>{11}));
-    EXPECT_EQ(topology.stage({StageKind::Post}), (std::vector<RigTopology::SlotId>{13}));
-    EXPECT_TRUE(topology.is_visible({StageKind::Post}));
-}
-
-TEST(Small_RigTopology, RigTopologySplitEdgesRouteThroughSplitterAndMixer)
-{
-    RigTopology topology;
-    topology.set_chain_type(ChainType::TwoWay);
-    topology.insert({StageKind::Branch, 0}, 0, 2);
-    topology.insert({StageKind::Post}, 0, 3);
-    const std::vector<std::pair<RigTopology::SlotId, RigTopology::SlotId>> expected{
-        {100, 2}, {2, 101}, {100, 101}, {101, 3}};
-    EXPECT_EQ(topology.edges(100, 101), expected);
-}
-
-TEST(Small_RigTopology, RigTopologySinglePathIsTheWholeChain)
-{
-    RigTopology topology = RigTopology::from_linear_order({1, 2});
-
-    const std::vector<std::pair<RigTopology::SlotId, RigTopology::SlotId>> expected{{1, 2}};
-    EXPECT_FALSE(topology.is_visible({StageKind::Post}));
-    EXPECT_EQ(topology.active_slots(), (std::vector<RigTopology::SlotId>{1, 2}));
-    EXPECT_EQ(topology.edges(std::nullopt, std::nullopt), expected);
-}
-
-TEST(Small_RigTopology, RigTopologySinglePathRefusesAnInsertIntoThePostStage)
-{
-    RigTopology topology = RigTopology::from_linear_order({1, 2});
-
-    // One path carries no master bus, so nothing can be put there.
-    EXPECT_FALSE(topology.insert({StageKind::Post}, 0, 3));
-}
-
-TEST_P(Small_RigTopologyClosedPath, RigTopologyInsertIntoAPathThatIsNotOpenIsRefused)
-{
-    RigTopology topology;
     topology.set_chain_type(GetParam().type);
 
-    EXPECT_FALSE(topology.insert({StageKind::Branch, GetParam().branch}, 0, 1));
+    EXPECT_EQ(topology.stage(K_AMPLIFIER), (Slots{2}));
+    EXPECT_EQ(topology.stage(K_CABINET), (Slots{3}));
 }
 
-INSTANTIATE_TEST_SUITE_P(States, Small_RigTopologyClosedPath,
-                         ::testing::Values(ClosedPathRow{ChainType::Single, 1}, ClosedPathRow{ChainType::TwoWay, 2}));
+INSTANTIATE_TEST_SUITE_P(ChainTypes, Small_RigTopologyChainTypes,
+                         ::testing::Values(ChainTypeRow{ChainType::Single, 1, 0, true},
+                                           ChainTypeRow{ChainType::TwoWay, 2, 1, true},
+                                           ChainTypeRow{ChainType::ThreeWay, 3, 1, false},
+                                           ChainTypeRow{ChainType::Parallel, 2, 2, true}));
 
-TEST(Small_RigTopology, RigTopologyShowsOnlyThePathsItHasOpen)
+TEST(Small_RigTopology, OpeningAPathNamesTheStagesThatOpened)
 {
-    RigTopology topology;
+    RigTopology topology = single_path();
 
-    EXPECT_TRUE(topology.is_visible({StageKind::Branch, 0}));
-    EXPECT_FALSE(topology.is_visible({StageKind::Branch, 1}));
+    const ChainTypeChange change = topology.set_chain_type(ChainType::TwoWay);
+
+    const StageAddress amplifier{StageKind::Amplifier, 1};
+    EXPECT_NE(std::find(change.opened.begin(), change.opened.end(), amplifier),
+              change.opened.end());
+    EXPECT_TRUE(topology.stage(amplifier).empty());
+    EXPECT_TRUE(change.closed.empty());
 }
 
-TEST_P(Small_RigTopologyMasterBus, RigTopologyTheMasterBusOpensWithTheSecondPath)
+TEST(Small_RigTopology, ClosingAPathHandsOverOnlyItsOwnSlots)
 {
-    RigTopology topology;
-
-    topology.set_chain_type(GetParam());
-
-    EXPECT_EQ(topology.is_visible({StageKind::Post}), GetParam() != ChainType::Single);
-}
-
-INSTANTIATE_TEST_SUITE_P(ChainTypes, Small_RigTopologyMasterBus,
-                         ::testing::Values(ChainType::Single, ChainType::TwoWay, ChainType::ThreeWay));
-
-TEST(Small_RigTopology, RigTopologyMoveWithinAStageAdjustsTheIndexAfterRemoval)
-{
-    RigTopology topology = RigTopology::from_linear_order({1, 2, 3});
-    EXPECT_TRUE(topology.move(1, {StageKind::Branch, 0}, 2));
-    EXPECT_EQ(topology.stage({StageKind::Branch, 0}), (std::vector<RigTopology::SlotId>{2, 3, 1}));
-}
-
-TEST(Small_RigTopology, RigTopologyMoveAcrossBranchesKeepsTheSlot)
-{
-    RigTopology topology;
+    RigTopology topology = single_path();
     topology.set_chain_type(ChainType::TwoWay);
-    topology.insert({StageKind::Branch, 0}, 0, 5);
-    EXPECT_TRUE(topology.move(5, {StageKind::Branch, 1}, 0));
-    EXPECT_TRUE(topology.stage({StageKind::Branch, 0}).empty());
-    EXPECT_EQ(topology.stage({StageKind::Branch, 1}), (std::vector<RigTopology::SlotId>{5}));
-    const std::optional<StageAddress> address = topology.find(5);
-    ASSERT_TRUE(address.has_value());
-    EXPECT_EQ(address->kind, StageKind::Branch);
-    EXPECT_EQ(address->branch, 1u);
+    ASSERT_TRUE(topology.insert({StageKind::Amplifier, 1}, 0, 12));
+    ASSERT_TRUE(topology.insert({StageKind::Cabinet, 1}, 0, 13));
+
+    const ChainTypeChange change = topology.set_chain_type(ChainType::Single);
+
+    Slots handed_over;
+    for (const ClosedStage& stage : change.closed)
+    {
+        handed_over.insert(handed_over.end(), stage.slots.begin(), stage.slots.end());
+    }
+    EXPECT_EQ(handed_over, (Slots{12, 13}));
+    EXPECT_EQ(topology.active_slots(), (Slots{1, 2, 3, 4}));
 }
 
-TEST_P(Small_RigTopologyRemove, RigTopologyRemoveFindsTheSlotInAnyVisibleStage)
+TEST(Small_RigTopology, EffectsBeforeTheSplitMoveIntoThePathThatStays)
 {
-    RigTopology topology;
+    RigTopology topology = single_path();
     topology.set_chain_type(ChainType::TwoWay);
-    topology.insert({StageKind::Branch, 0}, 0, 1);
-    topology.insert({StageKind::Branch, 1}, 0, 2);
-    topology.insert({StageKind::Post}, 0, 3);
+    ASSERT_TRUE(topology.insert({StageKind::Input, 0}, 0, 20));
+    ASSERT_TRUE(topology.insert({StageKind::Shared, 0}, 0, 21));
 
-    EXPECT_TRUE(topology.remove(GetParam().slot));
-    EXPECT_TRUE(topology.stage(GetParam().address).empty());
+    topology.set_chain_type(ChainType::Single);
+
+    EXPECT_EQ(topology.stage(K_PREAMP), (Slots{20, 21, 1}));
 }
 
-INSTANTIATE_TEST_SUITE_P(Stages, Small_RigTopologyRemove,
-                         ::testing::Values(StageSlotRow{{StageKind::Branch, 0}, 1},
-                                           StageSlotRow{{StageKind::Branch, 1}, 2},
-                                           StageSlotRow{{StageKind::Post}, 3}));
-
-TEST(Small_RigTopology, RigTopologyRemoveRefusesASlotItDoesNotHold)
-{
-    RigTopology topology = RigTopology::from_linear_order({1});
-
-    EXPECT_FALSE(topology.remove(99));
-}
-
-TEST(Small_RigTopology, RigTopologyTwoEmptyBranchesYieldOneSplitterToMixerEdge)
+TEST(Small_RigTopology, EffectsAPathCannotHoldStepBackInFrontOfTheSplit)
 {
     RigTopology topology;
+    for (RigTopology::SlotId slot = 1; slot <= 8; ++slot)
+    {
+        topology.insert(K_PREAMP, slot, slot);
+    }
+
     topology.set_chain_type(ChainType::TwoWay);
-    const auto edges = topology.edges(100, 101);
-    ASSERT_EQ(edges.size(), 1u);
-    EXPECT_EQ(edges[0], std::make_pair(RigTopology::SlotId{100}, RigTopology::SlotId{101}));
+
+    EXPECT_EQ(topology.stage({StageKind::Input, 0}), (Slots{1, 2}));
+    EXPECT_EQ(topology.stage(K_PREAMP), (Slots{3, 4, 5, 6, 7, 8}));
 }
 
-TEST(Small_RigTopology, RigTopologyReplaceRenamesASlotInPlace)
+TEST(Small_RigTopology, AFullStageRefusesAnotherSlot)
 {
-    RigTopology topology;
-    topology.set_chain_type(ChainType::TwoWay);
-    topology.insert({StageKind::Branch, 0}, 0, 5);
+    RigTopology topology = single_path();
 
-    EXPECT_TRUE(topology.replace(5, 55));
-
-    EXPECT_EQ(topology.stage({StageKind::Branch, 0}), (std::vector<RigTopology::SlotId>{55}));
-    EXPECT_EQ(topology.find(5), std::nullopt);
+    EXPECT_FALSE(topology.has_room(K_AMPLIFIER));
+    EXPECT_FALSE(topology.insert(K_AMPLIFIER, 0, 9));
 }
 
-TEST(Small_RigTopology, RigTopologyReplaceRefusesASlotItNoLongerHolds)
+TEST(Small_RigTopology, AStageTheChainTypeDoesNotOpenRefusesASlot)
 {
     RigTopology topology;
-    topology.set_chain_type(ChainType::TwoWay);
-    topology.insert({StageKind::Branch, 0}, 0, 5);
-    topology.replace(5, 55);
 
-    EXPECT_FALSE(topology.replace(5, 66));
+    EXPECT_FALSE(topology.insert({StageKind::Shared, 0}, 0, 9));
+    EXPECT_FALSE(topology.insert({StageKind::Amplifier, 1}, 0, 9));
 }
 
-TEST(Small_RigTopology, ParallelChainJoinsEachPathThroughItsStripAndTheBus)
+TEST(Small_RigTopology, AStageAcceptsOnlyItsOwnKindOfGear)
 {
-    RigTopology topology;
-    topology.set_chain_type(ChainType::Parallel);
-    topology.insert(StageAddress{StageKind::Branch, 0}, 0, 10);
-    topology.insert(StageAddress{StageKind::Branch, 1}, 0, 11);
+    EXPECT_TRUE(RigTopology::accepts(StageKind::Loop, GearKind::Pedal));
+    EXPECT_TRUE(RigTopology::accepts(StageKind::Loop, GearKind::Rack));
+    EXPECT_FALSE(RigTopology::accepts(StageKind::Loop, GearKind::Amplifier));
+    EXPECT_TRUE(RigTopology::accepts(StageKind::Cabinet, GearKind::Cabinet));
+    EXPECT_FALSE(RigTopology::accepts(StageKind::Master, GearKind::Cabinet));
+}
 
-    const auto edges = topology.parallel_edges(900, 901, 902);
+TEST(Small_RigTopology, AMoveCarriesASlotToAnotherStage)
+{
+    RigTopology topology = single_path();
 
-    const std::vector<std::pair<RigTopology::SlotId, RigTopology::SlotId>> expected{
-        {10, 900}, {900, 902}, {11, 901}, {901, 902}};
-    EXPECT_EQ(edges, expected);
+    ASSERT_TRUE(topology.move(1, {StageKind::Loop, 0}, 0));
+
+    EXPECT_TRUE(topology.stage(K_PREAMP).empty());
+    EXPECT_EQ(topology.stage({StageKind::Loop, 0}), (Slots{1}));
+}
+
+TEST(Small_RigTopology, AMoveIntoAFullStageLeavesTheSlotWhereItWas)
+{
+    RigTopology topology = single_path();
+
+    EXPECT_FALSE(topology.move(1, K_AMPLIFIER, 0));
+    EXPECT_EQ(topology.stage(K_PREAMP), (Slots{1}));
+}
+
+TEST(Small_RigTopology, ASwapExchangesTwoSlots)
+{
+    RigTopology topology = single_path();
+
+    ASSERT_TRUE(topology.swap(1, 4));
+
+    EXPECT_EQ(topology.stage(K_PREAMP), (Slots{4}));
+    EXPECT_EQ(topology.stage({StageKind::CabinetEffects, 0}), (Slots{1}));
+}
+
+TEST(Small_RigTopology, ASinglePathsSecondCabinetHangsOnTheFirstAmplifier)
+{
+    EXPECT_EQ(RigTopology::path_of_cabinet(ChainType::Single, 1), 0u);
+    EXPECT_EQ(RigTopology::path_of_cabinet(ChainType::TwoWay, 1), 1u);
+}
+
+TEST(Small_RigTopology, EveryCabinetStartsInTheFirstRoom)
+{
+    const RigTopology topology = single_path();
+
+    EXPECT_EQ(topology.cabinet_room(0), 0u);
+    EXPECT_EQ(topology.room_count(), 1u);
+}
+
+TEST(Small_RigTopology, ACabinetOpensARoomOfItsOwn)
+{
+    RigTopology topology = single_path();
+    ASSERT_TRUE(topology.insert({StageKind::Cabinet, 1}, 0, 5));
+
+    ASSERT_TRUE(topology.set_cabinet_room(1, topology.room_count()));
+
+    EXPECT_EQ(topology.cabinet_room(0), 0u);
+    EXPECT_EQ(topology.cabinet_room(1), 1u);
+    EXPECT_EQ(topology.room_count(), 2u);
+}
+
+TEST(Small_RigTopology, ARoomPastTheNextOneIsRefused)
+{
+    RigTopology topology = single_path();
+
+    EXPECT_FALSE(topology.set_cabinet_room(0, topology.room_count() + 1));
+}
+
+TEST(Small_RigTopology, ARoomNoCabinetStandsInClosesAndTheRestMoveDown)
+{
+    RigTopology topology = single_path();
+    ASSERT_TRUE(topology.insert({StageKind::Cabinet, 1}, 0, 5));
+    ASSERT_TRUE(topology.set_cabinet_room(1, 1));
+    ASSERT_TRUE(topology.set_cabinet_room(0, 1));
+
+    const std::vector<std::size_t> kept = topology.close_empty_rooms();
+
+    EXPECT_EQ(kept, (std::vector<std::size_t>{1}));
+    EXPECT_EQ(topology.cabinet_room(0), 0u);
+    EXPECT_EQ(topology.cabinet_room(1), 0u);
 }

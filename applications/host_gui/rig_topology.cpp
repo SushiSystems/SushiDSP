@@ -21,57 +21,86 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-/** @file rig_topology.cpp
- *  @brief Implements the host's chain-type model and the stage lists it routes.
- *  @author Mustafa Garip
+/**
+ * @file rig_topology.cpp
+ * @brief Implements the rig's chain model.
+ * @author Mustafa Garip & Sushi Systems
  */
 
 #include "rig_topology.hpp"
 
-#include <array>
 #include <algorithm>
+#include <stdexcept>
+#include <string>
+#include <utility>
 
 namespace
 {
-    /// @brief Appends an edge to a list, skipping it when the list already holds it.
-    /// @param edges The list to append to.
-    /// @param edge The edge to append.
-    void push_unique(std::vector<std::pair<ui::SlotId, ui::SlotId>>& edges,
-                     std::pair<ui::SlotId, ui::SlotId> edge)
+    /// @brief Holds the lanes and the slots per lane of one stage kind under one chain type.
+    struct StageRule
     {
-        if (std::find(edges.begin(), edges.end(), edge) == edges.end())
-        {
-            edges.push_back(edge);
-        }
+            std::size_t lanes;    ///< Holds the lanes; 0 when the type has no such stage.
+            std::size_t capacity; ///< Holds the slots of each lane.
+    };
+
+    /// @brief Holds every rule: a row per ChainType, a column per StageKind.
+    constexpr std::array<std::array<StageRule, K_STAGE_KIND_COUNT>, 4> K_RULES = {
+        {{{{0, 0}, {0, 0}, {1, 12}, {1, 1}, {1, 4}, {2, 1}, {2, 2}, {1, 2}, {1, 6}}},
+         {{{1, 6}, {1, 3}, {2, 6}, {2, 1}, {2, 4}, {2, 1}, {2, 2}, {1, 2}, {1, 6}}},
+         {{{1, 6}, {1, 3}, {3, 6}, {3, 1}, {3, 4}, {3, 1}, {3, 2}, {0, 0}, {1, 6}}},
+         {{{2, 6}, {0, 0}, {2, 6}, {2, 1}, {2, 4}, {2, 1}, {2, 2}, {1, 2}, {1, 6}}}}};
+
+    /// @brief Reads one rule.
+    constexpr const StageRule& rule(ChainType type, StageKind kind) noexcept
+    {
+        return K_RULES[static_cast<std::size_t>(type)][static_cast<std::size_t>(kind)];
     }
 
-    /// @brief Appends the consecutive-neighbour edges of a linear slot list.
-    /// @param edges The list to append to.
-    /// @param slots The linear chain to link.
-    void push_chain(std::vector<std::pair<ui::SlotId, ui::SlotId>>& edges,
-                    const std::vector<ui::SlotId>& slots)
+    /// @brief Moves the last slots of one list to the front of another.
+    void shift_back(std::vector<ui::SlotId>& from, std::vector<ui::SlotId>& to, std::size_t count)
     {
-        for (std::size_t i = 0; i + 1 < slots.size(); ++i)
-        {
-            push_unique(edges, {slots[i], slots[i + 1]});
-        }
+        const auto first = from.end() - static_cast<std::ptrdiff_t>(count);
+        to.insert(to.begin(), first, from.end());
+        from.erase(first, from.end());
     }
 } // namespace
 
-std::size_t RigTopology::branch_count(ChainType type) noexcept
+std::size_t RigTopology::path_count(ChainType type) noexcept
 {
-    switch (type)
+    return rule(type, StageKind::Amplifier).lanes;
+}
+
+std::size_t RigTopology::lane_count(ChainType type, StageKind kind) noexcept
+{
+    return rule(type, kind).lanes;
+}
+
+std::size_t RigTopology::capacity(ChainType type, StageKind kind) noexcept
+{
+    return rule(type, kind).capacity;
+}
+
+bool RigTopology::accepts(StageKind stage, GearKind gear) noexcept
+{
+    switch (stage)
     {
-    case ChainType::Single:
-        return 1;
-    case ChainType::TwoWay:
-        return 2;
-    case ChainType::ThreeWay:
-        return 3;
-    case ChainType::Parallel:
-        return 2;
+    case StageKind::Amplifier:
+        return gear == GearKind::Amplifier;
+    case StageKind::Cabinet:
+        return gear == GearKind::Cabinet;
+    default:
+        return is_effect(gear);
     }
-    return 1;
+}
+
+std::size_t RigTopology::path_of_cabinet(ChainType type, std::size_t lane) noexcept
+{
+    return path_count(type) == 1 ? 0 : lane;
+}
+
+std::size_t RigTopology::position(const StageAddress& address) noexcept
+{
+    return static_cast<std::size_t>(address.kind) * K_MAX_LANES + address.lane;
 }
 
 ChainType RigTopology::chain_type() const noexcept
@@ -81,181 +110,148 @@ ChainType RigTopology::chain_type() const noexcept
 
 ChainTypeChange RigTopology::set_chain_type(ChainType type)
 {
+    ChainTypeChange change;
     if (type == type_)
     {
-        return {};
+        return change;
     }
 
-    ChainTypeChange change;
-    const std::size_t wanted = branch_count(type);
-
-    for (std::size_t branch = wanted; branch < branches_.size(); ++branch)
+    RigTopology next = *this;
+    next.type_ = type;
+    std::vector<SlotId>& input = next.lists_[position({StageKind::Input, 0})];
+    std::vector<SlotId>& shared = next.lists_[position({StageKind::Shared, 0})];
+    std::vector<SlotId>& preamp = next.lists_[position({StageKind::Preamp, 0})];
+    if (lane_count(type, StageKind::Shared) == 0)
     {
-        change.discarded.insert(change.discarded.end(), branches_[branch].begin(),
-                                branches_[branch].end());
+        shift_back(shared, preamp, shared.size());
     }
-    for (std::size_t branch = branches_.size(); branch < wanted; ++branch)
+    if (lane_count(type, StageKind::Input) == 0)
     {
-        change.opened.push_back(branch);
+        shift_back(input, preamp, input.size());
+    }
+    // What the first path's own stage cannot hold steps back in front of the split.
+    const std::size_t room = capacity(type, StageKind::Preamp);
+    if (preamp.size() > room)
+    {
+        const std::size_t over = preamp.size() - room;
+        if (input.size() + over > capacity(type, StageKind::Input))
+        {
+            throw std::runtime_error("That chain has no place for " + std::to_string(over) +
+                                     " of the effects in front of the first amplifier.");
+        }
+        input.insert(input.end(), preamp.begin(),
+                     preamp.begin() + static_cast<std::ptrdiff_t>(over));
+        preamp.erase(preamp.begin(), preamp.begin() + static_cast<std::ptrdiff_t>(over));
     }
 
-    branches_.resize(wanted);
-    type_ = type;
+    for (std::size_t index = 0; index < K_STAGE_KIND_COUNT; ++index)
+    {
+        const StageKind kind = static_cast<StageKind>(index);
+        // A single path's second cabinet goes with the path that a split gave it.
+        const bool own_lane = kind == StageKind::Cabinet || kind == StageKind::CabinetEffects;
+        const bool one_path = path_count(type) == 1;
+        const bool one_before = path_count(type_) == 1;
+        const std::size_t kept = own_lane && one_path ? 1u : lane_count(type, kind);
+        const std::size_t before = own_lane && one_before ? 1u : lane_count(type_, kind);
+        for (std::size_t lane = kept; lane < K_MAX_LANES; ++lane)
+        {
+            std::vector<SlotId>& slots = next.lists_[position({kind, lane})];
+            // An empty stage of a closed path is reported too: the path comes back without it.
+            if (!slots.empty() || (lane > 0 && lane < before))
+            {
+                change.closed.push_back({{kind, lane}, std::exchange(slots, {})});
+            }
+        }
+        for (std::size_t lane = before; lane < kept; ++lane)
+        {
+            if (next.lists_[position({kind, lane})].empty())
+            {
+                change.opened.push_back({kind, lane});
+            }
+        }
+    }
+    *this = std::move(next);
     return change;
 }
 
-bool RigTopology::di() const noexcept
+std::vector<StageAddress> RigTopology::stages() const
 {
-    return di_;
-}
-
-void RigTopology::set_di(bool enabled) noexcept
-{
-    di_ = enabled;
-}
-
-DiPosition RigTopology::di_position() const noexcept
-{
-    return di_position_;
-}
-
-void RigTopology::set_di_position(DiPosition position) noexcept
-{
-    di_position_ = position;
-}
-
-std::vector<RigTopology::SlotId> RigTopology::active_post() const
-{
-    return branches_.size() > 1 ? post_ : std::vector<SlotId>{};
+    std::vector<StageAddress> result;
+    for (std::size_t index = 0; index < K_STAGE_KIND_COUNT; ++index)
+    {
+        const StageKind kind = static_cast<StageKind>(index);
+        for (std::size_t lane = 0; lane < lane_count(type_, kind); ++lane)
+        {
+            result.push_back({kind, lane});
+        }
+    }
+    return result;
 }
 
 const std::vector<RigTopology::SlotId>& RigTopology::stage(const StageAddress& address) const
 {
     static const std::vector<SlotId> K_EMPTY;
-    switch (address.kind)
-    {
-    case StageKind::Post:
-        return post_;
-    case StageKind::Branch:
-        if (address.branch < branches_.size())
-        {
-            return branches_[address.branch];
-        }
-        return K_EMPTY;
-    }
-    return K_EMPTY;
+    return is_open(address) ? lists_[position(address)] : K_EMPTY;
 }
 
-bool RigTopology::is_visible(const StageAddress& address) const
+bool RigTopology::is_open(const StageAddress& address) const noexcept
 {
-    switch (address.kind)
-    {
-    // One path carries no master bus; applications/host_gui/README.md says why.
-    case StageKind::Post:
-        return branches_.size() > 1;
-    case StageKind::Branch:
-        return address.branch < branches_.size();
-    }
-    return false;
+    return address.lane < lane_count(type_, address.kind);
 }
 
-namespace
+bool RigTopology::has_room(const StageAddress& address) const noexcept
 {
-    /// @brief Resolves a stage address to the mutable list it names.
-    /// @param address The stage to resolve.
-    /// @param post The master bus list.
-    /// @param branches The path lists.
-    /// @return A pointer to the named list, or nullptr for an out-of-range path.
-    std::vector<ui::SlotId>* resolve_stage(const StageAddress& address,
-                                           std::vector<ui::SlotId>& post,
-                                           std::vector<std::vector<ui::SlotId>>& branches)
-    {
-        switch (address.kind)
-        {
-        case StageKind::Post:
-            return &post;
-        case StageKind::Branch:
-            if (address.branch < branches.size())
-            {
-                return &branches[address.branch];
-            }
-            return nullptr;
-        }
-        return nullptr;
-    }
-} // namespace
+    return is_open(address) && lists_[position(address)].size() < capacity(type_, address.kind);
+}
 
 bool RigTopology::insert(const StageAddress& address, std::size_t index, SlotId slot)
 {
-    if (!is_visible(address))
+    if (!has_room(address))
     {
         return false;
     }
-    std::vector<SlotId>* target = resolve_stage(address, post_, branches_);
-    if (target == nullptr)
-    {
-        return false;
-    }
-    const std::size_t clamped = std::min(index, target->size());
-    target->insert(target->begin() + static_cast<std::ptrdiff_t>(clamped), slot);
+    std::vector<SlotId>& target = lists_[position(address)];
+    target.insert(target.begin() + static_cast<std::ptrdiff_t>(std::min(index, target.size())),
+                  slot);
     return true;
-}
-
-std::optional<StageAddress> RigTopology::find(SlotId slot) const
-{
-    if (std::find(post_.begin(), post_.end(), slot) != post_.end())
-    {
-        return StageAddress{StageKind::Post, 0};
-    }
-    for (std::size_t branch = 0; branch < branches_.size(); ++branch)
-    {
-        if (std::find(branches_[branch].begin(), branches_[branch].end(), slot) !=
-            branches_[branch].end())
-        {
-            return StageAddress{StageKind::Branch, branch};
-        }
-    }
-    return std::nullopt;
 }
 
 bool RigTopology::move(SlotId slot, const StageAddress& address, std::size_t index)
 {
     const std::optional<StageAddress> current = find(slot);
-    if (!current.has_value() || !is_visible(address))
+    if (!current.has_value() || !(*current == address || has_room(address)))
     {
         return false;
     }
+    std::vector<SlotId>& source = lists_[position(*current)];
+    source.erase(std::find(source.begin(), source.end(), slot));
+    return insert(address, index, slot);
+}
 
-    std::vector<SlotId>* source = resolve_stage(*current, post_, branches_);
-    if (source == nullptr)
+bool RigTopology::swap(SlotId first, SlotId second)
+{
+    const std::optional<StageAddress> from = find(first);
+    const std::optional<StageAddress> to = find(second);
+    if (!from.has_value() || !to.has_value())
     {
         return false;
     }
-    source->erase(std::find(source->begin(), source->end(), slot));
-
-    std::vector<SlotId>* destination = resolve_stage(address, post_, branches_);
-    if (destination == nullptr)
-    {
-        return false;
-    }
-    const std::size_t clamped = std::min(index, destination->size());
-    destination->insert(destination->begin() + static_cast<std::ptrdiff_t>(clamped), slot);
+    std::vector<SlotId>& source = lists_[position(*from)];
+    std::vector<SlotId>& target = lists_[position(*to)];
+    std::iter_swap(std::find(source.begin(), source.end(), first),
+                   std::find(target.begin(), target.end(), second));
     return true;
 }
 
 bool RigTopology::remove(SlotId slot)
 {
     const std::optional<StageAddress> address = find(slot);
-    if (!address.has_value() || !is_visible(*address))
+    if (!address.has_value())
     {
         return false;
     }
-    std::vector<SlotId>* target = resolve_stage(*address, post_, branches_);
-    if (target == nullptr)
-    {
-        return false;
-    }
-    target->erase(std::find(target->begin(), target->end(), slot));
+    std::vector<SlotId>& source = lists_[position(*address)];
+    source.erase(std::find(source.begin(), source.end(), slot));
     return true;
 }
 
@@ -266,113 +262,149 @@ bool RigTopology::replace(SlotId from, SlotId to)
     {
         return false;
     }
-    std::vector<SlotId>* target = resolve_stage(*address, post_, branches_);
-    if (target == nullptr)
-    {
-        return false;
-    }
-    *std::find(target->begin(), target->end(), from) = to;
+    std::vector<SlotId>& target = lists_[position(*address)];
+    *std::find(target.begin(), target.end(), from) = to;
     return true;
+}
+
+std::optional<StageAddress> RigTopology::find(SlotId slot) const
+{
+    for (const StageAddress& address : stages())
+    {
+        const std::vector<SlotId>& slots = lists_[position(address)];
+        if (std::find(slots.begin(), slots.end(), slot) != slots.end())
+        {
+            return address;
+        }
+    }
+    return std::nullopt;
 }
 
 std::vector<RigTopology::SlotId> RigTopology::active_slots() const
 {
     std::vector<SlotId> result;
-    for (const std::vector<SlotId>& branch : branches_)
+    for (const StageAddress& address : stages())
     {
-        result.insert(result.end(), branch.begin(), branch.end());
-    }
-    if (branches_.size() > 1)
-    {
-        result.insert(result.end(), post_.begin(), post_.end());
+        const std::vector<SlotId>& slots = lists_[position(address)];
+        result.insert(result.end(), slots.begin(), slots.end());
     }
     return result;
 }
 
-std::vector<std::pair<RigTopology::SlotId, RigTopology::SlotId>>
-RigTopology::edges(std::optional<SlotId> splitter, std::optional<SlotId> mixer) const
+bool RigTopology::is_lane_routed(std::size_t lane) const noexcept
 {
-    std::vector<std::pair<SlotId, SlotId>> result;
-
-    // One path needs no splitter and no mixer: it runs straight into the master bus.
-    if (branches_.size() == 1)
+    if (lane >= lane_count(type_, StageKind::Cabinet))
     {
-        push_chain(result, branches_.front());
-        return result;
+        return false;
     }
-
-    for (const std::vector<SlotId>& branch : branches_)
+    const auto holds_gear = [this](std::size_t index)
     {
-        if (!splitter.has_value() || !mixer.has_value())
-        {
-            continue;
-        }
-        if (branch.empty())
-        {
-            push_unique(result, {*splitter, *mixer});
-            continue;
-        }
-        push_unique(result, {*splitter, branch.front()});
-        push_chain(result, branch);
-        push_unique(result, {branch.back(), *mixer});
-    }
-
-    if (!post_.empty() && mixer.has_value())
+        return !lists_[position({StageKind::Cabinet, index})].empty() ||
+               !lists_[position({StageKind::CabinetEffects, index})].empty();
+    };
+    if (path_count(type_) > 1 || holds_gear(lane))
     {
-        push_unique(result, {*mixer, post_.front()});
+        return true;
     }
-    push_chain(result, post_);
-
-    return result;
+    return lane == 0 && !holds_gear(1);
 }
 
-std::vector<std::pair<RigTopology::SlotId, RigTopology::SlotId>>
-RigTopology::parallel_edges(SlotId left_strip, SlotId right_strip, SlotId bus) const
+DiTap RigTopology::di_tap() const noexcept
 {
-    std::vector<std::pair<SlotId, SlotId>> result;
-    if (branches_.size() != 2)
-    {
-        return result;
-    }
-
-    // An empty path feeds its strip directly; the applier binds that strip to its input channel.
-    const std::array<SlotId, 2> strips = {left_strip, right_strip};
-    for (std::size_t side = 0; side < 2; ++side)
-    {
-        const std::vector<SlotId>& path = branches_[side];
-        if (!path.empty())
-        {
-            push_chain(result, path);
-            push_unique(result, {path.back(), strips[side]});
-        }
-        push_unique(result, {strips[side], bus});
-    }
-
-    if (!post_.empty())
-    {
-        push_unique(result, {bus, post_.front()});
-    }
-    push_chain(result, post_);
-
-    return result;
+    return di_tap_;
 }
 
-RigTopology RigTopology::from_stages(ChainType type, std::vector<std::vector<SlotId>> branches,
-                                      std::vector<SlotId> post, bool di, DiPosition di_position)
+void RigTopology::set_di_tap(DiTap tap) noexcept
+{
+    di_tap_ = tap;
+}
+
+bool RigTopology::has_di() const noexcept
+{
+    return lane_count(type_, StageKind::DirectInput) > 0;
+}
+
+std::size_t RigTopology::cabinet_room(std::size_t lane) const noexcept
+{
+    return lane < K_MAX_LANES ? rooms_[lane] : 0;
+}
+
+bool RigTopology::set_cabinet_room(std::size_t lane, std::size_t room) noexcept
+{
+    if (lane >= lane_count(type_, StageKind::Cabinet) || room > room_count() ||
+        room >= K_MAX_LANES)
+    {
+        return false;
+    }
+    rooms_[lane] = room;
+    return true;
+}
+
+std::size_t RigTopology::room_count() const noexcept
+{
+    return 1 + *std::max_element(rooms_.begin(), rooms_.end());
+}
+
+std::vector<std::size_t> RigTopology::close_empty_rooms()
+{
+    std::vector<std::size_t> kept;
+    for (std::size_t room = 0; room < K_MAX_LANES; ++room)
+    {
+        bool used = false;
+        for (std::size_t lane = 0; lane < lane_count(type_, StageKind::Cabinet); ++lane)
+        {
+            used = used || (rooms_[lane] == room &&
+                            !lists_[position({StageKind::Cabinet, lane})].empty());
+        }
+        if (used)
+        {
+            kept.push_back(room);
+        }
+    }
+    if (kept.empty())
+    {
+        kept.push_back(0);
+    }
+    for (std::size_t& room : rooms_)
+    {
+        const auto found = std::find(kept.begin(), kept.end(), room);
+        room = found == kept.end() ? 0u : static_cast<std::size_t>(found - kept.begin());
+    }
+    return kept;
+}
+
+bool RigTopology::append(std::size_t lane, SlotId slot, GearKind gear)
+{
+    std::size_t reached = static_cast<std::size_t>(StageKind::Preamp);
+    for (std::size_t index = reached; index < K_STAGE_KIND_COUNT; ++index)
+    {
+        const StageKind kind = static_cast<StageKind>(index);
+        if (kind != StageKind::DirectInput && !stage({kind, lane}).empty())
+        {
+            reached = index;
+        }
+    }
+    for (std::size_t index = reached; index < K_STAGE_KIND_COUNT; ++index)
+    {
+        const StageAddress address{static_cast<StageKind>(index), lane};
+        if (address.kind != StageKind::DirectInput && accepts(address.kind, gear) &&
+            has_room(address))
+        {
+            return insert(address, stage(address).size(), slot);
+        }
+    }
+    return false;
+}
+
+RigTopology RigTopology::from_linear_order(const std::vector<std::pair<SlotId, GearKind>>& order)
 {
     RigTopology topology;
-    topology.type_ = type;
-    branches.resize(branch_count(type));
-    topology.branches_ = std::move(branches);
-    topology.post_ = std::move(post);
-    topology.di_ = di;
-    topology.di_position_ = di_position;
-    return topology;
-}
-
-RigTopology RigTopology::from_linear_order(std::vector<SlotId> order)
-{
-    RigTopology topology;
-    topology.branches_.assign(1, std::move(order));
+    for (const auto& [slot, gear] : order)
+    {
+        if (!topology.append(0, slot, gear))
+        {
+            throw std::runtime_error("The preset's chain does not fit a single path.");
+        }
+    }
     return topology;
 }

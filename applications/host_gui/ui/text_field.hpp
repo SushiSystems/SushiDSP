@@ -43,11 +43,12 @@ namespace ui
     /// @param buffer The frame-to-frame edit buffer.
     /// @param capacity The buffer's size in bytes, terminator included.
     /// @param owned The owner's current value, copied in while the box is idle.
+    /// @param hint What an empty box shows.
     /// @return True on the frames where the user changed the buffer.
     inline bool TextField(const char* id, char* buffer, std::size_t capacity,
-                          const std::string& owned)
+                          const std::string& owned, const std::string& hint = "")
     {
-        const bool changed = ImGui::InputText(id, buffer, capacity);
+        const bool changed = ImGui::InputTextWithHint(id, hint.c_str(), buffer, capacity);
         if (!changed && !ImGui::IsItemActive() && owned != buffer && owned.size() < capacity)
         {
             std::memcpy(buffer, owned.c_str(), owned.size() + 1);

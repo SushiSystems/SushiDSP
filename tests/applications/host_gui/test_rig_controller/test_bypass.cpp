@@ -37,6 +37,7 @@
 
 #include "rig_controller.hpp"
 #include "applications/host_gui/rig_products.hpp"
+#include "applications/host_gui/rig_steps.hpp"
 
 namespace
 {
@@ -73,13 +74,14 @@ namespace
         return total;
     }
 
-    /// @brief Builds a screamer, a second screamer and an amplifier in a chain.
+    /// @brief Builds a dreamer, a second dreamer and an amplifier in a chain.
     /// @return The middle slot.
     RigController::SlotId build_three_slot_chain(RigController& controller)
     {
-        controller.append("sushidsp.tubescreamer");
-        const RigController::SlotId middle = controller.append("sushidsp.tubescreamer");
-        controller.append("sushidsp.jcm800");
+        TestSupport::append_slot(controller, "sushidsp.tubedreamer");
+        const RigController::SlotId middle =
+            TestSupport::append_slot(controller, "sushidsp.tubedreamer");
+        TestSupport::append_slot(controller, "sushidsp.jmc80");
         return middle;
     }
 
@@ -96,17 +98,18 @@ namespace
     }
 
     const char* const K_PRESET_WITHOUT_BYPASS = R"({"nodes":[
-        {"id":0,"type":"sushidsp.tubescreamer","params":{},"inputs":[]},
-        {"id":1,"type":"sushidsp.jcm800","params":{},"inputs":[0]}
+        {"id":0,"type":"sushidsp.tubedreamer","params":{},"inputs":[]},
+        {"id":1,"type":"sushidsp.jmc80","params":{},"inputs":[0]}
     ]})";
 } // namespace
 
 TEST_F(Small_RigControllerBypass, BypassKeepsTheSlotInPlaceAndItsEdgesWhileTheGraphSkipsIt)
 {
     RigController controller = rig({48000.0, 64, 1});
-    controller.append("sushidsp.tubescreamer");
-    const RigController::SlotId middle = controller.append("sushidsp.tubescreamer");
-    const RigController::SlotId last = controller.append("sushidsp.jcm800");
+    TestSupport::append_slot(controller, "sushidsp.tubedreamer");
+    const RigController::SlotId middle =
+        TestSupport::append_slot(controller, "sushidsp.tubedreamer");
+    const RigController::SlotId last = TestSupport::append_slot(controller, "sushidsp.jmc80");
 
     controller.set_bypassed(middle, true);
 
@@ -142,10 +145,12 @@ TEST_F(Small_RigControllerBypass, UnbypassRestoresTheOriginalGraph)
 TEST_F(Small_RigControllerBypass, TwoBypassedSlotsInARowAreBothLeftOutOfTheGraph)
 {
     RigController controller = rig({48000.0, 64, 1});
-    controller.append("sushidsp.tubescreamer");
-    const RigController::SlotId second = controller.append("sushidsp.tubescreamer");
-    const RigController::SlotId third = controller.append("sushidsp.tubescreamer");
-    controller.append("sushidsp.jcm800");
+    TestSupport::append_slot(controller, "sushidsp.tubedreamer");
+    const RigController::SlotId second =
+        TestSupport::append_slot(controller, "sushidsp.tubedreamer");
+    const RigController::SlotId third =
+        TestSupport::append_slot(controller, "sushidsp.tubedreamer");
+    TestSupport::append_slot(controller, "sushidsp.jmc80");
 
     controller.set_bypassed(second, true);
     controller.set_bypassed(third, true);
@@ -158,8 +163,8 @@ TEST_F(Small_RigControllerBypass, TwoBypassedSlotsInARowAreBothLeftOutOfTheGraph
 TEST_F(Small_RigControllerBypass, BypassingTheHeadSlotLeavesTheAmplifierAloneAsTheRoot)
 {
     RigController controller = rig({48000.0, 64, 1});
-    const RigController::SlotId head = controller.append("sushidsp.tubescreamer");
-    controller.append("sushidsp.jcm800");
+    const RigController::SlotId head = TestSupport::append_slot(controller, "sushidsp.tubedreamer");
+    TestSupport::append_slot(controller, "sushidsp.jmc80");
 
     controller.set_bypassed(head, true);
 
@@ -174,7 +179,7 @@ TEST_F(Small_RigControllerBypass, BypassingTheHeadSlotLeavesTheAmplifierAloneAsT
 TEST_F(Small_RigControllerBypass, BypassingEverySlotLeavesAnEmptyGraph)
 {
     RigController controller = rig({48000.0, 64, 1});
-    const RigController::SlotId only = controller.append("sushidsp.tubescreamer");
+    const RigController::SlotId only = TestSupport::append_slot(controller, "sushidsp.tubedreamer");
 
     controller.set_bypassed(only, true);
 

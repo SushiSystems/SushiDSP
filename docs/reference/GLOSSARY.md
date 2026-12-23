@@ -11,18 +11,18 @@ product exposes, so a host builds the node without naming its class.
 **arrangement**: a `Room::Arrangement`: everything placed in one room, which is its shell, its
 listener, its cabinets and its microphones. The room node holds it; a host keeps no second copy.
 
-**cabinet section**: the part of a rig after its cabinets: the room, the microphones, the strips
-and the buses. The GUI host builds it around whatever gear the rig holds.
+**cabinet lane**: the place of one cabinet in a rig, with its own effects, its strip in the mixer and
+the room it stands in. A single path feeds two of them.
 
 **channel strip**: one mono source's level, pan, polarity and delay on its way to a bus;
-AmpliTube 5 calls it a channel. A **stereo strip** is the same for a source that is already
+Other rig editors call it a channel. A **stereo strip** is the same for a source that is already
 stereo, with balance and width in place of pan.
 
 **node**: an `AudioNode`: one processing block with `prepare()`, `process()`, `ports()` and
 `reset()`. A product, a routing block and the graph itself are all nodes.
 
 **product**: a module that models one piece of gear and exposes exactly one descriptor, such
-as `sushidsp.jcm800`. `routing`, `cabinet` and `room` register nodes the same way without
+as `sushidsp.jmc80`. `routing`, `cabinet` and `room` register nodes the same way without
 modelling a circuit.
 
 **rig**: the user's chain of nodes, held as a `RigGraph` that sorts them topologically and
@@ -67,10 +67,9 @@ grid does not drift: at 137.4 BPM the step is low by 1.1e-10 of a frame and 2000
 8.8e-6 of a frame behind ideal. Bars and beats are counted from 1, frames from 0.
 
 **clip**: a take placed on a lane at a frame: `TrackTimeline::Clip` names a `const Take*`, the
-timeline frame it starts at (`start_frame`), the take frame it starts from (`take_offset`) and
-its length. A lane holds up to
-`K_MAX_CLIPS` = 16 of them, sorted and immutable once published. A clip borrows its take; it never
-owns one.
+timeline frame it starts at (`start_frame`), the take frame it starts from (`take_offset`),
+its length, its level and its fades. A lane holds them sorted and immutable once published. A clip
+borrows its take; it never owns one.
 
 **lane**: one of the eight tracks a `TrackPlayer` mixes, with its own timeline, gain, pan, mute
 and solo. The arrangement view draws one row per lane.

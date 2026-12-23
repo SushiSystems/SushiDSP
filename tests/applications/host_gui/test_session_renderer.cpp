@@ -45,7 +45,9 @@
 #include <vector>
 
 #include <SushiDSP/nodes/capture/take.hpp>
+#include <SushiDSP/nodes/capture/track_timeline.hpp>
 #include "applications/host_gui/rig_products.hpp"
+#include "applications/host_gui/rig_steps.hpp"
 #include "tolerance.hpp"
 
 namespace
@@ -183,6 +185,9 @@ TEST_F(Medium_SessionRendererProfiled, RenderingEightRollingTracksCountsTheProce
 TEST_F(Medium_SessionRendererProfiled, AProfiledRenderGivesTheSamplesAnUnprofiledOneGives)
 {
     Session session(K_INFO);
+    MasterSettings master = default_master_settings();
+    master.ceiling_on = false;
+    session.master().set_settings(master);
     SessionRenderer renderer;
     renderer.prepare(K_BLOCK);
     std::vector<float> live(K_BLOCK, 0.25f);
@@ -231,13 +236,24 @@ namespace
             TestSupport::measure_relative_error<float>(actual, expected, K_MIX_ROUNDINGS)));
     }
 
-    /// @brief Builds a session on the catalogue of the fixture and renders blocks of it.
+    /// @brief Builds a session on the catalogue of the fixture and renders blocks of it. Its
+    /// master is out of the way, since the ceiling holds the mix back.
     class Small_SessionRendererMix : public TestSupport::RigProducts
     {
         protected:
             Small_SessionRendererMix() : session_(K_INFO, catalogue())
             {
                 renderer_.prepare(K_BLOCK);
+                set_master_level(0.0f);
+            }
+
+            /// @brief Sets the master's fader, every stage of the strip being out.
+            void set_master_level(float decibels)
+            {
+                MasterSettings master = default_master_settings();
+                master.ceiling_on = false;
+                master.level_db = decibels;
+                session_.master().set_settings(master);
             }
 
             /// @brief Renders one block into outputs that start filled with a sentinel.
@@ -285,7 +301,8 @@ namespace
             /// through it, and gives that lane a take of 0.5 under a rolling transport.
             void roll_a_halving_rig()
             {
-                const RigController::SlotId mixer = session_.rig(0).append("sushidsp.mixer");
+                const RigController::SlotId mixer =
+                    TestSupport::append_slot(session_.rig(0), "sushidsp.mixer");
                 session_.rig(0).set_parameter(mixer, "gain_0", 0.5f);
                 session_.timeline().player().set_take(0, constant_take(8192, 0.5f));
                 session_.timeline().transport().play();
@@ -387,4 +404,64 @@ TEST_F(Small_SessionRendererMix, AnEngagedRigProcessesItsLane)
     const std::array<std::vector<float>, 2> out = render_blocks(8);
 
     expect_sample(out[0][K_PROBE], 0.25);
+}
+
+// 10^(-20 / 20) is a tenth.
+TEST_F(Small_SessionRendererMix, TheMastersFaderScalesTheWholeMix)
+{
+    session_.timeline().player().set_take(0, constant_take(4096, 0.5f));
+    session_.timeline().transport().play();
+    set_master_level(-20.0f);
+
+    const std::array<std::vector<float>, 2> out = render_blocks(8);
+
+    EXPECT_FLOAT_EQ(out[0][K_PROBE], 0.05f);
+    EXPECT_FLOAT_EQ(out[1][K_PROBE], 0.05f);
+}
+
+TEST_F(Small_SessionRendererMix, ARenderedLaneGoesPastItsRig)
+{
+    roll_a_halving_rig();
+    SushiDSP::TrackPlayer& player = session_.timeline().player();
+    const SushiDSP::Take* const take = player.takes().insert(constant_take(8192, 0.5f));
+    player.set_timeline(0, std::make_unique<SushiDSP::TrackTimeline>(
+                               player.takes(),
+                               std::vector<SushiDSP::Clip>{{take, 0, 0, take->frames()}},
+                               SushiDSP::LaneSource::Rendered));
+
+    const std::array<std::vector<float>, 2> out = render_block(nullptr);
+
+    expect_sample(out[0][K_PROBE], 0.5);
+}
+
+TEST_F(Small_SessionRendererMix, ARigAtRestSoundsAgainWithTheFirstSampleItIsFed)
+{
+    const RigController::SlotId mixer =
+        TestSupport::append_slot(session_.rig(0), "sushidsp.mixer");
+    session_.rig(0).set_parameter(mixer, "gain_0", 0.5f);
+    const std::vector<float> live(K_BLOCK, 0.5f);
+    render_block(live.data());
+    const auto rest = static_cast<int>(SessionRenderer::K_TAIL_HOLD_SECONDS * K_INFO.sample_rate /
+                                       K_BLOCK);
+    render_blocks(rest + 1);
+
+    const std::array<std::vector<float>, 2> out = render_block(live.data());
+
+    expect_sample(out[0][K_PROBE], 0.25);
+}
+
+// At 48 kHz and 300 beats a minute a bar of four is 38400 frames, which is 600 blocks.
+TEST_F(Small_SessionRendererMix, TheTapeStandsStillWhileTheBarIsCountedAndRollsAfterIt)
+{
+    session_.timeline().musical_clock().set_tempo(300.0);
+    session_.timeline().recorder().count_in().start(1, session_.timeline().musical_clock(), 1.0,
+                                                    1.0f);
+    session_.timeline().transport().play();
+    render_blocks(599);
+    const std::uint64_t counting = session_.timeline().transport().position_frames();
+
+    render_blocks(2);
+
+    EXPECT_EQ(counting, 0u);
+    EXPECT_EQ(session_.timeline().transport().position_frames(), K_BLOCK);
 }
