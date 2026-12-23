@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-23 — cli: Raised sushicore to 0.27.1 with the other repositories of the stack (`cli/pyproject.toml`).
 ## v0.2.0 — 2026-12-23
 
 - 2026-12-23 — cli: Added `sd package`, which installs a release build of the host and the plugin and archives it with every licence text (`cmake/SushiDSPPackage.cmake`).

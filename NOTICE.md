@@ -35,7 +35,7 @@ Installed for the command line and the tools, not tracked and not linked into a 
 
 | Component | Where | Source | Version | Licence |
 | --- | --- | --- | --- | --- |
-| sushicore | dependency in `cli/pyproject.toml` | https://github.com/SushiSystems/SushiCore | 0.27.0 or later | Apache-2.0, Copyright (c) 2026-present Mustafa Garip & Sushi Systems |
+| sushicore | dependency in `cli/pyproject.toml` | https://github.com/SushiSystems/SushiCore | 0.27.1 or later | Apache-2.0, Copyright (c) 2026-present Mustafa Garip & Sushi Systems |
 | typer | dependency in `cli/pyproject.toml` | https://pypi.org/project/typer/ | 0.12 or later | MIT, from the package metadata |
 | rich | dependency in `cli/pyproject.toml` | https://pypi.org/project/rich/ | 13.0 or later | MIT, from the package metadata |
 | numpy | imported by `tools/dsp/` | https://pypi.org/project/numpy/ | not pinned | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0, from the package metadata |
