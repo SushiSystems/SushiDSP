@@ -34,7 +34,7 @@ module knowing about it:
 
 - `AnnotateNodeFn`, called once per node during serialization after the `id`/`type`/`params`/
   `inputs` fields are written, so `RigController` can add fields this module has no opinion
-  about (e.g. a `Jcm800`'s cabinet IR path) or overwrite `params` with its own stored values.
+  about (e.g. a `Jmc80`'s cabinet IR path) or overwrite `params` with its own stored values.
 - `OnNodeLoadedFn`, called once per node during deserialization, after `add_node()` but before
   its params/edges are applied, so a caller can read a field its own `AnnotateNodeFn` wrote and
   act on it (e.g. install a cabinet), never invoked for a malformed entry, since every entry

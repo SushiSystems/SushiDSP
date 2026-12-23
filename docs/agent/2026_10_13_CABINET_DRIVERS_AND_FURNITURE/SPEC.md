@@ -38,7 +38,7 @@ Three choices were put to the owner and answered:
 
 ## 3. Phase A: cheaper early taps
 
-The gate leaves the room 0.71 ms beside three JCM800s, and the room at its limits takes 1.80 ms.
+The gate leaves the room 0.71 ms beside three JMC 80s, and the room at its limits takes 1.80 ms.
 The backlog's two items, one ring per cabinet and one shell solve per arrangement, save memory
 and control-thread time. Neither shortens a block on the audio thread. The one change that does
 is to filter several taps at once.

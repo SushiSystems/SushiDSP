@@ -7,18 +7,18 @@ pedals by solving their circuits' nodal equations sample by sample, in real time
     SushiDSP::RigGraph rig(actual.block_size, 4);
 
     // The node controls are set once here; applications/host/README.md says why.
-    auto tube_screamer = std::make_unique<SushiDSP::TubeScreamer>();
-    tube_screamer->set_drive(0.7f);
+    auto tube_dreamer = std::make_unique<SushiDSP::TubeDreamer>();
+    tube_dreamer->set_drive(0.7f);
     // ...
-    auto jcm800 = std::make_unique<SushiDSP::Jcm800>();
-    jcm800->set_preamp(0.7f);
+    auto jmc80 = std::make_unique<SushiDSP::Jmc80>();
+    jmc80->set_preamp(0.7f);
     // ...
     const SushiDSP::NodeHandle source_handle =
         rig.add_node(std::make_unique<SushiDSP::SineToneNode>(440.0f));
-    const SushiDSP::NodeHandle tube_screamer_handle = rig.add_node(std::move(tube_screamer));
-    const SushiDSP::NodeHandle jcm800_handle = rig.add_node(std::move(jcm800));
-    rig.connect(source_handle, tube_screamer_handle);
-    rig.connect(tube_screamer_handle, jcm800_handle);
+    const SushiDSP::NodeHandle tube_dreamer_handle = rig.add_node(std::move(tube_dreamer));
+    const SushiDSP::NodeHandle jmc80_handle = rig.add_node(std::move(jmc80));
+    rig.connect(source_handle, tube_dreamer_handle);
+    rig.connect(tube_dreamer_handle, jmc80_handle);
 
     SushiDSP::PrepareInfo info{actual.sample_rate, actual.block_size, actual.output_channels};
     rig.compile(info);
@@ -52,10 +52,10 @@ has the prerequisites for both, and
 
 ## Status
 
-Six circuits are modelled: the Marshall JCM800 2203, the Mesa/Boogie Mark IIC+ in lead mode, the
-Peavey 5150 and the Diezel VH4, the Ibanez Tube Screamer and the Boss DD-3, with cabinet
-convolution, room acoustics, a standalone host GUI and a CLAP plugin beside them. The Mark IIC+
-has no clean setting and the VH4's power section is a stand-in; `sd backlog list` lists those
+Six circuits are modelled: the JMC 80, the Mark IIK in lead mode, the
+5051 and the HV-4, the Tube Dreamer and the DT-3, with cabinet
+convolution, room acoustics, a standalone host GUI and a CLAP plugin beside them. The Mark IIK
+has no clean setting and the HV-4's power section is a stand-in; `sd backlog list` lists those
 and every other open item.
 
 ## Documentation

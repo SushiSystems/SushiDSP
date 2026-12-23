@@ -69,13 +69,13 @@ is too tight for either start.
 
 ## `benchmark_dk_circuit.cpp`
 
-### The JCM800 V1a block
+### The JMC 80 V1a block
 
-`// build_jcm_v1a(netlist, true) yields the seven-state block.`
+`// build_jmc_v1a(netlist, true) yields the seven-state block.`
 
 The netlist, its component constants and the triode glue live in
-`modules/foundation/circuit_blocks/include/SushiDSP/foundation/circuit_blocks/jcm_v1a_netlist.hpp`,
-shared with the phase 7 step 2 stage test and the RT-safety traps. `build_jcm_v1a(netlist, true)` appends
+`modules/foundation/circuit_blocks/include/SushiDSP/foundation/circuit_blocks/jmc_v1a_netlist.hpp`,
+shared with the phase 7 step 2 stage test and the RT-safety traps. `build_jmc_v1a(netlist, true)` appends
 the series RC that takes the block from the SPICE stage's six reactive states to the seven the
 Phase 7 step 2 budget is written against.
 

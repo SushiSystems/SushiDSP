@@ -89,7 +89,7 @@ linear-interpolation bound of 1.1471e-06.
 
 `HALF_WIDTH` is 34. The plan called for 32, and the phase 15 steps 1 and 2 plan's Task 1.1 ruling grew it to
 clear -100 dB with margin
-(`2026-09-05-dr1-dr2-resampler-and-dd3.md`).
+(`2026-09-05-dr1-dr2-resampler-and-dt3.md`).
 The latency floor is 0.7083 ms per stage at 48.0 kHz.
 
 The comments in the committed file differ from what the generator writes. On 2026-10-05 the file
@@ -274,7 +274,7 @@ and not against the push in hand. That makes the floor conservative by up to `ma
 minus that push: it errs towards dropping a deferred output the ring could still have formed, and
 never towards reading a slot the ring has overwritten.
 
-`set_rates` leaves `position_` and the history as they are. A mid-stream rate change is the DD-3's
+`set_rates` leaves `position_` and the history as they are. A mid-stream rate change is the DT-3's
 pitch glide, and resetting the phase there is the click the design exists to avoid.
 
 A `set_rates()` that lowers the ratio widens `half_span_` and so raises the floor, which can leave

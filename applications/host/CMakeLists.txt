@@ -7,6 +7,6 @@ add_executable(sushidsp_host
     main.cpp
     sine_tone_node.cpp
 )
-target_link_libraries(sushidsp_host PRIVATE SushiDSP::sushi_dsp_sdl2 SushiDSP::tubescreamer SushiDSP::jcm800)
+target_link_libraries(sushidsp_host PRIVATE SushiDSP::sushi_dsp_sdl2 SushiDSP::tubedreamer SushiDSP::jmc80)
 sushidsp_apply_optimization_flags(sushidsp_host)
 sushidsp_apply_lto(sushidsp_host)

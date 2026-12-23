@@ -81,10 +81,10 @@ Release tree, four threads.
 | `EarlyReflectionRenderer::render`, a microphone's 111 taps | not measured | 0.025 ms |
 | One cabinet, ears | 0.240 ms | 0.225 ms |
 | Three cabinets, ears and eight microphones | 1.802 ms | 1.280 ms |
-| Three JCM800 into that room (gate 2.67 ms) | 3.896 ms | 3.562 ms, fails |
+| Three JMC 80 into that room (gate 2.67 ms) | 3.896 ms | 3.562 ms, fails |
 
 The "now" column has 28 element taps at the head of every microphone pair that the "before"
-column did not have. Three JCM800 alone cost 2.03 ms, so the gate leaves the room 0.64 ms.
+column did not have. Three JMC 80 alone cost 2.03 ms, so the gate leaves the room 0.64 ms.
 
 ### Builds
 

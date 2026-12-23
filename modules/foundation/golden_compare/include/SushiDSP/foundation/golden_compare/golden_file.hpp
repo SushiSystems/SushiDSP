@@ -103,7 +103,7 @@ namespace SushiDSP::golden
     /// @brief Compares rendered output with <directory>/<name>.f32 in @p store, or rewrites that entry.
     /// @param store Where the reference samples live.
     /// @param directory Folder that holds the reference files.
-    /// @param name File stem, e.g. "jcm800_48k".
+    /// @param name File stem, e.g. "jmc80_48k".
     /// @param rendered The node's output for stimulus().
     /// @param mode Compare, or Regenerate to rewrite the entry.
     /// @return Residual in dB; 0 when no comparison was made: after a regeneration, or when the
@@ -144,7 +144,7 @@ namespace SushiDSP::golden
 
     /// @brief Compares rendered output with <directory>/<name>.f32, or rewrites that file.
     /// @param directory Folder that holds the reference files.
-    /// @param name File stem, e.g. "jcm800_48k".
+    /// @param name File stem, e.g. "jmc80_48k".
     /// @param rendered The node's output for stimulus().
     /// @param mode Compare, or Regenerate to rewrite the file.
     /// @return As the overload that takes a store, over files.
@@ -158,7 +158,7 @@ namespace SushiDSP::golden
     /// @brief Compares rendered output with <directory>/<name>.f32 in the mode the environment
     /// names; see golden_mode_from_environment().
     /// @param directory Folder that holds the reference files.
-    /// @param name File stem, e.g. "jcm800_48k".
+    /// @param name File stem, e.g. "jmc80_48k".
     /// @param rendered The node's output for stimulus().
     /// @return As the overload that takes a mode.
     inline double compare_or_regenerate(const std::string& directory, const char* name,

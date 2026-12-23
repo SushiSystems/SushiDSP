@@ -96,7 +96,7 @@ with n = 1 and the same Vt reproduces that law exactly except for its -1 offsets
 between the two antiparallel branches.
 
 Phase 7 step 2's DiodeClipperCircuit is not here, as a second, independently written
-implementation to agree with. Phase 7 step 3's plan (the d6c tubescreamer on dk plan in the version history, Task 10)
+implementation to agree with. Phase 7 step 3's plan (the d6c tubedreamer on dk plan in the version history, Task 10)
 retired it: it ran four fixed float Newton
 iterations with no convergence test and drifted up to 2.8 mV from the root at high slew, so
 agreeing with it was a weaker claim than agreeing with the equation. Bisecting the scalar
@@ -191,7 +191,7 @@ so V(3) = -(Rf/Rin) V(1) = -10 V(1) at every frequency.
 
 `// 1 + 51000/4700 = 11.851063829787234 exactly.`
 
-The Tube Screamer clip stage with its capacitors removed and the drive pot at zero: 1 +
+The Tube Dreamer clip stage with its capacitors removed and the drive pot at zero: 1 +
 51000/4700 = 11.851063829787234 exactly.
 
 ### `kBilinearRows`
@@ -220,10 +220,10 @@ prepare() must say so rather than derive nonsense.
 
 ### `File scope`
 
-`// The netlist lives in modules/foundation/circuit_blocks/include/SushiDSP/foundation/circuit_blocks/jcm_v1a_netlist.hpp.`
+`// The netlist lives in modules/foundation/circuit_blocks/include/SushiDSP/foundation/circuit_blocks/jmc_v1a_netlist.hpp.`
 
 The netlist, its component constants and the triode glue live in
-modules/foundation/circuit_blocks/include/SushiDSP/foundation/circuit_blocks/jcm_v1a_netlist.hpp, shared with the phase 7 step 2 stage test and the benchmark.
+modules/foundation/circuit_blocks/include/SushiDSP/foundation/circuit_blocks/jmc_v1a_netlist.hpp, shared with the phase 7 step 2 stage test and the benchmark.
 
 ### `PotentiometerUpdatePerformsNoHeapAllocation`
 

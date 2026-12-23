@@ -158,7 +158,7 @@ namespace
             float state_ = 0.0f;
     };
 
-    /// @brief First-order highpass at 87 Hz, the corner of the jcm_v1a cathode bypass.
+    /// @brief First-order highpass at 87 Hz, the corner of the jmc_v1a cathode bypass.
     ///
     /// y[n] = a * (y[n-1] + x[n] - x[n-1]) with a = exp(-2*pi*87/fs), so the exact magnitude
     /// is |H(w)| = a * |1 - exp(-jw)| / |1 - a * exp(-jw)|.

@@ -1,10 +1,10 @@
 # What jrb32's traced schematic settles, 2026-09-20
 
 Status: closed. The readings below are in the code and in
-`modules/nodes/mesa_mark2c/README.md`; the dossier is archived and is not edited, so this document
+`modules/nodes/mark2k/README.md`; the dossier is archived and is not edited, so this document
 carries the corrections to it.
 
-The Mark IIC+ dossier's §8 item 16 said jrb32's traced schematic (S3/S8) and Dan__O's SLOCLONES
+The Mark IIK dossier's §8 item 16 said jrb32's traced schematic (S3/S8) and Dan__O's forum
 version sat behind Google links it could not fetch, and called opening them "the cheapest next
 step in this whole list". That note was already stale when it was written: §1's S8 row records the
 same drawing as downloaded on 2026-09-08. It came down again today from the link in that row, as a
@@ -27,7 +27,7 @@ low-resolution scan, and S3 states that the factory drawing carries deliberate e
 
 S1 gave the dossier 1.5 H on the first band and 0.12 H on the third, which put them at 71.5 Hz and
 979.5 Hz. S8 gives 1.0 H and 0.22 H. The dossier already treated three of five centres landing on
-S6's independently derived Mark IV figures as strong confirmation that it had read the L and C
+S6's independently derived successor's figures as strong confirmation that it had read the L and C
 values right; on S8's values all five land, to five digits. The model was a minor third low on the
 band the panel calls 60 Hz — the panel label the dossier reports as 80 Hz is itself 60 Hz on this
 drawing — and a fourth high on the band S2 calls the most powerful of the five.
@@ -50,7 +50,7 @@ change of reason: it was blocked on a source, and it is now open but unbuilt.
 
 ## The feedback network and presence: §5.2 corrected
 
-The dossier calls presence "a variable shunt in the feedback leg, the standard Fender/Marshall
+The dossier calls presence "a variable shunt in the feedback leg, the standard FMV-era
 arrangement". It is not a shunt. S8 draws the 250 K as a rheostat in series between the 8 ohm tap
 and the rest of the leg, and its wiper stub connects to nothing else on the sheet.
 
@@ -65,8 +65,8 @@ G  - C65 0.1 uF - V5B grid
 ```
 
 The signal path of the feedback is C65, from G to V5B's grid; the leg's R62 3.3 K against R63 and
-what sits above it is the divider that sets how much arrives. That is the arrangement Marshall and
-Mesa both use, and V5B's grid is the pair's inverting input. X is not the injection point: it is
+what sits above it is the divider that sets how much arrives. That is the usual long-tailed-pair
+arrangement, and V5B's grid is the pair's inverting input. X is not the injection point: it is
 where the pair's own DC return leaves, through 470 + 22 K + 1.5 K + 3.3 K to ground. A first
 reading of this sheet on 2026-09-20 had it the other way round and is corrected here.
 
@@ -99,7 +99,7 @@ ladder and pins the two end figures.
 
 The output transformer's primary impedance and turns ratio are absent from S8 as they are from S1,
 so item 3 stands and with it the absolute depth of the feedback loop. Item 15 stands: nobody has
-published a bench measurement of a Mark IIC+.
+published a bench measurement of a Mark IIK.
 
 ## What closing the loop measured, 2026-09-21
 
@@ -117,7 +117,7 @@ and what a loop responding to its depth does not. Counting the sign changes in t
 at 11.76 kHz.
 
 That frequency is the whole finding. It is the pole of the output transformer, which is still the
-JCM800's 60 Hz, 8 kHz and 0.3, and it is inside the loop. How deep the feedback can run is decided
+JMC 80's 60 Hz, 8 kHz and 0.3, and it is inside the loop. How deep the feedback can run is decided
 by the phase of what it loops around, so the depth cannot be calibrated while the thing it loops
 around belongs to another amplifier. Phase A item 6 has to come before this.
 
@@ -129,17 +129,17 @@ that the tree is sound, and it is marked that way at its definition.
 ## What a search outside the repository found, 2026-09-21
 
 The output transformer's primary impedance, turns ratio, primary inductance and leakage inductance
-are unpublished. Mesa's own store, replacement-transformer vendors and three recent forum threads
+are unpublished. The maker's own store, replacement-transformer vendors and three recent forum threads
 asking this exact question all end the same way, the most recent of them from November 2025. The
 part numbers are corroborated across several independent posts reading the same EIA date codes:
-the Simul-Class transformer the IIC+ carries is SC-152019B, also sold as 562003, wound by
+the dual-class transformer the IIK carries is SC-152019B, also sold as 562003, wound by
 Woodward-Schumacher. No figure accompanies them. Banzai list a replacement, part 562004, at
 "Raa approx. 3.6k", which is a vendor's copy for a different part number and is not a measurement
 of the original. So the five stand-ins stay stand-ins, and the feedback loop's calibration stays
 blocked.
 
 The search did reach S8's power-supply sheet, which item 16 recorded as unreachable. It gives
-C80 to C83 at 220 uF 300 V, annotated as four on Simul-Class; R84 and R85 at 5.6 k 2 W from B to
+C80 to C83 at 220 uF 300 V, annotated as four on dual-class; R84 and R85 at 5.6 k 2 W from B to
 C; C84 to C87 at 30 uF 500 V; R86 at 1 k from C to D; and silicon rectification, D8 to D11, off a
 centre-tapped secondary. None of it yields a sag figure, because how far the rail falls depends on
 the transformer's winding resistance and the choke's, which the sheet does not give.
@@ -147,5 +147,5 @@ the transformer's winding resistance and the choke's, which the sheet does not g
 Two things in it are worth carrying to the dossier's open questions rather than into the model.
 R86 reads 1 k here as it does on S1, so two independent transcriptions now agree on the resistor
 and the disagreement in question 7 is more likely in the printed voltage. And the bias-supply
-voltages disagree with the dossier's own table: S8's sheet prints -67 V for Simul-Class where the
+voltages disagree with the dossier's own table: S8's sheet prints -67 V for dual-class where the
 dossier read -61 V, and -47 V for the 60 W where it read -43 V.

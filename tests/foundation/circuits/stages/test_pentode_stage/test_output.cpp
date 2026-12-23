@@ -51,12 +51,16 @@ namespace
         SushiDSP::K_PENTODE_EL34_GRID_CONDUCTION,
         SushiDSP::PlateSwing{25.5f, 280.2777f}};
 
+    /// @brief How long each tone runs before it is read, in seconds.
+    constexpr double K_SETTLE_S = 0.1;
+
     /// @brief The alias floor in dB of the reference pentode driven to a peak grid voltage.
     double alias_floor_at(float drive_volts)
     {
         TestSupport::OversampledStageNode<SushiDSP::PentodeStage> node(
             SushiDSP::PentodeStage(K_REFERENCE_PENTODE), drive_volts, 300.0f);
-        return SushiDSP::measure::alias_floor(node, 48000.0);
+        // Only the oversampler's filters ring. See the README.md beside this file.
+        return SushiDSP::measure::alias_floor(node, 48000.0, 0.251189f, K_SETTLE_S);
     }
 } // namespace
 

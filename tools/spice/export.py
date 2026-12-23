@@ -23,14 +23,14 @@ import tempfile
 import numpy as np
 
 BLOCKS = [
-    "ts_clip",
-    "ts_tone",
-    "jcm_v1a",
-    "jcm_v1b_cold",
-    "jcm_cf",
-    "jcm_fmv",
-    "jcm_ltp",
-    "jcm_pp_ot_nfb",
+    "td_clip",
+    "td_tone",
+    "jmc_v1a",
+    "jmc_v1b_cold",
+    "jmc_cf",
+    "jmc_fmv",
+    "jmc_ltp",
+    "jmc_pp_ot_nfb",
 ]
 
 # The stimulus node is read from the schematic's V1 line; see tools/spice/README.md.

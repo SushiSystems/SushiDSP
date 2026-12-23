@@ -44,7 +44,7 @@ def test_test_command_passes_each_label(project):
 def test_bench_command_passes_its_groups(project):
     benchmark = project.plant_executable("sushidsp_bench", "bench", build_type="Release")
 
-    result = CliRunner().invoke(app, ["bench", "Room", "Jcm800"], obj=project.workspace)
+    result = CliRunner().invoke(app, ["bench", "Room", "Jmc80"], obj=project.workspace)
 
     assert result.exit_code == 0
-    assert project.commands[-1] == [str(benchmark), "Room", "Jcm800"]
+    assert project.commands[-1] == [str(benchmark), "Room", "Jmc80"]

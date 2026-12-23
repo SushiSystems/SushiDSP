@@ -25,7 +25,7 @@ The drive into the tanh is 4 x 0.251189 = 1.005, so the stimulus is tanh(sin t) 
 percent. The Fourier series of tanh(sin t) gives a first harmonic of about 0.80 and a third of about
 0.055, which is -23 dB. At 15 kHz the only harmonic below 24 kHz is the fundamental, so the third
 harmonic at 45 kHz folds to 3 kHz, outside every mask, and the line reads about -23 dB, above the
--40 dB the sweep case also uses. The case exists for `alias_floor_at_tone`, which the tube screamer
+-40 dB the sweep case also uses. The case exists for `alias_floor_at_tone`, which the tube dreamer
 case at its worst tone calls.
 
 ## `test_frequency_response.cpp`
@@ -75,6 +75,6 @@ at 0.5 s. `K_SWEEP_ERROR_DB` is a characterised constant. Each case records the 
 property; the Debug run of 2026-11-10 read 0.043106 dB at worst, and the bound is that figure plus
 half of its last decimal.
 
-`UnoversampledTanhIsPoor` took 0.115 s (20 tones of one second and a frame). It now passes
-`settle_seconds = 0.0` to `alias_floor()`, which renders the analysis frame alone per tone, and is
-`Small_AliasFloor`. The new time is not yet measured; the orchestrator's next Debug run reads it.
+`UnoversampledTanhIsPoor` passes `settle_seconds = 0.0` to `alias_floor()`, which renders the analysis
+frame alone per tone. Its 20 tones take one transform of 65536 points each, 0.12 s in Debug, so the
+sweep is `Medium_AliasFloor` and the case of one tone is `Small_AliasFloor`.

@@ -1,7 +1,7 @@
 # `applications/host`: the device sanity check
 
 `sushidsp_host` opens the default SDL2 output at 48 kHz with 256-frame blocks, plays a 440 Hz
-sine through the Tube Screamer into the JCM800 for three seconds, and exits. It exists to prove
+sine through the Tube Dreamer into the JMC 80 for three seconds, and exits. It exists to prove
 that a device opens and a compiled `RigGraph` renders into it. Nothing links it.
 
 `SineToneNode` is the tone's source. It is a diagnostic node with no `NodeDescriptor`, and it is
@@ -22,4 +22,4 @@ output and does not go through the logger.
 
 ## Dependencies
 
-Links `SushiDSP::sushi_dsp_sdl2`, `SushiDSP::tubescreamer` and `SushiDSP::jcm800`.
+Links `SushiDSP::sushi_dsp_sdl2`, `SushiDSP::tubedreamer` and `SushiDSP::jmc80`.

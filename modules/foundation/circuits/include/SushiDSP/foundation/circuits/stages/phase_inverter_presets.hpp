@@ -57,7 +57,7 @@ namespace SushiDSP
     /// @brief A 12AX7 pair on an 82 kOhm plate over a 10.47 kOhm tail at 360 V, both grid leaks
     /// returned to the 470 Ohm and 10 kOhm junction: gm 2.193524 mA/V, ra 43055.615 Ohm, mu
     /// 94.443529, the cathodes at 29.984558 V, the plate at 242.581959 V idle and 123.049256 V of
-    /// plate-to-cathode voltage at Vgk = 0 (docs/reference/spice/jcm_ltp).
+    /// plate-to-cathode voltage at Vgk = 0 (docs/reference/spice/jmc_ltp).
     inline constexpr SingleTriodeInverter K_TRIODE12_AX7_INVERTER82K_PLATE{
         -1.346012f, 61.927402f, 1.888775f, PlateSwing{117.418041f, 89.548144f}};
 } // namespace SushiDSP

@@ -52,10 +52,10 @@ namespace
     /// A preset whose topology branches at the splitter and joins at the mixer.
     constexpr const char* K_BRANCHING_PRESET = R"({
         "nodes": [
-            { "id": 0, "type": "sushidsp.tubescreamer", "params": { "drive": 0.75 }, "inputs": [] },
+            { "id": 0, "type": "sushidsp.tubedreamer", "params": { "drive": 0.75 }, "inputs": [] },
             { "id": 1, "type": "sushidsp.splitter", "params": {}, "inputs": [0] },
-            { "id": 2, "type": "sushidsp.jcm800", "params": {}, "inputs": [1] },
-            { "id": 3, "type": "sushidsp.tubescreamer", "params": { "drive": 0.1 }, "inputs": [1] },
+            { "id": 2, "type": "sushidsp.jmc80", "params": {}, "inputs": [1] },
+            { "id": 3, "type": "sushidsp.tubedreamer", "params": { "drive": 0.1 }, "inputs": [1] },
             { "id": 4, "type": "sushidsp.mixer", "params": { "gain_0": 0.5, "gain_1": 0.5 }, "inputs": [2, 3] }
         ]
     })";
@@ -66,23 +66,23 @@ namespace
         return graph.add_node(SushiDSP::make_node(type, kInfo));
     }
 
-    /// A tubescreamer into a jcm800.
+    /// A tubedreamer into a jmc80.
     void build_chain(SushiDSP::RigGraph& graph)
     {
-        const auto source = add(graph, "sushidsp.tubescreamer");
-        const auto amp = add(graph, "sushidsp.jcm800");
+        const auto source = add(graph, "sushidsp.tubedreamer");
+        const auto amp = add(graph, "sushidsp.jmc80");
         graph.connect(source, amp);
         graph.compile(kInfo);
     }
 
-    /// A tubescreamer, a splitter, an amp and a dry tubescreamer, joined at a mixer with set gains.
+    /// A tubedreamer, a splitter, an amp and a dry tubedreamer, joined at a mixer with set gains.
     void build_branching_graph(SushiDSP::RigGraph& graph)
     {
-        const auto source = add(graph, "sushidsp.tubescreamer");
+        const auto source = add(graph, "sushidsp.tubedreamer");
         graph.node(source)->set_parameter_for_control_thread("drive", 0.9f);
         const auto splitter = add(graph, "sushidsp.splitter");
-        const auto amp = add(graph, "sushidsp.jcm800");
-        const auto dry = add(graph, "sushidsp.tubescreamer");
+        const auto amp = add(graph, "sushidsp.jmc80");
+        const auto dry = add(graph, "sushidsp.tubedreamer");
         const auto mixer = add(graph, "sushidsp.mixer");
         graph.connect(source, splitter);
         graph.connect(splitter, amp);
@@ -94,10 +94,10 @@ namespace
         graph.compile(kInfo);
     }
 
-    /// A single tubescreamer.
+    /// A single tubedreamer.
     void build_single_node(SushiDSP::RigGraph& graph)
     {
-        add(graph, "sushidsp.tubescreamer");
+        add(graph, "sushidsp.tubedreamer");
         graph.compile(kInfo);
     }
 
@@ -167,19 +167,19 @@ namespace
 
     // The first row is the shape of a host_gui-format preset, the likeliest wrong file.
     const MalformedRow kMalformedRows[] = {
-        {"MissingId", R"({"nodes":[{"type":"sushidsp.tubescreamer","params":{},"inputs":[]}]})"},
-        {"MissingParams", R"({"nodes":[{"id":0,"type":"sushidsp.tubescreamer","inputs":[]}]})"},
-        {"MissingInputs", R"({"nodes":[{"id":0,"type":"sushidsp.tubescreamer","params":{}}]})"},
+        {"MissingId", R"({"nodes":[{"type":"sushidsp.tubedreamer","params":{},"inputs":[]}]})"},
+        {"MissingParams", R"({"nodes":[{"id":0,"type":"sushidsp.tubedreamer","inputs":[]}]})"},
+        {"MissingInputs", R"({"nodes":[{"id":0,"type":"sushidsp.tubedreamer","params":{}}]})"},
         {"InputsNotAnArray",
-         R"({"nodes":[{"id":0,"type":"sushidsp.tubescreamer","params":{},"inputs":3}]})"},
-        {"DuplicateId", R"({"nodes":[{"id":0,"type":"sushidsp.tubescreamer","params":{},"inputs":[]},
-                    {"id":0,"type":"sushidsp.jcm800","params":{},"inputs":[]}]})"},
+         R"({"nodes":[{"id":0,"type":"sushidsp.tubedreamer","params":{},"inputs":3}]})"},
+        {"DuplicateId", R"({"nodes":[{"id":0,"type":"sushidsp.tubedreamer","params":{},"inputs":[]},
+                    {"id":0,"type":"sushidsp.jmc80","params":{},"inputs":[]}]})"},
         // Id 7 is declared by no entry. See tests/session/rig_preset/README.md.
-        {"DanglingInput", R"({"nodes":[{"id":0,"type":"sushidsp.tubescreamer","params":{},"inputs":[]},
-                    {"id":1,"type":"sushidsp.jcm800","params":{},"inputs":[7]}]})"},
-        {"ValidEntryThenABrokenOne", R"({"nodes":[{"id":0,"type":"sushidsp.tubescreamer","params":{},"inputs":[]},
-                    {"type":"sushidsp.jcm800","params":{},"inputs":[]}]})"},
-        {"ValidEntryThenAnUnknownType", R"({"nodes":[{"id":0,"type":"sushidsp.tubescreamer","params":{},"inputs":[]},
+        {"DanglingInput", R"({"nodes":[{"id":0,"type":"sushidsp.tubedreamer","params":{},"inputs":[]},
+                    {"id":1,"type":"sushidsp.jmc80","params":{},"inputs":[7]}]})"},
+        {"ValidEntryThenABrokenOne", R"({"nodes":[{"id":0,"type":"sushidsp.tubedreamer","params":{},"inputs":[]},
+                    {"type":"sushidsp.jmc80","params":{},"inputs":[]}]})"},
+        {"ValidEntryThenAnUnknownType", R"({"nodes":[{"id":0,"type":"sushidsp.tubedreamer","params":{},"inputs":[]},
                     {"id":1,"type":"sushidsp.nonexistent","params":{},"inputs":[]}]})"},
     };
 
@@ -200,8 +200,8 @@ namespace
     };
 
     const ChainRow kChainRows[] = {
-        {"OneNode", {"sushidsp.tubescreamer"}},
-        {"TwoNodes", {"sushidsp.tubescreamer", "sushidsp.jcm800"}},
+        {"OneNode", {"sushidsp.tubedreamer"}},
+        {"TwoNodes", {"sushidsp.tubedreamer", "sushidsp.jmc80"}},
     };
 
     std::string chain_name(const ::testing::TestParamInfo<ChainRow>& info)
@@ -222,7 +222,7 @@ TEST(Small_RigPreset, SerializeRigToJsonProducesOneEntryPerNodeWithInputs)
     const nlohmann::json root = nlohmann::json::parse(SushiDSP::serialize_rig_to_json(graph));
 
     ASSERT_EQ(root.at("nodes").size(), 2u);
-    EXPECT_EQ(input_counts_of_type(root, "sushidsp.jcm800"), std::vector<std::size_t>{1u});
+    EXPECT_EQ(input_counts_of_type(root, "sushidsp.jmc80"), std::vector<std::size_t>{1u});
 }
 
 TEST(Small_RigPreset, DeserializeRigFromJsonRebuildsTheParameters)
@@ -339,7 +339,7 @@ TEST(Small_RigPreset, DeserializeRigFromJsonCallsOnNodeLoadedWithFullEntry)
 {
     const std::string json_text = R"({
         "nodes": [
-            { "id": 0, "type": "sushidsp.tubescreamer", "params": {}, "inputs": [], "drive_override": 0.25 }
+            { "id": 0, "type": "sushidsp.tubedreamer", "params": {}, "inputs": [], "drive_override": 0.25 }
         ]
     })";
     SushiDSP::RigGraph graph(K_BLOCK, 4);

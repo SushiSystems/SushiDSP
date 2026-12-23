@@ -23,7 +23,7 @@
 
 /**
  * @file main.cpp
- * @brief Runs a 440 Hz tone through the Tube Screamer and the JCM800 for three seconds.
+ * @brief Runs a 440 Hz tone through the Tube Dreamer and the JMC 80 for three seconds.
  * @author Mustafa Garip
  */
 
@@ -42,8 +42,8 @@
 #include <SushiDSP/foundation/profile/profile.hpp>
 #include <SushiDSP/foundation/profile/profile_session.hpp>
 #include <SushiDSP/foundation/profile/sushidsp_profile_names.hpp>
-#include <SushiDSP/nodes/jcm800/jcm800.hpp>
-#include <SushiDSP/nodes/tubescreamer/tube_screamer.hpp>
+#include <SushiDSP/nodes/jmc80/jmc80.hpp>
+#include <SushiDSP/nodes/tubedreamer/tube_dreamer.hpp>
 
 int main()
 {
@@ -67,26 +67,26 @@ int main()
     SushiDSP::RigGraph rig(actual.block_size, 4);
 
     // The node controls are set once here; applications/host/README.md says why.
-    auto tube_screamer = std::make_unique<SushiDSP::TubeScreamer>();
-    tube_screamer->set_drive(0.7f);
-    tube_screamer->set_tone(0.5f);
-    tube_screamer->set_level(0.0f); // Level is in dB; 0 dB is the pedal's unity-ish output
+    auto tube_dreamer = std::make_unique<SushiDSP::TubeDreamer>();
+    tube_dreamer->set_drive(0.7f);
+    tube_dreamer->set_tone(0.5f);
+    tube_dreamer->set_level(0.0f); // Level is in dB; 0 dB is the pedal's unity-ish output
 
     // The rig ends at the amplifier with no cabinet node; see applications/host/README.md.
-    auto jcm800 = std::make_unique<SushiDSP::Jcm800>();
-    jcm800->set_preamp(0.7f);
-    jcm800->set_master(0.0f);
-    jcm800->set_bass(0.5f);
-    jcm800->set_middle(0.4f);
-    jcm800->set_treble(0.7f);
-    jcm800->set_presence(0.6f);
+    auto jmc80 = std::make_unique<SushiDSP::Jmc80>();
+    jmc80->set_preamp(0.7f);
+    jmc80->set_master(0.0f);
+    jmc80->set_bass(0.5f);
+    jmc80->set_middle(0.4f);
+    jmc80->set_treble(0.7f);
+    jmc80->set_presence(0.6f);
 
     const SushiDSP::NodeHandle source_handle =
         rig.add_node(std::make_unique<SushiDSP::SineToneNode>(440.0f));
-    const SushiDSP::NodeHandle tube_screamer_handle = rig.add_node(std::move(tube_screamer));
-    const SushiDSP::NodeHandle jcm800_handle = rig.add_node(std::move(jcm800));
-    rig.connect(source_handle, tube_screamer_handle);
-    rig.connect(tube_screamer_handle, jcm800_handle);
+    const SushiDSP::NodeHandle tube_dreamer_handle = rig.add_node(std::move(tube_dreamer));
+    const SushiDSP::NodeHandle jmc80_handle = rig.add_node(std::move(jmc80));
+    rig.connect(source_handle, tube_dreamer_handle);
+    rig.connect(tube_dreamer_handle, jmc80_handle);
 
     SushiDSP::PrepareInfo info{actual.sample_rate, actual.block_size, actual.output_channels};
     rig.compile(info);
@@ -120,7 +120,7 @@ int main()
         });
 
     std::printf(
-        "Playing a 440 Hz test tone through the Tube Screamer into the JCM800 for 3 seconds...\n");
+        "Playing a 440 Hz test tone through the Tube Dreamer into the JMC 80 for 3 seconds...\n");
     std::this_thread::sleep_for(std::chrono::seconds(3));
 
     device->stop();

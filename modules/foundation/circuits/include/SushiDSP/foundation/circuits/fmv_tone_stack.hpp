@@ -23,7 +23,7 @@
 
 /**
  * @file fmv_tone_stack.hpp
- * @brief The passive Fender/Marshall/Vox tone stack as a DK netlist, middle pot a rheostat.
+ * @brief The passive FMV tone stack as a DK netlist, middle pot a rheostat.
  * @author Mustafa Garip & Sushi Systems
  */
 
@@ -35,7 +35,7 @@
 
 namespace SushiDSP
 {
-    /// @brief Component values of a Fender/Marshall/Vox passive tone stack.
+    /// @brief Component values of an FMV passive tone stack.
     struct FmvComponents
     {
             float treble_capacitor_farads; ///< C1, the series cap into the treble pot.
@@ -59,8 +59,8 @@ namespace SushiDSP
             float load_resistance_ohms = 0.0f; ///< Resistance across the output; 0 leaves it open.
     };
 
-    /// @brief The JCM800 2203's values: 470 pF, 22 nF, 22 nF, 33 kOhm, 1 MOhm, 25 kOhm, 220 kOhm.
-    inline constexpr FmvComponents K_JCM2203_TONE_STACK{470e-12f, 22e-9f, 22e-9f, 33e3f,
+    /// @brief The JMC 80's values: 470 pF, 22 nF, 22 nF, 33 kOhm, 1 MOhm, 25 kOhm, 220 kOhm.
+    inline constexpr FmvComponents K_JMC80_TONE_STACK{470e-12f, 22e-9f, 22e-9f, 33e3f,
                                                         1e6f,     25e3f,  220e3f};
 
     /// @brief The passive FMV stack, solved from its netlist by the nodal DK method.

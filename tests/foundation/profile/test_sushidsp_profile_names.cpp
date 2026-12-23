@@ -72,21 +72,21 @@ namespace
     /// downsample, post or output, and clamp.
     std::vector<std::string_view> node_zone_names()
     {
-        return {names::jcm800::K_INPUT_ZONE,         names::jcm800::K_UPSAMPLE_ZONE,
-                names::jcm800::K_LOOP_ZONE,          names::jcm800::K_DOWNSAMPLE_ZONE,
-                names::jcm800::K_POST_ZONE,          names::jcm800::K_CLAMP_ZONE,
-                names::peavey5150::K_INPUT_ZONE,     names::peavey5150::K_UPSAMPLE_ZONE,
-                names::peavey5150::K_LOOP_ZONE,      names::peavey5150::K_DOWNSAMPLE_ZONE,
-                names::peavey5150::K_POST_ZONE,      names::peavey5150::K_CLAMP_ZONE,
-                names::mesa_mark2c::K_INPUT_ZONE,    names::mesa_mark2c::K_UPSAMPLE_ZONE,
-                names::mesa_mark2c::K_LOOP_ZONE,     names::mesa_mark2c::K_DOWNSAMPLE_ZONE,
-                names::mesa_mark2c::K_POST_ZONE,     names::mesa_mark2c::K_CLAMP_ZONE,
-                names::diezel_vh4::K_INPUT_ZONE,     names::diezel_vh4::K_UPSAMPLE_ZONE,
-                names::diezel_vh4::K_LOOP_ZONE,      names::diezel_vh4::K_DOWNSAMPLE_ZONE,
-                names::diezel_vh4::K_POST_ZONE,      names::diezel_vh4::K_CLAMP_ZONE,
-                names::tubescreamer::K_INPUT_ZONE,   names::tubescreamer::K_UPSAMPLE_ZONE,
-                names::tubescreamer::K_LOOP_ZONE,    names::tubescreamer::K_DOWNSAMPLE_ZONE,
-                names::tubescreamer::K_OUTPUT_ZONE};
+        return {names::jmc80::K_INPUT_ZONE,         names::jmc80::K_UPSAMPLE_ZONE,
+                names::jmc80::K_LOOP_ZONE,          names::jmc80::K_DOWNSAMPLE_ZONE,
+                names::jmc80::K_POST_ZONE,          names::jmc80::K_CLAMP_ZONE,
+                names::amp5051::K_INPUT_ZONE,     names::amp5051::K_UPSAMPLE_ZONE,
+                names::amp5051::K_LOOP_ZONE,      names::amp5051::K_DOWNSAMPLE_ZONE,
+                names::amp5051::K_POST_ZONE,      names::amp5051::K_CLAMP_ZONE,
+                names::mark2k::K_INPUT_ZONE,    names::mark2k::K_UPSAMPLE_ZONE,
+                names::mark2k::K_LOOP_ZONE,     names::mark2k::K_DOWNSAMPLE_ZONE,
+                names::mark2k::K_POST_ZONE,     names::mark2k::K_CLAMP_ZONE,
+                names::hv4::K_INPUT_ZONE,     names::hv4::K_UPSAMPLE_ZONE,
+                names::hv4::K_LOOP_ZONE,      names::hv4::K_DOWNSAMPLE_ZONE,
+                names::hv4::K_POST_ZONE,      names::hv4::K_CLAMP_ZONE,
+                names::tubedreamer::K_INPUT_ZONE,   names::tubedreamer::K_UPSAMPLE_ZONE,
+                names::tubedreamer::K_LOOP_ZONE,    names::tubedreamer::K_DOWNSAMPLE_ZONE,
+                names::tubedreamer::K_OUTPUT_ZONE};
     }
 
     /// @brief Returns the counter names.

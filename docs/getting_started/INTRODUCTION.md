@@ -1,6 +1,6 @@
 # Getting started with SushiDSP
 
-SushiDSP models guitar amps and pedals by solving their circuits. A Tube Screamer here is the
+SushiDSP models guitar amps and pedals by solving their circuits. A Tube Dreamer here is the
 pedal's schematic, written as equations and solved for every sample, fast enough to run in real
 time. There's no neural network involved.
 

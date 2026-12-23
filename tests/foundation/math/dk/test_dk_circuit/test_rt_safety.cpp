@@ -38,7 +38,7 @@
 #include <SushiDSP/foundation/allocation_trap/allocation_trap.hpp>
 #include <SushiDSP/foundation/math/dk/dk_circuit.hpp>
 #include <SushiDSP/foundation/math/dk/dk_netlist.hpp>
-#include <SushiDSP/foundation/circuit_blocks/jcm_v1a_netlist.hpp>
+#include <SushiDSP/foundation/circuit_blocks/jmc_v1a_netlist.hpp>
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -46,7 +46,7 @@
 
 namespace
 {
-    // The netlist lives in modules/foundation/circuit_blocks/include/SushiDSP/foundation/circuit_blocks/jcm_v1a_netlist.hpp. See tests/foundation/math/dk/test_dk_circuit/README.md.
+    // The netlist lives in modules/foundation/circuit_blocks/include/SushiDSP/foundation/circuit_blocks/jmc_v1a_netlist.hpp. See tests/foundation/math/dk/test_dk_circuit/README.md.
     using namespace SushiDSP::test_circuits;
 
     using DkStageCircuit = SushiDSP::dk::DkCircuit<6, 2, 2, 1>;
@@ -110,7 +110,7 @@ namespace
 TEST(Medium_DkCircuit, ProcessPerformsNoHeapAllocation)
 {
     DkStageNetlist netlist;
-    build_jcm_v1a(netlist);
+    build_jmc_v1a(netlist);
 
     DkStageCircuit circuit;
     TriodeStagePort port;
@@ -125,10 +125,10 @@ TEST(Medium_DkCircuit, ProcessPerformsNoHeapAllocation)
     EXPECT_EQ(trap.count(), 0);
 }
 
-TEST(Small_DkCircuit, ProcessKeepsTheJcmStageOnItsConvergedPath)
+TEST(Small_DkCircuit, ProcessKeepsTheJmcStageOnItsConvergedPath)
 {
     DkStageNetlist netlist;
-    build_jcm_v1a(netlist);
+    build_jmc_v1a(netlist);
 
     DkStageCircuit circuit;
     TriodeStagePort port;
@@ -143,7 +143,7 @@ TEST(Medium_DkCircuit, PotentiometerUpdatePerformsNoHeapAllocation)
 {
     // A pot move rebuilds the DK matrices on the audio thread. See tests/foundation/math/dk/test_dk_circuit/README.md.
     DkStageNetlist netlist;
-    const std::size_t pot_index = build_jcm_v1a(netlist);
+    const std::size_t pot_index = build_jmc_v1a(netlist);
 
     DkStageCircuit circuit;
     TriodeStagePort port;

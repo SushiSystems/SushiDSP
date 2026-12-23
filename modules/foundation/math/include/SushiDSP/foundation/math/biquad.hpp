@@ -92,7 +92,7 @@ namespace SushiDSP
             /// @brief Configures this filter as a first-order shelf with independent zero and pole.
             ///
             /// Both corners are prewarped separately, so a mirrored pair cancels exactly; see
-            /// the dd3 spx90 design spec in the version history for the derivation.
+            /// the dt3 sxp90 design spec in the version history for the derivation.
             /// @param sample_rate Sample rate in Hz.
             /// @param zero_hz Frequency of the transfer function's zero, in Hz.
             /// @param pole_hz Frequency of its pole, in Hz.

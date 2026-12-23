@@ -8,7 +8,7 @@
 
 Topology: the mixer (preset id 4, handle 4 since deserialize preserves JSON-array add order)
 must have exactly the two upstream nodes the JSON's "inputs": [2, 3] declares, the amp (handle
-2) and the dry tubescreamer (handle 3), in that order.
+2) and the dry tubedreamer (handle 3), in that order.
 
 ### `SerializeThenDeserializeRoundTripsTheTopology`
 

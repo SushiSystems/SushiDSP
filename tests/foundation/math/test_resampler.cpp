@@ -80,7 +80,7 @@ namespace
     constexpr std::size_t K_UPSAMPLE_ONLY_FRAMES = 4096;
 
     /// Largest delay null_test() searches for a round trip, in samples at the outer rate. The longest
-    /// round-trip delay of the rows is Dd3SlowClock's: 82 samples down plus 34 / 20000 * 48000 = 81.6 up,
+    /// round-trip delay of the rows is Dt3SlowClock's: 82 samples down plus 34 / 20000 * 48000 = 81.6 up,
     /// 164 in all; 256 leaves 92 above it, and the lag search costs 2 * 256 + 1 passes over the window.
     constexpr std::uint32_t K_ROUND_TRIP_MAX_LAG = 256;
 
@@ -353,22 +353,22 @@ namespace
 
     const RoundTripRow kRoundTripRows[] = {
         // The 7 kHz content sits inside the 8000 Hz passband of the 20 kHz stage.
-        {"Dd3SlowClock",
+        {"Dt3SlowClock",
          {100.0, 1000.0, 3000.0, 7000.0},
          K_ROUND_TRIP_FRAMES,
          {48000.0, 20000.0, 256u, 20000.0 / 48000.0},
          {20000.0, 48000.0, 256u, 20000.0 / 82500.0},
          256u,
          256u},
-        {"Dd3FastClock",
+        {"Dt3FastClock",
          {100.0, 1000.0, 7000.0, 15000.0},
          K_ROUND_TRIP_FRAMES,
          {48000.0, 82500.0, 256u, 31250.0 / 48000.0},
          {82500.0, 48000.0, 512u, 48000.0 / 82500.0},
          256u,
          256u},
-        // 12 kHz content survives at the SPX90 ratio.
-        {"Spx90Ratio",
+        // 12 kHz content survives at the SXP90 ratio.
+        {"Sxp90Ratio",
          {100.0, 1000.0, 7000.0, 12000.0},
          K_ROUND_TRIP_FRAMES,
          {48000.0, 31250.0, 256u, 31250.0 / 48000.0},
@@ -665,7 +665,7 @@ TEST(Small_Resampler, ResamplerSizesTheHistoryForAnUpsampleOnlyInstance)
 }
 
 // 15 kHz into 20 kHz would fold to 5000 Hz. See tests/foundation/math/README.md.
-TEST(Small_Resampler, ResamplerRejectsAToneAboveTheOutputNyquist)
+TEST(Medium_Resampler, ResamplerRejectsAToneAboveTheOutputNyquist)
 {
     SushiDSP::Resampler resampler;
     resampler.prepare(48000.0, 20000.0, K_BLOCK, 20000.0 / 48000.0);
@@ -679,7 +679,7 @@ TEST(Small_Resampler, ResamplerRejectsAToneAboveTheOutputNyquist)
 }
 
 // 0.399 of the source rate is inside the 0.4 passband edge. See tests/foundation/math/README.md.
-TEST(Small_Resampler, ResamplerPassesAToneAtThePassbandEdgeAtItsLevel)
+TEST(Medium_Resampler, ResamplerPassesAToneAtThePassbandEdgeAtItsLevel)
 {
     SushiDSP::Resampler resampler;
     resampler.prepare(48000.0, 96000.0, K_BLOCK, 1.0);
@@ -694,7 +694,7 @@ TEST(Small_Resampler, ResamplerPassesAToneAtThePassbandEdgeAtItsLevel)
 }
 
 // The image of f sits at 48000 - f, inside the stopband. See tests/foundation/math/README.md.
-TEST(Small_Resampler, ResamplerSuppressesTheImageOfAnUpsampledTone)
+TEST(Medium_Resampler, ResamplerSuppressesTheImageOfAnUpsampledTone)
 {
     SushiDSP::Resampler resampler;
     resampler.prepare(48000.0, 96000.0, K_BLOCK, 1.0);
@@ -792,7 +792,7 @@ TEST_P(Small_ResamplerLatency, ResamplerLatencyIsThirtyFourSamplesOfTheLowerRate
 INSTANTIATE_TEST_SUITE_P(Rates, Small_ResamplerLatency, ::testing::ValuesIn(kLatencyRows), latency_name);
 
 // A bin-exact tone lands on its own bin. See tests/foundation/math/README.md.
-TEST(Small_Resampler, ResamplerKeepsAToneAtItsFrequency)
+TEST(Medium_Resampler, ResamplerKeepsAToneAtItsFrequency)
 {
     SushiDSP::Resampler resampler;
     resampler.prepare(48000.0, 20000.0, K_BLOCK, 20000.0 / 48000.0);

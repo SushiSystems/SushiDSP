@@ -4,7 +4,7 @@ This directory holds the LTspice schematics that later phases null the DK-method
 solver against. Nothing in it is required to build or test SushiDSP: CI reads the committed
 CSVs and never runs LTspice.
 
-Commit 2bdbf91 simulated all eight blocks and committed their CSVs; `jcm_fmv` was
+Commit 2bdbf91 simulated all eight blocks and committed their CSVs; `jmc_fmv` was
 regenerated on 2026-09-06 after its treble-pot return node was corrected and its master
 volume removed. Each block README lists the judgment calls behind its netlist.
 
@@ -28,14 +28,14 @@ The eight blocks, each with its own README:
 
 | Block | Circuit |
 | --- | --- |
-| [`ts_clip`](ts_clip/README.md) | Tube Screamer, spec phase 7 step 3 |
-| [`ts_tone`](ts_tone/README.md) | Tube Screamer, spec phase 7 step 3 |
-| [`jcm_v1a`](jcm_v1a/README.md) | JCM800 2203, spec phase 7 step 4 |
-| [`jcm_v1b_cold`](jcm_v1b_cold/README.md) | JCM800 2203, spec phase 7 step 4 |
-| [`jcm_cf`](jcm_cf/README.md) | JCM800 2203, spec phase 7 step 4 |
-| [`jcm_fmv`](jcm_fmv/README.md) | JCM800 2203, spec phase 7 step 4 |
-| [`jcm_ltp`](jcm_ltp/README.md) | JCM800 2203, spec phase 7 step 4 |
-| [`jcm_pp_ot_nfb`](jcm_pp_ot_nfb/README.md) | JCM800 2203, spec phase 7 step 4 |
+| [`td_clip`](td_clip/README.md) | Tube Dreamer, spec phase 7 step 3 |
+| [`td_tone`](td_tone/README.md) | Tube Dreamer, spec phase 7 step 3 |
+| [`jmc_v1a`](jmc_v1a/README.md) | JMC 80, spec phase 7 step 4 |
+| [`jmc_v1b_cold`](jmc_v1b_cold/README.md) | JMC 80, spec phase 7 step 4 |
+| [`jmc_cf`](jmc_cf/README.md) | JMC 80, spec phase 7 step 4 |
+| [`jmc_fmv`](jmc_fmv/README.md) | JMC 80, spec phase 7 step 4 |
+| [`jmc_ltp`](jmc_ltp/README.md) | JMC 80, spec phase 7 step 4 |
+| [`jmc_pp_ot_nfb`](jmc_pp_ot_nfb/README.md) | JMC 80, spec phase 7 step 4 |
 
 ## Device models
 
@@ -100,8 +100,8 @@ time_s,setting,input_v,output_v
 `modules/foundation/spice_reference/include/SushiDSP/foundation/spice_reference/spice_csv.hpp` reads both. A missing file yields an empty result rather than an
 error, so a test can skip cleanly while the corpus is still ungenerated.
 
-**The `setting` column is meaningless in the AC CSVs of `jcm_v1b_cold`, `jcm_cf` and
-`jcm_ltp`.** Those three blocks have no control, so they step `AMP` -- which scales only the
+**The `setting` column is meaningless in the AC CSVs of `jmc_v1b_cold`, `jmc_cf` and
+`jmc_ltp`.** Those three blocks have no control, so they step `AMP` -- which scales only the
 `SINE()` stimulus, while the `AC 1` magnitude stays fixed. All three of their AC sweeps are
 therefore identical and only `setting = 0` carries information. Their transient CSVs do
 carry three genuinely different runs, and a transient null is the acceptance criterion for
@@ -116,21 +116,21 @@ block is regenerated:
 - **`EL34_KOREN` convergence near `Vg2k = 0`.** The Koren pentode's `E1` divides by `Vg2k`:
   `E1 = (Vg2k/kp)*ln(1 + exp(kp*(1/mu + Vg1k/Vg2k)))`. At the start of a run, before the
   screen supply has come up, `Vg2k` passes through zero and that term is singular. If
-  `jcm_pp_ot_nfb` fails to find an operating point or aborts with a timestep-too-small
+  `jmc_pp_ot_nfb` fails to find an operating point or aborts with a timestep-too-small
   error, this is the first suspect. The usual fixes, in order of preference: give the screen
   node a `.ic`, add `startup` to the source, or clamp the divisor in the `.sub`
   (`limit(V(G2,K), 1, 1e6)`) -- but if the divisor is clamped, phase 7 step 2's C++ `PentodeEL34` must
   clamp it identically or the null test will measure the clamp instead of the solver.
-- **The `ts_tone` topology**, which is reconstructed from phase 7 step 3's prose rather than traced
+- **The `td_tone` topology**, which is reconstructed from phase 7 step 3's prose rather than traced
   from a board. It should be monotonic between 300 Hz and 2 kHz with no notch (phase 7 step 3's
-  acceptance criterion). `jcm_fmv` was reconstructed the same way and its treble-pot return
+  acceptance criterion). `jmc_fmv` was reconstructed the same way and its treble-pot return
   node was found wrong on 2026-09-06 (commit b3badb1); the corrected deck shows the
   characteristic mid scoop at noon and reads 0 dB at 10 Hz.
-- **`jcm_pp_ot_nfb` feedback polarity**, which depends on transformer dot orientation. If
+- **`jmc_pp_ot_nfb` feedback polarity**, which depends on transformer dot orientation. If
   the loop turns out positive (oscillation, or gain rising as `Rnfb` is reduced), swap the
   secondary: write `Ls 0 sec` instead of `Ls sec 0`.
-- **Zero-valued pot sections** at `LEVEL = 1` (`ts_tone`). LTspice shorts a 0 Ω resistor
-  and warns; that is the intended behaviour, not an error. `jcm_fmv` has no master
+- **Zero-valued pot sections** at `LEVEL = 1` (`td_tone`). LTspice shorts a 0 Ω resistor
+  and warns; that is the intended behaviour, not an error. `jmc_fmv` has no master
   volume, so it does not reach this case.
 
 ## Checklist for generating the CSVs

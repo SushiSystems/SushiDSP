@@ -69,7 +69,7 @@ takes the workaround.
 - Build: `sd build`.
 
 **E3. Log edges for the modules that gain their first log call.** No question blocks it.
-- Files: the `CMakeLists.txt` of `io`, `device`, `circuits`, `tubescreamer`, `core`, and the plug-in
+- Files: the `CMakeLists.txt` of `io`, `device`, `circuits`, `tubedreamer`, `core`, and the plug-in
   target; the same-tier edges in `cmake/SushiDSPLayers.cmake` and `tools/settings.py`
   (`io`, `device`, `circuits`, `core` to `log`; today only `golden_compare` and `log_capture` have
   one).
@@ -114,12 +114,12 @@ Each adds its module's category in `<module>_log_category.hpp` and a mirror test
   carry a `Large_` case that skips without a driver and are unverified here. The report says so.
 - Waits on: E3, and Q11 for B23.
 
-**L4. `circuits` and `tubescreamer`: a circuit that fails to prepare (B17 to B19).**
-- Files: `circuits_log_category.hpp`, `tubescreamer_log_category.hpp` (new), `fmv_tone_stack.cpp`,
-  `power_amp_feedback.cpp`, `tube_screamer.cpp`, the two READMEs.
+**L4. `circuits` and `tubedreamer`: a circuit that fails to prepare (B17 to B19).**
+- Files: `circuits_log_category.hpp`, `tubedreamer_log_category.hpp` (new), `fmv_tone_stack.cpp`,
+  `power_amp_feedback.cpp`, `tube_dreamer.cpp`, the two READMEs.
 - Accepts when: a failed `prepare` of each of the three writes one `ERROR` naming the circuit and
   what the node does next, in release as in debug.
-- Build: `sd test -l small -f "FmvToneStack|PowerAmpFeedback|TubeScreamer|CircuitsLogCategory|TubescreamerLogCategory"`.
+- Build: `sd test -l small -f "FmvToneStack|PowerAmpFeedback|TubeDreamer|CircuitsLogCategory|TubeDreamerLogCategory"`.
 - Tests: one case per class in the existing test files, driven by a component set that makes the
   matrix singular; if no such set exists the worker reports it rather than adding a seam. Two new
   category tests (orchestrator adds the lines).
@@ -254,11 +254,11 @@ needs nothing from SushiLog, and are re-planned if the owner picks (a) or (c).
 
 **C6. Output clamp and solver flush (A18, A19).**
 - Files: `modules/foundation/circuits/include/SushiDSP/foundation/circuits/output_safety_clamp.hpp`,
-  the four amplifier sources at their `apply_output_safety_clamp` lines (`jcm800.cpp:361`,
-  `peavey5150.cpp:547`, `mesa_mark2c.cpp:634`, `diezel_vh4.cpp:417`), `tube_screamer.cpp`.
+  the four amplifier sources at their `apply_output_safety_clamp` lines (`jmc80.cpp:361`,
+  `amp5051.cpp:547`, `mark2k.cpp:634`, `hv4.cpp:417`), `tube_dreamer.cpp`.
 - Accepts when: a block that clips, and a block that holds a NaN, raise their counters by the
   number of samples, a clean block raises none, and the output samples are unchanged.
-- Build: `sd test -l small -f "OutputSafetyClamp|Jcm800|Peavey5150|MesaMark2c|DiezelVh4|TubeScreamer"`.
+- Build: `sd test -l small -f "OutputSafetyClamp|Jmc80|Amp5051|Mark2k|Hv4|TubeDreamer"`.
 - Tests: cases in `tests/foundation/circuits/test_output_safety_clamp.cpp`; the amplifier
   regression tests stay unchanged and green (`sd test -l medium` on the four).
 - Waits on: C1, Q6 (the clamp's signature).
@@ -296,12 +296,12 @@ needs nothing from SushiLog, and are re-planned if the owner picks (a) or (c).
   the existing cases unchanged.
 
 **P3. Solver counters into the record.** Waits on P1, P2, C1 (or Q6c).
-- Files: `tube_screamer.cpp` (flush `non_converged`, `nan_fallback`, `solves`, worst iterations per
+- Files: `tube_dreamer.cpp` (flush `non_converged`, `nan_fallback`, `solves`, worst iterations per
   block, then `reset_statistics()`), `triode_stage.cpp`, `pentode_stage.cpp` and the four
   amplifiers' ends of block for the Newton tally.
 - Accepts when: after one block the record's `counter:` values equal the circuits' own tallies and
   the process path performs no allocation with a session open.
-- Build: `sd test -l medium -f "TubeScreamer|Jcm800|Peavey5150|MesaMark2c|DiezelVh4"`.
+- Build: `sd test -l medium -f "TubeDreamer|Jmc80|Amp5051|Mark2k|Hv4"`.
 - Tests: one `Medium_` case per node with a session, plus the existing `PerformsNoHeapAllocation`
   cases rerun with the gate open.
 
@@ -328,10 +328,10 @@ needs nothing from SushiLog, and are re-planned if the owner picks (a) or (c).
 - Build: `sd test -l medium -f "Sdl2AudioDevice|ClapPlugin"`.
 - Tests: `Medium_` cases with the SDL2 dummy driver; the ASIO branch is unverified without a driver.
 
-**P7. Region zones inside each node (Q5a).** One task per node, same shape: `P7a` Jcm800, `P7b`
-Peavey5150, `P7c` MesaMark2c, `P7d` DiezelVh4, `P7e` TubeScreamer, `P7f` RoomNode. Waits on P1, Q5.
-- Files: the node's `source/<node>.cpp` and README. Regions for the JCM800: bright cap, upsample,
-  oversampled loop, downsample, post, clamp (`jcm800.cpp:317-361`); for the room: tail, modal, pair
+**P7. Region zones inside each node (Q5a).** One task per node, same shape: `P7a` Jmc80, `P7b`
+Amp5051, `P7c` Mark2k, `P7d` Hv4, `P7e` TubeDreamer, `P7f` RoomNode. Waits on P1, Q5.
+- Files: the node's `source/<node>.cpp` and README. Regions for the JMC 80: bright cap, upsample,
+  oversampled loop, downsample, post, clamp (`jmc80.cpp:317-361`); for the room: tail, modal, pair
   render, ears, microphones (`room_node.cpp:156-203`).
 - Accepts when: the regions appear in a record under one group per node, and the node's regression
   golden is bit for bit unchanged.
@@ -339,7 +339,7 @@ Peavey5150, `P7c` MesaMark2c, `P7d` DiezelVh4, `P7e` TubeScreamer, `P7f` RoomNod
 - Tests: one `Medium_` case per node checking the region names and counts.
 
 **P8. Stage-major loops, only if Q5b.** Not planned until the owner answers. It opens with a
-`performance` measurement of the JCM800 loop restructured stage-major, five runs each way, before
+`performance` measurement of the JMC 80 loop restructured stage-major, five runs each way, before
 any other amplifier is touched.
 
 ## Stage 4: the harness, the budgets and the hand-timed tests
@@ -357,9 +357,9 @@ any other amplifier is touched.
 **B2. The printed budgets become checks.** Waits on B1, Q8, Q9.
 - Files: one checks file per budgeted case in the unit's test folder, written in SushiProfiler's
   published format, for the 12 rows of `§2.5`; the 12 `benchmark_*.cpp` lines that pass a budget.
-- Accepts when: `sd bench Jcm800` prints each check's verdict and its reason, a bound of 1 ns fails
+- Accepts when: `sd bench Jmc80` prints each check's verdict and its reason, a bound of 1 ns fails
   with `max is ... above at most 1 ns`, and the rows Q9 names as expected failures are labelled so.
-- Build: `sd bench -t release Jcm800 Room`.
+- Build: `sd bench -t release Jmc80 Room`.
 - Tests: a `Medium_` case that runs `check` on a fabricated record with a tight bound.
 
 **B3. The three hand-timed tests.** Waits on B1, Q8.
@@ -372,12 +372,12 @@ any other amplifier is touched.
 - Tests: the three cases move to `Medium_` suites in the same files.
 
 **B4. Deterministic solver checks.** Waits on P3, Q8.
-- Files: `tests/nodes/tubescreamer/test_tube_screamer/test_behaviour.cpp`,
+- Files: `tests/nodes/tubedreamer/test_tube_dreamer/test_behaviour.cpp`,
   `tests/nodes/room/test_band_response_fit.cpp`.
-- Accepts when: over the reference tone, the tube screamer's clip stage records no non-converged
+- Accepts when: over the reference tone, the tube dreamer's clip stage records no non-converged
   solve and no NaN fallback and stays under its iteration cap, and the band fit's cap hits on a
   fixed set of targets equal a stated count.
-- Build: `sd test -l medium -f "TubeScreamer|BandResponseFit"`.
+- Build: `sd test -l medium -f "TubeDreamer|BandResponseFit"`.
 - Tests: those cases, each stating its tolerance.
 
 **B5. The rate-limit test (Q17).** Waits on Q17.
@@ -427,7 +427,7 @@ If waves, the file sets below are disjoint inside a wave.
 A pair that shares a file is kept in different waves: `L5` and `C4` (`room_node.cpp`), `L6`, `L9`
 and `L10` (`test_session.cpp`, `session_timeline.cpp`), `L8` and `L11` (`slot_graph.cpp`), `C4` and
 `P5` (`session_renderer.cpp`, `test_session_renderer.cpp`), `C6`, `P3` and `P7` (the four amplifier
-sources and `tube_screamer.cpp`), `B3` and `B4` (`test_band_response_fit.cpp`).
+sources and `tube_dreamer.cpp`), `B3` and `B4` (`test_band_response_fit.cpp`).
 
 ## What the owner has to do
 

@@ -5,7 +5,7 @@
 
 ## 1. What the owner asked for
 
-1. Make the mini-DAW work as AmpliTube 5's recorder does: a track carries a rig, so eight
+1. Make the mini-DAW work as the reference rig editor's recorder does: a track carries a rig, so eight
    tracks are eight live rigs. Each track's rig is chosen from a preset `.json`. A session
    starts with one track.
 2. Save a track and load a track.
@@ -18,10 +18,10 @@ not build, and the session builds it.
 
 ## 2. What the manual says
 
-Read from the AmpliTube 5 User Manual, sections 4.1 and 4.1.1.
+Read from the reference's user manual, sections 4.1 and 4.1.1.
 
 - The recorder has its own chains, one for each track. The live chain is separate from them.
-- Eight tracks. A track's strip has: its name, a control that bypasses the AmpliTube instance on
+- Eight tracks. A track's strip has: its name, a control that bypasses the rig on
   that track, for play-along tracks that should not run through gear, a three-band EQ, pan, a
   volume fader with a meter, mute, solo, record enable, and the input that feeds it.
 - Audio is dragged onto a track or recorded onto it. Clips are moved, split, cut, copied, pasted,
@@ -150,9 +150,9 @@ CLAP 1.2.2 is MIT, header-only, fetched by tag, private to the plugin target.
 Section 4.4 read "save a track" as a file for one track. The owner meant two other things, and
 the tree now follows them:
 
-- **A rig is saved as a preset from the top bar**, as AmpliTube 5's Save Preset saves the
+- **A rig is saved as a preset from the top bar**, as the reference's Save Preset saves the
   current setup. The top bar's path, Save and Load act on the selected track's rig alone.
-- **The work in the mini-DAW is saved as a project**, as AmpliTube 5's File menu does. The
+- **The work in the mini-DAW is saved as a project**, as the reference's File menu does. The
   mini-DAW has a project row with New, Open and Save for the whole session, and the export.
 
 The track file, `.sdtrack`, and the popup on a track's rig button are removed.

@@ -44,7 +44,7 @@ namespace
         "TriodeStage",
         []
         {
-            // The 12AX7 values Jcm800 uses for V1a, on a 194 / 115 V plate swing.
+            // The 12AX7 values Jmc80 uses for V1a, on a 194 / 115 V plate swing.
             SushiDSP::TriodeStage triode(10000.0f, 1000000.0f, -1.5f, 60.0f,
                                          SushiDSP::K_TRIODE12_AX7_GRID_CONDUCTION,
                                          SushiDSP::PlateSwing{194.0f, 115.0f});

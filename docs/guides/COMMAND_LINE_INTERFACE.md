@@ -71,7 +71,7 @@ with the reason, and a failure that a known issue explains is labelled with its 
 row is the median of 2000 repetitions on a profiler timeline, with the 99th percentile, the
 maximum and the jitter beside it. A verdict never changes the exit code.
 
-- `GROUP...`, substrings of the case groups to run, such as `Room` or `Jcm800`. Without one
+- `GROUP...`, substrings of the case groups to run, such as `Room` or `Jmc80`. Without one
   every group runs.
 - `--type` / `-t`, same values as `sd configure`. Default: `release`, because a timing is a
   Release figure.
@@ -175,7 +175,7 @@ build first; without the tree it names `sd build` and exits 1.
   every executable under the tree. `--sort` is the old spelling of `--pick`, removed after
   2027-03-25.
 - `-- <args>...`, everything after `--` reaches the executable unchanged:
-  `sd run sushidsp_tests -- --gtest_filter='Jcm800.*'`.
+  `sd run sushidsp_tests -- --gtest_filter='Jmc80.*'`.
 
 Until 2026-10-05 `sd run` launched the host GUI. With neither `TARGET` nor `--pick` it still
 does what `sd host` does, `--type` included, and says so once on a terminal. `sd run -- <args>`

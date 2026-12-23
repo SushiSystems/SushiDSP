@@ -14,7 +14,7 @@ the one-pole low-pass carry no budget.
 Rows: `LowPassPassesDcAtUnityGain` to `PeakingLeavesFarFrequenciesNearUnity` are the RBJ designs
 against `1/(s^2 + s/Q + 1)` and its shelf and peaking forms; `OnePoleLowPassAt1kHz` and
 `...AtTwiceItsCorner` against `1/(1 + jT/t_c)`; `FirstOrderShelfAt...` against
-`g (1 + jT/t_z)/(1 + jT/t_p)` for the DD-3 pre-emphasis corners (zero 594.07 Hz, pole 3386.28 Hz,
+`g (1 + jT/t_z)/(1 + jT/t_p)` for the DT-3 pre-emphasis corners (zero 594.07 Hz, pole 3386.28 Hz,
 low-frequency gain 33/47) at 96 kHz; `EqualCornerShelfAt...` where zero and pole cancel and leave
 the flat gain 2; `FirstOrderHighPassIs...` against the analog RC `j(f/fc)/(1 + j(f/fc))`. The
 impulse-invariant high-pass has a budget of omega_c^2 in relative gain, the order of the first
@@ -147,7 +147,7 @@ for both classes.
 
 An instance that has processed a burst and then been reset must produce bit-identical output to
 a never-used instance, on the halfband upsampler and downsampler and on both oversamplers.
-Oversampler4x is here because it is what every shipping phase 7 step 3 node runs; TubeScreamer::reset() is
+Oversampler4x is here because it is what every shipping phase 7 step 3 node runs; TubeDreamer::reset() is
 only as good as this. The oversamplers' buffers are internal and reused, so the oversampled block
 is copied out before it is decimated.
 
@@ -172,14 +172,14 @@ constant comes back as the same constant whichever way the rate moves.
 
 `// The 7 kHz content sits inside the 8000 Hz passband of the 20 kHz stage.`
 
-`// 12 kHz content survives at the SPX90 ratio.`
+`// 12 kHz content survives at the SXP90 ratio.`
 
-One row per clock. Dd3SlowClock is 48 kHz -> 20 kHz -> 48 kHz. The content stops at 7 kHz, which
+One row per clock. Dt3SlowClock is 48 kHz -> 20 kHz -> 48 kHz. The content stops at 7 kHz, which
 is the pedal's own delay-path limit and is inside the prototype's passband (0.400 \* 20000 =
 8000 Hz, N1), so the round trip is limited by the kernel's own error: -100 dB stopband, -108 dB
 interpolation floor, about -97 dB for the two stages in power. -80 dB is asserted with 17 dB of
-margin for the float buffers. Dd3FastClock is 48 kHz -> 82.5 kHz -> 48 kHz. Spx90Ratio is
-48 kHz -> 31.25 kHz -> 48 kHz (the SPX90's 1.536); its passband reaches 0.400 \* 31250 =
+margin for the float buffers. Dt3FastClock is 48 kHz -> 82.5 kHz -> 48 kHz. Sxp90Ratio is
+48 kHz -> 31.25 kHz -> 48 kHz (the SXP90's 1.536); its passband reaches 0.400 \* 31250 =
 12500 Hz, which is exactly the unit's published 20 Hz - 12 kHz band, so 12 kHz content must
 survive.
 
@@ -299,7 +299,7 @@ exactly zero, which a retained tail would break.
 
 `// At 20 kHz a 100 Hz sine steps at most 0.0314.`
 
-The DD-3 usage: set_rates() every 8 frames while the target sweeps 82.5 kHz -> 20 kHz. A phase
+The DT-3 usage: set_rates() every 8 frames while the target sweeps 82.5 kHz -> 20 kHz. A phase
 reset or a bank rebuild shows up here as a step; a correct accumulator does not. Reference: a
 100 Hz unit sine sampled at 20 kHz moves at most 2\*pi\*100/20000 = 0.0314 per sample. The bound
 is that step grown by the 0.1 dB passband gain bound and two float roundings, 0.0318. The first
@@ -310,7 +310,7 @@ zero history is not a sine's past.
 
 `// At the slowest clock interpolate() touches 164 taps.`
 
-The DD-3's decimating leg at the VCO's slowest clock, which is where the Resampler is widest:
+The DT-3's decimating leg at the VCO's slowest clock, which is where the Resampler is widest:
 the prototype's half width of 34 (input samples; true crossings are fewer at fc = 0.45)
 stretches to 34 / (20000 / 48000) = 81.6, so interpolate() runs two loops of 82 and touches 164
 taps per output, and prepare() sizes the history ring for exactly that.
@@ -319,7 +319,7 @@ taps per output, and prepare() sizes the history ring for exactly that.
 
 `// One 256-frame block calls set_rates 32 times.`
 
-The case plan Ruling 3 rests on. The DD-3 re-clocks every 8 frames, so one 256-frame block calls
+The case plan Ruling 3 rests on. The DT-3 re-clocks every 8 frames, so one 256-frame block calls
 set_rates 32 times; a ratio change that rebuilt a filter bank would put the node off the audio
 thread entirely. The sweep runs the VCO's whole 20-82.5 kHz range, so the ratio reaches both
 ends of the clamp prepare() was given.
@@ -342,7 +342,7 @@ span is 34 / (20000 / 48000) = 81.6 input samples, so `interpolate()` runs two l
 touches 164 taps per output. Both resamplers are prepared outside the timed body, since
 `prepare()` is where every buffer is allocated.
 
-The case prices the resampler pair in isolation at that clock. It does not decompose the DD-3's
+The case prices the resampler pair in isolation at that clock. It does not decompose the DT-3's
 own number. The node pushes 256 single frames per block where this case pushes one block of
 256, and the node's clock follows D.TIME instead of sitting at 20 kHz, so the kernel span
 differs as well. That is why the 0.10 ms the case prints against is advisory.
@@ -354,7 +354,7 @@ In the Debug run `ResamplerRoundTripNulls` took 0.38 to 0.45 s a row and two `Re
 because none of them depends on the length:
 
 - `ResamplerRoundTripNulls` runs 8192 frames in place of 96000 and searches a lag of 256 in place of 512.
-  The longest round-trip delay is Dd3SlowClock's, 82 + 81.6 = 164 samples. `null_test()` costs frames
+  The longest round-trip delay is Dt3SlowClock's, 82 + 81.6 = 164 samples. `null_test()` costs frames
   times lags, so a row falls to about a twentieth. The -80 dB level is a ratio of mean squares of two
   stationary errors (the kernel's stopband and interpolation floor), so the length leaves it alone. No FFT
   window is involved. The suite is `Small_ResamplerRoundTrip`, at an estimate of 0.03 s a row.
@@ -364,7 +364,9 @@ because none of them depends on the length:
   starved and 96 decimated, which gives 1536 outputs against the 1000 it asserts. Its bound is a worst case
   per sample, `(2 + |2 cos w|) * 3 u`, so the block count does not enter it. Estimate 0.03 s.
 
-Both cases are `Small_Resampler`.
+Both cases are `Small_Resampler`. The four cases that read a tone's level or its strongest bin push the
+frames one transform of 65536 points needs, up to 157 000 through 164 taps an output, which takes 0.11 s
+in Debug; they are `Medium_Resampler`.
 
 The three `SincResampler` cases took 0.2 to 0.4 s each on a one-second source. Their source is now 0.1 s
 (4410 samples at 44.1 kHz, 9600 at 96 kHz), a tenth of the work, which resamples to 4800 samples with

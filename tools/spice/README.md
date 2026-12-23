@@ -18,12 +18,12 @@ CSVs; running this is how those CSVs get created or refreshed.
 
 ```
 python tools/spice/export.py --all
-python tools/spice/export.py jcm_v1a jcm_fmv
+python tools/spice/export.py jmc_v1a jmc_fmv
 python tools/spice/export.py --all --ltspice "C:\Program Files\LTC\LTspiceXVII\XVIIx64.exe"
 ```
 
-Block names are `ts_clip`, `ts_tone`, `jcm_v1a`, `jcm_v1b_cold`, `jcm_cf`, `jcm_fmv`,
-`jcm_ltp`, `jcm_pp_ot_nfb`.
+Block names are `td_clip`, `td_tone`, `jmc_v1a`, `jmc_v1b_cold`, `jmc_cf`, `jmc_fmv`,
+`jmc_ltp`, `jmc_pp_ot_nfb`.
 
 ## What it does per block
 

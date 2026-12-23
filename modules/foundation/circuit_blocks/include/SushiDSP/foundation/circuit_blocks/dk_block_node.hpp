@@ -50,7 +50,8 @@ namespace SushiDSP::test_circuits
             Netlist netlist{};
 
             /// @brief Wiper positions applied after prepare()'s derivation.
-            std::array<double, dk::K_MAXIMUM_POTENTIOMETERS> pot_positions{{0.5, 0.5, 0.5, 0.5}};
+            std::array<double, dk::K_MAXIMUM_POTENTIOMETERS> pot_positions{
+                {0.5, 0.5, 0.5, 0.5, 0.5}};
 
             /// @brief Volts per unit sample at this node's boundary; 1.0 means the buffers are volts.
             double input_scale_volts = 1.0;

@@ -46,9 +46,9 @@ namespace
 
     const double kFloatU = TestSupport::unit_roundoff<float>();
 
-    /// @brief The Mark IIC+'s inverter, as mesa_mark2c.cpp builds it.
+    /// @brief The Mark IIK's inverter, as mark2k.cpp builds it.
     /// @return A pair on S8's 82.5 k and 90.9 k plates over the feedback leg's 27.27 k tail.
-    SushiDSP::LongTailedPair mark2c_inverter()
+    SushiDSP::LongTailedPair mark2k_inverter()
     {
         return SushiDSP::LongTailedPair(
             SushiDSP::LongTailedPairTube{96.378299f, 34061.086f, -1.5f,
@@ -114,17 +114,17 @@ namespace
 TEST(Small_LongTailedPair, TheCathodeCouplingIsTheLoopGainOverOnePlusTwiceIt)
 {
     EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_error(
-        mark2c_inverter().cathode_coupling(), coupling_by_hand(), 8.0 * kFloatU * coupling_by_hand())));
+        mark2k_inverter().cathode_coupling(), coupling_by_hand(), 8.0 * kFloatU * coupling_by_hand())));
 }
 
 TEST(Small_LongTailedPair, TheCathodeFollowsLessThanHalfTheSummedGrids)
 {
-    EXPECT_LT(mark2c_inverter().cathode_coupling(), 0.5f);
+    EXPECT_LT(mark2k_inverter().cathode_coupling(), 0.5f);
 }
 
 TEST(Small_LongTailedPair, LongTailedPairDrivesItsTwoPlatesInOppositeDirections)
 {
-    SushiDSP::LongTailedPair pair = mark2c_inverter();
+    SushiDSP::LongTailedPair pair = mark2k_inverter();
 
     const SushiDSP::LongTailedPair::Plates plates = pair.process_sample(0.05f, 0.0f);
 
@@ -139,7 +139,7 @@ TEST(Small_LongTailedPair, LongTailedPairDrivesItsTwoPlatesInOppositeDirections)
 TEST(Small_LongTailedPair, LongTailedPairRejectsACommonModeMove)
 {
     constexpr double drive = 0.05;
-    SushiDSP::LongTailedPair pair = mark2c_inverter();
+    SushiDSP::LongTailedPair pair = mark2k_inverter();
     const double coupling = pair.cathode_coupling();
     const double gap = (1.0 - 2.0 * coupling) * drive + 4.0 * kFloatU * drive;
     const double bound = (half_gain(K_PLATE_LOAD_A_OHMS) + half_gain(K_PLATE_LOAD_B_OHMS)) * gap;
@@ -155,7 +155,7 @@ class Small_LongTailedPairSwing : public ::testing::TestWithParam<Drive>
 
 TEST_P(Small_LongTailedPairSwing, PlatesStayFinite)
 {
-    SushiDSP::LongTailedPair pair = mark2c_inverter();
+    SushiDSP::LongTailedPair pair = mark2k_inverter();
 
     EXPECT_TRUE(finite(pair.process_sample(GetParam().grid_a, GetParam().grid_b)));
     EXPECT_TRUE(finite(pair.process_sample(GetParam().grid_a, GetParam().grid_b)));
@@ -164,7 +164,7 @@ TEST_P(Small_LongTailedPairSwing, PlatesStayFinite)
 // The second sample repeats the first, so it takes the antialiaser's repeated-input path as well.
 TEST_P(Small_LongTailedPairSwing, PlatesStayInsideTheirOwnSwings)
 {
-    SushiDSP::LongTailedPair pair = mark2c_inverter();
+    SushiDSP::LongTailedPair pair = mark2k_inverter();
 
     EXPECT_TRUE(inside_their_swings(pair.process_sample(GetParam().grid_a, GetParam().grid_b)));
     EXPECT_TRUE(inside_their_swings(pair.process_sample(GetParam().grid_a, GetParam().grid_b)));
@@ -179,7 +179,7 @@ class Small_LongTailedPairReset : public ::testing::TestWithParam<Drive>
 // Each row drives one half only, so a reset that skips either half leaves a peak.
 TEST_P(Small_LongTailedPairReset, ClearsThePeakGridExcursionOfBothHalves)
 {
-    SushiDSP::LongTailedPair pair = mark2c_inverter();
+    SushiDSP::LongTailedPair pair = mark2k_inverter();
 
     pair.process_sample(GetParam().grid_a, GetParam().grid_b);
     EXPECT_GT(pair.peak_grid_excursion_volts(), 0.0f);

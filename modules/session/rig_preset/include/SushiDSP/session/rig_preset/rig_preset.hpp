@@ -41,7 +41,7 @@ namespace SushiDSP
 {
     /// @brief Called once per serialized node, after its "id"/"type"/"params"/"inputs" fields
     /// are written, with the JSON object being built for it — lets a caller add extra fields
-    /// modules/session/rig_preset itself has no opinion about (e.g. a Jcm800's cabinet IR path). The
+    /// modules/session/rig_preset itself has no opinion about (e.g. a Jmc80's cabinet IR path). The
     /// object is handed over mutable and unguarded, so a caller may also overwrite fields that
     /// were already written: applications/host_gui's RigController replaces "params" wholesale with its
     /// own stored values rather than the live node's.

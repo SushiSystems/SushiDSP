@@ -5,8 +5,8 @@ All numeric building blocks the amp/pedal circuit models need.
 - **the FFT FFT/DFT**: split-radix real FFT (forward/inverse), power-of-two sizes, in-place, cache-blocked. Foundation for partitioned convolution. Own implementation.
 - **partitioned convolution Partitioned convolution**: uniform-partitioned (256-frame) overlap-add FFT convolution for the cabinet IR. CPU only.
 - **Filters**: TPT/zero-delay-feedback state-variable filter (SVF), biquad cascade (RBJ cookbook coefficients), one-pole/one-zero, all-pass; per-block-smoothed parameters, click-free. Used inside the WDF/DK circuit models and for cabinet mic-model pre-filtering.
-- **the resamplers Resamplers**: two of them, solving different problems and sharing no code. `math/Oversampler` converts by a **fixed integer ratio** through a polyphase FIR halfband cascade, which is what the amp/pedal oversampler wants (see the amplifier and pedal pages): the ratio is a build-time constant, so a per-stage halfband is both the cheapest and the sharpest answer. `math/Resampler` converts by an **arbitrary ratio that may move every block**, over one fixed prototype filter walked by a fractional phase accumulator; a halfband cascade cannot do that at all, and rebuilding a bank per ratio would allocate on the audio thread. The DD-3's sample clock, which the delay-time knob moves between 20 and 82.5 kHz, is the first consumer. **As built (phase 15 step 1):** see "As built in phase 15 step 1" below.
-- **the circuit-solving core WDF/DK circuit-solving core**: the shared nonlinear-circuit infrastructure both JCM800 and Tube Screamer build on: Wave Digital Filter adaptor primitives (series/parallel/resistive/reactive), a DK-method (discrete Kirchhoff state-space) formulation for tightly-coupled blocks, and a Newton–Raphson nonlinear-root solver (2–4 iterations, warm-started from the previous sample) shared by every nonlinear stage (triode, op-amp clipper, diode pair). **Amendment (phase 6 step 2, user-confirmed 2026-08-26):** the WDF adaptor tree is deferred indefinitely, DK covers everything the roadmap needs and `wdf.hpp` stays as the two linear one-ports it already has; see the decision table in the aaa audio quality design spec in the version history. **As built (phase 7 step 2):** see the "As built in phase 7 step 2" section below for the headers that exist, the corrected nonlinear-branch counts phase 7 step 4 must size against, and the measured solver cost.
+- **the resamplers Resamplers**: two of them, solving different problems and sharing no code. `math/Oversampler` converts by a **fixed integer ratio** through a polyphase FIR halfband cascade, which is what the amp/pedal oversampler wants (see the amplifier and pedal pages): the ratio is a build-time constant, so a per-stage halfband is both the cheapest and the sharpest answer. `math/Resampler` converts by an **arbitrary ratio that may move every block**, over one fixed prototype filter walked by a fractional phase accumulator; a halfband cascade cannot do that at all, and rebuilding a bank per ratio would allocate on the audio thread. The DT-3's sample clock, which the delay-time knob moves between 20 and 82.5 kHz, is the first consumer. **As built (phase 15 step 1):** see "As built in phase 15 step 1" below.
+- **the circuit-solving core WDF/DK circuit-solving core**: the shared nonlinear-circuit infrastructure both JMC 80 and Tube Dreamer build on: Wave Digital Filter adaptor primitives (series/parallel/resistive/reactive), a DK-method (discrete Kirchhoff state-space) formulation for tightly-coupled blocks, and a Newton–Raphson nonlinear-root solver (2–4 iterations, warm-started from the previous sample) shared by every nonlinear stage (triode, op-amp clipper, diode pair). **Amendment (phase 6 step 2, user-confirmed 2026-08-26):** the WDF adaptor tree is deferred indefinitely, DK covers everything the roadmap needs and `wdf.hpp` stays as the two linear one-ports it already has; see the decision table in the aaa audio quality design spec in the version history. **As built (phase 7 step 2):** see the "As built in phase 7 step 2" section below for the headers that exist, the corrected nonlinear-branch counts phase 7 step 4 must size against, and the measured solver cost.
 - **Complex + windowing**: a POD complex type, Hann/Blackman-Harris/Kaiser windows.
 - **Portability**: a thin SIMD abstraction (SSE/AVX/NEON with a scalar fallback) so the core builds on any target; no intrinsics leak into public headers.
 
@@ -33,8 +33,8 @@ carries.
 
 ## As built in phase 7 step 2, the DK circuit core
 
-Phase 7 step 2 built the circuit-solving core's circuit solver and nothing else: no product module changed, and the JCM800 and
-Tube Screamer still run their phase 7 step 1 stages. What exists now is the layer the phase 7 step 3 and step 4 rebuilds sit
+Phase 7 step 2 built the circuit-solving core's circuit solver and nothing else: no product module changed, and the JMC 80 and
+Tube Dreamer still run their phase 7 step 1 stages. What exists now is the layer the phase 7 step 3 and step 4 rebuilds sit
 on.
 
 **Layering.** `modules/foundation/math/include/SushiDSP/foundation/math/dk/` holds four headers, each header-only and each depending
@@ -73,11 +73,11 @@ same way: a 12AX7 carries three interelectrode capacitances of its own (see *Mea
 block 1's three discrete capacitors make `S = 6`, and the shape is `DkCircuit<6, 2, 2, 1>`.
 
 **Open question carried into phase 7 step 4.** The Koren fit in `pentode_el34.hpp` draws 33.4 mA at
-`Vg1k = −37 V`, `Vg2k = Vpk = 400 V`. That is at the high end of a real 2203's idle, which may
+`Vg1k = −37 V`, `Vg2k = Vpk = 400 V`. That is at the high end of a real JMC 80's idle, which may
 mean the default fixed-bias point in the spec's section on phase 7 step 4 wants moving rather than the model wanting
 refitting. Phase 7 step 2 did not decide it; phase 7 step 4 has to.
 
-**Measured.** The `jcm_v1a` stage carries **six** reactive states, not three: the three discrete
+**Measured.** The `jmc_v1a` stage carries **six** reactive states, not three: the three discrete
 capacitors of the SPICE block plus the 12AX7's own Cgk/Cgp/Cpk, which
 `docs/reference/spice/models/12ax7_koren.sub` declares inside the subcircuit and every SPICE run
 therefore has. Miller-multiplied by the stage gain, Cgp with the 68 kΩ grid stopper puts the input
@@ -137,7 +137,7 @@ The half width grew from the planned 32 because 32 stopped at −98.45 dB, short
 spec binds; 33 clears it by 0.08 dB at the true worst frequency and 34 by about 0.45 dB, so 34 is
 what is committed. The cost of the two extra samples is latency: `latency_seconds()` returns
 `34 / min(source_rate, target_rate)`, which is 0.708 ms per stage at 48 kHz. Decimating widens the
-span by 1/ratio, so at the DD-3's slowest clock the half span is 34 / 0.416667 = 81.6 input
+span by 1/ratio, so at the DT-3's slowest clock the half span is 34 / 0.416667 = 81.6 input
 samples, `taps_per_side_` ceilings to 82, and `interpolate()` touches 164 taps per output.
 
 That number is **availability look-ahead, not an alignment offset**. An output at time *t* reads
@@ -149,7 +149,7 @@ and size buffers with it; subtracting it as an offset misaligns the signal.
 Every buffer is sized in `prepare(source_rate, target_rate, max_input_frames, minimum_ratio)`, and
 `minimum_ratio` is what fixes the history length: the kernel's span in input samples grows as
 1/ratio when decimating. `set_rates` moves the accumulator's step and the kernel's time scale and
-allocates nothing, which is what lets the DD-3 re-clock 32 times per 256-frame block on the audio
+allocates nothing, which is what lets the DT-3 re-clock 32 times per 256-frame block on the audio
 thread. `tests/foundation/math/test_resampler.cpp` traps both `process` and `set_rates`.
 
 ## Fixed capacities
@@ -159,4 +159,4 @@ thread. `tests/foundation/math/test_resampler.cpp` traps both `process` and `set
 | Sample rate (base) | 48 000 Hz | `DeviceFormat`, configurable 44.1/48/96 |
 | Block size | 256 frames (5.33 ms) | configurable 64–1024 |
 | Convolution partition | 128 frames at or below 50 kHz, 256 above | `StreamingConvolution::partition_size_for`, cabinet IR |
-| Amp/pedal oversample factor | 8× (→ 384 kHz) | `Jcm800`/`TubeScreamer` nodes |
+| Amp/pedal oversample factor | 8× (→ 384 kHz) | `Jmc80`/`TubeDreamer` nodes |

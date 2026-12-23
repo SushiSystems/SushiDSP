@@ -4,7 +4,7 @@ Internal module: the stimulus and the residual comparison that the golden-file r
 use. Its headers are never installed, and no product links it.
 
 The reference `.f32` files sit in the `goldens/` folder of the unit whose regression they pin, for
-example `tests/nodes/jcm800/goldens/jcm800/`. Their record is the table below.
+example `tests/nodes/jmc80/goldens/jmc80/`. Their record is the table below.
 
 ## golden_file.hpp
 
@@ -32,25 +32,25 @@ rule: `golden_file.hpp`. Tolerance: RMS residual <= -80 dB.
 
 | File | Pinned by | Reason |
 |---|---|---|
-| tube_screamer_48k/96k | phase 7 step 1 Task 3, 2026-08-26 | first pin; phase 6 step 2 behaviour |
-| jcm800_48k/96k | phase 7 step 1 Task 3, 2026-08-26 | first pin; phase 6 step 2 behaviour |
-| all four | phase 7 step 1 Task 4, 2026-08-26 | oversampler redesign (spec phase 7 step 1 §3), deliberate behaviour change; alias floors before/after: TubeScreamer -8.3 -> -9.6 dB, Jcm800 -3.8 -> -32.0 dB |
-| jcm800_48k/96k | phase 7 step 1 Task 5, 2026-08-26 | tone stack moved into the single 8x region (spec phase 7 step 1 §3); Jcm800 alias floor -32.0 -> -20.4 dB |
-| jcm800_48k/96k | phase 7 step 1 Task 5 fix, 2026-08-26 | 12AX7 Miller input capacitance on the V1b/V2a/PI grids, the interstage bandwidth the single 8x region exposed as missing; Jcm800 alias floor -20.4 -> -43.4 dB |
-| mesa_mark2c_48k/96k | phase 9 step 2 Task 5, 2026-09-06 | first pin; Mark IIC+ lead mode after fix round 1 (`8c1ef6b`) |
-| diezel_vh4_48k/96k | phase 9 step 2 Task 6, 2026-09-06 | first pin; VH4 channel 3 after fix round 2 (`c75f393`) |
-| dd3_48k/96k | phase 15 step 2 Task 2.6, 2026-09-07 | first pin; DD-3 variable-rate loop with the 8x-substepped NE570 rectifier (`9ba392a`), mode M / TIME 0.4 / F.BACK 0.45 |
-| peavey5150_48k/96k | phase 9 step 2 Task 4, 2026-09-06 | first pin; 5150 lead after fix round 2 (`d877855`) |
-| diezel_vh4_48k/96k | phase 9 step 3 final fix, 2026-09-06 | input low-pass removed (`9c7c66d`); default peak -6.159 -> -6.044 dBFS |
-| dd3_48k/96k | phase 15 step 2 Task 2.6, 2026-09-07 | first pin; DD-3 variable-rate loop with the 8x-substepped NE570 rectifier (`9ba392a`), mode M / TIME 0.4 / F.BACK 0.45 |
-| tube_screamer_48k/96k | phase 7 step 3 Task 8, 2026-09-07 | TubeScreamer rebuilt on the ts_clip and ts_tone DK blocks inside one 4x region (spec phase 7 step 3); the memoryless clipper, the 20 Hz input biquad and the LP/HP tone crossfade are gone, and K_LEVEL_UNITY_GAIN is re-calibrated 1.1078783 -> 0.6942987 against the measured chain |
+| tube_dreamer_48k/96k | phase 7 step 1 Task 3, 2026-08-26 | first pin; phase 6 step 2 behaviour |
+| jmc80_48k/96k | phase 7 step 1 Task 3, 2026-08-26 | first pin; phase 6 step 2 behaviour |
+| all four | phase 7 step 1 Task 4, 2026-08-26 | oversampler redesign (spec phase 7 step 1 §3), deliberate behaviour change; alias floors before/after: TubeDreamer -8.3 -> -9.6 dB, Jmc80 -3.8 -> -32.0 dB |
+| jmc80_48k/96k | phase 7 step 1 Task 5, 2026-08-26 | tone stack moved into the single 8x region (spec phase 7 step 1 §3); Jmc80 alias floor -32.0 -> -20.4 dB |
+| jmc80_48k/96k | phase 7 step 1 Task 5 fix, 2026-08-26 | 12AX7 Miller input capacitance on the V1b/V2a/PI grids, the interstage bandwidth the single 8x region exposed as missing; Jmc80 alias floor -20.4 -> -43.4 dB |
+| mark2k_48k/96k | phase 9 step 2 Task 5, 2026-09-06 | first pin; Mark IIK lead mode after fix round 1 (`8c1ef6b`) |
+| hv4_48k/96k | phase 9 step 2 Task 6, 2026-09-06 | first pin; HV-4 channel 3 after fix round 2 (`c75f393`) |
+| dt3_48k/96k | phase 15 step 2 Task 2.6, 2026-09-07 | first pin; DT-3 variable-rate loop with the 8x-substepped NE570 rectifier (`9ba392a`), mode M / TIME 0.4 / F.BACK 0.45 |
+| amp5051_48k/96k | phase 9 step 2 Task 4, 2026-09-06 | first pin; 5051 lead after fix round 2 (`d877855`) |
+| hv4_48k/96k | phase 9 step 3 final fix, 2026-09-06 | input low-pass removed (`9c7c66d`); default peak -6.159 -> -6.044 dBFS |
+| dt3_48k/96k | phase 15 step 2 Task 2.6, 2026-09-07 | first pin; DT-3 variable-rate loop with the 8x-substepped NE570 rectifier (`9ba392a`), mode M / TIME 0.4 / F.BACK 0.45 |
+| tube_dreamer_48k/96k | phase 7 step 3 Task 8, 2026-09-07 | TubeDreamer rebuilt on the td_clip and td_tone DK blocks inside one 4x region (spec phase 7 step 3); the memoryless clipper, the 20 Hz input biquad and the LP/HP tone crossfade are gone, and K_LEVEL_UNITY_GAIN is re-calibrated 1.1078783 -> 0.6942987 against the measured chain |
 
-| jcm800, peavey5150, mesa_mark2c, diezel_vh4 (48k/96k) | phase 10, 2026-09-07 | plate-swing TriodeStage, level staging removed, LTP degeneration, power-grid scale, first-order couplings, corrected long-tailed pair with the shunt form, shared AC tail and local mu (spec the triode plate swing design spec in the version history); JCM800 alias floor -43.4 -> -6.7 dB, known issue |
-| mesa_mark2c_48k/96k | v0.1.0 phase A3, 2026-09-20 | the IIC+'s tone stack is terminated by V1A's 44 k plate impedance and Volume 1's 1 M, which the model omitted; residual against the old pin -28.2 dB, default peak still inside the -7 to -5 dBFS window so K_MASTER_UNITY_GAIN is unchanged (plan `docs/agent/2026_09_20_V0_1_0_RELEASE/PLAN.md`) |
+| jmc80, amp5051, mark2k, hv4 (48k/96k) | phase 10, 2026-09-07 | plate-swing TriodeStage, level staging removed, LTP degeneration, power-grid scale, first-order couplings, corrected long-tailed pair with the shunt form, shared AC tail and local mu (spec the triode plate swing design spec in the version history); JMC 80 alias floor -43.4 -> -6.7 dB, known issue |
+| mark2k_48k/96k | v0.1.0 phase A3, 2026-09-20 | the IIK's tone stack is terminated by V1A's 44 k plate impedance and Volume 1's 1 M, which the model omitted; residual against the old pin -28.2 dB, default peak still inside the -7 to -5 dBFS window so K_MASTER_UNITY_GAIN is unchanged (plan `docs/agent/2026_09_20_V0_1_0_RELEASE/PLAN.md`) |
 
 Regenerate one node with `SUSHIDSP_REGENERATE_GOLDEN=1 sd test --filter '<Suite>\..*Golden'`, or
 every node with `--label medium`, and add a row here. That run fails every golden test it
 regenerates; run the same command again without the variable to confirm the pins. Confirm with
 `git status` that only the intended files moved. On
-2026-09-20 the FmvToneStack netlist moved jcm800, peavey5150 and diezel_vh4 by -149 to -156 dB,
+2026-09-20 the FmvToneStack netlist moved jmc80, amp5051 and hv4 by -149 to -156 dB,
 float32 rounding against a -80 dB rule, and their pins were kept.

@@ -18,16 +18,15 @@ The core depends on the C++17 standard library and SIMD intrinsics and on nothin
 
 ## Which amplifiers and effects does SushiDSP model?
 
-Six circuits. The amplifiers are the Marshall JCM800 2203, the Mesa/Boogie Mark IIC+ in lead
-mode, the Peavey 5150 (lead channel) and the Diezel VH4 (channel 3). The pedals are the Ibanez
-Tube Screamer and the Boss DD-3. Cabinet impulse-response convolution, a room model and the
+Six circuits. The amplifiers are the JMC 80, the Mark IIK in lead
+mode, the 5051 (lead channel) and the HV-4 (channel 3). The pedals are the
+Tube Dreamer and the DT-3. Cabinet impulse-response convolution, a room model and the
 splitter, mixer and pan nodes that wire a rig together sit beside them.
 
 [Modules](../architecture/MODULES.md) lists each module with the id it registers under, such as
-`sushidsp.jcm800`, and links to its README. That README says where each constant comes from and
-lists, in a stand-in table, every figure nobody has published. The manufacturer and product
-names say which circuit a model was written against; none of those companies is affiliated with
-SushiDSP, and [`NOTICE.md`](../../NOTICE.md) holds the trademark position.
+`sushidsp.jmc80`, and links to its README. That README says where each constant comes from and
+lists, in a stand-in table, every figure nobody has published. The product
+names are SushiDSP's own, and [`NOTICE.md`](../../NOTICE.md) says what they do not claim.
 
 ## What do I need before I can build SushiDSP?
 
@@ -127,10 +126,10 @@ Beside it the tree holds three standalone hosts: `applications/host`, a minimal 
 `sd backlog list` lists each measured defect that is left open, with its figure
 and what closes it. Some that a first-time user meets:
 
-- The Mesa Mark IIC+ model has no clean setting; it limits at every input level.
-- The Mark IIC+ costs 1.852 ms for a 256-frame block against the 1.5 ms budget that block is
+- The Mark IIK model has no clean setting; it limits at every input level.
+- The Mark IIK costs 1.852 ms for a 256-frame block against the 1.5 ms budget that block is
   allowed at 48 kHz, so a rig that includes it can underrun at the smallest USB buffer.
-- The Diezel VH4's phase inverter and power section use the JCM800's figures as a stand-in.
+- The HV-4's phase inverter and power section use the JMC 80's figures as a stand-in.
 - A take leaves the host as WAV only; OGG export is deferred.
 - A 44.1 kHz WAV dropped on a 48 kHz rig plays 8.8 % slow, because a take's own sample rate is
   never read. Imported mp3 files are not affected.

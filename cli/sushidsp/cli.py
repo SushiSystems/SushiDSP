@@ -244,14 +244,14 @@ def make_app(console_provider: Callable[[], Any] = console.current) -> typer.Typ
         epilog="sd test  # Small and medium\n"
                "sd test --all  # Every size, the large tests included\n"
                "sd test --label small --label medium  # What a pull request runs\n"
-               "sd test --filter 'Jcm800.*'  # Match Suite.Case test names\n"
+               "sd test --filter 'Jmc80.*'  # Match Suite.Case test names\n"
                "sd test --label small --sanitize address  # Small tests under ASan and UBSan",
     )(test)
     app.command(
         "bench",
         rich_help_panel=K_BUILD,
         epilog="sd bench  # Every group\n"
-               "sd bench Room Jcm800  # Groups whose name holds an argument",
+               "sd bench Room Jmc80  # Groups whose name holds an argument",
     )(bench)
     app.command(
         "run",
@@ -260,7 +260,7 @@ def make_app(console_provider: Callable[[], Any] = console.current) -> typer.Typ
         epilog="sd run sushidsp_tests\n"
                "sd run --pick  # Pick an example from a list\n"
                "sd run --pick --all  # Pick from every program, tests and benchmarks included\n"
-               "sd run sushidsp_tests -- --gtest_filter='Jcm800.*'  # Flags after -- go to it",
+               "sd run sushidsp_tests -- --gtest_filter='Jmc80.*'  # Flags after -- go to it",
     )(run)
     register_clean_command(
         app, lambda ctx: project_svc.clean_target(ctx.obj), program=K_PROGRAM, panel=K_BUILD,

@@ -34,7 +34,7 @@
 namespace
 {
     /// A type id the registry lists.
-    constexpr const char* K_LISTED_TYPE = "sushidsp.tubescreamer";
+    constexpr const char* K_LISTED_TYPE = "sushidsp.tubedreamer";
 
     /// A type id no catalogue lists.
     constexpr const char* K_UNLISTED_TYPE = "sushidsp.nonexistent";

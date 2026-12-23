@@ -23,7 +23,7 @@
 
 /**
  * @file benchmark_dk_circuit.cpp
- * @brief Times the JCM800 V1a block on DkCircuit: a solve, a pot update and a re-derivation.
+ * @brief Times the JMC 80 V1a block on DkCircuit: a solve, a pot update and a re-derivation.
  * @author Mustafa Garip
  */
 
@@ -37,7 +37,7 @@
 #include <SushiDSP/foundation/benchmark_harness/benchmark_registry.hpp>
 #include <SushiDSP/foundation/benchmark_harness/reference_tone.hpp>
 #include <SushiDSP/foundation/benchmark_harness/solver_counters.hpp>
-#include <SushiDSP/foundation/circuit_blocks/jcm_v1a_netlist.hpp>
+#include <SushiDSP/foundation/circuit_blocks/jmc_v1a_netlist.hpp>
 #include <SushiDSP/foundation/core/calibration.hpp>
 #include <SushiDSP/foundation/math/dk/dk_circuit.hpp>
 #include <SushiDSP/foundation/math/dk/dk_netlist.hpp>
@@ -47,7 +47,7 @@ namespace
     using SushiDSP::bench::K_BLOCK_SIZE;
     using SushiDSP::bench::K_SAMPLE_RATE;
 
-    // build_jcm_v1a(netlist, true) yields the seven-state block; see tests/foundation/math/dk/README.md.
+    // build_jmc_v1a(netlist, true) yields the seven-state block; see tests/foundation/math/dk/README.md.
     using namespace SushiDSP::test_circuits;
 
     constexpr std::uint32_t K_OVERSAMPLE_FACTOR = 8;
@@ -81,7 +81,7 @@ namespace
         const double run_rate = K_SAMPLE_RATE * K_OVERSAMPLE_FACTOR;
 
         DkStageNetlist netlist;
-        build_jcm_v1a(netlist, true);
+        build_jmc_v1a(netlist, true);
 
         DkStageCircuit circuit;
         TriodeStagePort port;
@@ -127,7 +127,7 @@ namespace
     SushiDSP::bench::Result measure_dk_potentiometer_update()
     {
         DkStageNetlist netlist;
-        const std::size_t pot_index = build_jcm_v1a(netlist, true);
+        const std::size_t pot_index = build_jmc_v1a(netlist, true);
 
         DkStageCircuit circuit;
         TriodeStagePort port;
@@ -166,7 +166,7 @@ namespace
     SushiDSP::bench::Result measure_dk_potentiometer_rederivation()
     {
         DkStageNetlist netlist;
-        const std::size_t pot_index = build_jcm_v1a(netlist, true);
+        const std::size_t pot_index = build_jmc_v1a(netlist, true);
 
         DkStageCircuit circuit;
         TriodeStagePort port;

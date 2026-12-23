@@ -18,9 +18,9 @@
 #
 # FMA contraction is pinned OFF in every configuration, for every compiler. Clang (and
 # clang-cl) contract a*b+c into one fused multiply-add by default and MSVC does not, and the
-# fused rounding is enough to move the Jcm800/TubeScreamer snapshots past their 1e-5
+# fused rounding is enough to move the Jmc80/TubeDreamer snapshots past their 1e-5
 # tolerance -- the same float path has to come out of every toolchain, or a regression
-# failure means "which compiler?" instead of "what changed?". Measured cost on Jcm800 with
+# failure means "which compiler?" instead of "what changed?". Measured cost on Jmc80 with
 # intel/llvm clang: none outside noise.
 
 include(CheckIPOSupported)

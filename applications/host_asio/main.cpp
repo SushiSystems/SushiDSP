@@ -23,7 +23,7 @@
 
 /**
  * @file main.cpp
- * @brief Runs an ASIO input through the Tube Screamer, the JCM800 and an optional cabinet.
+ * @brief Runs an ASIO input through the Tube Dreamer, the JMC 80 and an optional cabinet.
  * @author Mustafa Garip
  */
 
@@ -47,8 +47,8 @@
 #include <SushiDSP/foundation/profile/sushidsp_profile_names.hpp>
 #include <SushiDSP/foundation/audio_format/channel_selection.hpp>
 #include <SushiDSP/foundation/io/ir_loader.hpp>
-#include <SushiDSP/nodes/jcm800/jcm800.hpp>
-#include <SushiDSP/nodes/tubescreamer/tube_screamer.hpp>
+#include <SushiDSP/nodes/jmc80/jmc80.hpp>
+#include <SushiDSP/nodes/tubedreamer/tube_dreamer.hpp>
 
 namespace
 {
@@ -170,23 +170,23 @@ int main(int argc, char** argv)
     SushiDSP::RigGraph rig(actual.block_size, 4);
 
     // Hardcoded demo settings: there is no rig-editor UI yet.
-    auto tube_screamer = std::make_unique<SushiDSP::TubeScreamer>();
-    tube_screamer->set_drive(0.5f);
-    tube_screamer->set_tone(0.5f);
-    tube_screamer->set_level(0.0f); // Level is in dB; 0 dB is the pedal's unity-ish output
+    auto tube_dreamer = std::make_unique<SushiDSP::TubeDreamer>();
+    tube_dreamer->set_drive(0.5f);
+    tube_dreamer->set_tone(0.5f);
+    tube_dreamer->set_level(0.0f); // Level is in dB; 0 dB is the pedal's unity-ish output
 
-    auto jcm800 = std::make_unique<SushiDSP::Jcm800>();
-    jcm800->set_preamp(0.6f);
-    jcm800->set_master(0.0f);
-    jcm800->set_bass(0.5f);
-    jcm800->set_middle(0.5f);
-    jcm800->set_treble(0.6f);
-    jcm800->set_presence(0.5f);
+    auto jmc80 = std::make_unique<SushiDSP::Jmc80>();
+    jmc80->set_preamp(0.6f);
+    jmc80->set_master(0.0f);
+    jmc80->set_bass(0.5f);
+    jmc80->set_middle(0.5f);
+    jmc80->set_treble(0.6f);
+    jmc80->set_presence(0.5f);
 
-    // With no upstream edge, tube_screamer_handle takes live input; see applications/host_asio/README.md.
-    const SushiDSP::NodeHandle tube_screamer_handle = rig.add_node(std::move(tube_screamer));
-    const SushiDSP::NodeHandle jcm800_handle = rig.add_node(std::move(jcm800));
-    rig.connect(tube_screamer_handle, jcm800_handle);
+    // With no upstream edge, tube_dreamer_handle takes live input; see applications/host_asio/README.md.
+    const SushiDSP::NodeHandle tube_dreamer_handle = rig.add_node(std::move(tube_dreamer));
+    const SushiDSP::NodeHandle jmc80_handle = rig.add_node(std::move(jmc80));
+    rig.connect(tube_dreamer_handle, jmc80_handle);
 
     // The cabinet node joins the chain only with an IR; see applications/host_asio/README.md.
     SushiDSP::NodeHandle cabinet_handle{};
@@ -195,7 +195,7 @@ int main(int argc, char** argv)
     {
         auto cabinet = std::make_unique<SushiDSP::CabinetNode>();
         cabinet_handle = rig.add_node(std::move(cabinet));
-        rig.connect(jcm800_handle, cabinet_handle);
+        rig.connect(jmc80_handle, cabinet_handle);
     }
 
     // Rig width follows the device, capped at RigGraph::K_MAX_CHANNELS; the graph fans out mono.
@@ -273,7 +273,7 @@ int main(int argc, char** argv)
                                                  output_selection);
         });
 
-    std::printf("Playing live through TubeScreamer -> JCM800. Press Enter to stop.\n");
+    std::printf("Playing live through TubeDreamer -> JMC 80. Press Enter to stop.\n");
     std::getchar();
 
     device->stop();

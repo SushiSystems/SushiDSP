@@ -6,8 +6,8 @@ installs one, it passes audio through unchanged.
 
 ## Why it exists
 
-Every amp module (`modules/nodes/jcm800`, `modules/nodes/peavey5150`, `modules/nodes/diezel_vh4`,
-`modules/nodes/mesa_mark2c`) leaves the impulse response to `CabinetNode`: it is the only class
+Every amp module (`modules/nodes/jmc80`, `modules/nodes/amp5051`, `modules/nodes/hv4`,
+`modules/nodes/mark2k`) leaves the impulse response to `CabinetNode`: it is the only class
 in the tree that implements `CabinetHost` now, and none of the four amp classes reference
 `CabinetHost`, `set_cabinet` or `StreamingConvolution` any more. A rig that wants a cabinet
 places `sushidsp.cabinet` after its amp explicitly, there is no amp with one built in, and no

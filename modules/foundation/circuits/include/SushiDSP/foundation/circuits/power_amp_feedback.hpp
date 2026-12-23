@@ -61,9 +61,9 @@ namespace SushiDSP
                 0.0f; ///< Impedance from the tail node to ground; 0 is open.
     };
 
-    /// @brief The Mark IIC+'s values, read off jrb32's traced schematic
+    /// @brief The Mark IIK's values, read off jrb32's traced schematic
     /// (docs/agent/2026_09_20_V0_1_0_RELEASE/REPORT.md).
-    inline constexpr PowerAmpFeedbackComponents K_MARK2C_FEEDBACK{
+    inline constexpr PowerAmpFeedbackComponents K_MARK2K_FEEDBACK{
         250e3f, 1.5e3f, 56e3f, 4.7e-9f, 22e3f, 1.5e3f, 3.3e3f, 47e-9f, 0.1e-6f, 150e3f};
 
     /// @brief Returns the resistance the inverter's tail sees to ground through the leg.

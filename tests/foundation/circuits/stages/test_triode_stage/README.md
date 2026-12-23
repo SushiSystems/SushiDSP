@@ -4,19 +4,19 @@
 
 ### `File scope`
 
-`// The netlist lives in modules/foundation/circuit_blocks/include/SushiDSP/foundation/circuit_blocks/jcm_v1a_netlist.hpp.`
+`// The netlist lives in modules/foundation/circuit_blocks/include/SushiDSP/foundation/circuit_blocks/jmc_v1a_netlist.hpp.`
 
 The netlist, its component constants and the triode glue live in
-modules/foundation/circuit_blocks/include/SushiDSP/foundation/circuit_blocks/jcm_v1a_netlist.hpp: the RT-safety traps and the benchmark build the same block,
+modules/foundation/circuit_blocks/include/SushiDSP/foundation/circuit_blocks/jmc_v1a_netlist.hpp: the RT-safety traps and the benchmark build the same block,
 and one description of it is the only way the three stay the same circuit. The same namespace
 carries modules/foundation/spice_reference/include/SushiDSP/foundation/spice_reference/spice_block_compare.hpp's spice_path, band_limit and interpolate_magnitude,
-which the Tube Screamer block tests use unchanged.
+which the Tube Dreamer block tests use unchanged.
 
 ### `DkTriodeStageSettlesAtTheHandComputedBiasPoint`
 
-`/// @brief Tests that the jcm_v1a stage settles at the hand-computed bias point.`
+`/// @brief Tests that the jmc_v1a stage settles at the hand-computed bias point.`
 
-Spec phase 7 step 2 §4 acceptance: the operating point of the jcm_v1a stage.
+Spec phase 7 step 2 §4 acceptance: the operating point of the jmc_v1a stage.
 
 Hand solution (independent of DkCircuit, two-variable reduction plus bisection on Ip): Kirchhoff
 gives Vgk = -Ip\*Rk and Vpk = 360 - Ip\*(Rp + Rk) with Rk = 2.7k, Rp = 100k, so the whole bias
@@ -82,9 +82,9 @@ prepared() is checked afterwards rather than preparing twice.
 
 ### `K_SOURCE_RESISTANCE`
 
-`// These constants are the JCM800's V1a-shaped stage.`
+`// These constants are the JMC 80's V1a-shaped stage.`
 
-The JCM800's V1a-shaped stage: a 10 kOhm source into a 1 MOhm grid leak, biased 1.5 V below the
+The JMC 80's V1a-shaped stage: a 10 kOhm source into a 1 MOhm grid leak, biased 1.5 V below the
 cathode, gain 60, with a 194 / 115 V plate swing.
 
 ### `TriodeStageGridFollowsTheSourceDividerBelowTheCathode`
@@ -115,7 +115,7 @@ tanh(453 / 115) is -114.99 V. The two sides differ by the swing alone.
 
 `// No solver fence holds the grid short of the ceiling.`
 
-No solver fence holds the grid short of the ceiling: at -30 V in, the 5150's V5A stage reaches
+No solver fence holds the grid short of the ceiling: at -30 V in, the 5051's V5A stage reaches
 its 90.742 V headroom to the supply, where a 4.136 V fence held it at 74.3 V
 (the grid knee antialiasing design spec in the version history section 3).
 
@@ -172,7 +172,7 @@ solver's four-iteration tolerance.
 
 `// V5A alone folds under -60 dB at 6 V and under -40 dB at 24 V.`
 
-Phase 11 spec section 11's first acceptance: the 5150's V5A stage alone in an 8x region, its 2.0 V
+Phase 11 spec section 11's first acceptance: the 5051's V5A stage alone in an 8x region, its 2.0 V
 window driven 3x and 12x past, folds under -60 dB and -40 dB. On the Norman grid law it measured
 -81.2 dB at 6 V and -53.7 dB at 24 V on 2026-09-07, and -102.4 and -79.8 dB once the stage's
 composite transfer was antialiased (phase 11 part 4); the room-temperature Shockley knee read -37.3

@@ -23,7 +23,7 @@
 
 /**
  * @file benchmark_resampler.cpp
- * @brief Times one block through the DD-3's two resamplers at the slow clock.
+ * @brief Times one block through the DT-3's two resamplers at the slow clock.
  * @author Mustafa Garip
  */
 

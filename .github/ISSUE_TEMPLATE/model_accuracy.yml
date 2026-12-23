@@ -14,7 +14,7 @@ body:
     id: module
     attributes:
       label: Which model
-      placeholder: modules/nodes/mesa_mark2c
+      placeholder: modules/nodes/mark2k
     validations:
       required: true
 

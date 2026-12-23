@@ -87,7 +87,7 @@ reused precompiled headers and unity batching to test targets.
 ### Alternatives set aside
 
 - **Disabling AVX2 or `-ffp-contract=off` on tests.** Rejected because `cmake/SushiDSPCompilerFlags.cmake`
-  documents that changing FMA contraction moves Jcm800 and TubeScreamer regression snapshots past
+  documents that changing FMA contraction moves Jmc80 and TubeDreamer regression snapshots past
   their `1e-5` tolerance; only LTO is dropped from tests.
 - **Removing `FetchContent` completely.** Rejected because CI and standalone machines without every
   GUI vcpkg port rely on the fallback path.

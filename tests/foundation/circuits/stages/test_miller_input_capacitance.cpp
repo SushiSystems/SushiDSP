@@ -59,7 +59,7 @@ namespace
             double ohms;
     };
 
-    // The first two rows are the figures Jcm800 reads for V1a and V1b; the last is the zero-gain sum with other capacitances.
+    // The first two rows are the figures Jmc80 reads for V1a and V1b; the last is the zero-gain sum with other capacitances.
     const CornerRow kCornerRows[] = {
         {"FirstStageGain", SushiDSP::K_TRIODE12_AX7_MILLER_CAPACITANCE, 55.432497, 100000.0},
         {"SecondStageGain", SushiDSP::K_TRIODE12_AX7_MILLER_CAPACITANCE, 7.774305, 100000.0},

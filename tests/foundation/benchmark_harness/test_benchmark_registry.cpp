@@ -84,9 +84,9 @@ TEST(Small_BenchmarkRegistry, BenchmarkRegistrySelectsEveryGroupWithoutArguments
 
 TEST(Small_BenchmarkRegistry, BenchmarkRegistrySelectsAGroupThatHoldsAnArgument)
 {
-    const char* argv[] = {"bench", "Screamer"};
-    EXPECT_TRUE(SushiDSP::bench::is_selected("TubeScreamerBlock", 2, argv));
-    EXPECT_FALSE(SushiDSP::bench::is_selected("Jcm800", 2, argv));
+    const char* argv[] = {"bench", "Dreamer"};
+    EXPECT_TRUE(SushiDSP::bench::is_selected("TubeDreamerBlock", 2, argv));
+    EXPECT_FALSE(SushiDSP::bench::is_selected("Jmc80", 2, argv));
 }
 
 TEST(Small_BenchmarkRegistry, BenchmarkRegistryRunsTheSelectedGroupsInNameOrder)

@@ -105,11 +105,11 @@ def test_test_passes_the_filter_as_a_ctest_name_regex(project):
     """--filter reaches ctest as -R, beside the size label and the configuration."""
     project.configure_tree("Debug")
 
-    assert project_svc.test(None, (TestLabel.SMALL,), filter="Jcm800.*",
+    assert project_svc.test(None, (TestLabel.SMALL,), filter="Jmc80.*",
         workspace=project.workspace) == 0
 
     ctest = project.commands[-1]
-    assert ctest[ctest.index("-R") + 1] == "Jcm800.*"
+    assert ctest[ctest.index("-R") + 1] == "Jmc80.*"
     assert ctest[ctest.index("-L") + 1] == "^(small)$"
     assert "--output-junit" in ctest
     assert ctest[ctest.index("-C") + 1] == "Debug"

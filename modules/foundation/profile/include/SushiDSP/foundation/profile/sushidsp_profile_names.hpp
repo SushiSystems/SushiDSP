@@ -131,125 +131,125 @@ namespace SushiDSP::profile::names
 
     /// @brief The counter of samples an output clamp cut or found non-finite.
     inline constexpr const char* K_CLAMPED_COUNTER = "output.clamped";
-    /// @brief Holds the names of the regions of the JCM800 node.
-    namespace jcm800
+    /// @brief Holds the names of the regions of the JMC 80 node.
+    namespace jmc80
     {
-        /// @brief The group of the JCM800 regions.
-        inline constexpr const char* K_GROUP = "Jcm800";
+        /// @brief The group of the JMC 80 regions.
+        inline constexpr const char* K_GROUP = "Jmc80";
 
         /// @brief The zone around the input scale and the stages before the oversampler.
-        inline constexpr const char* K_INPUT_ZONE = "jcm800.input";
+        inline constexpr const char* K_INPUT_ZONE = "jmc80.input";
 
         /// @brief The zone around the upsampler.
-        inline constexpr const char* K_UPSAMPLE_ZONE = "jcm800.upsample";
+        inline constexpr const char* K_UPSAMPLE_ZONE = "jmc80.upsample";
 
         /// @brief The zone around the oversampled loop of every stage.
-        inline constexpr const char* K_LOOP_ZONE = "jcm800.oversampled_loop";
+        inline constexpr const char* K_LOOP_ZONE = "jmc80.oversampled_loop";
 
         /// @brief The zone around the decimator.
-        inline constexpr const char* K_DOWNSAMPLE_ZONE = "jcm800.downsample";
+        inline constexpr const char* K_DOWNSAMPLE_ZONE = "jmc80.downsample";
 
         /// @brief The zone around the linear stages after the decimator.
-        inline constexpr const char* K_POST_ZONE = "jcm800.post";
+        inline constexpr const char* K_POST_ZONE = "jmc80.post";
 
         /// @brief The zone around the output clamp.
-        inline constexpr const char* K_CLAMP_ZONE = "jcm800.clamp";
-    } // namespace jcm800
+        inline constexpr const char* K_CLAMP_ZONE = "jmc80.clamp";
+    } // namespace jmc80
 
-    /// @brief Holds the names of the regions of the Peavey 5150 node.
-    namespace peavey5150
+    /// @brief Holds the names of the regions of the 5051 node.
+    namespace amp5051
     {
-        /// @brief The group of the Peavey 5150 regions.
-        inline constexpr const char* K_GROUP = "Peavey5150";
+        /// @brief The group of the 5051 regions.
+        inline constexpr const char* K_GROUP = "Amp5051";
 
         /// @brief The zone around the input scale and the stages before the oversampler.
-        inline constexpr const char* K_INPUT_ZONE = "peavey5150.input";
+        inline constexpr const char* K_INPUT_ZONE = "amp5051.input";
 
         /// @brief The zone around the upsampler.
-        inline constexpr const char* K_UPSAMPLE_ZONE = "peavey5150.upsample";
+        inline constexpr const char* K_UPSAMPLE_ZONE = "amp5051.upsample";
 
         /// @brief The zone around the oversampled loop of every stage.
-        inline constexpr const char* K_LOOP_ZONE = "peavey5150.oversampled_loop";
+        inline constexpr const char* K_LOOP_ZONE = "amp5051.oversampled_loop";
 
         /// @brief The zone around the decimator.
-        inline constexpr const char* K_DOWNSAMPLE_ZONE = "peavey5150.downsample";
+        inline constexpr const char* K_DOWNSAMPLE_ZONE = "amp5051.downsample";
 
         /// @brief The zone around the linear stages after the decimator.
-        inline constexpr const char* K_POST_ZONE = "peavey5150.post";
+        inline constexpr const char* K_POST_ZONE = "amp5051.post";
 
         /// @brief The zone around the output clamp.
-        inline constexpr const char* K_CLAMP_ZONE = "peavey5150.clamp";
-    } // namespace peavey5150
+        inline constexpr const char* K_CLAMP_ZONE = "amp5051.clamp";
+    } // namespace amp5051
 
-    /// @brief Holds the names of the regions of the Mesa Mark IIC+ node.
-    namespace mesa_mark2c
+    /// @brief Holds the names of the regions of the Mark IIK node.
+    namespace mark2k
     {
-        /// @brief The group of the Mesa Mark IIC+ regions.
-        inline constexpr const char* K_GROUP = "MesaMark2c";
+        /// @brief The group of the Mark IIK regions.
+        inline constexpr const char* K_GROUP = "Mark2k";
 
         /// @brief The zone around the input scale and the stages before the oversampler.
-        inline constexpr const char* K_INPUT_ZONE = "mesa_mark2c.input";
+        inline constexpr const char* K_INPUT_ZONE = "mark2k.input";
 
         /// @brief The zone around the upsampler.
-        inline constexpr const char* K_UPSAMPLE_ZONE = "mesa_mark2c.upsample";
+        inline constexpr const char* K_UPSAMPLE_ZONE = "mark2k.upsample";
 
         /// @brief The zone around the oversampled loop of every stage.
-        inline constexpr const char* K_LOOP_ZONE = "mesa_mark2c.oversampled_loop";
+        inline constexpr const char* K_LOOP_ZONE = "mark2k.oversampled_loop";
 
         /// @brief The zone around the decimator.
-        inline constexpr const char* K_DOWNSAMPLE_ZONE = "mesa_mark2c.downsample";
+        inline constexpr const char* K_DOWNSAMPLE_ZONE = "mark2k.downsample";
 
         /// @brief The zone around the linear stages after the decimator.
-        inline constexpr const char* K_POST_ZONE = "mesa_mark2c.post";
+        inline constexpr const char* K_POST_ZONE = "mark2k.post";
 
         /// @brief The zone around the output clamp.
-        inline constexpr const char* K_CLAMP_ZONE = "mesa_mark2c.clamp";
-    } // namespace mesa_mark2c
+        inline constexpr const char* K_CLAMP_ZONE = "mark2k.clamp";
+    } // namespace mark2k
 
-    /// @brief Holds the names of the regions of the Diezel VH4 node.
-    namespace diezel_vh4
+    /// @brief Holds the names of the regions of the HV-4 node.
+    namespace hv4
     {
-        /// @brief The group of the Diezel VH4 regions.
-        inline constexpr const char* K_GROUP = "DiezelVh4";
+        /// @brief The group of the HV-4 regions.
+        inline constexpr const char* K_GROUP = "Hv4";
 
         /// @brief The zone around the input scale and the stages before the oversampler.
-        inline constexpr const char* K_INPUT_ZONE = "diezel_vh4.input";
+        inline constexpr const char* K_INPUT_ZONE = "hv4.input";
 
         /// @brief The zone around the upsampler.
-        inline constexpr const char* K_UPSAMPLE_ZONE = "diezel_vh4.upsample";
+        inline constexpr const char* K_UPSAMPLE_ZONE = "hv4.upsample";
 
         /// @brief The zone around the oversampled loop of every stage.
-        inline constexpr const char* K_LOOP_ZONE = "diezel_vh4.oversampled_loop";
+        inline constexpr const char* K_LOOP_ZONE = "hv4.oversampled_loop";
 
         /// @brief The zone around the decimator.
-        inline constexpr const char* K_DOWNSAMPLE_ZONE = "diezel_vh4.downsample";
+        inline constexpr const char* K_DOWNSAMPLE_ZONE = "hv4.downsample";
 
         /// @brief The zone around the linear stages after the decimator.
-        inline constexpr const char* K_POST_ZONE = "diezel_vh4.post";
+        inline constexpr const char* K_POST_ZONE = "hv4.post";
 
         /// @brief The zone around the output clamp.
-        inline constexpr const char* K_CLAMP_ZONE = "diezel_vh4.clamp";
-    } // namespace diezel_vh4
+        inline constexpr const char* K_CLAMP_ZONE = "hv4.clamp";
+    } // namespace hv4
 
-    /// @brief Holds the names of the regions of the Tube Screamer node.
-    namespace tubescreamer
+    /// @brief Holds the names of the regions of the Tube Dreamer node.
+    namespace tubedreamer
     {
-        /// @brief The group of the Tube Screamer regions.
-        inline constexpr const char* K_GROUP = "TubeScreamer";
+        /// @brief The group of the Tube Dreamer regions.
+        inline constexpr const char* K_GROUP = "TubeDreamer";
 
         /// @brief The zone around the input scale.
-        inline constexpr const char* K_INPUT_ZONE = "tubescreamer.input";
+        inline constexpr const char* K_INPUT_ZONE = "tubedreamer.input";
 
         /// @brief The zone around the upsampler.
-        inline constexpr const char* K_UPSAMPLE_ZONE = "tubescreamer.upsample";
+        inline constexpr const char* K_UPSAMPLE_ZONE = "tubedreamer.upsample";
 
         /// @brief The zone around the clip and tone blocks run per oversampled sample.
-        inline constexpr const char* K_LOOP_ZONE = "tubescreamer.oversampled_loop";
+        inline constexpr const char* K_LOOP_ZONE = "tubedreamer.oversampled_loop";
 
         /// @brief The zone around the decimator.
-        inline constexpr const char* K_DOWNSAMPLE_ZONE = "tubescreamer.downsample";
+        inline constexpr const char* K_DOWNSAMPLE_ZONE = "tubedreamer.downsample";
 
         /// @brief The zone around the level gain.
-        inline constexpr const char* K_OUTPUT_ZONE = "tubescreamer.output";
-    } // namespace tubescreamer
+        inline constexpr const char* K_OUTPUT_ZONE = "tubedreamer.output";
+    } // namespace tubedreamer
 } // namespace SushiDSP::profile::names

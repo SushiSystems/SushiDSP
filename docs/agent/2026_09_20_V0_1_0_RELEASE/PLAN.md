@@ -1,9 +1,9 @@
-# Plan: the Mark IIC+ model, the SOLID debt, and v0.1.0
+# Plan: the Mark IIK model, the SOLID debt, and v0.1.0
 
 **Status:** Open — phase A waits on the bench, RW-41 and RW-43.
 **Designs:** SUSHIDSP
 
-The owner's hard requirement for v0.1.0 is the accuracy of the Mesa/Boogie Mark IIC+ model. This
+The owner's hard requirement for v0.1.0 is the accuracy of the Mark IIK model. This
 plan puts that first, then pays the SOLID debt the audit found, then clears the release blockers.
 Three phases, in that order, because phase B changes the interfaces phase A writes against and
 phase C describes what A and B leave behind.
@@ -13,20 +13,20 @@ phase C describes what A and B leave behind.
 ## A correction to the audit
 
 The audit reported the graphic equaliser's band centres as a defect: 71.5, 371.8, 979.5, 1576 and
-4823 Hz in `MesaMark2c.cpp:155-157` against the panel's 80, 240, 750, 2200 and 6600 Hz. That
+4823 Hz in `Mark2k.cpp:155-157` against the panel's 80, 240, 750, 2200 and 6600 Hz. That
 reading was wrong. Dossier §4.2 states that the panel labels are wrong on the amp itself, by 11 %
-to 37 %, and that three of the five derived centres land on the Mark IV's independently measured
+to 37 %, and that three of the five derived centres land on the successor's independently measured
 values to three digits. The code matches the dossier; the labels do not match the hardware.
 
 Two of the five centres were wrong all the same, for a reason neither the audit nor the dossier
 could see: S1's scan gives the first and third bands 1.5 H and 0.12 H, and jrb32's traced schematic
 gives them 1.0 H and 0.22 H. On the traced values all five centres land on S6's independently
-derived Mark IV figures, so the corrected set is in the code and `REPORT.md` carries the reading.
+derived successor figures, so the corrected set is in the code and `REPORT.md` carries the reading.
 The remaining defect is the one §4.2 names — each band is a fixed biquad at the trap's own
 resonance, and "the table gives the trap, not the curve" — and A4 below says why it stands.
 
 One more correction, this time to the dossier. Its §8 item 24 says the module applies Master 1
-after the power section, where S1 draws it at node F; `MesaMark2c.cpp:476-479` already puts it at
+after the power section, where S1 draws it at node F; `Mark2k.cpp:476-479` already puts it at
 node F, between V2B's coupling capacitor and the equaliser. The commit that moved it did not close
 the item. Every task below was checked against the source before it was written, which is why the
 audit's read of the equaliser centres and the dossier's read of Master 1 both appear here as
@@ -47,7 +47,7 @@ Two of the twelve carry most of the audible weight:
   by 26.5 dB, and the dossier's own probe reads 9.6 % THD one way and 0.2 % the other at the clean
   end.
 
-Item 15 is the one that matters most and is the least fixable: no bench measurement of a Mark IIC+
+Item 15 is the one that matters most and is the least fixable: no bench measurement of a Mark IIK
 appears to have been published, ever. The model ships calibrated against arithmetic.
 
 Task A1 writes every one of them into the module README as a named assumption with its §8 number,
@@ -57,16 +57,16 @@ listed.
 
 ---
 
-## Phase A — the Mark IIC+ model
+## Phase A — the Mark IIK model
 
 ### A1. The assumption ledger
 
-Add a table to `modules/nodes/mesa_mark2c/README.md` listing every constant in `MesaMark2c.cpp` that is
+Add a table to `modules/nodes/mark2k/README.md` listing every constant in `Mark2k.cpp` that is
 not read off S1, with what it is, where it came from, and the §8 item that would settle it. Add
 the fifteen bench-blocked questions to `REMAINING_WORK.md` as one section, and close §8 items 19,
 20 and 24, which the loop-network commit already answered.
 
-*Acceptance:* every numeric literal in `MesaMark2c.cpp` either cites a dossier section in its
+*Acceptance:* every numeric literal in `Mark2k.cpp` either cites a dossier section in its
 comment or appears in the README table. *Build:* `sd check`.
 
 ### A2. The FMV stack becomes a netlist
@@ -74,7 +74,7 @@ comment or appears in the README table. *Build:* `sd check`.
 `FmvToneStack::recompute` carries a hand-derived third-order closed form that assumes an ideal
 source and an open output (`src/circuits/FmvToneStack.cpp:76-89`). The repository already solves
 circuits from netlists: `include/SushiDSP/math/dk/DkNetlist.hpp` stamps resistors, capacitors,
-inductors and potentiometers, re-derives its matrices when a wiper moves, and the TubeScreamer runs
+inductors and potentiometers, re-derives its matrices when a wiper moves, and the TubeDreamer runs
 on it in production. Declare the stack as a netlist on that brick, with the source and load
 resistors as ordinary elements, and the hand algebra goes.
 
@@ -91,7 +91,7 @@ in ── R4 ── S ── C2 ── 3 ──[ bass rheostat l·R2 ]── M �
 load absent, at the 480 points above, with the closed form kept in the test as the reference.
 *Build:* `sd test`.
 
-### A3. The IIC+ feeds its real impedances
+### A3. The IIK feeds its real impedances
 
 The stack hangs on V1A's plate and is loaded by Volume 1's 1 M, and the model gives it neither.
 Measured on the verified netlist with a 44 kohm source and a 1 M load: the level drops 4.13 dB at
@@ -121,7 +121,7 @@ the other half is four transistors, which is a Newton solve with its own operati
 convergence behaviour on the audio thread and its own reference to be checked against. That is a
 task beside A2, not a step after A5, and 0.1.0 does not wait for it.
 
-What the audit and this plan both got wrong about the code: `MesaMark2c.cpp:158` already passes five
+What the audit and this plan both got wrong about the code: `Mark2k.cpp:158` already passes five
 per-band Q values derived from the real components, not one figure.
 
 *Status:* unblocked the same day and still unbuilt. jrb32's traced schematic came down as a vector
@@ -129,7 +129,7 @@ PDF and draws the active stage in full, which closes §8 item 11; it also correc
 trap inductors, and those two band centres are now in the code
 (`REPORT.md`). What remains is the work itself: four transistors are a Newton solve of their
 own size, not an afternoon on top of A5. The five biquads ship in 0.1.0 and
-`modules/nodes/mesa_mark2c/README.md` says so.
+`modules/nodes/mark2k/README.md` says so.
 
 ### A5. A real negative-feedback loop, and presence inside it
 
@@ -156,20 +156,20 @@ transformer stage works in units, so `kTapToFeedbackVolts` stands in until one c
 *Acceptance:* the DK solve nulls against the same ladder solved by hand within 0.05 dB at four
 frequencies and four presence positions. *Build:* `sd test`.
 
-### A6. The JCM800 borrowings go
+### A6. The JMC 80 borrowings go
 
 The output transformer's 60 Hz and 8 kHz corners (`:179-180`), the sag model and `kEl34`'s
-`source_resistance_ohms` and `cathode_bias_volts` convention all came from the JCM800. Derive what
+`source_resistance_ohms` and `cathode_bias_volts` convention all came from the JMC 80. Derive what
 §7 supports from the dossier's assumed 3.4 kohm Raa, mark the Raa as the assumption it is, and
-close §8 item 4 by reading the JCM800 dossier.
+close §8 item 4 by reading the JMC 80 dossier.
 
-*Acceptance:* no comment in `MesaMark2c.cpp` cites `modules/jcm800`; every remaining stand-in is
+*Acceptance:* no comment in `Mark2k.cpp` cites `modules/jmc80`; every remaining stand-in is
 in A1's table. *Build:* `sd test`.
 
 ### A7. Coefficients move within the block
 
 `prepare()` and the parameter path rebuild filter coefficients once per block
-(`MesaMark2c.cpp:684-732`), so a slider sweep steps at block boundaries. Smooth the coefficient
+(`Mark2k.cpp:684-732`), so a slider sweep steps at block boundaries. Smooth the coefficient
 targets per sample.
 
 *Acceptance:* a test sweeps the 80 Hz slider across a block boundary and the sample-to-sample
@@ -185,10 +185,10 @@ equaliser's OUT / IN / AUTO positions, and CLASS A.
 
 ### A9. Calibration, then the owner's ears
 
-Re-calibrate Master 1's dB range against the new loop gain. The JCM800's tone is an ear-verified
+Re-calibrate Master 1's dB range against the new loop gain. The JMC 80's tone is an ear-verified
 anchor and nothing in A2 through A8 may move it.
 
-*Acceptance:* the JCM800's golden tests are byte-identical; the IIC+ at Master 1 noon lands on the
+*Acceptance:* the JMC 80's golden tests are byte-identical; the IIK at Master 1 noon lands on the
 calibration target. *Build:* `sd test`. The listening pass is the owner's, on request.
 
 ---
@@ -197,11 +197,11 @@ calibration target. *Build:* `sd test`. The listening pass is the owner's, on re
 
 ### B1. One parameter table per node
 
-A node's parameters live in three places today: the `strcmp` chain in `Jcm800.cpp:538-558`, the
+A node's parameters live in three places today: the `strcmp` chain in `Jmc80.cpp:538-558`, the
 index switch beside it, and `PanelLibrary.cpp:34-133`. One declarative table — name, index,
 range, unit, default — feeds all three.
 
-*Acceptance:* both of `Jcm800`'s dispatch bodies are gone and a new parameter is one row.
+*Acceptance:* both of `Jmc80`'s dispatch bodies are gone and a new parameter is one row.
 *Build:* `sd test`.
 
 ### B2. Adding an amp adds a file
@@ -232,14 +232,14 @@ It moves under `src/`.
 
 `IAudioNode`'s `const char*` overload is control-thread only and its `uint16_t` overload is
 audio-thread only, and the signatures say neither. Rename both to carry the contract, and fix the
-dead `Jcm800::set_cabinet()` reference at `IAudioNode.hpp:92`.
+dead `Jmc80::set_cabinet()` reference at `IAudioNode.hpp:92`.
 
 *Acceptance:* no call site uses the old names; the RT-safety traps still pass. *Build:* `sd test`.
 
 ### B7. The copied amp skeleton becomes bricks
 
-`Peavey5150.cpp:177-208`, `MesaMark2c.cpp:167` and `DiezelVh4.cpp:180` carry comments saying their
-code was adopted from `Jcm800.cpp`. Extract the coupling-pole helper, the output clamp and the
+`Amp5051.cpp:177-208`, `Mark2k.cpp:167` and `Hv4.cpp:180` carry comments saying their
+code was adopted from `Jmc80.cpp`. Extract the coupling-pole helper, the output clamp and the
 oversampling harness into named units and delete the copies.
 
 *Acceptance:* no source comment in any amp module names another amp module. *Build:* `sd test`.
@@ -289,7 +289,7 @@ Each of C1 through C6 closes with `sd check`.
 4. **C5.** The `cli` job leaves CI. A public clone builds green and the `sushicore` check stays
    local.
 5. **The solvers.** `FmvToneStack` and `GraphicEqualizer` both become netlists on
-   `math/dk`, the brick the TubeScreamer already runs on. The closed form stays in the tests as
+   `math/dk`, the brick the TubeDreamer already runs on. The closed form stays in the tests as
    the reference the netlist must reproduce. The tone stack landed in A2. The equaliser half of
    this decision cannot be carried out on the sources the repository has; A4 says why.
 6. **Tiers.** `modules/` grows tier folders, so `rule_upward_includes` has a direction to enforce.

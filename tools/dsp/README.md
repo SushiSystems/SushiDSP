@@ -68,7 +68,7 @@ normalised.
 `HALF_WIDTH` is 34 zero crossings each side, not the plan's 32. 33 clears -100 dB with only
 0.08 dB of margin at the true worst frequency, and 34 gives about 0.45 dB. The ruling on the
 stopband conflict is Task 1.1 of
-the dr1 dr2 resampler and dd3 plan in the version history.
+the dr1 dr2 resampler and dt3 plan in the version history.
 
 In `design`, the last table entry (t equal to `HALF_WIDTH`) sits at the Kaiser window's tapered
 edge and is already negligible. It is the interpolator's outermost table point, so it is forced

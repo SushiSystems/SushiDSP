@@ -1,7 +1,7 @@
 # Bundled cabinet impulse response
 
 `sushidsp_host_gui` looks for `assets/ir/default_4x12.wav` next to its executable on startup and
-installs it on every JCM800 slot it creates. The build copies this directory beside the
+installs it in every cabinet a person places. The build copies this directory beside the
 executable, so dropping the file here is enough.
 
 ## Requirements for `default_4x12.wav`
@@ -18,7 +18,6 @@ Record the source and its licence here when you add the file.
 
 ## Not present?
 
-Amplifier slots start without a cabinet and the host prints nothing; a file that is present but
-fails to load is still reported on stderr. Any IR can still be
-loaded at runtime from the "Cabinet IR path" field on a JCM800 slot, and the path is saved into
-the preset.
+A cabinet with no response passes the amplifier's sound on unfiltered, and the host prints nothing.
+A file that is present but fails to load is reported in the log. Any response can be chosen at run
+time in the cabinet's panel, and the preset keeps its path.

@@ -1,6 +1,6 @@
 # `applications/host_asio`: the live ASIO host
 
-`sushidsp_host_asio` plays a guitar through the Tube Screamer and the JCM800 on an ASIO driver
+`sushidsp_host_asio` plays a guitar through the Tube Dreamer and the JMC 80 on an ASIO driver
 until Enter is pressed. It takes the driver's name, `--input=L|R`, `--output=L|R|stereo` and an
 optional cabinet impulse response; run with no arguments, it lists the registered drivers.
 
@@ -10,7 +10,7 @@ The device is always opened with two inputs and two outputs, whatever
 `--input` and `--output` say. A guitar wired to the right input (`--input=R`) and a stereo
 output both then have a real ASIO channel to read from or write to.
 
-The rig holds no `SineToneNode`. `tube_screamer_handle` has no upstream
+The rig holds no `SineToneNode`. `tube_dreamer_handle` has no upstream
 edge, and `RigGraph` feeds a root node the device's own live input.
 
 The amplifier does not host a cabinet. `sushidsp.cabinet` is a standalone node
@@ -32,5 +32,5 @@ output and does not go through the logger.
 
 ## Dependencies
 
-Links `SushiDSP::sushi_dsp_asio`, `SushiDSP::tubescreamer`, `SushiDSP::jcm800` and
+Links `SushiDSP::sushi_dsp_asio`, `SushiDSP::tubedreamer`, `SushiDSP::jmc80` and
 `SushiDSP::cabinet`.

@@ -46,10 +46,10 @@ namespace
 {
     constexpr double K_PI = 3.14159265358979323846;
 
-    /// @brief The rate the leg runs at inside the Mark IIC+, 48 kHz eight times oversampled.
+    /// @brief The rate the leg runs at inside the Mark IIK, 48 kHz eight times oversampled.
     constexpr double K_RATE = 384000.0;
 
-    /// @brief What the Mark IIC+'s inverter presents at the tail node.
+    /// @brief What the Mark IIK's inverter presents at the tail node.
     constexpr float K_TAIL_IMPEDANCE_OHMS = 1068.5f;
 
     /// @brief Measures the leg's gain by projecting its output onto the drive.
@@ -134,7 +134,7 @@ namespace
     double analytic_gain_db(double frequency_hz, double presence)
     {
         constexpr std::size_t K_SPLIT = 0, K_DIVIDER = 1, K_GRID = 2, K_TAIL = 3;
-        const SushiDSP::PowerAmpFeedbackComponents& c = SushiDSP::K_MARK2C_FEEDBACK;
+        const SushiDSP::PowerAmpFeedbackComponents& c = SushiDSP::K_MARK2K_FEEDBACK;
         const std::complex<double> s(0.0, 2.0 * K_PI * frequency_hz);
         const std::complex<double> shaping_admittance =
             1.0 / static_cast<double>(c.shaping_resistor_ohms) + s * static_cast<double>(c.shaping_capacitor_farads);
@@ -209,10 +209,10 @@ namespace
         {"PresenceFullAt3kHz", 1.0, 3000.0},     {"PresenceFullAt10kHz", 1.0, 10000.0},
     };
 
-    /// @brief Builds a leg with the Mark IIC+ values and the inverter's tail impedance.
+    /// @brief Builds a leg with the Mark IIK values and the inverter's tail impedance.
     SushiDSP::PowerAmpFeedback make_leg()
     {
-        return SushiDSP::PowerAmpFeedback(K_RATE, SushiDSP::K_MARK2C_FEEDBACK,
+        return SushiDSP::PowerAmpFeedback(K_RATE, SushiDSP::K_MARK2K_FEEDBACK,
                                           SushiDSP::PowerAmpFeedbackTermination{K_TAIL_IMPEDANCE_OHMS});
     }
 
@@ -221,7 +221,7 @@ namespace
     {
         try
         {
-            SushiDSP::PowerAmpFeedback leg(0.0, SushiDSP::K_MARK2C_FEEDBACK);
+            SushiDSP::PowerAmpFeedback leg(0.0, SushiDSP::K_MARK2K_FEEDBACK);
         }
         catch (const std::runtime_error&)
         {
@@ -250,7 +250,7 @@ INSTANTIATE_TEST_SUITE_P(Settings, Small_PowerAmpFeedbackLadder, ::testing::Valu
 
 TEST(Small_PowerAmpFeedback, PowerAmpFeedbackThrowsWhenTheDerivationFails)
 {
-    EXPECT_THROW(SushiDSP::PowerAmpFeedback(0.0, SushiDSP::K_MARK2C_FEEDBACK), std::runtime_error);
+    EXPECT_THROW(SushiDSP::PowerAmpFeedback(0.0, SushiDSP::K_MARK2K_FEEDBACK), std::runtime_error);
 }
 
 TEST(Small_PowerAmpFeedback, PowerAmpFeedbackLogsOneErrorWhenTheDerivationFails)

@@ -190,13 +190,13 @@ def test_test_hands_the_filter_to_the_project_service(project):
     project.configure_tree("Debug")
     runner = CliRunner()
 
-    assert runner.invoke(app, ["test", "-f", "Jcm800.*"], obj=project.workspace).exit_code == 0
+    assert runner.invoke(app, ["test", "-f", "Jmc80.*"], obj=project.workspace).exit_code == 0
     assert runner.invoke(app, ["test", "--filter", "A"], obj=project.workspace).exit_code == 0
     assert runner.invoke(app, ["test"], obj=project.workspace).exit_code == 0
 
     ctests = [command for command in project.commands if "-L" in command]
     assert [command[command.index("-R") + 1] if "-R" in command else None
-            for command in ctests] == ["Jcm800.*", "A", None]
+            for command in ctests] == ["Jmc80.*", "A", None]
 
 
 def _launches(project) -> list[list[str]]:

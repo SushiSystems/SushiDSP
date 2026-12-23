@@ -23,7 +23,7 @@
 
 /**
  * @file test_fmv_tone_stack.cpp
- * @brief Nulls FmvToneStack against the jcm_fmv AC sweep and checks its knob extremes.
+ * @brief Nulls FmvToneStack against the jmc_fmv AC sweep and checks its knob extremes.
  * @author Mustafa Garip & Sushi Systems
  */
 
@@ -50,15 +50,18 @@ namespace
     const double kU = TestSupport::unit_roundoff<float>();
     const double kUDouble = TestSupport::unit_roundoff<double>();
 
-    /// @brief The gain error in decibels of the measurement itself: the input and the output are floats, so the projection carries 8 u of relative error, and 20 / ln 10 turns a relative error into decibels. The one-second settle leaves e^(-1 s / tau) of the start, with tau at most the sum of the resistors times the sum of the capacitors, 28.7 ms, which is 1e-15 and below this.
+    /// @brief The gain error in decibels of the measurement itself: the input and the output are floats, so the projection carries 8 u of relative error, and 20 / ln 10 turns a relative error into decibels. The settle leaves e^(-t / tau) of the start, with tau at most the sum of the resistors times the sum of the capacitors: 28.7 ms for the JMC 80 deck, so half a second leaves 3e-8, half a float rounding and below this.
     const double kMeasurementDb = 8.686 * 8.0 * kU;
+
+    /// @brief How long the JMC 80 deck runs before it is read, in seconds: 17 of its slowest time constant.
+    constexpr double K_JMC80_SETTLE_S = 0.5;
 
     /// @brief The rounding of the six digits the SPICE sweep prints, in decibels.
     constexpr double K_SPICE_PRINT_DB = 1e-6;
 
     /// @brief The characterised distance of the committed LTspice sweep from the exact solution of its own netlist, in decibels; not derived.
     ///
-    /// An independent nodal solve of docs/reference/spice/jcm_fmv/jcm_fmv.asc, in double, differs from the sweep by up to 0.0142 dB
+    /// An independent nodal solve of docs/reference/spice/jmc_fmv/jmc_fmv.asc, in double, differs from the sweep by up to 0.0142 dB
     /// (middle at one tenth; 0.0046 and 0.0027 at the other two) and agrees with the stack to its own warp and measurement bound,
     /// so the distance belongs to the sweep's solver, not to the stack. It does not follow the printed frequency by a shift of the
     /// axis. The value is that largest distance, 0.0142 dB, rounded up to 0.015 dB.
@@ -74,11 +77,13 @@ namespace
     /// @param stack The section, left with its state at the end of the run.
     /// @param sample_rate The rate the section runs at, in hertz.
     /// @param frequency_hz The drive frequency.
+    /// @param settle_seconds How long the section runs before it is read.
     /// @return The gain in decibels.
-    double steady_gain_db(SushiDSP::FmvToneStack& stack, double sample_rate, double frequency_hz)
+    double steady_gain_db(SushiDSP::FmvToneStack& stack, double sample_rate, double frequency_hz,
+                          double settle_seconds = 1.0)
     {
         // A whole number of cycles keeps the single-bin projection free of leakage.
-        const long long settle = static_cast<long long>(sample_rate);
+        const long long settle = static_cast<long long>(settle_seconds * sample_rate);
         const double cycles = std::ceil(0.25 * frequency_hz);
         const long long measure = static_cast<long long>(std::llround(cycles * sample_rate / frequency_hz));
 
@@ -200,10 +205,10 @@ namespace
         return std::string(info.param.name);
     }
 
-    /// @brief Builds a stack with the JCM 2203 values at a row's knob positions.
+    /// @brief Builds a stack with the JMC JMC 80 values at a row's knob positions.
     SushiDSP::FmvToneStack stack_at(double sample_rate, const Knobs& knobs)
     {
-        SushiDSP::FmvToneStack stack(sample_rate, SushiDSP::K_JCM2203_TONE_STACK);
+        SushiDSP::FmvToneStack stack(sample_rate, SushiDSP::K_JMC80_TONE_STACK);
         stack.set_treble(knobs.treble);
         stack.set_bass(knobs.bass);
         stack.set_middle(knobs.middle);
@@ -258,12 +263,12 @@ namespace
         for (const double f : frequencies)
         {
             stack.reset();
-            const double reference = closed_form_gain_db(SushiDSP::K_JCM2203_TONE_STACK, knobs.treble, knobs.bass,
+            const double reference = closed_form_gain_db(SushiDSP::K_JMC80_TONE_STACK, knobs.treble, knobs.bass,
                                                          knobs.middle, f);
-            const double slope = slope_db_per_neper(SushiDSP::K_JCM2203_TONE_STACK, knobs.treble, knobs.bass,
+            const double slope = slope_db_per_neper(SushiDSP::K_JMC80_TONE_STACK, knobs.treble, knobs.bass,
                                                     knobs.middle, f);
             EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_error(
-                steady_gain_db(stack, K_SAMPLE_RATE, f), reference,
+                steady_gain_db(stack, K_SAMPLE_RATE, f, K_JMC80_SETTLE_S), reference,
                 warp_bound_db(slope, f, K_SAMPLE_RATE) + kMeasurementDb)))
                 << "at " << f << " Hz";
         }
@@ -275,7 +280,7 @@ namespace
     void expect_matches_the_spice_sweep(int setting, const Knobs& knobs)
     {
         constexpr double K_SAMPLE_RATE = 192000.0;
-        const auto sweep = SushiDSP::measure::load_ac_csv(spice_path("jcm_fmv", "ac"));
+        const auto sweep = SushiDSP::measure::load_ac_csv(spice_path("jmc_fmv", "ac"));
         std::vector<double> frequencies;
         std::vector<double> levels;
         for (std::size_t row = 0; row < sweep.frequency_hz.size(); ++row)
@@ -295,15 +300,15 @@ namespace
             const double slope = (levels[high] - levels[low]) / std::log(frequencies[high] / frequencies[low]);
             stack.reset();
             EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_error(
-                steady_gain_db(stack, K_SAMPLE_RATE, frequencies[index]), levels[index],
+                steady_gain_db(stack, K_SAMPLE_RATE, frequencies[index], K_JMC80_SETTLE_S), levels[index],
                 warp_bound_db(slope, frequencies[index], K_SAMPLE_RATE) + kMeasurementDb + K_SPICE_PRINT_DB +
                     K_SPICE_SOLVER_DB)))
                 << "setting " << setting << " at " << frequencies[index] << " Hz";
         }
     }
 
-    /// @brief The component values of the Mark IIC+ deck, dossier section 4.1.
-    constexpr SushiDSP::FmvComponents K_MESA_COMPONENTS{250e-12f, 100e-9f, 47e-9f, 100e3f, 250e3f, 10e3f, 250e3f};
+    /// @brief The component values of the Mark IIK deck, dossier section 4.1.
+    constexpr SushiDSP::FmvComponents K_MARK2K_COMPONENTS{250e-12f, 100e-9f, 47e-9f, 100e3f, 250e3f, 10e3f, 250e3f};
 
     /// @brief The termination the loading rows share: V1A's 44 k plate impedance ahead of the deck and a 1 M volume pot across it.
     constexpr SushiDSP::FmvSourceLoad K_TERMINATION{44.0e3f, 1.0e6f};
@@ -316,7 +321,7 @@ namespace
             double expected_tilt_db;
     };
 
-    const Deck kDecks[] = {{"Jcm2203", &SushiDSP::K_JCM2203_TONE_STACK, 3.89}, {"MarkIICPlus", &K_MESA_COMPONENTS, 0.87}};
+    const Deck kDecks[] = {{"Jmc80", &SushiDSP::K_JMC80_TONE_STACK, 3.89}, {"MarkIIKPlus", &K_MARK2K_COMPONENTS, 0.87}};
 
     /// @brief Holds one deck and one probe frequency.
     struct DeckFrequency
@@ -327,9 +332,9 @@ namespace
     };
 
     const DeckFrequency kDeckFrequencies[] = {
-        {"Jcm2203At41Hz", &kDecks[0], 41.0},       {"Jcm2203At1kHz", &kDecks[0], 1000.0},
-        {"Jcm2203At10kHz", &kDecks[0], 10000.0},   {"MarkIICPlusAt41Hz", &kDecks[1], 41.0},
-        {"MarkIICPlusAt1kHz", &kDecks[1], 1000.0}, {"MarkIICPlusAt10kHz", &kDecks[1], 10000.0},
+        {"Jmc80At41Hz", &kDecks[0], 41.0},       {"Jmc80At1kHz", &kDecks[0], 1000.0},
+        {"Jmc80At10kHz", &kDecks[0], 10000.0},   {"MarkIIKPlusAt41Hz", &kDecks[1], 41.0},
+        {"MarkIIKPlusAt1kHz", &kDecks[1], 1000.0}, {"MarkIIKPlusAt10kHz", &kDecks[1], 10000.0},
     };
 
     /// @brief The loaded stack's gain minus the unloaded stack's at one frequency, at 192 kHz, in decibels.
@@ -362,7 +367,7 @@ namespace
     {
         try
         {
-            SushiDSP::FmvToneStack stack(0.0, SushiDSP::K_JCM2203_TONE_STACK);
+            SushiDSP::FmvToneStack stack(0.0, SushiDSP::K_JMC80_TONE_STACK);
         }
         catch (const std::runtime_error&)
         {
@@ -394,15 +399,15 @@ INSTANTIATE_TEST_SUITE_P(Settings, Medium_FmvToneStackSpice, ::testing::Values(0
 TEST(Small_FmvToneStack, FmvToneStackMidScoopDeepensAsMiddleCloses)
 {
     constexpr double K_SAMPLE_RATE = 48000.0;
-    SushiDSP::FmvToneStack open(K_SAMPLE_RATE, SushiDSP::K_JCM2203_TONE_STACK);
-    SushiDSP::FmvToneStack closed(K_SAMPLE_RATE, SushiDSP::K_JCM2203_TONE_STACK);
+    SushiDSP::FmvToneStack open(K_SAMPLE_RATE, SushiDSP::K_JMC80_TONE_STACK);
+    SushiDSP::FmvToneStack closed(K_SAMPLE_RATE, SushiDSP::K_JMC80_TONE_STACK);
     open.set_middle(0.9f);
     closed.set_middle(0.1f);
     // The closed form gives the scoop's depth; each measured level is within its warp bound of it.
-    const double expected_gap = closed_form_gain_db(SushiDSP::K_JCM2203_TONE_STACK, 0.5, 0.5, 0.9, 1000.0) -
-                                closed_form_gain_db(SushiDSP::K_JCM2203_TONE_STACK, 0.5, 0.5, 0.1, 1000.0);
-    const double bound = warp_bound_db(slope_db_per_neper(SushiDSP::K_JCM2203_TONE_STACK, 0.5, 0.5, 0.9, 1000.0), 1000.0, K_SAMPLE_RATE) +
-                         warp_bound_db(slope_db_per_neper(SushiDSP::K_JCM2203_TONE_STACK, 0.5, 0.5, 0.1, 1000.0), 1000.0, K_SAMPLE_RATE) +
+    const double expected_gap = closed_form_gain_db(SushiDSP::K_JMC80_TONE_STACK, 0.5, 0.5, 0.9, 1000.0) -
+                                closed_form_gain_db(SushiDSP::K_JMC80_TONE_STACK, 0.5, 0.5, 0.1, 1000.0);
+    const double bound = warp_bound_db(slope_db_per_neper(SushiDSP::K_JMC80_TONE_STACK, 0.5, 0.5, 0.9, 1000.0), 1000.0, K_SAMPLE_RATE) +
+                         warp_bound_db(slope_db_per_neper(SushiDSP::K_JMC80_TONE_STACK, 0.5, 0.5, 0.1, 1000.0), 1000.0, K_SAMPLE_RATE) +
                          2.0 * kMeasurementDb;
 
     const double measured_gap = steady_gain_db(open, K_SAMPLE_RATE, 1000.0) - steady_gain_db(closed, K_SAMPLE_RATE, 1000.0);
@@ -503,7 +508,7 @@ INSTANTIATE_TEST_SUITE_P(Decks, Small_FmvToneStackLoadingCost, ::testing::Values
 
 TEST(Small_FmvToneStack, FmvToneStackThrowsWhenTheDerivationFails)
 {
-    EXPECT_THROW(SushiDSP::FmvToneStack(0.0, SushiDSP::K_JCM2203_TONE_STACK), std::runtime_error);
+    EXPECT_THROW(SushiDSP::FmvToneStack(0.0, SushiDSP::K_JMC80_TONE_STACK), std::runtime_error);
 }
 
 TEST(Small_FmvToneStack, FmvToneStackLogsOneErrorWhenTheDerivationFails)
@@ -521,7 +526,7 @@ TEST(Small_FmvToneStack, FmvToneStackLogsOneErrorWhenTheDerivationFails)
 
 TEST(Medium_FmvToneStack, ProcessSamplePerformsNoHeapAllocation)
 {
-    SushiDSP::FmvToneStack stack(48000.0, SushiDSP::K_JCM2203_TONE_STACK);
+    SushiDSP::FmvToneStack stack(48000.0, SushiDSP::K_JMC80_TONE_STACK);
     stack.set_bass(0.3f);
     stack.set_middle(0.6f);
     stack.set_treble(0.9f);

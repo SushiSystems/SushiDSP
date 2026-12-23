@@ -90,8 +90,8 @@ namespace
 
 TEST(Small_SpiceBlockCompare, SpicePathNamesTheBlockFolderAndItsKind)
 {
-    EXPECT_EQ(SushiDSP::test_circuits::spice_path("ts_tone", "ac"),
-              std::string(SUSHIDSP_SPICE_DIR) + "/ts_tone/ts_tone_ac.csv");
+    EXPECT_EQ(SushiDSP::test_circuits::spice_path("td_tone", "ac"),
+              std::string(SUSHIDSP_SPICE_DIR) + "/td_tone/td_tone_ac.csv");
 }
 
 // Each section's normalised coefficients round by u_d, which the DC gain magnifies by the section's condition.

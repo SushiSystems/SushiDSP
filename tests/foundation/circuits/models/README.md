@@ -10,7 +10,7 @@ The three rows are hand-computed from Koren's law. The 15 printed digits and 64 
 
 mu = 11, kp = 60, kvb = 24, kg1 = 650, kg2 = 4500, kx = 1.35.
 
-(1) Vpk = 400, Vg2k = 400, Vg1k = -37  (a JCM800 idle point at -37 V fixed bias)
+(1) Vpk = 400, Vg2k = 400, Vg1k = -37  (a JMC 80 idle point at -37 V fixed bias)
 
 ```text
 u_arg = 60*(1/11 - 37/400) = -0.0954545454545452
@@ -171,7 +171,7 @@ current is far larger than the 1N914's at the same voltage.
 The whole point of the antiderivative is that its slope is the current, so a centred difference
 of it has to return the current the model itself reports. The sweep crosses both knees (+-1.8125
 V for the defaults), so it covers the Shockley branch and both quadratic extrapolations rather
-than only the range a Tube Screamer visits.
+than only the range a Tube Dreamer visits.
 
 ### `Small_SiliconDiodeKnee.AntiderivativeHasNoStepAcrossIt`
 

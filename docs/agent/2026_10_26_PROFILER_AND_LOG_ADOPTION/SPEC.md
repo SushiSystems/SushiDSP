@@ -53,17 +53,17 @@ Three levels of granularity exist in the code today.
 | --- | --- | --- | --- |
 | Track | `SessionRenderer::render` loop, `session_renderer.cpp:70-125`: lane read `:94`, graph `:104`, mix `:117-125`, recorder `:140`, metronome `:144` | about 5 per track, 8 tracks at most | under 1 µs |
 | Node | `RigGraph::process` calls each node at `modules/foundation/core/source/rig_graph.cpp:578`; the fan-in and fan-out sums between nodes are `:464-570` | one per node plus one for the gather | under 1 µs for a chain of ten |
-| Inside a node | `Jcm800::process`: bright cap `:317-320`, upsample `:322`, oversampled loop `:323-344`, downsample `:345-346`, post `:349-352`, clamp `:361` (`modules/nodes/jcm800/source/jcm800.cpp`) | 6 regions | negligible |
-| Inside the oversampled loop | 14 `process_sample` calls per oversampled sample, `jcm800.cpp:325-343`, 2048 samples a block (`jcm800.cpp:280`, factor 8 at `jcm800.hpp:166`) | 28,672 | 381 µs, computed |
+| Inside a node | `Jmc80::process`: bright cap `:317-320`, upsample `:322`, oversampled loop `:323-344`, downsample `:345-346`, post `:349-352`, clamp `:361` (`modules/nodes/jmc80/source/jmc80.cpp`) | 6 regions | negligible |
+| Inside the oversampled loop | 14 `process_sample` calls per oversampled sample, `jmc80.cpp:325-343`, 2048 samples a block (`jmc80.cpp:280`, factor 8 at `jmc80.hpp:166`) | 28,672 | 381 µs, computed |
 
 The 13.3 ns per recorded zone and 1.3 ns with the gate closed are SushiProfiler's own
-measurement (`SushiProfiler:docs/reference/CHANGELOG.md:35`). A JCM800 costs about 0.68 ms a block
-by the repository's figure (three JCM800s cost 2.03 ms, `docs/backlog/README.md:79`), so
+measurement (`SushiProfiler:docs/reference/CHANGELOG.md:35`). A JMC 80 costs about 0.68 ms a block
+by the repository's figure (three JMC 80s cost 2.03 ms, `docs/backlog/README.md:79`), so
 zones around every stage in the loop add 56 % and write 28,672 events against a default ring of
 65,536 events (`SushiProfiler:docs/design/PROFILER/CAPTURE_AND_SESSION.md`, configuration
 example), which fills in two and a third blocks. A per-stage zone inside the loop measures the
-zone, not the stage. The other amplifiers have the same shape (`peavey5150.cpp:547`,
-`mesa_mark2c.cpp:634`, `diezel_vh4.cpp:417` end in the same clamp; I read the loop of the JCM800
+zone, not the stage. The other amplifiers have the same shape (`amp5051.cpp:547`,
+`mark2k.cpp:634`, `hv4.cpp:417` end in the same clamp; I read the loop of the JMC 80
 only).
 
 What the code supports without restructuring: zones per node from `RigGraph::process`, named once
@@ -78,7 +78,7 @@ SushiDSP has four iterative solvers. Only the first is counted.
 
 | Solver | Where it runs | What is kept | Read by |
 | --- | --- | --- | --- |
-| `DkCircuit` with its `DampedNewtonSolver` | tube screamer clip stage, `modules/nodes/tubescreamer/include/SushiDSP/nodes/tubescreamer/tube_screamer_circuits.hpp:114`, called per oversampled sample at `modules/nodes/tubescreamer/source/tube_screamer.cpp:130` | `non_converged_samples_` `dk_circuit.hpp:285`, `nan_fallback_samples_` `:359`, `total_samples_` `:362`, worst iterations `damped_newton_solver.hpp:163-165,321-323`; plain integers (`dk_circuit.hpp:811-813`, `damped_newton_solver.hpp:347`) | only `solver_counters.hpp:40-49`, in the benchmark. `dk_block_node.hpp:66` resets them. |
+| `DkCircuit` with its `DampedNewtonSolver` | tube dreamer clip stage, `modules/nodes/tubedreamer/include/SushiDSP/nodes/tubedreamer/tube_dreamer_circuits.hpp:114`, called per oversampled sample at `modules/nodes/tubedreamer/source/tube_dreamer.cpp:130` | `non_converged_samples_` `dk_circuit.hpp:285`, `nan_fallback_samples_` `:359`, `total_samples_` `:362`, worst iterations `damped_newton_solver.hpp:163-165,321-323`; plain integers (`dk_circuit.hpp:811-813`, `damped_newton_solver.hpp:347`) | only `solver_counters.hpp:40-49`, in the benchmark. `dk_block_node.hpp:66` resets them. |
 | `NewtonRaphsonSolver::solve_joint` | the triode and pentode stages of every amplifier (`modules/foundation/circuits/source/stages/triode_stage.cpp:66-95`, `pentode_stage.cpp:100`) | nothing: it returns a `float` (`modules/foundation/math/include/SushiDSP/foundation/math/newton_raphson_solver.hpp:60-64,114`). Three exits are invisible: iteration cap `:81`, non-finite step `:94-97`, fixed point `:108-111` | nobody |
 | `BandResponseFit::fit` | publish path of the room, control thread | `Result{coefficients, worst_error_db}` only; cap of 8 steps `modules/nodes/room/source/band_response_fit.cpp:50,442`, exit on no accepted step `:475-478` | nobody. `docs/backlog/README.md:152-158` says it stops at the cap on about 60 % of fits |
 | Mode and tap enumeration | publish path | counts are cut at `K_MAX_MODES` (`modal_solver.cpp:363-373`) and `K_MAX_EARLY_TAPS` (`image_source_solver.cpp:393-396`) | nobody (section 3, class D) |
@@ -87,7 +87,7 @@ The `DkCircuit` instances of `FmvToneStack` and `PowerAmpFeedback` have no nonli
 (`DkCircuit<K_STATE_COUNT, 0, 1, 1>`, `modules/foundation/circuits/include/SushiDSP/foundation/circuits/fmv_tone_stack.hpp:116`,
 `power_amp_feedback.hpp:124`; the second parameter is the nonlinear count, as the benchmark's
 `DkCircuit<7, 2, 2, 1>` comment at `tests/foundation/math/dk/benchmark_dk_circuit.cpp` states), so
-no Newton solve runs in them. The tube screamer is the only production user of the counted
+no Newton solve runs in them. The tube dreamer is the only production user of the counted
 solver, and the amplifiers' own solver is the uncounted one.
 
 The counters are plain integers that the audio thread increments per sample. A thread that reads
@@ -134,14 +134,14 @@ returns 0 whenever a group ran. The budgets are therefore documentation. The 19 
 
 | Case | Budget printed | File:line |
 | --- | --- | --- |
-| Jcm800, Mesa Mark IIC+, Peavey 5150, Diezel VH4 | 1.5 ms | `tests/nodes/{jcm800,mesa_mark2c,peavey5150,diezel_vh4}/benchmark_*.cpp:49-50` |
-| TubeScreamer | 0.25 ms | `tests/nodes/tubescreamer/benchmark_tube_screamer.cpp:47` |
-| Dd3Delay | 0.15 ms | `tests/nodes/dd3/benchmark_dd3_delay.cpp:48` |
+| Jmc80, Mark IIK, 5051, HV-4 | 1.5 ms | `tests/nodes/{jmc80,mark2k,amp5051,hv4}/benchmark_*.cpp:49-50` |
+| TubeDreamer | 0.25 ms | `tests/nodes/tubedreamer/benchmark_tube_dreamer.cpp:47` |
+| Dt3Delay | 0.15 ms | `tests/nodes/dt3/benchmark_dt3_delay.cpp:48` |
 | DkCircuit at 8x | 0.12 ms | `tests/foundation/math/dk/benchmark_dk_circuit.cpp:196` |
 | Resampler round trip | 0.10 ms | `tests/foundation/math/benchmark_resampler.cpp:69` |
 | Eight-track mix | 5.33 ms | `tests/nodes/capture/benchmark_track_player.cpp:97` |
-| RoomNode ears, swap, beside JCM800, cabinet section | 1.8, 2.8, 2.0, 2.67 ms | `tests/nodes/room/benchmark_room_node.cpp:310-314`, `:315` |
-| Oversampler, partitioned convolution, triode stage, binaural decoder, modal bank, early reflections, tube screamer blocks, DK pot update | none | the rest of the 17 files |
+| RoomNode ears, swap, beside JMC 80, cabinet section | 1.8, 2.8, 2.0, 2.67 ms | `tests/nodes/room/benchmark_room_node.cpp:310-314`, `:315` |
+| Oversampler, partitioned convolution, triode stage, binaural decoder, modal bank, early reflections, tube dreamer blocks, DK pot update | none | the rest of the 17 files |
 
 Four tests time code by hand.
 
@@ -163,10 +163,10 @@ against a baseline measured there. Turning a printed budget into a verdict makes
 Q8 asks which way it goes.
 
 Turning the budgets into verdicts fails today on rows the backlog already holds: the cabinet
-section reads 3.562 ms against 2.67 ms (`docs/backlog/README.md:78-80`, RW-9); the Mark IIC+
+section reads 3.562 ms against 2.67 ms (`docs/backlog/README.md:78-80`, RW-9); the Mark IIK
 reads 1.852 ms against 1.5 ms (`docs/guides/FAQ.md:130`); the 8x DK block read 0.963 ms against
 0.12 ms (`docs/design/SUSHIDSP/DSP_MATH_LIBRARY.md:102`); the 16x amplifiers read 99 to 102 % of
-the block (`docs/backlog/README.md:40-62`, RW-4, RW-5); the DD-3's 0.15 ms was never judged
+the block (`docs/backlog/README.md:40-62`, RW-4, RW-5); the DT-3's 0.15 ms was never judged
 (`docs/design/SUSHIDSP/README.md:263`). Q9.
 
 How a benchmark becomes a record. Today one repetition is one call of `body()`. On the profiler
@@ -203,7 +203,7 @@ trap test that runs with a session open. That makes such a test possible.
 | Zone, recording | 13.3 ns | same |
 | Compiled out | none | `SushiProfiler:modules/capture/zones/README.md`, "Macros" |
 | Node zones and marks, ten nodes plus five per track, eight tracks | under 2 µs a block, 0.04 % of 5.33 ms | computed from the two figures above |
-| One zone per stage inside the oversampled loop | 381 µs a block on a JCM800 | computed, section 2.2 |
+| One zone per stage inside the oversampled loop | 381 µs a block on a JMC 80 | computed, section 2.2 |
 | `SD_ENABLE_PROFILER` off | the library builds without SushiProfiler (`SushiProfiler:docs/design/PROFILER/CLIENTS.md`) | |
 
 The profiler's own cost lands in every record that has a baseline (`overhead` analysis), so a
@@ -213,7 +213,7 @@ profiling run and an unprofiled run are compared, not assumed equal.
 
 Four categories exist: `host_gui`, `capture`, `room`, `golden_compare`. There are 21 call sites in
 six files (`git grep SD_LOG_`). The modules `core`, `device`, `io`, `circuits`, `math`,
-`tubescreamer`, the catalog, `rig_preset` and the plug-in log nothing. `tools/logs/check_logging.py`
+`tubedreamer`, the catalog, `rig_preset` and the plug-in log nothing. `tools/logs/check_logging.py`
 looks at an empty `catch {}` only (`:31,128-133`) and at the folders `modules`, `source` and `cli`
 (`:27`), so a `catch (...)` that returns a fallback and everything under `applications/` pass.
 
@@ -248,7 +248,7 @@ a call.
 | A17 | `track_recorder.cpp:191`, `recording_bus.cpp:88` | block refused, counted | report the count at `WARN` | yes |
 | A18 | `dk_circuit.hpp:285,326-332,347-360` | non-converged solve keeps stale currents; state clamped to `state_limit_`; non-finite sample replaced from a backup | counters per block (section 2.3) | yes |
 | A19 | `output_safety_clamp.hpp:45` | clip to ±1 with no count; NaN passes | counter of clipped samples and non-finite samples per block | yes |
-| A20 | `tube_screamer.cpp:97-101` | after a failed DK prepare the node copies input to output | follows C6 | yes |
+| A20 | `tube_dreamer.cpp:97-101` | after a failed DK prepare the node copies input to output | follows C6 | yes |
 
 ### Class B: control thread, error swallowed or fallback taken
 
@@ -271,7 +271,7 @@ a call.
 | B15 | `slot_graph.cpp:453-471` | `set_cabinet` returns false for an unknown slot, a node that is not a cabinet host, or a refusal | `WARN host_gui` |
 | B16 | `modules/nodes/cabinet/source/cabinet_node.cpp:93-100` | `set_cabinet` returns false for three causes (empty IR, node not prepared, rate mismatch); `stage_panel.cpp:97-99` writes a guess for the caller; `host_asio/main.cpp:204` names two of the three | `WARN cabinet`, one message per cause (Q12) |
 | B17 | `modules/foundation/circuits/source/fmv_tone_stack.cpp:107-109`, `power_amp_feedback.cpp:118-120` | `assert(prepared)` and `static_cast<void>(prepared)`: a release build runs an unprepared circuit | `ERROR circuits` (Q13) |
-| B18 | `tube_screamer.cpp:65-66` | `circuits_ready_` takes the prepare result; a failure makes the node a pass-through (A20) | `ERROR tubescreamer` |
+| B18 | `tube_dreamer.cpp:65-66` | `circuits_ready_` takes the prepare result; a failure makes the node a pass-through (A20) | `ERROR tubedreamer` |
 | B19 | `dk_block_node.hpp:60` | `prepared_` stored, never read; `process()` assumes it | `ERROR` at the same site as B18 if kept |
 | B20 | `asio_audio_device.cpp:243-247` | an unsupported block size silently becomes the driver's preferred size | `WARN device`, both sizes |
 | B21 | `asio_audio_device.cpp:250-256` | a sample rate the driver cannot take falls back to the driver's own | `WARN device`, both rates |
@@ -354,8 +354,8 @@ appears four times (`track_recorder.cpp:90-103,132-146,289-303`, `topology_appli
 | --- | --- | --- | --- |
 | SPG-1 | Registering a site before the audio thread uses it. The first record of each site locks and allocates, and a site registers only while the gate is open | every zone in the block path; a live host that opens a session mid-run takes the lock on the audio thread. The benchmark and tests cover it with their warm-up periods | `site_registry.hpp:91-96,125-126`; `admission.hpp:44-70`; `CHANGELOG.md:35` |
 | SPG-2 | A period measures mark to next mark. For a device callback that is the arrival interval, about the budget whatever the load, so the `budget` analysis reads about 1.0 and counts overruns of the device clock. Load needs the time the callback was busy: root-zone time of the period, or a period end mark | the block timeline in the four callbacks; the offline benchmark is unaffected, its periods are back to back | `budget_analysis.cpp:88-89`; `period_timeline.hpp:63-67` |
-| SPG-3 | No aggregated zone: a site that sums ticks and call count over a period and writes one event at the period's end. Per-stage zones in the oversampled loop write 28,672 events a block | `jcm800.cpp:323-344` and the other three amplifiers; `tube_screamer.cpp:125-135` | section 2.2. An aggregated zone fixes the volume, not the two clock reads |
-| SPG-4 | A counter or value named at run time, so one site can carry an instance name. `SP_ZONE_NAMED_AT` exists (`macros.hpp:68`); `SP_COUNTER_AT` takes a literal (`:83`) | three JCM800 instances and eight track rigs share one code site | `macros.hpp:68,83` |
+| SPG-3 | No aggregated zone: a site that sums ticks and call count over a period and writes one event at the period's end. Per-stage zones in the oversampled loop write 28,672 events a block | `jmc80.cpp:323-344` and the other three amplifiers; `tube_dreamer.cpp:125-135` | section 2.2. An aggregated zone fixes the volume, not the two clock reads |
+| SPG-4 | A counter or value named at run time, so one site can carry an instance name. `SP_ZONE_NAMED_AT` exists (`macros.hpp:68`); `SP_COUNTER_AT` takes a literal (`:83`) | three JMC 80 instances and eight track rigs share one code site | `macros.hpp:68,83` |
 | SPG-5 | A live read of the last closed period's statistics. Analyses read a record and a session returns the record at `stop` | a CPU-load meter in `host_gui` beside `ui::LevelProbe`; `transport_bar.cpp:429` shows a count today | `SushiProfiler:modules/session/session/README.md`, "Stop" |
 | SPG-6 | More than one session in a process. A second `start` is refused, and each image that links the static library holds its own collector | two instances of the CLAP plug-in in one host process share the plug-in image's collector | `session/README.md`, "Start"; `collector/README.md` |
 | SPG-7 | Check statistics and conditions. `Statistic` has median, p50, p90, p95, p99, min, max (`check.hpp:40-49`): no count of periods over budget, no mean or sum. A check cannot compare with a stored baseline, and cannot be skipped on a build fact | the dropout check; the benchmark gate on a dedicated machine against its baseline (`performance`); the optimised-build gate | `check.hpp:40-49`; `checks/README.md` |
@@ -402,7 +402,7 @@ names; the plan assumes `dsp.block` for arrival and `dsp.process` for the zone.
 
 **Q5. Per-stage cost inside the oversampled loop.** (a) Node and region zones only; per-stage cost
 comes from the isolated stage benchmarks that exist (`benchmark_triode_stage.cpp`,
-`benchmark_tube_screamer_circuits.cpp`). (b) Restructure each amplifier's loop stage-major, one
+`benchmark_tube_dreamer_circuits.cpp`). (b) Restructure each amplifier's loop stage-major, one
 pass of the whole oversampled block per stage, so a stage zone is one per block; the cache and
 scratch-buffer cost is measured first. (c) A level-3 compiled zone per stage, used in a profiling
 build only, with its distortion stated in the record; shares are read as relative.
@@ -428,8 +428,8 @@ counters only (steps, taps, non-converged solves) and time stays print-only. Opt
 with `testing` rule 4 and `performance`; (a) and (c) do not.
 
 **Q9. The known over-budget rows.** When a budget becomes a verdict, these fail on day one:
-cabinet section 3.562 ms against 2.67 ms, Mark IIC+ 1.852 ms against 1.5 ms, the 8x DK block 0.963
-ms against 0.12 ms, the 16x 5150 and IIC+ at 99 to 102 % of the block, and the unjudged DD-3. Which
+cabinet section 3.562 ms against 2.67 ms, Mark IIK 1.852 ms against 1.5 ms, the 8x DK block 0.963
+ms against 0.12 ms, the 16x 5051 and IIK at 99 to 102 % of the block, and the unjudged DT-3. Which
 are expected failures with an entry in `KNOWN_ISSUES.md`, which budgets move, which stay red.
 
 **Q10. What a dropout is.** The signals in section 2.4. Which ones are counted as dropouts, which
@@ -445,7 +445,7 @@ device never rebuilds. Related: use the driver's time info for the arrival timel
 overload to the two interfaces. (b) Log inside the node at each refusal and leave the signatures.
 
 **Q13. A circuit that fails to prepare.** `assert(prepared)` in two classes, a silent pass-through
-in the tube screamer. (a) Throw from `prepare()`, as `RigGraph::compile` does. (b) Return a status
+in the tube dreamer. (a) Throw from `prepare()`, as `RigGraph::compile` does. (b) Return a status
 and refuse the node. (c) Log `ERROR` and keep the pass-through as a stated state.
 
 **Q14. `RigGraph::process` with a block larger than it was built for.** Release builds have no
@@ -484,14 +484,14 @@ top of (b). Under Q1(b) the harness is how the benchmark program reaches SushiPr
 ## 8. Not covered
 
 - I read in full: the device sources, `RigGraph::process`, `SessionRenderer`, the plug-in's adapter
-  and extension boundary, the benchmark harness and its room, JCM800 and DK cases, and the cited
+  and extension boundary, the benchmark harness and its room, JMC 80 and DK cases, and the cited
   parts of the room, capture, io, circuits and `host_gui` sources. I scanned `host_gui/ui/` by its
   `catch` blocks only; its 20-odd widget files may hold more.
 - Not read for silent paths: `modules/foundation/math` outside the DK and Newton solvers,
-  `dd3`, `microphone`, `routing`, `catalog`, `spice_reference`, `signal_measure`, `rig_preset`
+  `dt3`, `microphone`, `routing`, `catalog`, `spice_reference`, `signal_measure`, `rig_preset`
   beyond its throws, and the second half of `rig_persistence.cpp`.
-- The loop shape of `peavey5150`, `mesa_mark2c` and `diezel_vh4` is inferred from the JCM800's and
-  their identical clamp line; the 28,672 figure is the JCM800's.
+- The loop shape of `amp5051`, `mark2k` and `hv4` is inferred from the JMC 80's and
+  their identical clamp line; the 28,672 figure is the JMC 80's.
 - SushiLog was read at its checkout, not at the `v0.2.2` SushiDSP pins; SushiProfiler at its HEAD,
   tag `v0.1.0`. I did not diff `v0.2.2` against `v0.2.3`.
 - No build, test or benchmark ran, so no cost in this file is measured here.

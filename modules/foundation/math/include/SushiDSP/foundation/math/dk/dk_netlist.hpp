@@ -42,7 +42,7 @@ namespace SushiDSP::dk
     inline constexpr std::size_t K_MAXIMUM_RESISTORS = 32;
 
     /// @brief Largest number of potentiometers a single circuit may carry.
-    inline constexpr std::size_t K_MAXIMUM_POTENTIOMETERS = 4;
+    inline constexpr std::size_t K_MAXIMUM_POTENTIOMETERS = 5;
 
     /// @brief Largest number of ideal op-amps a single circuit may carry.
     inline constexpr std::size_t K_MAXIMUM_NULLORS = 4;

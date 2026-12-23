@@ -23,7 +23,7 @@
 
 /**
  * @file test_dk_netlist.cpp
- * @brief Tests the DK model of the jcm_v1a triode stage against a hand solve and LTspice.
+ * @brief Tests the DK model of the jmc_v1a triode stage against a hand solve and LTspice.
  * @author Mustafa Garip
  */
 
@@ -41,7 +41,7 @@
 #include <SushiDSP/foundation/math/dk/dk_circuit.hpp>
 #include <SushiDSP/foundation/math/dk/dk_netlist.hpp>
 
-#include <SushiDSP/foundation/circuit_blocks/jcm_v1a_netlist.hpp>
+#include <SushiDSP/foundation/circuit_blocks/jmc_v1a_netlist.hpp>
 #include <SushiDSP/foundation/spice_reference/spice_block_compare.hpp>
 #include <SushiDSP/foundation/signal_measure/frequency_response.hpp>
 #include <SushiDSP/foundation/signal_measure/null_test.hpp>
@@ -49,7 +49,7 @@
 
 namespace
 {
-    // The netlist lives in modules/foundation/circuit_blocks/include/SushiDSP/foundation/circuit_blocks/jcm_v1a_netlist.hpp. See tests/foundation/circuits/stages/test_triode_stage/README.md.
+    // The netlist lives in modules/foundation/circuit_blocks/include/SushiDSP/foundation/circuit_blocks/jmc_v1a_netlist.hpp. See tests/foundation/circuits/stages/test_triode_stage/README.md.
     using namespace SushiDSP::test_circuits;
 
     /// @brief The stage's DK shape: six capacitors, two triode branches, two sources, one probe.
@@ -79,7 +79,7 @@ namespace
     /// host's normalised sample is scaled to volts by K_FULL_SCALE_VOLTS on the way in and back by
     /// the same constant on the way out. prepare() does all the work that is not real-time safe -
     /// the derivation and the bias settling - so process() is only the per-sample solve.
-    class JcmV1aStageNode final : public SushiDSP::AudioNode
+    class JmcV1aStageNode final : public SushiDSP::AudioNode
     {
         public:
             /// @brief Sets the preamp pot position; takes effect at the next prepare() or block.
@@ -94,7 +94,7 @@ namespace
             void prepare(const SushiDSP::PrepareInfo& info) override
             {
                 StageNetlist netlist;
-                pot_index_ = build_jcm_v1a(netlist);
+                pot_index_ = build_jmc_v1a(netlist);
                 sample_rate_ = info.sample_rate;
                 prepared_ = circuit_.prepare(netlist, info.sample_rate);
                 circuit_.set_potentiometer(pot_index_, preamp_to_position(preamp_));
@@ -264,7 +264,7 @@ namespace
     BiasReading settle_and_read_bias()
     {
         StageNetlist netlist;
-        const std::size_t pot = build_jcm_v1a(netlist);
+        const std::size_t pot = build_jmc_v1a(netlist);
 
         StageCircuit circuit;
         TriodeStagePort port;
@@ -327,7 +327,7 @@ namespace
     }
 } // namespace
 
-/// @brief Tests that the jcm_v1a stage settles at the hand-computed bias point.
+/// @brief Tests that the jmc_v1a stage settles at the hand-computed bias point.
 /// @see tests/foundation/circuits/stages/test_triode_stage/README.md
 TEST(Small_TriodeStage, DkTriodeStageSettlesAtTheHandComputedBiasPoint)
 {
@@ -352,7 +352,7 @@ TEST(Small_TriodeStage, DkTriodeStageSettlesAtTheHandComputedBiasPoint)
 TEST(Large_TriodeStage, DkTriodeStageNewtonConvergesOnNinetyNinePointNineNinePercentOfSamples)
 {
     StageNetlist netlist;
-    const std::size_t pot = build_jcm_v1a(netlist);
+    const std::size_t pot = build_jmc_v1a(netlist);
 
     StageCircuit circuit;
     TriodeStagePort port;
@@ -380,12 +380,12 @@ class Medium_TriodeStageSpiceTransient : public ::testing::TestWithParam<std::si
     protected:
         void SetUp() override
         {
-            const std::string path = spice_path("jcm_v1a", "tran");
+            const std::string path = spice_path("jmc_v1a", "tran");
             reference_ = SushiDSP::measure::load_transient_csv(path);
             if (reference_.input.empty())
             {
                 GTEST_SKIP() << "No LTspice reference at " << path
-                             << ". Generate it with: python tools/spice/export.py --block jcm_v1a "
+                             << ". Generate it with: python tools/spice/export.py --block jmc_v1a "
                              << "(needs LTspice installed; see docs/reference/spice/README.md), "
                              << "then commit the CSV.";
             }
@@ -398,7 +398,7 @@ class Medium_TriodeStageSpiceTransient : public ::testing::TestWithParam<std::si
         std::vector<float> run_setting(std::size_t setting, std::vector<float>& reference_output) const
         {
             StageNetlist netlist;
-            const std::size_t pot = build_jcm_v1a(netlist);
+            const std::size_t pot = build_jmc_v1a(netlist);
 
             StageCircuit circuit;
             TriodeStagePort port;
@@ -462,12 +462,12 @@ class Medium_TriodeStageSpiceAc : public ::testing::TestWithParam<std::size_t>
     protected:
         void SetUp() override
         {
-            const std::string path = spice_path("jcm_v1a", "ac");
+            const std::string path = spice_path("jmc_v1a", "ac");
             reference_ = SushiDSP::measure::load_ac_csv(path);
             if (reference_.frequency_hz.empty())
             {
                 GTEST_SKIP() << "No LTspice reference at " << path
-                             << ". Generate it with: python tools/spice/export.py --block jcm_v1a "
+                             << ". Generate it with: python tools/spice/export.py --block jmc_v1a "
                              << "(needs LTspice installed; see docs/reference/spice/README.md), "
                              << "then commit the CSV.";
             }
@@ -485,7 +485,7 @@ TEST_P(Medium_TriodeStageSpiceAc, DkTriodeStageMatchesTheLtspiceAcSweepWithinHal
                                           1000.0, 2000.0, 5000.0, 10000.0};
     const std::size_t setting = GetParam();
 
-    JcmV1aStageNode node;
+    JmcV1aStageNode node;
     node.set_preamp(K_STEPPED_PREAMP[setting]);
 
     // measure::render calls node.prepare() itself. See tests/foundation/circuits/stages/test_triode_stage/README.md.
