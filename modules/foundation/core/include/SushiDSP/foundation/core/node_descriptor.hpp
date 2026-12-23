@@ -56,6 +56,10 @@ namespace SushiDSP
             float default_value;
             ParamKind kind;
             const char* unit;
+
+            /// @brief Names the steps of a Choice from min to max in order, or nullptr when they
+            /// have no names.
+            const char* const* choice_names = nullptr;
     };
 
     /// @brief Everything a host needs to instantiate and drive a product, with no knowledge of its internals.

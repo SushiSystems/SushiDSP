@@ -18,6 +18,9 @@ The node and device interfaces, `RigGraph`, the real-time slots and the buffer p
 - `modules/foundation/core/include/SushiDSP/foundation/core/in_memory_minimal_node.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/in_memory_node.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/in_memory_poll_clock.hpp`
+- `modules/foundation/core/include/SushiDSP/foundation/core/level_probe.hpp`
+- `modules/foundation/core/include/SushiDSP/foundation/core/looped_amplifier.hpp`
+- `modules/foundation/core/include/SushiDSP/foundation/core/metered_node.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/node_counters.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/node_descriptor.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/parameter_change.hpp`
@@ -69,7 +72,7 @@ and `InMemoryPollClock` in a test, which grants each period by hand.
 
 `RigGraph::counters()` counts the parameter changes dropped because their node was removed and
 the blocks longer than `block_size`, which `process()` now runs in pieces of `block_size`.
-`node_counters()` holds what the amplifiers and the tube screamer count at the end of a block: the
+`node_counters()` holds what the amplifiers and the tube dreamer count at the end of a block: the
 samples their output clamp cut, the DK solves that did not converge or fell back, and the Newton
 solves of the tube stages that stopped at their cap. These counters are shared by every graph and
 node of the process, because a host replaces graphs and nodes and a reporter must hold one object
@@ -84,6 +87,19 @@ tests share a count.
 
 `ParameterTable::write` by id writes one `WARN` under `K_CORE_LOG_CATEGORY` for an id no row
 carries. The write by index is the audio thread's and stays silent.
+
+## Meters
+
+`LevelProbe` carries a level from the audio thread to a meter: the audio thread adds a block's largest
+magnitude, the control thread takes the largest one since it last asked, and neither waits. A node that
+owns one implements `MeteredNode`, and a host finds it with a `dynamic_cast` on the `AudioNode`, as it
+finds a `CabinetHost`. The channel strip and the stereo strip of `modules/nodes/routing` are the nodes
+that do.
+
+## Choices
+
+A parameter of kind `ParamKind::Choice` counts its steps from 0. `ParameterDescriptor::choice_names`
+points at one name per step, for a control or a plugin host to show in place of the number.
 
 ## Zones
 
@@ -114,6 +130,15 @@ as one atomic pointer swap, so `process()` never sees a partially built cabinet 
 The node retains the samples so that a later `prepare()` rebuilds the cabinet. It never resamples
 them, so a `prepare()` at a different rate needs a fresh `set_cabinet()`. In every failing case
 nothing is installed and nothing is retained.
+
+### `modules/foundation/core/include/SushiDSP/foundation/core/looped_amplifier.hpp`
+
+`LoopedAmplifier` is what an amplifier implements beside `AudioNode` when it can run as two nodes
+with an effects loop between them. `set_section()` chooses the whole amplifier, the preamp or the
+power amplifier; call it before `prepare()`. Both halves declare and take every parameter, and each
+uses its own, so a caller sends a change to both. The preamp's output and the power half's input are
+samples where 1.0 is the amplifier's own full-scale loop voltage. The design is
+[`EFFECTS_LOOP`](../../../docs/design/GUI_UX_REDESIGN/EFFECTS_LOOP.md).
 
 ### `modules/foundation/core/include/SushiDSP/foundation/core/rt_swap_slot.hpp` and `modules/foundation/core/include/SushiDSP/foundation/core/rt_graph_slot.hpp`
 
