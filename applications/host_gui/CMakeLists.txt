@@ -41,6 +41,7 @@ add_executable(sushidsp_host_gui
     rig_wiring.cpp
     session.cpp
     session_bounce.cpp
+    session_caretaker.cpp
     session_file.cpp
     session_renderer.cpp
     session_presets.cpp
@@ -106,6 +107,7 @@ add_executable(sushidsp_host_gui
     ui/project_files.cpp
     ui/region.cpp
     ui/response_field.cpp
+    ui/rig_view.cpp
     ui/room_inspector.cpp
     ui/room_model.cpp
     ui/shell_painter.cpp
@@ -116,6 +118,7 @@ add_executable(sushidsp_host_gui
     ui/scene_painter.cpp
     ui/scene_solids.cpp
     ui/scroll_bar.cpp
+    ui/settings_panel.cpp
     ui/settings_window.cpp
     ui/strip_controls.cpp
     ui/studio_plan.cpp

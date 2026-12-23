@@ -10,12 +10,15 @@ the host as a whole. The source comments in this directory cite the sections bel
 
 ## The window
 
-`Workspace` draws the window and owns every view. The design is
+`Workspace` puts the parts of the window together: it owns them, hands each its interfaces, follows the
+rig on show, and takes the keys and the dropped files. What the parts draw and keep is their own. The
+design is
 [`GUI_UX_REDESIGN`](../../../docs/design/GUI_UX_REDESIGN/README.md).
 
 | Part of the window | Unit |
 | --- | --- |
-| The bar on top: preset name, step, save, open, tracks, settings | `TopBar`, `SettingsWindow` |
+| The bar on top: preset name, step, save, open, tracks, settings | `TopBar`, `SettingsPanel`, `SettingsWindow` |
+| The middle, the chain and the selector while a rig is worked on | `RigView` |
 | The selected amplifier, rack unit or row of pedals | `draw_gear_view`, `gear_controls`, `gear_art`, `PanelLibrary` |
 | The rooms, when a cabinet is selected | `StudioView` and its parts, `RoomInspector` |
 | The mixer | `mixer_groups`, `mixer_view` |
@@ -39,7 +42,7 @@ where a person types, into a rectangle of a canvas.
 
 ## Themes and typefaces
 
-`palette()` returns the colors of the active look by role and `set_theme` switches it. `Workspace`
+`palette()` returns the colors of the active look by role and `set_theme` switches it. `SettingsPanel`
 keeps the look's name with the audio device in the host's settings file. `load_fonts` bakes each face at the sizes
 the views use, times the window's scale, and `text` picks the nearest baked size. The reasons are in
 [`LOOK`](../../../docs/design/GUI_UX_REDESIGN/LOOK.md).
@@ -92,7 +95,19 @@ what to do with its files every time, because one of the answers cannot be undon
 A clip's name in ImGui is its `ClipPlacement::id`, which no edit changes and no other clip gets, so an
 open menu stays with its clip.
 
-## `settings_window.hpp`
+## `rig_view.hpp`
+
+`RigView` draws one rig: the gear, the studio, the mixer or the tuner above, the chain below and the
+selector at the right. `RigView::Surroundings` names what it works on. `reset()` drops the kept slot ids
+and pictures when another rig comes on show.
+
+## `settings_panel.hpp` and `settings_window.hpp`
+
+`SettingsPanel` holds the settings of the host over the window that shows them. `take_first_device()`
+gives the device of the last run once, `draw()` returns the device a person asked for, and the caller
+answers with `accept` or `refuse`, so the panel never opens a device. `keep()` writes the file when a
+value in it changes.
+
 
 `SettingsWindow` draws in its own window and does not block input to the windows behind it. It
 chooses the driver, the channels, the hidden delay of the converters and the look. Connect leaves the window open when the device does

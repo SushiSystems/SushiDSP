@@ -419,10 +419,12 @@ add_executable(sushidsp_tests
     applications/host_gui/test_session.cpp
     applications/host_gui/test_session_file.cpp
     applications/host_gui/test_session_bounce.cpp
+    applications/host_gui/test_session_caretaker.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/session.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/session_renderer.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/session_file.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/session_bounce.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/session_caretaker.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/file_drop_queue.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/mp3_decoder.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/channel_resampler.cpp
@@ -685,11 +687,13 @@ if(TARGET imgui)
         applications/host_gui/ui/test_project_files.cpp
         applications/host_gui/ui/test_region.cpp
         applications/host_gui/ui/test_response_field.cpp
+        applications/host_gui/ui/test_rig_view.cpp
         applications/host_gui/ui/test_room_inspector.cpp
         applications/host_gui/ui/test_room_picture.cpp
         applications/host_gui/ui/test_ruler.cpp
         applications/host_gui/ui/test_scene_painter.cpp
         applications/host_gui/ui/test_scroll_bar.cpp
+        applications/host_gui/ui/test_settings_panel.cpp
         applications/host_gui/ui/test_settings_window.cpp
         applications/host_gui/ui/test_shell_painter.cpp
         applications/host_gui/ui/test_strip_controls.cpp
@@ -731,11 +735,13 @@ if(TARGET imgui)
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/project_files.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/region.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/response_field.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/rig_view.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/room_inspector.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/room_picture.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/ruler.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/scene_painter.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/scroll_bar.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/settings_panel.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/settings_window.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/shell_painter.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/strip_controls.cpp

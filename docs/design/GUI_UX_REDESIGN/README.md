@@ -95,7 +95,8 @@ person asks. Work in no file is asked about when the window closes, and a copy o
 
 A view is handed interfaces cut to what it shows, such as `MixerDesk` or `RoomEdits`, and never the rig,
 the session or the device behind them. A view can then be tested with an in-memory rig and drawn without
-a device.
+a device. `Workspace` puts the concrete classes together and orders the frame. The settings, the rig's part
+of the window and what works beside the session are units of their own.
 
 ### Units
 

@@ -30,7 +30,6 @@
 #pragma once
 
 #include <cstdint>
-#include <optional>
 #include <string>
 #include <vector>
 
@@ -38,22 +37,16 @@
 #include "file_drop_queue.hpp"
 #include "host_folders.hpp"
 #include "preset_library.hpp"
-#include "project_keeper.hpp"
-#include "remembered_settings.hpp"
 #include "rig_editor.hpp"
-#include "session_bounce.hpp"
-#include "session_project.hpp"
-#include "track_freezer.hpp"
+#include "session_caretaker.hpp"
 #include "tuner.hpp"
 #include "ui/bottom_bar.hpp"
 #include "ui/directory_listing.hpp"
-#include "ui/gear_selector.hpp"
-#include "ui/mixer_view.hpp"
 #include "ui/notice.hpp"
 #include "ui/page.hpp"
 #include "ui/project_files.hpp"
-#include "ui/settings_window.hpp"
-#include "ui/studio_view.hpp"
+#include "ui/rig_view.hpp"
+#include "ui/settings_panel.hpp"
 #include "ui/tape_controls.hpp"
 #include "ui/top_bar.hpp"
 #include "ui/tracks_desks.hpp"
@@ -61,8 +54,8 @@
 
 namespace ui
 {
-    /// @brief Draws one rig at a time: the selected gear above, its chain below, the gear to
-    /// choose from on the right, and the bars over and under them.
+    /// @brief Puts the window together: the bars, the page of the rig or of the tracks between
+    /// them, and the order in which a frame works them.
     class Workspace
     {
         public:
@@ -87,24 +80,17 @@ namespace ui
             bool is_finished() const noexcept;
 
         private:
-            /// @brief Opens the chosen device and gives its session the measured ears.
-            void connect();
+            /// @brief Opens a device and has its session looked after.
+            void connect(const DeviceChoice& device);
 
-            /// @brief Hands a new session what the host remembers for it.
-            void set_up(Session& session);
-
-            /// @brief Returns the project of a session.
-            SessionProject project_of(Session& session);
-
-            /// @brief Writes the settings file when what it holds changed, and has the engine
-            /// follow the settings.
+            /// @brief Keeps the settings and has the engine follow them.
             void remember();
 
             /// @brief Lays the editor over the rig on show when it became another one.
             void follow_rig(Session& session);
 
-            /// @brief Follows the take on record, the frozen tracks and the copy of unsaved work.
-            void follow_recorder(Session& session);
+            /// @brief Names the parts of the session the page of tracks works on.
+            TracksDesks tracks_of(Session& session);
 
             /// @brief Takes the dropped and the decoded files to the tracks.
             void take_files(const TracksDesks& desks,
@@ -113,60 +99,34 @@ namespace ui
             /// @brief Carries out the key that went down, where its command works.
             void work_keys(const TracksDesks& desks);
 
-            /// @brief Draws the gear, or the page over it.
-            void draw_stage(const Canvas& canvas, Vec2 size, RigController& rig);
-
-            /// @brief Names the parts of the session the page of tracks works on.
-            TracksDesks tracks_of(Session& session, ProjectDesk& project);
+            /// @brief Works the session once, before it is drawn.
+            void work_session(Session& session,
+                              const std::vector<SushiDSP::host::FileDrop>& drops);
 
             /// @brief Draws the page on show and the bar under it.
-            void draw_session(const Canvas& canvas, const Rect& middle, Session& session,
-                              const TracksDesks& desks);
-
-            /// @brief Draws the list of gear and carries out what was chosen in it.
-            void draw_selector(const Canvas& canvas, Vec2 size);
-
-            /// @brief Draws the middle of the window for a rig.
-            void draw_rig(const Canvas& canvas, const Rect& rect, Session& session);
-
-            /// @brief Reports whether the selected slot is a cabinet.
-            bool cabinet_selected() const;
+            void draw_session(const Canvas& canvas, const Rect& middle, Session& session);
 
             /// @brief Describes the device in one line.
             std::string device_line() const;
 
             AudioEngine& engine_;
-            SushiDSP::host::TextFiles& files_;
-            RememberedSettings memory_;
-            HostFolders folders_;
+            SettingsPanel settings_;
+            SessionCaretaker caretaker_;
             RigEditor editor_;
             FileSystemDirectorySource disk_;
             PresetLibrary library_;
             Tuner tuner_;
 
-            StudioView studio_;
-            MixerView mixer_;
-            GearSelector selector_;
+            RigView rig_view_;
             TracksView tracks_;
-            SessionBounce bounce_;
-            ProjectKeeper keeper_;
             ProjectFiles project_files_;
             TapeControls controls_;
-
-            /// @brief Freezes the session's tracks; a new session gets a new one.
-            std::optional<TrackFreezer> freezer_;
             TopBar top_bar_;
             BottomBar bottom_bar_;
-            SettingsWindow settings_;
             Notice notice_;
 
             Page page_ = Page::Gear;
-            bool settings_open_ = true;
-            bool starting_ = true;
             bool is_finished_ = false;
-            std::string device_problem_;
-            DeviceChoice opened_;
-            std::optional<SlotId> shown_;
             std::uint64_t seen_connection_ = 0;
             std::uint64_t seen_revision_ = 0;
     };

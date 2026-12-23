@@ -44,6 +44,7 @@ code in this directory does.
 | The gear that can be placed | `gear_catalogue()`, `GearKind` |
 | The folder of rig presets, and the preset of the selected track | `PresetLibrary`, `SessionPresets` |
 | The project's file and its export, for the Tracks page | `SessionProject` |
+| What works beside the session on show, and the hand-over from one device's session to the next | `SessionCaretaker` |
 | The device and the look of the last run | `RememberedSettings`, `host_settings.hpp` |
 | The device, the session it plays and the levels between them | `AudioEngine`, `audio_devices.hpp`, `GainRamp` |
 | The tuner's tap on the input and its pitch search | `InputTap`, `detect_pitch`, `Tuner` |
@@ -77,8 +78,11 @@ A view of `ui/` takes the narrowest interface that serves it and never the class
 | `RigPresets` | The preset of the rig on show | `SessionPresets` |
 | `ProjectDesk` | The project file and the export | `SessionProject` |
 
-`Workspace` holds the concrete objects and hands each view its interfaces, and a view's test hands
-it an in-memory one.
+`Workspace` puts the concrete objects together and hands each view its interfaces, and a view's test
+hands it an in-memory one. `SessionCaretaker` holds the project, the presets and the freezer of the
+session on show and hands them out as the last interfaces above. Before another device takes the
+session apart, `let_go()` drops them; `take_over()` gives the next session its HRTF set, its take folder
+and its count-in, and settles the project again when nothing in it was unsaved.
 
 `sd backlog here applications/host_gui` lists the open work.
 
@@ -88,7 +92,7 @@ A session is up to eight tracks and starts with one. A track is a lane of the on
 `SessionTimeline`, a `RigController` of its own, and a `TrackStrip`:
 level, balance, mute, solo and a rig bypass. Eight tracks are eight live rigs. The window shows the
 selected track's rig, and `Session::rig_revision()` moves whenever that rig is another one, so
-`Workspace` hands it to `RigEditor::adopt` and drops every slot id it held.
+`Workspace` hands it to `RigEditor::open` and drops every slot id it held.
 
 `SessionRenderer::render` is the one place a block is rendered. For each track it takes the
 lane's clips through `TrackPlayer::process_lane`, adds the live input when the track is the
