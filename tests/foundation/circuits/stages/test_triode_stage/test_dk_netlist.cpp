@@ -349,7 +349,7 @@ TEST(Small_TriodeStage, DkTriodeStageSettlesAtTheHandComputedBiasPoint)
 
 /// @brief Tests that the Newton solve fails on at most the spec share of the full stimulus set.
 /// @see tests/foundation/circuits/stages/test_triode_stage/README.md
-TEST(Large_TriodeStage, DkTriodeStageNewtonConvergesOnNinetyNinePointNineNinePercentOfSamples)
+TEST(Medium_TriodeStage, DkTriodeStageNewtonConvergesOnNinetyNinePointNineNinePercentOfSamples)
 {
     StageNetlist netlist;
     const std::size_t pot = build_jmc_v1a(netlist);

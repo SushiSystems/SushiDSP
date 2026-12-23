@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-23 — tests: Merged the two tests of the room's corner bass, which held one bound at two render lengths, into one (`test_standing_waves.cpp`).
+- 2026-12-23 — tests: Moved the long numerical tests, which touch no device, from large to medium so that CI runs them (`test_standing_waves.cpp`, `test_seam.cpp`, `test_output.cpp`, `test_dk_netlist.cpp`, `test_metronome.cpp`).
 - 2026-12-23 — docs: Corrected the CMake version, the linked Sushi libraries, the modelled circuits and the known limits (`README.md`, `INSTALL.md`, `INTRODUCTION.md`, `FAQ.md`, `API_REFERENCE.md`).
 - 2026-12-23 — docs: Listed the foundation modules and corrected what each layer depends on (`MODULES.md`, `OVERVIEW.md`, `CONTRIBUTING.md`, `GLOSSARY.md`, `modules/foundation/README.md`).
 - 2026-12-23 — docs: Corrected the options of `sd test` and named `sd backlog`, `sd design` and `sd map` (`COMMAND_LINE_INTERFACE.md`).

@@ -98,7 +98,7 @@ All tests build into one binary, `sushidsp_tests`, from `tests/CMakeLists.txt`.
 
 - Every test carries one size, written as its suite-name prefix: `Small_` (one thread, no file
   outside the build tree, 1 s), `Medium_` (threads, a temporary folder, a fixture, a golden
-  or a shipped asset, 10 s) or `Large_` (a real audio device, 120 s), as in
+  or a shipped asset, 10 s) or `Large_` (a real audio device, 120 s; none does today), as in
   `TEST(Small_Fft, ForwardAndInverseRoundTripPerformsNoHeapAllocation)`. `tests/CMakeLists.txt` turns the prefix into
   the CTest label and the timeout; `tests/main.cpp` refuses a suite with none. A flaky test is
   named in `SUSHIDSP_QUARANTINED_TESTS` with its backlog entry, and gains the
@@ -121,8 +121,9 @@ All tests build into one binary, `sushidsp_tests`, from `tests/CMakeLists.txt`.
   Linux and Windows, `small` and `medium` tests on both, and `small` again under
   `--sanitize address`; `gate` is the check `main` requires. A push to `main` adds the
   ThreadSanitizer lane. `nightly.yml` adds `sd bench`, and `release.yml` runs nightly before it
-  packages. `large` tests run on no runner: before a release they are run with
-  `sd test --label large --filter '*Large_*'` on a machine with the device, and the proposal carries the output. A change meant to cost nothing keeps the golden
+  packages. A size says what a test touches and not how long it takes:
+  a long computation is cut into `Medium_` cases, so CI runs it. A `large` test would run on no runner,
+  and before a release with `sd test --label large --filter '*Large_*'` on a machine with the device. A change meant to cost nothing keeps the golden
   files bit-identical.
 
 ## 6. Commit messages

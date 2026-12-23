@@ -128,7 +128,7 @@ The residual is held to two roundings of the peak and the step to one plus the r
 
 ## `test_standing_waves.cpp`
 
-The garage's standing waves and how they cross a publish. The 262144-frame renders are `Large_`; a `Medium_` case keeps each direction at a shorter one.
+The garage's standing waves and how they cross a publish. The peaks are read from a 262144-frame render and the fades from a swap after 200 blocks; the first mode and two of the fades are read again at a shorter render.
 
 ### `find_peaks`
 
@@ -137,7 +137,7 @@ The garage's standing waves and how they cross a publish. The 262144-frame rende
 The prominence is measured to the deeper of the two valleys before the spectrum climbs back
 above the peak on either side.
 
-### `RoomNodeRingsAtTheGaragesEigenfrequency`
+### `RoomNodeRingsAtTheGaragesEigenfrequencies`
 
 `// The first six modes lie between 28.583 and 71.458 Hz.`
 
@@ -150,7 +150,7 @@ against six peaks.
 
 The expected frequencies come from `ModalSolver::enumerate`, whose closed form `test_modal_solver.cpp` holds. `Medium_RoomNodeFirstMode` renders 65536 frames, bins of 0.73 Hz, and holds the first peak to half a bin; the mode's decay of 1.48 s leaves 10^-5.6 of its energy past the render.
 
-### `RoomNodeModeWidthMatchesItsDamping`
+### `RoomNodeModeWidthsMatchTheirDamping`
 
 `// A resonator's -3 dB width is 2.199 / T60 Hz.`
 
@@ -171,7 +171,7 @@ and what those pass under 100 Hz through the LR4 pair, two octaves under f_s, mo
 by hundredths of a decibel: 14.06 dB with the geometric receiver held still, 14.02 dB with it in
 the corner too.
 
-The `Medium_` case renders 65536 frames at both spots. The slowest mode decays over 2.7 s, which leaves 10^-3.1 of its energy past the render, and both spots lose it alike.
+The test renders 65536 frames at both spots. The slowest mode decays over 2.7 s, which leaves 10^-3.1 of its energy past the render, and both spots lose it alike.
 
 ### `RoomNodeCarriesTheStandingWavesAcrossAMovedCabinetWithoutAStep`
 
@@ -232,7 +232,7 @@ step between the octaves is recorded; it is the reference's own change across th
 deficit, and no bound of physics. Measured 2026-09-09 before the shared reference: 7.7 dB in the
 garage at one pose.
 
-The `Large_` cases render 32768 frames at six poses of each room: the slowest decay of 1.9 s leaves 10^(-6 \* 0.68 / 1.9) = 0.7 % of the energy past the render, 0.03 dB. A band's mean power is the band's energy by Parseval, so the coarser bins do not move it. The `Medium_` cases average the same six poses of the garage over 16384 frames, 0.36 dB of truncation, and read one render that `SetUpTestSuite` makes for both; the bound of 2 dB is the specified one. The octave holds about 115 modes whose widths overlap their spacing, so the rendered power carries cross terms of neighbouring modes that the design's sum leaves out, and they scatter from pose to pose: the first two poses read 2.37 dB on 2026-11-10, and the six together are what the bound was set for.
+`Medium_RoomNodeSeamOfRoom` renders 32768 frames at six poses of each room: the slowest decay of 1.9 s leaves 10^(-6 \* 0.68 / 1.9) = 0.7 % of the energy past the render, 0.03 dB. A band's mean power is the band's energy by Parseval, so the coarser bins do not move it. `Medium_RoomNodeSeam` averages the same six poses of the garage over 16384 frames, 0.36 dB of truncation, and its two cases read one render that `SetUpTestSuite` makes; the bound of 2 dB is the specified one. The octave holds about 115 modes whose widths overlap their spacing, so the rendered power carries cross terms of neighbouring modes that the design's sum leaves out, and they scatter from pose to pose: the first two poses read 2.37 dB on 2026-11-10, and the six together are what the bound was set for.
 
 ### `RoomNodeSwitchesTheModalLayerOffUnderTheLayerLimit`
 

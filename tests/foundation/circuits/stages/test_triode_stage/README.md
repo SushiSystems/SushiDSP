@@ -46,7 +46,7 @@ grid current across the 68 kOhm stopper, which is the same circuit read two ways
 
 ### `DkTriodeStageNewtonConvergesOnNinetyNinePointNineNinePercentOfSamples`
 
-This test is Large_: about one million DK solves at 384 kHz.
+The run is about one million DK solves at 384 kHz.
 
 `// The stimulus set is a sweep and three bursts at 384 kHz.`
 

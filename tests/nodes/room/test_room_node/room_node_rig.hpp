@@ -47,6 +47,7 @@
 #include <SushiDSP/foundation/math/fft.hpp>
 #include <SushiDSP/nodes/room/room_arrangement.hpp>
 #include <SushiDSP/nodes/room/room_node.hpp>
+#include <SushiDSP/nodes/room/spherical_head_cache.hpp>
 #include <SushiDSP/nodes/room_scenes/room_fixtures.hpp>
 
 namespace SushiDSP::test::room_node_rig
@@ -248,6 +249,16 @@ namespace SushiDSP::test::room_node_rig
         }
         return node;
     }
+
+    /// @brief Builds the spherical head that every prepared node reads, once before a suite's cases.
+    class SphericalHeadTest : public ::testing::Test
+    {
+        protected:
+            static void SetUpTestSuite()
+            {
+                ASSERT_NE(SushiDSP::room::SphericalHeadCache::shared(K_SAMPLE_RATE), nullptr);
+            }
+    };
 
     /// @brief Returns the edit that publishes one scene.
     inline NodeEdit scene_edit(const SushiDSP::room::RoomScene& scene)

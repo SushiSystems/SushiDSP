@@ -305,9 +305,9 @@ TEST(Small_Metronome, MetronomeStartsAClickOnEveryBeatFrame)
     expect_a_click_on_every_beat(10u);
 }
 
-TEST(Large_Metronome, MetronomeStartsAClickOnEveryBeatFrameOverFiveMinutes)
+TEST(Medium_Metronome, MetronomeStartsAClickOnEveryBeatFrameOverFiveMinutes)
 {
-    // Five minutes are 14.4 million frames, too long for a small test. The grid must not drift.
+    // Five minutes are 14.4 million frames. The grid must not drift.
     expect_a_click_on_every_beat(300u);
 }
 

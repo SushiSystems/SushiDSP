@@ -35,7 +35,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -58,16 +57,16 @@ namespace
     using namespace SushiDSP::test::room_node_rig;
     using SushiDSP::room::RoomScene;
 
-    /// @brief Holds the frames a medium seam render runs for: 0.34 s. The slowest decay of the
+    /// @brief Holds the frames a short seam render runs for: 0.34 s. The slowest decay of the
     /// garage is 1.9 s, which leaves 10^(-6 * 0.34 / 1.9) = 8 % of the energy past the render,
     /// 0.36 dB under the figure a longer render reads. A band's mean power is the band's energy by
     /// Parseval, so the coarser bins of 2.9 Hz do not move it. The cross terms of the octave's
     /// overlapping modes scatter per pose; see the README.
-    constexpr std::uint32_t K_MEDIUM_FRAMES = 16384;
+    constexpr std::uint32_t K_SHORT_FRAMES = 16384;
 
-    /// @brief Holds the frames a large seam render runs for: 0.68 s, 10^(-6 * 0.68 / 1.9) = 0.7 %
+    /// @brief Holds the frames a long seam render runs for: 0.68 s, 10^(-6 * 0.68 / 1.9) = 0.7 %
     /// of the energy past it, 0.03 dB.
-    constexpr std::uint32_t K_LARGE_FRAMES = 32768;
+    constexpr std::uint32_t K_LONG_FRAMES = 32768;
 
     /// @brief Bounds how far a layer's rendered level is from the level it is designed to carry,
     /// in dB.
@@ -83,10 +82,6 @@ namespace
         {0.85, 0.15, 0.22, 0.25, 0.75, 0.60},
         {0.60, 0.88, 0.28, 0.20, 0.35, 0.70},
     }};
-
-    /// @brief Holds the poses the medium seam test averages: every pose of the table, as the large
-    /// cases do.
-    constexpr std::size_t K_MEDIUM_POSES = K_SEAM_POSES.size();
 
     /// @brief Holds one octave's rendered power and the power the design says it holds.
     struct OctavePower
@@ -165,18 +160,16 @@ namespace
         return sum / static_cast<double>(last - first);
     }
 
-    /// @brief Renders one room's microphone response at the first poses poses and returns the two
+    /// @brief Renders one room's microphone response at every pose of the table and returns the two
     /// octaves' rendered and expected powers, each averaged over them as energy.
-    std::array<OctavePower, 2> seam_octaves(const RoomScene& room, std::size_t poses,
-                                            std::uint32_t frames)
+    std::array<OctavePower, 2> seam_octaves(const RoomScene& room, std::uint32_t frames)
     {
         const SushiDSP::room::DiffuseField field(room);
         const double eyring_hz = SushiDSP::room::EyringDecay::schroeder_frequency_hz(room);
         const SushiDSP::room::Vec3 length = room.dimensions;
         std::array<OctavePower, 2> octaves{};
-        for (std::size_t index = 0; index < poses; ++index)
+        for (const std::array<double, 6>& pose : K_SEAM_POSES)
         {
-            const std::array<double, 6>& pose = K_SEAM_POSES[index];
             RoomScene scene = room;
             scene.source_position = {pose[0] * length.x, pose[1] * length.y, pose[2] * length.z};
             scene.listener_position = {pose[3] * length.x, pose[4] * length.y, pose[5] * length.z};
@@ -190,7 +183,7 @@ namespace
                 prepared_node(scene, K_LISTENER_MICROPHONE);
             const std::vector<double> power =
                 power_spectrum_db(render(*node, impulse(frames)), frames);
-            const double weight = static_cast<double>(poses);
+            const double weight = static_cast<double>(K_SEAM_POSES.size());
             octaves[0].rendered += seam_band_power(power, frames, 0.5 * crossover, crossover) / weight;
             octaves[0].expected += modal_pose_power(*design, scene) / weight;
             octaves[1].rendered +=
@@ -227,20 +220,6 @@ namespace
         {"Bedroom", &SushiDSP::test::bedroom_scene},
         {"Block", &SushiDSP::test::block_room_scene},
     };
-
-    /// @brief Returns the octaves of one room over the large render, made once per room.
-    const std::array<OctavePower, 2>& large_octaves(const RoomRow& row)
-    {
-        static std::map<std::string, std::array<OctavePower, 2>> cache;
-        auto found = cache.find(row.name);
-        if (found == cache.end())
-        {
-            found = cache.emplace(row.name, seam_octaves(row.room(), K_SEAM_POSES.size(),
-                                                         K_LARGE_FRAMES))
-                        .first;
-        }
-        return found->second;
-    }
 
     /// @brief Names a room row for the test names.
     std::string room_name(const ::testing::TestParamInfo<RoomRow>& info)
@@ -322,7 +301,7 @@ class Medium_RoomNodeSeam : public ::testing::Test
     protected:
         static void SetUpTestSuite()
         {
-            octaves_ = seam_octaves(SushiDSP::test::garage_scene(), K_MEDIUM_POSES, K_MEDIUM_FRAMES);
+            octaves_ = seam_octaves(SushiDSP::test::garage_scene(), K_SHORT_FRAMES);
         }
 
         static inline std::array<OctavePower, 2> octaves_;
@@ -343,25 +322,22 @@ TEST_F(Medium_RoomNodeSeam, RoomNodeCarriesTheDiffuseFieldLevelInTheOctaveOverTh
     EXPECT_NEAR(level_db, 0.0, K_SEAM_BAND_DB);
 }
 
-class Large_RoomNodeSeam : public ::testing::TestWithParam<RoomRow>
+/// @brief Reads the seam of one reference room per case.
+class Medium_RoomNodeSeamOfRoom : public SphericalHeadTest,
+                                  public ::testing::WithParamInterface<RoomRow>
 {
 };
 
-TEST_P(Large_RoomNodeSeam, RoomNodeCarriesTheDesignedModalLevelOverSixPoses)
+TEST_P(Medium_RoomNodeSeamOfRoom, RoomNodeCarriesTheLevelOfBothOctavesOverSixPoses)
 {
-    const double level_db = modal_level_db(large_octaves(GetParam()));
-    RecordProperty("modal_against_design_db", level_db);
-    EXPECT_NEAR(level_db, 0.0, K_SEAM_BAND_DB);
+    const std::array<OctavePower, 2> octaves = seam_octaves(GetParam().room(), K_LONG_FRAMES);
+    RecordProperty("modal_against_design_db", modal_level_db(octaves));
+    RecordProperty("geometric_against_reference_db", geometric_level_db(octaves));
+    EXPECT_NEAR(modal_level_db(octaves), 0.0, K_SEAM_BAND_DB);
+    EXPECT_NEAR(geometric_level_db(octaves), 0.0, K_SEAM_BAND_DB);
 }
 
-TEST_P(Large_RoomNodeSeam, RoomNodeCarriesTheDiffuseFieldLevelOverSixPoses)
-{
-    const double level_db = geometric_level_db(large_octaves(GetParam()));
-    RecordProperty("geometric_against_reference_db", level_db);
-    EXPECT_NEAR(level_db, 0.0, K_SEAM_BAND_DB);
-}
-
-INSTANTIATE_TEST_SUITE_P(Rooms, Large_RoomNodeSeam, ::testing::ValuesIn(K_ROOMS), room_name);
+INSTANTIATE_TEST_SUITE_P(Rooms, Medium_RoomNodeSeamOfRoom, ::testing::ValuesIn(K_ROOMS), room_name);
 
 TEST(Medium_RoomNodeCrossover, RoomNodeReportsEyringsFigureWhenTheModesFit)
 {

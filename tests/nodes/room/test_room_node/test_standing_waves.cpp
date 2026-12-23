@@ -47,11 +47,11 @@ namespace
     using namespace SushiDSP::test::room_node_rig;
     using SushiDSP::room::RoomScene;
 
-    /// @brief Holds the impulse render the full standing wave tests transform: 262144 frames,
+    /// @brief Holds the impulse render the long standing wave tests transform: 262144 frames,
     /// 5.46 s, with bins of 0.183 Hz against widths of 0.82 Hz and up.
     constexpr std::uint32_t K_LONG_FFT = 262144;
 
-    /// @brief Holds the impulse render the medium standing wave tests transform: 65536 frames,
+    /// @brief Holds the impulse render the short standing wave tests transform: 65536 frames,
     /// 1.37 s, with bins of 0.73 Hz. The first mode's width is 1.485 Hz, a decay of 1.48 s, so
     /// the render keeps all but 10^-5.6 of its energy.
     constexpr std::uint32_t K_SHORT_FFT = 65536;
@@ -94,7 +94,7 @@ namespace
     /// bank is still building up. Characterised: the debug build read 1.0212 there on 2026-11-10,
     /// and this is that figure rounded up to the next 0.005. Its excess of 0.0212 over one is what
     /// the build-up leaves in a render that no step is in; the claim of no step is held at
-    /// K_STEP_RATIO_CEILING by the Large_ case.
+    /// K_STEP_RATIO_CEILING by the long swap.
     constexpr double K_EARLY_STEP_RATIO_CEILING = 1.025;
 
     /// @brief Bounds how far the energy after a fade that kept its bank is from the arriving
@@ -115,11 +115,11 @@ namespace
     /// @brief Holds the mode of the room the fade tests drive: (0, 0, 1), at 68.6 Hz.
     constexpr double K_DRIVEN_MODE_HZ = 68.6;
 
-    /// @brief Holds the block the full fade tests apply the publish before: 200 blocks, 1.07 s,
+    /// @brief Holds the block the long fade tests apply the publish before: 200 blocks, 1.07 s,
     /// five time constants of the driven mode's build-up.
     constexpr std::uint32_t K_LONG_SWAP_BLOCK = 200;
 
-    /// @brief Holds the block the medium fade tests apply the publish before. The steady render
+    /// @brief Holds the block the short fade tests apply the publish before. The steady render
     /// has built up by then to 1 - e^(-t / tau) of its level with tau at most 0.39 s, which is
     /// 0.58 at 64 blocks (0.341 s). The bank that restarts at the publish is behind the steady
     /// one for every swap, so the bound on the rebuilt bank keeps its direction here. The step
@@ -226,24 +226,31 @@ namespace
         return power_spectrum_db(render(*node, impulse(size)), size);
     }
 
-    /// @brief Returns the peaks of the wave scene's long spectrum under the six-mode limit, made
-    /// once.
-    const std::vector<SpectralPeak>& long_peaks()
+    /// @brief Expects each peak at the frequency of the mode of its rank.
+    void expect_a_peak_at_every_mode(const std::vector<SpectralPeak>& peaks,
+                                     const std::vector<SushiDSP::room::ModalSolver::Mode>& modes)
     {
-        static const std::vector<SpectralPeak> peaks = find_peaks(
-            wave_spectrum_db(wave_scene(), K_LONG_FFT), K_LONG_FFT, K_BASS_LOWER_HZ,
-            K_SIX_MODE_LIMIT_HZ, K_PROMINENCE_DB);
-        return peaks;
+        ASSERT_EQ(peaks.size(), modes.size());
+        for (std::size_t index = 0; index < modes.size(); ++index)
+        {
+            const double expected = modes[index].frequency_hz;
+            EXPECT_NEAR(peaks[index].frequency_hz, expected, K_PEAK_RELATIVE_TOLERANCE * expected)
+                << "mode " << index;
+        }
     }
 
-    /// @brief Returns the peaks of the wave scene's long spectrum under the five-mode limit,
-    /// made once.
-    const std::vector<SpectralPeak>& long_five_peaks()
+    /// @brief Expects each peak as wide as the decay of the mode of its rank makes it.
+    void expect_the_width_of_every_decay(const std::vector<SpectralPeak>& peaks,
+                                         const std::vector<SushiDSP::room::ModalSolver::Mode>& modes)
     {
-        static const std::vector<SpectralPeak> peaks = find_peaks(
-            wave_spectrum_db(wave_scene(), K_LONG_FFT), K_LONG_FFT, K_BASS_LOWER_HZ,
-            K_FIVE_MODE_LIMIT_HZ, K_PROMINENCE_DB);
-        return peaks;
+        ASSERT_EQ(peaks.size(), modes.size());
+        for (std::size_t index = 0; index < modes.size(); ++index)
+        {
+            // A resonator's -3 dB width is 3 ln(10) / (pi T60), 2.199 / T60 Hz.
+            const double expected = 3.0 * std::log(10.0) / (K_PI * modes[index].decay_seconds);
+            EXPECT_NEAR(peaks[index].width_hz, expected, K_WIDTH_RELATIVE_TOLERANCE * expected)
+                << "mode " << index;
+        }
     }
 
     /// @brief Returns the corner listener's bass over the centre listener's, in dB, over a
@@ -315,43 +322,40 @@ namespace
     }
 } // namespace
 
-class Large_RoomNodeModeFrequency : public ::testing::TestWithParam<std::size_t>
+/// @brief Renders the wave scene's long spectrum once for the cases that read its peaks.
+class Medium_RoomNodeModes : public ::testing::Test
 {
+    protected:
+        static void SetUpTestSuite()
+        {
+            spectrum_db_ = wave_spectrum_db(wave_scene(), K_LONG_FFT);
+        }
+
+        /// @brief Returns the peaks of the long spectrum under a frequency.
+        static std::vector<SpectralPeak> peaks_under(double limit_hz)
+        {
+            return find_peaks(spectrum_db_, K_LONG_FFT, K_BASS_LOWER_HZ, limit_hz, K_PROMINENCE_DB);
+        }
+
+        static inline std::vector<double> spectrum_db_;
 };
 
-TEST_P(Large_RoomNodeModeFrequency, RoomNodeRingsAtTheGaragesEigenfrequency)
+TEST_F(Medium_RoomNodeModes, RoomNodeRingsAtTheGaragesEigenfrequencies)
 {
     // The first six modes lie between 28.583 and 71.458 Hz; the seventh is at 74.31 Hz.
     const std::vector<SushiDSP::room::ModalSolver::Mode> modes =
         SushiDSP::room::ModalSolver::enumerate(wave_scene(), K_SIX_MODE_LIMIT_HZ);
-    ASSERT_EQ(long_peaks().size(), modes.size());
-    const double expected = modes[GetParam()].frequency_hz;
-    EXPECT_NEAR(long_peaks()[GetParam()].frequency_hz, expected,
-                K_PEAK_RELATIVE_TOLERANCE * expected);
+    ASSERT_EQ(modes.size(), 6u);
+    expect_a_peak_at_every_mode(peaks_under(K_SIX_MODE_LIMIT_HZ), modes);
 }
 
-INSTANTIATE_TEST_SUITE_P(Modes, Large_RoomNodeModeFrequency,
-                         ::testing::Values(std::size_t{0}, std::size_t{1}, std::size_t{2},
-                                           std::size_t{3}, std::size_t{4}, std::size_t{5}));
-
-class Large_RoomNodeModeWidth : public ::testing::TestWithParam<std::size_t>
+TEST_F(Medium_RoomNodeModes, RoomNodeModeWidthsMatchTheirDamping)
 {
-};
-
-TEST_P(Large_RoomNodeModeWidth, RoomNodeModeWidthMatchesItsDamping)
-{
-    // A resonator's -3 dB width is 3 ln(10) / (pi T60), 2.199 / T60 Hz.
     const std::vector<SushiDSP::room::ModalSolver::Mode> modes =
         SushiDSP::room::ModalSolver::enumerate(wave_scene(), K_FIVE_MODE_LIMIT_HZ);
-    ASSERT_EQ(long_five_peaks().size(), modes.size());
-    const double expected = 3.0 * std::log(10.0) / (K_PI * modes[GetParam()].decay_seconds);
-    EXPECT_NEAR(long_five_peaks()[GetParam()].width_hz, expected,
-                K_WIDTH_RELATIVE_TOLERANCE * expected);
+    ASSERT_EQ(modes.size(), 5u);
+    expect_the_width_of_every_decay(peaks_under(K_FIVE_MODE_LIMIT_HZ), modes);
 }
-
-INSTANTIATE_TEST_SUITE_P(Modes, Large_RoomNodeModeWidth,
-                         ::testing::Values(std::size_t{0}, std::size_t{1}, std::size_t{2},
-                                           std::size_t{3}, std::size_t{4}));
 
 TEST(Medium_RoomNodeFirstMode, RoomNodeRingsAtTheGaragesLowestEigenfrequency)
 {
@@ -366,54 +370,54 @@ TEST(Medium_RoomNodeFirstMode, RoomNodeRingsAtTheGaragesLowestEigenfrequency)
     EXPECT_NEAR(peaks[0].frequency_hz, modes[0].frequency_hz, bin_hz(0.5, K_SHORT_FFT));
 }
 
-TEST(Large_RoomNodeCornerBass, RoomNodePressesTheBassIntoTheCorner)
-{
-    EXPECT_GE(corner_lift_db(K_LONG_FFT), K_CORNER_LIFT_DB);
-}
-
-TEST(Medium_RoomNodeCornerBass, RoomNodePressesTheBassIntoTheCornerInAShortRender)
+TEST(Medium_RoomNodeCornerBass, RoomNodePressesTheBassIntoTheCorner)
 {
     // The slowest mode decays over 2.7 s, so the short render keeps all but 10^-3.1 of its energy.
     EXPECT_GE(corner_lift_db(K_SHORT_FFT), K_CORNER_LIFT_DB);
 }
 
-TEST(Large_RoomNodeWaveFade, RoomNodeCarriesTheStandingWavesAcrossAMovedCabinetWithoutAStep)
+/// @brief Renders a publish while the standing waves sound.
+class Medium_RoomNodeWaveFade : public SphericalHeadTest
+{
+};
+
+TEST_F(Medium_RoomNodeWaveFade, RoomNodeCarriesTheStandingWavesAcrossAMovedCabinetWithoutAStep)
 {
     // The bank keeps its state; only the source gains ramp.
     EXPECT_LE(long_cabinet_fade().step_ratio, K_STEP_RATIO_CEILING);
 }
 
-TEST(Large_RoomNodeWaveFade, RoomNodeSettlesAMovedCabinetToTheSteadyRender)
+TEST_F(Medium_RoomNodeWaveFade, RoomNodeSettlesAMovedCabinetToTheSteadyRender)
 {
     EXPECT_NEAR(long_cabinet_fade().settled_db, 0.0, K_SETTLED_BAND_DB);
 }
 
-TEST(Large_RoomNodeWaveFade, RoomNodeRampsTheEarGainsOfAMovedListenerWithoutAStep)
+TEST_F(Medium_RoomNodeWaveFade, RoomNodeRampsTheEarGainsOfAMovedListenerWithoutAStep)
 {
     // The bank's output is linear in the ear gains.
     EXPECT_LE(long_listener_fade().step_ratio, 1.0 + K_EXACT_BLEND_STEP_EXCESS);
 }
 
-TEST(Large_RoomNodeWaveFade, RoomNodeRampsTheEarGainsAsTheOutputBlendWould)
+TEST_F(Medium_RoomNodeWaveFade, RoomNodeRampsTheEarGainsAsTheOutputBlendWould)
 {
     const FadeMeasure& measure = long_listener_fade();
     EXPECT_LT(to_decibels(measure.residual / measure.peak), K_EAR_GAIN_RESIDUAL_CEILING_DB);
 }
 
-TEST(Large_RoomNodeWaveFade, RoomNodeRebuildsTheStandingWavesInAChangedRoom)
+TEST_F(Medium_RoomNodeWaveFade, RoomNodeRebuildsTheStandingWavesInAChangedRoom)
 {
     // A changed room starts the spare bank from zero.
     EXPECT_LT(wave_fade(widened_scene(), K_LONG_SWAP_BLOCK).settled_db, K_REBUILT_BANK_CEILING_DB);
 }
 
-TEST(Medium_RoomNodeWaveFade, RoomNodeCarriesTheStandingWavesAcrossAMovedCabinetWithoutAStepEarly)
+TEST_F(Medium_RoomNodeWaveFade, RoomNodeCarriesTheStandingWavesAcrossAMovedCabinetWithoutAStepEarly)
 {
     const FadeMeasure measure = wave_fade(cabinet_moved_scene(), K_SHORT_SWAP_BLOCK);
     RecordProperty("early_step_ratio", measure.step_ratio);
     EXPECT_LE(measure.step_ratio, K_EARLY_STEP_RATIO_CEILING);
 }
 
-TEST(Medium_RoomNodeWaveFade, RoomNodeRebuildsTheStandingWavesInAChangedRoomEarly)
+TEST_F(Medium_RoomNodeWaveFade, RoomNodeRebuildsTheStandingWavesInAChangedRoomEarly)
 {
     EXPECT_LT(wave_fade(widened_scene(), K_SHORT_SWAP_BLOCK).settled_db,
               K_REBUILT_BANK_CEILING_DB);

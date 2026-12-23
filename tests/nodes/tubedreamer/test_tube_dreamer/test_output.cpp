@@ -30,6 +30,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -64,6 +65,26 @@ namespace
     {
         node.set_drive(1.0f);
         node.set_tone(0.5f);
+    }
+
+    /// @brief Lists the tones of the 1 to 20 kHz sweep in Hz, but the worst one, which has its own test.
+    std::vector<double> sweep_tones()
+    {
+        std::vector<double> tones;
+        for (double tone_hz = 1000.0; tone_hz <= 20000.0; tone_hz += 1000.0)
+        {
+            if (tone_hz != K_ALIAS_WORST_TONE_HZ)
+            {
+                tones.push_back(tone_hz);
+            }
+        }
+        return tones;
+    }
+
+    /// @brief Names a tone for the test names.
+    std::string tone_name(const ::testing::TestParamInfo<double>& info)
+    {
+        return "Tone" + std::to_string(static_cast<std::size_t>(info.param)) + "Hz";
     }
 
     /// @brief Names a golden file and the rate it was rendered at.
@@ -103,17 +124,25 @@ TEST(Medium_TubeDreamer, TubeDreamerGoldenFileMatchesAtEachRate)
     }
 }
 
-/// @brief Tests the whole 1 to 20 kHz sweep: 20 tones of one second and one analysis frame each.
+/// @brief Runs one tone of the 1 to 20 kHz sweep per case.
+class Medium_TubeDreamerAliasSweep : public ::testing::TestWithParam<double>
+{
+};
+
+/// @brief Tests that no tone of the sweep reads an alias line over the floor.
 /// @see tests/nodes/tubedreamer/test_tube_dreamer/README.md
-TEST(Large_TubeDreamer, TubeDreamerAliasFloorDoesNotRegress)
+TEST_P(Medium_TubeDreamerAliasSweep, TubeDreamerAliasFloorDoesNotRegress)
 {
     // The floor is the measured -18.6 dB with 1 dB of slack. See tests/nodes/tubedreamer/test_tube_dreamer/README.md.
     SushiDSP::TubeDreamer node;
     set_alias_floor_knobs(node);
-    EXPECT_LE(SushiDSP::measure::alias_floor(node, 48000.0), K_ALIAS_FLOOR_BOUND_DB);
+    EXPECT_LE(SushiDSP::measure::alias_floor_at_tone(node, 48000.0, GetParam()), K_ALIAS_FLOOR_BOUND_DB);
 }
 
-/// @brief Tests the one tone the sweep reads worst at, a twentieth of the sweep's render.
+INSTANTIATE_TEST_SUITE_P(Tones, Medium_TubeDreamerAliasSweep, ::testing::ValuesIn(sweep_tones()),
+                         tone_name);
+
+/// @brief Tests the one tone of the sweep that reads worst.
 /// @see tests/nodes/tubedreamer/test_tube_dreamer/README.md
 TEST(Medium_TubeDreamer, TubeDreamerAliasFloorAtItsWorstToneDoesNotRegress)
 {
