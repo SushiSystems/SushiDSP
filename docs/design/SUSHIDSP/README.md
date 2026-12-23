@@ -204,7 +204,7 @@ SushiDSP is a standalone repository with a developer CLI **`sd`** (`sd configure
 
 `sd package`, sushicore's shared command, installs a built tree and archives it; `cmake/SushiDSPPackage.cmake` holds what goes in. The archive carries the host at its root, because the host reads its assets and keeps its files beside itself, and the plugin as one file, because a DAW does not search the plugin's folder for libraries. The libraries come from the link graph, so a new shared dependency ships without an edit.
 
-An archive is for other people's machines, so a tree that may not be handed out is refused with the reasons: the ASIO SDK's licence forbids it, the profiler would tie the plugin to a second library, and an installed copy of a dependency has neither the pinned version nor a licence text in the tree. `--no-archive` installs any tree for private use. The public archives come from `release.yml`, whose runners have no ASIO SDK.
+An archive is for other people's machines, so only a Release tree built with `SUSHIDSP_DISTRIBUTION` is archived. The option leaves out the ASIO SDK, whose licence forbids it, and the profiler, which would tie the plugin to a second library, and it fetches the linked libraries, because an installed copy has neither the pinned version nor a licence text in the tree. `--no-archive` installs any tree for private use. The public archives come from `release.yml`, whose runners have no ASIO SDK.
 
 #### Layout
 

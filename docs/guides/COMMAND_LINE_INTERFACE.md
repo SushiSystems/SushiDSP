@@ -113,7 +113,7 @@ assets it needs, `SushiDSP.clap` in a `plugin` folder, `LICENSE`, `NOTICE.md` an
 component inside. The command comes from sushicore, builds nothing and compiles nothing.
 
 ```bash
-sd build --type release -D SUSHIDSP_BUILD_ASIO=OFF -D SD_ENABLE_PROFILER=OFF
+sd build --type release -D SUSHIDSP_DISTRIBUTION=ON
 sd package --build-dir build/default-release
 ```
 
@@ -126,11 +126,12 @@ Windows and a `.tar.gz` on Linux, with its `.sha256` beside it.
 - `--force`, empties such a folder anyway.
 - `--no-archive`, installs and stops, which works on any tree and gives a copy for your own use.
 
-Only a tree that may be handed out is archived. The command installs, then stops and names the
-reason when the tree is not a Release build, is built with the ASIO SDK, has the profiler on, lacks
-the host or the plugin, takes a library from an installed copy instead of the pinned fetch, or lacks
-the Visual C++ runtime. The `-D` values stay in the tree; build once more with both `ON` to get ASIO
-and the profiler back.
+Only a tree that may be handed out is archived. `SUSHIDSP_DISTRIBUTION` makes one: it leaves out the
+ASIO SDK and the profiler, and fetches SDL2, GLFW, Dear ImGui and nlohmann/json at their pinned
+versions instead of taking an installed copy. The command installs, then stops and names the reason
+when the option is off, the tree is not a Release build, or the host, the plugin, a licence text or
+the Visual C++ runtime is missing. The option stays in the tree; build once more with
+`-D SUSHIDSP_DISTRIBUTION=OFF` to get ASIO and the profiler back.
 
 `release.yml` runs the command on Windows and Linux for every version tag and attaches both
 archives to the GitHub release. Started by hand, it builds the same files as artifacts of

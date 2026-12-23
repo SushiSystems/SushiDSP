@@ -9,6 +9,19 @@
 
 include(FetchContent)
 
+# Turns off, in a distribution build, what an archive may not hold: the ASIO SDK, whose licence
+# forbids it, the profiler, which would tie the plugin to a second library, and the search for
+# installed copies of the libraries that are linked in. A macro, so the settings reach the caller.
+macro(sushidsp_apply_distribution)
+    if(SUSHIDSP_DISTRIBUTION)
+        set(SUSHIDSP_BUILD_ASIO OFF)
+        set(SD_ENABLE_PROFILER OFF)
+        foreach(package IN ITEMS SDL2 glfw3 imgui nlohmann_json)
+            set(CMAKE_DISABLE_FIND_PACKAGE_${package} ON)
+        endforeach()
+    endif()
+endmacro()
+
 # Records one reason why the archive of this tree may not be handed out.
 function(_sushidsp_add_package_obstacle reason)
     set_property(GLOBAL APPEND PROPERTY SUSHIDSP_PACKAGE_OBSTACLES "${reason}")
@@ -23,15 +36,14 @@ function(_sushidsp_install_licence name file)
     endif()
 endfunction()
 
-# Installs the licence text of a component FetchContent fetched. An installed copy of the
-# component brings no text, so such a tree is refused.
+# Installs the licence text of a component FetchContent fetched. An installed copy, which only a
+# tree that is no distribution takes, brings none.
 function(_sushidsp_install_fetched_licence name content file)
     FetchContent_GetProperties(${content} SOURCE_DIR folder POPULATED populated)
     if(populated)
         _sushidsp_install_licence(${name} "${folder}/${file}")
-    else()
-        _sushidsp_add_package_obstacle(
-            "${name} is an installed copy, whose version and licence text the tree does not know")
+    elseif(SUSHIDSP_DISTRIBUTION)
+        _sushidsp_add_package_obstacle("${name} was not fetched at its pinned version")
     endif()
 endfunction()
 
@@ -86,10 +98,6 @@ function(_sushidsp_install_plugin)
     endif()
     install(TARGETS sushidsp_clap LIBRARY DESTINATION plugin)
     _sushidsp_install_fetched_licence(CLAP clap LICENSE)
-    if(SD_ENABLE_PROFILER)
-        _sushidsp_add_package_obstacle(
-            "its plugin records a profile and would need the SushiProfiler library beside it")
-    endif()
 endfunction()
 
 # Writes the CPack configuration of the tree. That of a tree with an obstacle names each one and
@@ -122,9 +130,9 @@ function(sushidsp_add_package)
     if(NOT CMAKE_BUILD_TYPE STREQUAL "Release")
         _sushidsp_add_package_obstacle("it is a ${CMAKE_BUILD_TYPE} build")
     endif()
-    if(TARGET SushiDSP::sushi_dsp_asio)
+    if(NOT SUSHIDSP_DISTRIBUTION)
         _sushidsp_add_package_obstacle(
-            "it is built with the Steinberg ASIO SDK, which NOTICE.md does not let anyone hand out")
+            "SUSHIDSP_DISTRIBUTION is off, so it may hold the ASIO SDK, the profiler or a library of unknown version")
     endif()
     _sushidsp_install_host()
     _sushidsp_install_plugin()

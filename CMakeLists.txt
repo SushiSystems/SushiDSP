@@ -43,6 +43,7 @@ option(SUSHIDSP_BUILD_ASIO "Build the ASIO device backend" ON)
 # CI can turn the GUI off, like SDL2 and ASIO, to skip the GLFW and ImGui fetches and their build.
 option(SUSHIDSP_BUILD_GUI "Build the ImGui rig GUI (applications/host_gui); needs SUSHIDSP_BUILD_SDL2" ON)
 option(SUSHIDSP_BUILD_PLUGIN "Build the CLAP plugin (applications/plugin)" ON)
+option(SUSHIDSP_DISTRIBUTION "Build a tree `sd package` may archive: no ASIO SDK, no profiler, pinned libraries" OFF)
 
 include(cmake/SushiDSPCompilerFlags.cmake)
 include(cmake/CompilerWarnings.cmake)
@@ -52,6 +53,7 @@ include(cmake/SushiDSPLayers.cmake)
 include(cmake/SushiDSPProducts.cmake)
 include(cmake/SushiDSPPackage.cmake)
 
+sushidsp_apply_distribution()
 sushidsp_find_log()
 sushidsp_find_profiler()
 sushidsp_add_foundation()

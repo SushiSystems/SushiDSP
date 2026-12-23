@@ -88,9 +88,8 @@ jobs:
       - name: Install the library CLIs setup fetched
         shell: bash
         run: python -m pip install ~/.sushisystems/sources/*/*/cli
-      # The ASIO SDK is on no runner, so only the profiler has to be turned off.
       - name: Build
-        run: sd build --type release -D SD_ENABLE_PROFILER=OFF
+        run: sd build --type release -D SUSHIDSP_DISTRIBUTION=ON
       - name: Run the small and medium tests of this build
         run: sd test --type release --label small --label medium
       - name: Package
