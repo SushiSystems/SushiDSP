@@ -24,7 +24,7 @@ from typing import Protocol
 
 from sushicore import build_admission, build_report
 from sushicore.aliases import AliasTable
-from sushicore.build_tree import K_DEFAULT_BUILD_TYPE, refuse_another_build_type, tree_dir
+from sushicore.build_tree import K_DEFAULT_BUILD_TYPE, tree_dir
 from sushicore.cmake_driver import CleanTreeError, CMakeDriver
 from sushicore.example_catalog import ExampleCatalog
 from sushicore.proc import CommandRunner, ConsoleLike, Runner
@@ -32,7 +32,7 @@ from sushicore.provision.sushi_packages import PackageError, PackageSet
 from sushicore.testing import ModuleTests, SanitizedTests, TestLabel, run_tests, select_labels
 from sushicore.testing.program_runner import ProgramRunner
 from sushicore.toolchain_args import c_compiler_for
-from sushicore.tree_reuse import refuse_unreusable_tree
+from sushicore.tree_guard import refuse_unfit_tree
 
 from .. import console
 from ..aliases import ALIASES
@@ -241,11 +241,12 @@ def _needs_configure(space: Workspace, build_dir: Path) -> bool:
     return not (build_dir / "CMakeCache.txt").is_file()
 
 
-def _refuse_a_wrong_start(build_dir: Path, build_type: BuildType,
+def _refuse_a_wrong_start(space: Workspace, build_dir: Path, build_type: BuildType,
                           defines: Sequence[str] | None) -> None:
-    """Raises when *build_dir* holds another build type or the memory gate is stopped."""
-    refuse_another_build_type(build_dir, _CMAKE_BUILD_TYPE[build_type], defines or ())
-    build_admission.refuse_a_stopped_gate(build_dir)
+    """Raises when a configure of the checkout as *build_type* may not use *build_dir*."""
+    refuse_unfit_tree(space.driver, build_dir, build_type=_CMAKE_BUILD_TYPE[build_type],
+                      generator=space.config.resolved_generator(), source=space.root,
+                      program="sd", defines=defines or ())
 
 
 def _print_report(console: ServiceConsole, build_dir: Path, offset: int) -> None:
@@ -280,7 +281,7 @@ def configure(build_type: BuildType | None, defines: Sequence[str] | None = None
     build_type = resolve_build_type(build_type)
     root, cfg = space.root, space.config
     build_dir = _build_dir(root, build_type, sanitizer)
-    _refuse_a_wrong_start(build_dir, build_type, defines)
+    _refuse_a_wrong_start(space, build_dir, build_type, defines)
     build_dir.mkdir(parents=True, exist_ok=True)
     if packages is None:
         packages = _link_packages(space, build_dir, build_type)
@@ -337,10 +338,7 @@ def build(build_type: BuildType | None,
     build_type = resolve_build_type(build_type)
     root, cfg = space.root, space.config
     build_dir = _build_dir(root, build_type, sanitizer)
-    _refuse_a_wrong_start(build_dir, build_type, defines)
-
-    refuse_unreusable_tree(space.driver, build_dir, generator=cfg.resolved_generator(), root=root,
-                           program="sd")
+    _refuse_a_wrong_start(space, build_dir, build_type, defines)
 
     # The packages are chosen on every build, so a changed library reaches the link and the path.
     packages = _link_packages(space, build_dir, build_type)
