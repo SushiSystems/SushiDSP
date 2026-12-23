@@ -306,7 +306,7 @@ go on until `is_finished()`.
 declared so that the device is destroyed first: the callback reads the session, the buffers, the
 probes and the tuner's tap until the device has stopped, and the destructor stops it before any of
 them goes. `connect()` lets the old device go before it opens the next, because
-`AsioAudioDevice` and `Sdl2AudioDevice` both wrap process-wide SDK state. The buffers are sized
+an open ASIO driver and SDL2 both hold process-wide state. The buffers are sized
 once per connection, off the audio thread. What opens a device and what builds a session are handed to the
 constructor; `main.cpp` gives it the real ones, and a test a device in memory and a session without a
 worker.

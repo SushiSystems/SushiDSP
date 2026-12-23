@@ -44,8 +44,9 @@ backend keeps its name, and one of a later backend carries the backend's label, 
 `Roland Rubix (Steinberg SDK)`, so the same interface can be compared through both. A new library
 is a new adapter, a line in `asio_backends.cpp` and its sources in this module's CMake file.
 
-cwASIO lists every registered driver. The SDK leaves out one whose file is gone; through cwASIO
-that driver is listed and refuses to open. A driver is loaded, used and unloaded on one thread.
+cwASIO lists every driver registered with a class identifier. The SDK leaves out one whose COM
+registration is gone; through cwASIO that driver is listed and refuses to open. A driver is loaded,
+used and unloaded on one thread.
 
 ## Counters, dropouts and logging
 

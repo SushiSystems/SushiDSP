@@ -15,7 +15,9 @@ for 64-bit Linux, each with a `.sha256` file beside it. The processor needs AVX2
 On Windows the archive holds the Visual C++ runtime for the app. The plugin uses the one your DAW
 or Windows already has; if the DAW can't load it, install Microsoft's Visual C++ Redistributable for
 x64. The app opens the ASIO driver your audio interface came with; pick it in the settings. The
-v0.2.0 download is the exception: it plays through Windows' own sound system only.
+interface needs two inputs and two outputs, and a driver that delivers 16-bit, 32-bit or 32-bit float
+samples; one that delivers packed 24-bit samples doesn't open. The v0.2.0 download has no ASIO: it
+plays through Windows' own sound system only.
 
 On Linux the archive is built on Ubuntu 24.04 and needs a glibc at least as new, and it exports WAV
 but no MP3.
