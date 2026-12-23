@@ -43,9 +43,10 @@ namespace
     {
         protected:
             Small_PresetWriter()
-                : graph_({48000.0, 64, 1}, {}, catalogue()), pedal_(graph_.append(K_PEDAL)),
-                  delay_(graph_.append("sushidsp.dt3"))
+                : graph_({48000.0, 64, 1}, {}, catalogue()), pedal_(graph_.add_node(K_PEDAL, false)),
+                  delay_(graph_.add_node("sushidsp.dt3", false))
             {
+                graph_.connect(pedal_, delay_);
             }
 
             SlotGraph graph_;

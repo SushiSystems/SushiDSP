@@ -36,8 +36,6 @@
 #include <SushiDSP/foundation/core/metered_node.hpp>
 #include <SushiDSP/foundation/core/node_descriptor.hpp>
 #include <SushiDSP/foundation/log/log.hpp>
-#include <SushiDSP/nodes/routing/mixer_node.hpp>
-#include <SushiDSP/nodes/routing/splitter_node.hpp>
 
 #include "host_gui_log_category.hpp"
 
@@ -114,15 +112,6 @@ void SlotGraph::connect(SlotId from, SlotId to, bool publish_now, std::uint32_t 
     }
 }
 
-void SlotGraph::disconnect(SlotId from, SlotId to, bool publish_now)
-{
-    store_.disconnect(from, to);
-    if (publish_now)
-    {
-        publish();
-    }
-}
-
 void SlotGraph::remove(SlotId slot, bool publish_now)
 {
     store_.remove(slot);
@@ -132,72 +121,6 @@ void SlotGraph::remove(SlotId slot, bool publish_now)
     {
         publish();
     }
-}
-
-SlotGraph::SlotId SlotGraph::append(const std::string& descriptor_id)
-{
-    const SlotId id = add_node(descriptor_id, false);
-    store_.chain_last(id);
-    publish();
-    return id;
-}
-
-SlotGraph::SlotId SlotGraph::insert_before(std::optional<SlotId> following,
-                                           const std::string& descriptor_id)
-{
-    const SlotId id = add_node(descriptor_id, false);
-    store_.move_before(id, following);
-    publish();
-    return id;
-}
-
-void SlotGraph::move_before(SlotId moved, std::optional<SlotId> following)
-{
-    store_.move_before(moved, following);
-    publish();
-}
-
-std::optional<SlotGraph::SlotId> SlotGraph::add_branch(SlotId splitter,
-                                                       const std::string& descriptor_id)
-{
-    if (this->descriptor_id(splitter) != SushiDSP::splitter_descriptor().id ||
-        catalogue_.find(descriptor_id.c_str()) == nullptr)
-    {
-        return std::nullopt;
-    }
-
-    const std::vector<SlotId> down = store_.downstream_of(splitter);
-    const SlotId branch = add_node(descriptor_id, false);
-    store_.connect({splitter, branch, 0, 0});
-    if (down.empty())
-    {
-        // A dangling splitter's one branch is still the graph's only sink, so it needs no mixer.
-        publish();
-        return branch;
-    }
-
-    const SlotStore::BranchEnd end = store_.branch_end(down.front());
-    if (end.is_join && this->descriptor_id(end.slot) == SushiDSP::mixer_descriptor().id)
-    {
-        // The rejoin stays last in chain order, so append() still lands past every branch.
-        store_.connect({branch, end.slot, 0, 0});
-        store_.order_before(branch, end.slot);
-        publish();
-        return branch;
-    }
-
-    // A branch nothing rejoins is a second sink, which RigGraph::compile() rejects.
-    const std::vector<SlotId> after = store_.downstream_of(end.slot);
-    const SlotId mixer = add_node(SushiDSP::mixer_descriptor().id, false);
-    store_.connect({end.slot, mixer, 0, 0});
-    store_.connect({branch, mixer, 0, 0});
-    if (!after.empty())
-    {
-        store_.disconnect(end.slot, after.front());
-        store_.connect({mixer, after.front(), 0, 0});
-    }
-    publish();
-    return branch;
 }
 
 void SlotGraph::set_parameter(SlotId slot, const char* param_id, float value)
@@ -315,11 +238,6 @@ std::string SlotGraph::cabinet_path(SlotId slot) const
     return held != nullptr ? held->cabinet_path : std::string();
 }
 
-bool SlotGraph::hosts_cabinet(SlotId slot) const
-{
-    return cabinets_.hosts(slot);
-}
-
 bool SlotGraph::hosts_room(SlotId slot) const
 {
     return rooms_.hosts(slot);
@@ -358,22 +276,6 @@ bool SlotGraph::set_room_arrangement(SlotId slot, const SushiDSP::Room::Arrangem
         return false;
     }
     return rooms_.arrange(slot, arrangement, room_host(slot), error_out);
-}
-
-SushiDSP::room::RoomScene SlotGraph::room_scene(SlotId slot) const
-{
-    return rooms_.scene(slot);
-}
-
-bool SlotGraph::set_room_scene(SlotId slot, const SushiDSP::room::RoomScene& scene,
-                               std::string& error_out)
-{
-    if (store_.find(slot) == nullptr)
-    {
-        error_out = "no slot with that id";
-        return false;
-    }
-    return rooms_.set_scene(slot, scene, room_host(slot), error_out);
 }
 
 std::size_t SlotGraph::room_publishes(SlotId slot) const
@@ -514,11 +416,6 @@ void SlotGraph::set_ir_folder(const std::string& path)
 std::string SlotGraph::ir_folder() const
 {
     return ir_folder_;
-}
-
-void SlotGraph::set_input_source(RigInputSource source)
-{
-    input_source_.store(source, std::memory_order_relaxed);
 }
 
 std::unique_ptr<SushiDSP::RigGraph>

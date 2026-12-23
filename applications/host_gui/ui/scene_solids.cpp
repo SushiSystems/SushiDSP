@@ -136,16 +136,9 @@ namespace ui
                     continue;
                 }
                 const double in_front = dx * forward_x + dy * forward_y;
-                const double off_axis_squared = distance * distance - in_front * in_front;
                 // The cabinet's left is its forward turned a quarter turn counter-clockwise.
                 const double aside = dy * forward_x - dx * forward_y;
-                nearest = MicrophoneAim{source,
-                                        driver,
-                                        distance,
-                                        std::sqrt(off_axis_squared > 0.0 ? off_axis_squared : 0.0),
-                                        in_front,
-                                        aside,
-                                        dz};
+                nearest = MicrophoneAim{source, driver, distance, in_front, aside, dz};
             }
         }
         return nearest;

@@ -33,7 +33,7 @@
 
 #include "text_files.hpp"
 #include "applications/host_gui/remove_at_exit.hpp"
-#include "applications/host_gui/wav_fixture.hpp"
+#include "applications/host_gui/temp_fixture_path.hpp"
 
 namespace
 {

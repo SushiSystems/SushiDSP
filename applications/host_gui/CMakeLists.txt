@@ -76,8 +76,6 @@ add_executable(sushidsp_host_gui
     ui/clip_painter.cpp
     ui/command.cpp
     ui/directory_listing.cpp
-    ui/divider.cpp
-    ui/divider_math.cpp
     ui/field_frame.cpp
     ui/file_browser.cpp
     ui/file_dialog.cpp

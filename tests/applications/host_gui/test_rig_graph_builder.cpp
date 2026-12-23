@@ -65,7 +65,7 @@ TEST_F(Small_RigGraphBuilder, EveryListedSlotRunsAsANode)
 {
     const SlotStore::SlotId pedal = store_.add(K_PEDAL, {});
     const SlotStore::SlotId amplifier = store_.add(K_AMPLIFIER, {});
-    store_.chain_last(amplifier);
+    store_.connect({pedal, amplifier});
 
     const std::unique_ptr<SushiDSP::RigGraph> graph = build();
 
@@ -88,7 +88,7 @@ TEST_F(Small_RigGraphBuilder, ASlotOfAnUnlistedProductIsLeftOut)
 TEST_F(Small_RigGraphBuilder, ABypassedSlotIsBuiltOnlyForAPreset)
 {
     const SlotStore::SlotId pedal = store_.add(K_PEDAL, {});
-    store_.chain_last(store_.add(K_AMPLIFIER, {}));
+    store_.connect({pedal, store_.add(K_AMPLIFIER, {})});
     store_.find(pedal)->bypassed = true;
 
     build();

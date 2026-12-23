@@ -28,7 +28,6 @@
 
 #pragma once
 
-#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -43,7 +42,6 @@
 #include <SushiDSP/foundation/core/rt_graph_slot.hpp>
 #include <SushiDSP/nodes/room/room_arrangement.hpp>
 #include <SushiDSP/nodes/room/room_host.hpp>
-#include <SushiDSP/nodes/room/room_scene.hpp>
 #include <SushiDSP/session/rig_preset/node_catalogue.hpp>
 
 #include "audio_files.hpp"
@@ -56,21 +54,11 @@
 #include "slot_store.hpp"
 #include "ui/geometry.hpp"
 
-/// @brief Names the signal the host assembles into the rig's input buffer. Track and Both are
-/// what re-amping is made of - a dry take driven through the rig instead of, or on top of, the
-/// live instrument. See the stereo tracks design spec in the version history section 6.
-enum class RigInputSource : std::uint32_t
-{
-    LiveInput = 0,
-    Track = 1,
-    Both = 2
-};
-
 /// @brief Edits a rig's SlotStore and republishes a freshly compiled SushiDSP::RigGraph through an
 /// SushiDSP::RtGraphSlot on every structural edit. RigGraphBuilder builds the graph, SlotCabinets
 /// and SlotRooms give its nodes their responses and rooms. GUI thread only.
-/// A slot is named by a SlotId, stable across every insert, move and remove, and unrelated to
-/// the SushiDSP::NodeHandle RigGraph::add_node() assigns fresh on each rebuild.
+/// A slot is named by a SlotId, stable across every edit, and unrelated to the SushiDSP::NodeHandle
+/// RigGraph::add_node() assigns fresh on each rebuild.
 /// @see the stereo tracks design spec in the version history
 class SlotGraph
 {
@@ -106,8 +94,7 @@ class SlotGraph
         /// @param publish_now Pass false to batch several structural edits (e.g. building a
         /// multi-node shape where every individual add_node()/connect() call would otherwise leave
         /// the graph in a state RigGraph::compile() rejects) into one rebuild; call publish() once
-        /// when done. Every existing single-call use is unaffected — the default republishes
-        /// immediately, exactly as before.
+        /// when done.
         /// @return The new slot's id.
         SlotId add_node(const std::string& descriptor_id, bool publish_now = true);
 
@@ -120,14 +107,6 @@ class SlotGraph
         void connect(SlotId from, SlotId to, bool publish_now = true, std::uint32_t from_port = 0,
                      std::uint32_t to_port = 0);
 
-        /// @brief Removes a single edge, if present, and republishes.
-        /// @param publish_now Pass false to batch several structural edits (e.g. building a
-        /// multi-node shape where every individual add_node()/connect() call would otherwise leave
-        /// the graph in a state RigGraph::compile() rejects) into one rebuild; call publish() once
-        /// when done. Every existing single-call use is unaffected — the default republishes
-        /// immediately, exactly as before.
-        void disconnect(SlotId from, SlotId to, bool publish_now = true);
-
         /// @brief Removes a live slot and every edge touching it, then republishes. A slot with one
         /// upstream and one downstream edge leaves its two neighbours joined, so the chain around the
         /// gap keeps working.
@@ -138,7 +117,7 @@ class SlotGraph
 
         /// @brief Rebuilds a fresh RigGraph from the current slots and edges, compiles it, and
         /// publishes it through the RtGraphSlot. Called automatically by every edit that publishes;
-        /// call it explicitly after a batch of add_node()/connect()/disconnect()/remove() calls made
+        /// call it explicitly after a batch of add_node()/connect()/remove() calls made
         /// with publish_now = false.
         /// @throws std::runtime_error if the resulting graph does not compile (e.g. it has no sink).
         void publish();
@@ -162,31 +141,6 @@ class SlotGraph
         /// @param slot The slot.
         /// @return True when the slot is live and bypassed.
         bool is_bypassed(SlotId slot) const;
-
-        /// @brief Adds a new slot connected after the chain's current tail (or as the sole slot, if
-        /// the rig is empty) and republishes. Convenience for the common linear-append case.
-        /// @return The new slot's id.
-        SlotId append(const std::string& descriptor_id);
-
-        /// @brief Adds a new slot immediately before `following` in chain order (rewiring the one
-        /// edge that must move), or at the very front if `following` is std::nullopt, and
-        /// republishes. Convenience for a linear "insert at this rack position" edit.
-        /// @return The new slot's id.
-        SlotId insert_before(std::optional<SlotId> following, const std::string& descriptor_id);
-
-        /// @brief Adds a node as a second parallel branch out of `splitter`, creating the mixer that
-        /// rejoins the branches when the rig does not already have one, and republishes once for the
-        /// whole edit.
-        /// @param splitter The splitter to branch from.
-        /// @param descriptor_id The NodeDescriptor id to construct for the new branch.
-        /// @return The new slot's id, or std::nullopt when `splitter` is not a live splitter or
-        /// `descriptor_id` is not registered.
-        /// @throws std::runtime_error if the resulting graph does not compile.
-        std::optional<SlotId> add_branch(SlotId splitter, const std::string& descriptor_id);
-
-        /// @brief Moves `moved` so it sits immediately before `following` in chain order (or at the
-        /// very front if `following` is std::nullopt), and republishes.
-        void move_before(SlotId moved, std::optional<SlotId> following);
 
         /// @brief Sets a parameter on `slot`. Does NOT republish (no structural change) and never
         /// touches the live node directly: the value is stored in this graph's own slot state
@@ -233,12 +187,6 @@ class SlotGraph
         /// @brief A slot's cabinet impulse response path, or "" if it has none or hosts no cabinet.
         std::string cabinet_path(SlotId slot) const;
 
-        /// @brief Reports whether a slot's node accepts a cabinet impulse response.
-        /// @param slot The slot.
-        /// @return True when the node this slot last published implements SushiDSP::CabinetHost.
-        /// A slot added while bypassed has never had a node and reads false until it goes live.
-        bool hosts_cabinet(SlotId slot) const;
-
         /// @brief Bounds how many scenes a second one slot's room takes; a drag inside
         /// 1 / K_ROOM_PUBLISH_HZ of the last publish keeps the newest one for reclaim() to publish.
         static constexpr double K_ROOM_PUBLISH_HZ = SlotRooms::K_PUBLISH_HZ;
@@ -273,18 +221,6 @@ class SlotGraph
         /// @return True when the arrangement was stored, which needs it to be valid.
         bool set_room_arrangement(SlotId slot, const SushiDSP::Room::Arrangement& arrangement,
                                   std::string& error_out);
-
-        /// @brief The shell a slot's room carries, with the listener's pose and the first
-        /// cabinet's; a slot with no arrangement reads the default scene.
-        SushiDSP::room::RoomScene room_scene(SlotId slot) const;
-
-        /// @brief Replaces the shell, the listener's pose and the first cabinet's pose of a slot's
-        /// arrangement from one scene, and publishes as set_room_arrangement() does. Microphones
-        /// and further cabinets are left as they are. Control thread.
-        /// @param error_out Receives the reason when the scene is refused; "" otherwise.
-        /// @return True when the scene was stored, which needs the scene to be valid.
-        bool set_room_scene(SlotId slot, const SushiDSP::room::RoomScene& scene,
-                            std::string& error_out);
 
         /// @brief Counts the scenes handed to a slot's room node since the slot went live, so a
         /// test or a status line can see how many of a drag's edits reached the node.
@@ -385,18 +321,6 @@ class SlotGraph
         /// @brief The remembered impulse-response folder, or "" when the preset carried none.
         std::string ir_folder() const;
 
-        /// @brief Chooses the signal the host feeds the rig. Control thread; the audio thread reads
-        /// the choice on its next block.
-        /// @param source The live instrument, the re-amp take, or both summed.
-        void set_input_source(RigInputSource source);
-
-        /// @brief Reports the signal the host feeds the rig. Either thread; real-time safe.
-        /// @return The current choice.
-        RigInputSource input_source() const noexcept
-        {
-            return input_source_.load(std::memory_order_relaxed);
-        }
-
     private:
         /// @brief Finds the node a slot runs as in the active graph.
         /// @return The node, or nullptr for a slot that is bypassed or not live.
@@ -438,5 +362,4 @@ class SlotGraph
         /// @brief Holds the slots whose unknown descriptor has been logged, so publish() warns
         /// once per slot and not on every republish.
         std::set<SlotId> unavailable_reported_;
-        std::atomic<RigInputSource> input_source_{RigInputSource::LiveInput};
 };

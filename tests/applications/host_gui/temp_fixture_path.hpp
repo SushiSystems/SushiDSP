@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* divider_math.cpp                                                       */
+/* temp_fixture_path.hpp                                                  */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiDSP                                */
@@ -22,24 +22,31 @@
 /**************************************************************************/
 
 /**
- * @file divider_math.cpp
- * @brief Implements the clamping a pane size goes through when a divider moves.
+ * @file temp_fixture_path.hpp
+ * @brief Names the files a test writes in the test temporary folder.
  * @author Mustafa Garip
  */
 
-#include "ui/divider_math.hpp"
+#pragma once
 
 #include <algorithm>
+#include <string>
 
-namespace ui
+#include <gtest/gtest.h>
+
+namespace TestSupport
 {
-    float drag_pane_size(float current, float delta, float available, DividerLimits limits) noexcept
+    /// @brief Names a fixture file after the running case, so two cases ctest schedules in
+    /// parallel never write the same path.
+    /// @param name The file's name inside the test temporary directory.
+    /// @return The full path, with the running case's name prefixed. A parameterised case's name
+    /// holds a '/' before its row, which would name a folder that does not exist, so each '/'
+    /// reads as '_'.
+    inline std::string temp_fixture_path(const std::string& name)
     {
-        const float maximum = available - limits.other_minimum;
-        if (maximum < limits.minimum)
-        {
-            return limits.minimum;
-        }
-        return std::clamp(current + delta, limits.minimum, maximum);
+        const ::testing::TestInfo* info = ::testing::UnitTest::GetInstance()->current_test_info();
+        std::string prefix = info != nullptr ? std::string(info->name()) + "_" : "";
+        std::replace(prefix.begin(), prefix.end(), '/', '_');
+        return std::string(::testing::TempDir()) + "sushidsp_" + prefix + name;
     }
-} // namespace ui
+} // namespace TestSupport

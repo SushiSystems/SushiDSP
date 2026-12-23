@@ -407,11 +407,7 @@ the guess.
 
 `detach()` finds a slot's one upstream and one downstream neighbor before it erases the slot's
 edges, and reconnects them around the gap, port to port. A removal from the middle of a chain never
-leaves the two slots that were adjacent to it disconnected. `remove()` and `move_before()` share
-it, and `move_before()` keeps the slot itself alive.
-
-`insert_before()` retargets whichever edge pointed at the following slot to the new one, then
-connects the new slot to the following one.
+leaves the two slots that were adjacent to it disconnected.
 
 ### `rig_graph_builder.cpp`
 
@@ -436,10 +432,6 @@ fresh node refuses is dropped for the node's own scene in the same way.
 `SlotCabinets` logs one `WARN` when the impulse response cannot be loaded and
 one when the node refuses it, each with the slot, the path and the sample rate, before it drops
 the path.
-
-`set_room_scene()` validates the scene itself and does not leave that to the node. A drag that
-takes a pose out of the room is then refused on the frame it happens, not on the later publish
-the pacing interval allows.
 
 ### `slot_graph.cpp`
 

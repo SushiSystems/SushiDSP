@@ -490,13 +490,11 @@ add_executable(sushidsp_tests
     applications/host_gui/ui/test_room_model.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/furniture_model.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/room_model.cpp
-    applications/host_gui/ui/test_divider_math.cpp
     applications/host_gui/ui/test_gear_filter.cpp
     applications/host_gui/ui/test_level_text.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/chain_layout.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/studio_plan.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/surface_layout.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/divider_math.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/gear_filter.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/level_text.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/furnishing_list.cpp
@@ -669,7 +667,6 @@ if(TARGET imgui)
         applications/host_gui/ui/test_chain_view.cpp
         applications/host_gui/ui/test_clip_painter.cpp
         applications/host_gui/ui/test_command.cpp
-        applications/host_gui/ui/test_divider.cpp
         applications/host_gui/ui/test_field_frame.cpp
         applications/host_gui/ui/test_file_browser.cpp
         applications/host_gui/ui/test_file_dialog.cpp
@@ -716,7 +713,6 @@ if(TARGET imgui)
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/chain_view.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/clip_painter.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/command.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/divider.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/field_frame.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/file_browser.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/file_dialog.cpp

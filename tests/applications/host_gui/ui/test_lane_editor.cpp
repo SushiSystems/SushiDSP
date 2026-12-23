@@ -131,10 +131,8 @@ TEST_F(Small_LaneEditor, DuplicatingSelectsTheNewClips)
 
 TEST_F(Small_LaneEditor, CopiedClipsArePastedOnAnotherLane)
 {
-    EXPECT_FALSE(editor_.can_paste());
     editor_.select(selection_of(desk_.lanes, {"a"}));
     editor_.copy(desk_);
-    EXPECT_TRUE(editor_.can_paste());
 
     editor_.paste(desk_, 1, 9000);
 

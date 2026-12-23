@@ -88,7 +88,6 @@ namespace ui
             std::size_t source = 0;     ///< The cabinet's index in the arrangement.
             std::uint32_t driver = 0;   ///< The cone's index on that cabinet.
             double distance_m = 0.0;    ///< From the capsule to the cone's centre.
-            double off_axis_m = 0.0;    ///< From the capsule to the cone's axis.
             double in_front_m = 0.0;    ///< From the baffle's plane; negative behind it.
             double aside_m = 0.0;       ///< From the cone's axis toward the cabinet's left.
             double above_m = 0.0;       ///< From the cone's axis upward.

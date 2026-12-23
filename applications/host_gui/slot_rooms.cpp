@@ -98,41 +98,6 @@ bool SlotRooms::arrange(SlotId slot, const SushiDSP::Room::Arrangement& arrangem
     return host == nullptr || publish(room, false, *host, error_out);
 }
 
-SushiDSP::room::RoomScene SlotRooms::scene(SlotId slot) const
-{
-    const SushiDSP::Room::Arrangement arrangement = this->arrangement(slot);
-    SushiDSP::room::RoomScene scene = arrangement.shell();
-    scene.listener_position = arrangement.listener().position;
-    scene.listener_yaw_rad = arrangement.listener().yaw_rad;
-    if (!arrangement.sources().empty())
-    {
-        scene.source_position = arrangement.sources().front().pose.position;
-        scene.source_yaw_rad = arrangement.sources().front().pose.yaw_rad;
-        scene.cabinet = arrangement.sources().front().cabinet;
-    }
-    return scene;
-}
-
-bool SlotRooms::set_scene(SlotId slot, const SushiDSP::room::RoomScene& scene,
-                          SushiDSP::room::RoomHost* host, std::string& error_out)
-{
-    error_out.clear();
-    if (!scene.is_valid(error_out))
-    {
-        return false;
-    }
-    SushiDSP::Room::Arrangement arrangement = this->arrangement(slot);
-    arrangement.set_shell(scene);
-    arrangement.set_listener({scene.listener_position, scene.listener_yaw_rad});
-    if (!arrangement.sources().empty())
-    {
-        arrangement.move_source(arrangement.sources().front().id,
-                                {scene.source_position, scene.source_yaw_rad});
-        arrangement.set_source_cabinet(arrangement.sources().front().id, scene.cabinet);
-    }
-    return arrange(slot, arrangement, host, error_out);
-}
-
 std::size_t SlotRooms::publishes(SlotId slot) const
 {
     const Room* const room = find(slot);

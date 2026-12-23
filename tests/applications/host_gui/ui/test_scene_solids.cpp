@@ -292,7 +292,6 @@ TEST(Small_SceneSolids, NearestConeFindsTheConeAMicrophoneIsPointedAt)
     EXPECT_EQ(aim->source, 0u);
     EXPECT_EQ(aim->driver, 3u);
     EXPECT_TRUE(near_geometry(aim->in_front_m, 0.05));
-    EXPECT_TRUE(near_geometry(aim->off_axis_m, 0.02));
     EXPECT_TRUE(near_geometry(aim->distance_m, std::hypot(0.05, 0.02)));
 }
 

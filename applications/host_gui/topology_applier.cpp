@@ -475,34 +475,6 @@ void TopologyApplier::remove_strays(const RigTopology& topology, RigTransaction&
     }
 }
 
-bool TopologyApplier::refresh_rooms(RigController& rig, std::string& error_out) const
-{
-    error_out.clear();
-    for (const RoomSlots& slots : state_.rooms)
-    {
-        if (!slots.room.has_value())
-        {
-            continue;
-        }
-        RoomArrangement arrangement = rig.room_arrangement(*slots.room);
-        for (const MicrophoneSlots& microphone : slots.microphones)
-        {
-            if (const MicrophonePlacement* known =
-                    arrangement.find_microphone(microphone.microphone))
-            {
-                MicrophonePlacement placement = *known;
-                read_microphone_gear(rig, placement);
-                arrangement.update_microphone(placement);
-            }
-        }
-        if (!rig.set_room_arrangement(*slots.room, arrangement, error_out))
-        {
-            return false;
-        }
-    }
-    return true;
-}
-
 void TopologyApplier::connect(const RigTopology& topology, RigTransaction& edit)
 {
     if (!state_.amp_bus.has_value())

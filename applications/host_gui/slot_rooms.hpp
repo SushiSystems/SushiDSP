@@ -42,7 +42,6 @@
 #include <SushiDSP/nodes/room/hrtf_set.hpp>
 #include <SushiDSP/nodes/room/room_arrangement.hpp>
 #include <SushiDSP/nodes/room/room_host.hpp>
-#include <SushiDSP/nodes/room/room_scene.hpp>
 
 #include "hrtf_files.hpp"
 #include "slot_store.hpp"
@@ -91,15 +90,6 @@ class SlotRooms
         /// @return True when the arrangement was stored, which needs it to be valid.
         bool arrange(SlotId slot, const SushiDSP::Room::Arrangement& arrangement,
                      SushiDSP::room::RoomHost* host, std::string& error_out);
-
-        /// @brief Returns a slot's shell with the listener's pose and the first cabinet's.
-        SushiDSP::room::RoomScene scene(SlotId slot) const;
-
-        /// @brief Replaces the shell, the listener's pose and the first cabinet's pose of a slot's
-        /// arrangement, and publishes as arrange() does.
-        /// @return True when the scene was stored, which needs it to be valid.
-        bool set_scene(SlotId slot, const SushiDSP::room::RoomScene& scene,
-                       SushiDSP::room::RoomHost* host, std::string& error_out);
 
         /// @brief Counts the arrangements handed to a slot's node since it was built.
         std::size_t publishes(SlotId slot) const;

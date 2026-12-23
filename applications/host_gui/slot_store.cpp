@@ -30,7 +30,7 @@
 #include "slot_store.hpp"
 
 #include <algorithm>
-#include <set>
+#include <optional>
 #include <utility>
 
 SlotStore::SlotId SlotStore::add(const std::string& descriptor_id,
@@ -82,16 +82,6 @@ void SlotStore::connect(const Edge& edge)
     }
 }
 
-void SlotStore::disconnect(SlotId from, SlotId to)
-{
-    edges_.erase(std::remove_if(edges_.begin(), edges_.end(),
-                                [from, to](const Edge& edge)
-                                {
-                                    return edge.from == from && edge.to == to;
-                                }),
-                 edges_.end());
-}
-
 void SlotStore::clear_edges()
 {
     edges_.clear();
@@ -134,50 +124,6 @@ void SlotStore::remove(SlotId slot)
     order_.erase(std::remove(order_.begin(), order_.end(), slot), order_.end());
 }
 
-void SlotStore::chain_last(SlotId slot)
-{
-    const auto place = std::find(order_.begin(), order_.end(), slot);
-    if (place != order_.end() && place != order_.begin())
-    {
-        connect({*std::prev(place), slot, 0, 0});
-    }
-}
-
-void SlotStore::move_before(SlotId moved, std::optional<SlotId> following)
-{
-    if (following.has_value() && *following == moved)
-    {
-        return;
-    }
-    detach(moved);
-    order_.erase(std::remove(order_.begin(), order_.end(), moved), order_.end());
-    if (following.has_value())
-    {
-        // The edge that pointed at the following slot now feeds the moved one.
-        for (Edge& edge : edges_)
-        {
-            if (edge.to == *following)
-            {
-                edge.to = moved;
-            }
-        }
-        connect({moved, *following, 0, 0});
-        order_.insert(std::find(order_.begin(), order_.end(), *following), moved);
-        return;
-    }
-    if (!order_.empty())
-    {
-        connect({moved, order_.front(), 0, 0});
-    }
-    order_.insert(order_.begin(), moved);
-}
-
-void SlotStore::order_before(SlotId moved, SlotId following)
-{
-    order_.erase(std::remove(order_.begin(), order_.end(), moved), order_.end());
-    order_.insert(std::find(order_.begin(), order_.end(), following), moved);
-}
-
 std::vector<SlotStore::SlotId> SlotStore::upstream_of(SlotId slot) const
 {
     std::vector<SlotId> result;
@@ -189,40 +135,6 @@ std::vector<SlotStore::SlotId> SlotStore::upstream_of(SlotId slot) const
         }
     }
     return result;
-}
-
-std::vector<SlotStore::SlotId> SlotStore::downstream_of(SlotId slot) const
-{
-    std::vector<SlotId> result;
-    for (const Edge& edge : edges_)
-    {
-        if (edge.from == slot)
-        {
-            result.push_back(edge.to);
-        }
-    }
-    return result;
-}
-
-SlotStore::BranchEnd SlotStore::branch_end(SlotId start) const
-{
-    SlotId current = start;
-    std::set<SlotId> visited;
-    while (visited.insert(current).second)
-    {
-        if (upstream_of(current).size() >= 2)
-        {
-            return {current, true};
-        }
-        const std::vector<SlotId> next = downstream_of(current);
-        if (next.size() != 1)
-        {
-            return {current, false};
-        }
-        current = next.front();
-    }
-    // A cycle walked back onto a slot already left behind; stop rather than circle it forever.
-    return {current, false};
 }
 
 void SlotStore::clear()

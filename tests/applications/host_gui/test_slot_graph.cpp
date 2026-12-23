@@ -65,7 +65,7 @@ TEST_F(Small_SlotGraph, ASlotAddedWithoutPublishingWaitsForThePublish)
 
 TEST_F(Small_SlotGraph, ASnapshotRestoredIntoANewSlotHoldsTheSameValues)
 {
-    const SlotGraph::SlotId pedal = graph_.append(K_PEDAL);
+    const SlotGraph::SlotId pedal = graph_.add_node(K_PEDAL);
     graph_.set_parameter(pedal, "drive", 0.77f);
     const std::optional<SlotSnapshot> kept = graph_.snapshot(pedal);
     ASSERT_TRUE(kept.has_value());
@@ -84,20 +84,20 @@ TEST_F(Small_SlotGraph, ASlotThatIsNotLiveHasNoSnapshot)
 
 TEST_F(Small_SlotGraph, AStripThatHeardNothingReadsAPeakOfZero)
 {
-    const SlotGraph::SlotId strip = graph_.append(K_STRIP);
+    const SlotGraph::SlotId strip = graph_.add_node(K_STRIP);
 
     EXPECT_EQ(graph_.take_peak(strip), 0.0f);
 }
 
 TEST_F(Small_SlotGraph, ASlotWithoutAMeterReadsAPeakOfZero)
 {
-    EXPECT_EQ(graph_.take_peak(graph_.append(K_PEDAL)), 0.0f);
+    EXPECT_EQ(graph_.take_peak(graph_.add_node(K_PEDAL)), 0.0f);
     EXPECT_EQ(graph_.take_peak(42), 0.0f);
 }
 
 TEST_F(Small_SlotGraph, AClearedGraphForgetsItsShape)
 {
-    graph_.append(K_PEDAL);
+    graph_.add_node(K_PEDAL);
     graph_.set_shape(RigShape{});
 
     graph_.clear();

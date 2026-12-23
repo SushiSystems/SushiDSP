@@ -57,6 +57,7 @@
 - 2026-12-23 — host_gui: Fixed the session being lost when a device did not open (`audio_engine.cpp`).
 - 2026-12-23 — host_gui: Fixed files in folders with letters outside the system's code page not opening on Windows (`main.cpp`).
 - 2026-12-23 — host_gui: Removed the 15 `RigController` methods the program never called, with the tests that covered them alone (`rig_controller.hpp`).
+- 2026-12-23 — host_gui: Removed the re-amp switch, the branch edits of the slot graph, the divider and the other functions the program never called, with the tests that covered them alone (`session_timeline.hpp`, `slot_graph.hpp`).
 - 2026-12-23 — host_gui: Took the timeline out of `RigController`; the session writes both halves of a project, whose format is unchanged (`rig_controller.hpp`, `session_file.cpp`).
 - 2026-12-23 — plugin: Stopped compiling the timeline and the recorder, and dropped three module links it did not use (`applications/plugin/CMakeLists.txt`).
 - 2026-12-23 — docs: Wrote the recorder page of the host's design, phases 7 to 12 (`docs/design/GUI_UX_REDESIGN/RECORDER.md`).

@@ -14,7 +14,7 @@ Headers only the tests of this folder include, as `"applications/host_gui/<name>
 | `rig_steps.hpp` | The edits the rig controller tests build a rig with, a slot at a time |
 | `rig_products.hpp` | The fixture that builds rigs on a catalogue the test owns, not on the node registry |
 | `rig_products_in_memory_files.hpp` | The fixture that builds rigs and sessions on audio and text files kept in memory |
-| `wav_fixture.hpp` | Writes the small WAV files the rig tests read back, each in the test temporary folder |
+| `temp_fixture_path.hpp` | Names the files a case writes in the test temporary folder, after the case |
 
 ## `test_audio_import_cache.cpp`
 
@@ -57,8 +57,7 @@ The tests of the rig controller sit in the folder `test_rig_controller/`, one fi
 `test_effects_loop.cpp` and `test_logging.cpp`. Every rig is built on `tests/applications/host_gui/rig_products.hpp`, a fixture whose catalogue lists the products the cases name, so
 no case reaches the process-wide node registry. The cases that load a take, place a clip or write a
 preset file build their rigs and sessions on `tests/applications/host_gui/rig_products_in_memory_files.hpp`, which
-adds the in-memory adapters of the audio file port and the text file port. The WAV writers of the
-cases that still read a real file are in `tests/applications/host_gui/wav_fixture.hpp`.
+adds the in-memory adapters of the audio file port and the text file port.
 
 ## `test_audio_files.cpp` and `test_text_files.cpp`
 

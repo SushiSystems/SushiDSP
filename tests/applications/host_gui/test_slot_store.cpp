@@ -46,8 +46,8 @@ namespace
                 : first_(store_.add("a", {})), second_(store_.add("b", {})),
                   third_(store_.add("c", {}))
             {
-                store_.chain_last(second_);
-                store_.chain_last(third_);
+                store_.connect({first_, second_});
+                store_.connect({second_, third_});
             }
 
             SlotStore store_;
@@ -69,7 +69,7 @@ TEST_F(Small_SlotStore, RemovingASlotInsideAChainJoinsItsNeighbours)
     store_.remove(second_);
 
     EXPECT_EQ(store_.order(), (Slots{first_, third_}));
-    EXPECT_EQ(store_.downstream_of(first_), (Slots{third_}));
+    EXPECT_EQ(store_.upstream_of(third_), (Slots{first_}));
 }
 
 TEST_F(Small_SlotStore, TheJoinedEdgeKeepsThePortsOnBothItsEnds)
@@ -90,43 +90,6 @@ TEST_F(Small_SlotStore, AnEdgeIsHeldOnce)
     store_.connect({first_, second_, 0, 0});
 
     EXPECT_EQ(store_.edges().size(), 2u);
-}
-
-TEST_F(Small_SlotStore, MovingASlotToTheFrontFeedsTheOldFirstSlot)
-{
-    store_.move_before(third_, first_);
-
-    EXPECT_EQ(store_.order(), (Slots{third_, first_, second_}));
-    EXPECT_EQ(store_.downstream_of(third_), (Slots{first_}));
-    EXPECT_TRUE(store_.downstream_of(second_).empty());
-}
-
-TEST_F(Small_SlotStore, OrderingASlotLeavesTheEdgesAlone)
-{
-    store_.order_before(third_, first_);
-
-    EXPECT_EQ(store_.order(), (Slots{third_, first_, second_}));
-    EXPECT_EQ(store_.downstream_of(second_), (Slots{third_}));
-}
-
-TEST_F(Small_SlotStore, ABranchEndsOnTheSlotTwoEdgesEnter)
-{
-    const SlotId join = store_.add("join", {});
-    const SlotId side = store_.add("side", {});
-    store_.connect({third_, join});
-    store_.connect({side, join});
-
-    const SlotStore::BranchEnd end = store_.branch_end(first_);
-
-    EXPECT_EQ(end.slot, join);
-    EXPECT_TRUE(end.is_join);
-}
-
-TEST_F(Small_SlotStore, ABranchThatRunsInACircleStillEnds)
-{
-    store_.connect({third_, first_});
-
-    EXPECT_FALSE(store_.branch_end(first_).is_join);
 }
 
 TEST_F(Small_SlotStore, AClearedStoreNumbersFromZeroAgain)

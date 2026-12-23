@@ -116,11 +116,6 @@ namespace ui
         }
     }
 
-    bool LaneEditor::can_paste() const noexcept
-    {
-        return !board_.entries.empty();
-    }
-
     void LaneEditor::paste(ArrangementDesk& desk, std::size_t lane, std::uint64_t frame)
     {
         commit_and_select(desk, with_pasted(desk.arrangement(), board_, lane, frame));

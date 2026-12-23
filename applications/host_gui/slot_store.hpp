@@ -31,7 +31,6 @@
 
 #include <cstdint>
 #include <map>
-#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -64,13 +63,6 @@ class SlotStore
                 std::uint32_t to_port = 0;   ///< Holds the downstream input port.
         };
 
-        /// @brief Names the slot a branch ends on.
-        struct BranchEnd
-        {
-                SlotId slot;  ///< Holds the slot.
-                bool is_join; ///< Marks a slot two or more edges enter.
-        };
-
         /// @brief Adds an unconnected slot after the others.
         /// @return The slot's id, never given twice before clear().
         SlotId add(const std::string& descriptor_id, std::map<std::string, float> parameters);
@@ -92,34 +84,14 @@ class SlotStore
         /// @brief Joins two slots; an edge the store holds is not added again.
         void connect(const Edge& edge);
 
-        /// @brief Drops every edge from one slot to another.
-        void disconnect(SlotId from, SlotId to);
-
         /// @brief Drops every edge.
         void clear_edges();
 
         /// @brief Drops a slot and its edges, and joins the neighbors of a slot inside a chain.
         void remove(SlotId slot);
 
-        /// @brief Feeds a slot from the one before it in the chain order.
-        void chain_last(SlotId slot);
-
-        /// @brief Moves a slot in front of another one, or to the chain's front for nullopt, and
-        /// rewires the edges the move changes.
-        void move_before(SlotId moved, std::optional<SlotId> following);
-
-        /// @brief Moves a slot in front of another one in the order alone.
-        void order_before(SlotId moved, SlotId following);
-
         /// @brief Lists the slots with an edge into one, in connection order.
         std::vector<SlotId> upstream_of(SlotId slot) const;
-
-        /// @brief Lists the slots one has an edge into, in connection order.
-        std::vector<SlotId> downstream_of(SlotId slot) const;
-
-        /// @brief Walks from a branch's first slot to the first one that two edges enter, or that
-        /// does not feed exactly one slot.
-        BranchEnd branch_end(SlotId start) const;
 
         /// @brief Drops everything and numbers the next slot zero.
         void clear();

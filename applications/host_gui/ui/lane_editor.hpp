@@ -70,9 +70,6 @@ namespace ui
             /// @brief Copies the selected clips.
             void copy(const ArrangementDesk& desk);
 
-            /// @brief Reports whether clips were copied.
-            bool can_paste() const noexcept;
-
             /// @brief Puts the copied clips on a lane at a frame and selects them.
             /// @pre lane is below the desk's lane count.
             void paste(ArrangementDesk& desk, std::size_t lane, std::uint64_t frame);

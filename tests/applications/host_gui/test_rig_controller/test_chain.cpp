@@ -28,6 +28,8 @@
  */
 
 #include <algorithm>
+#include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <utility>
@@ -38,7 +40,6 @@
 #include "rig_controller.hpp"
 #include "applications/host_gui/rig_products.hpp"
 #include "applications/host_gui/rig_steps.hpp"
-#include "applications/host_gui/wav_fixture.hpp"
 #include <SushiDSP/nodes/tubedreamer/tube_dreamer.hpp>
 #include <SushiDSP/session/rig_preset/node_catalogue.hpp>
 
@@ -61,6 +62,7 @@ namespace
         SushiDSP::ProcessContext context{outs, ins, frames, 0.0};
         controller.active_graph()->process(context);
     }
+
     /// @brief Runs one block through the rig's active graph.
     /// @param controller The rig to run.
     /// @param in The block, at most the rig's prepared block size.
@@ -73,6 +75,19 @@ namespace
         SushiDSP::ProcessContext context{outs, ins, static_cast<std::uint32_t>(in.size()), 0.0};
         controller.active_graph()->process(context);
         return out;
+    }
+
+    /// @brief Builds a repeatable test signal: a 0.4 sine at 220 Hz sampled at 48 kHz.
+    std::vector<float> make_test_signal(std::size_t frames)
+    {
+        std::vector<float> signal(frames, 0.0f);
+        for (std::size_t frame = 0; frame < frames; ++frame)
+        {
+            const double phase =
+                2.0 * 3.14159265358979323846 * 220.0 * static_cast<double>(frame) / 48000.0;
+            signal[frame] = 0.4f * static_cast<float>(std::sin(phase));
+        }
+        return signal;
     }
 } // namespace
 
@@ -108,7 +123,7 @@ TEST_F(Small_RigControllerChain, BatchedEditsBuildASplitterTwoBranchMixerShapeTh
     controller.publish();
     ASSERT_NE(controller.active_graph(), nullptr);
     ASSERT_EQ(controller.active_graph()->nodes().size(), 5u);
-    const std::vector<float> in = TestSupport::make_test_signal(256);
+    const std::vector<float> in = make_test_signal(256);
 
     const std::vector<float> out = process_block(controller, in);
 
@@ -118,7 +133,7 @@ TEST_F(Small_RigControllerChain, BatchedEditsBuildASplitterTwoBranchMixerShapeTh
                    {
                        return 2.0f * sample;
                    });
-    TestSupport::expect_same_signal(out, doubled);
+    EXPECT_EQ(out, doubled);
 }
 
 TEST_F(Small_RigControllerChain, AProductNobodyListsKeepsItsSlotAndGetsNoNode)

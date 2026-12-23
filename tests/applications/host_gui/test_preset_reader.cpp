@@ -57,8 +57,9 @@ namespace
 TEST_F(Small_PresetReader, AWrittenRigIsBuiltAgainWithItsValues)
 {
     SlotGraph source(info_, {}, catalogue());
-    source.set_parameter(source.append(K_PEDAL), "drive", 0.66f);
-    source.append("sushidsp.dt3");
+    const SlotGraph::SlotId pedal = source.add_node(K_PEDAL, false);
+    source.connect(pedal, source.add_node("sushidsp.dt3", false));
+    source.set_parameter(pedal, "drive", 0.66f);
     const RigPlan plan = read(rig_to_json(source, catalogue()));
 
     SlotGraph target(info_, {}, catalogue());
@@ -90,7 +91,7 @@ TEST_F(Small_PresetReader, ASlotOfAnUnlistedProductIsKeptWithItsValues)
 TEST_F(Small_PresetReader, ApplyingAPlanReplacesWhatTheGraphHeld)
 {
     SlotGraph target(info_, {}, catalogue());
-    target.append("sushidsp.dt3");
+    target.add_node("sushidsp.dt3");
     const nlohmann::json node = {{"id", 0}, {"type", K_PEDAL}, {"params", nlohmann::json::object()}};
 
     apply_rig_plan(read({{"format", 3}, {"nodes", {node}}, {"edges", nlohmann::json::array()}}),

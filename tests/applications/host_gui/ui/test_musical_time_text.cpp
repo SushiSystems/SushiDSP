@@ -75,13 +75,3 @@ TEST(Small_MusicalTimeText, MusicalTimeTextCountsTheSixteenthInsideABeat)
     EXPECT_EQ(ui::bar_beat_sixteenth_text(42000u, clock), "1 · 2 · 4");
     EXPECT_EQ(ui::bar_beat_sixteenth_text(96000u, clock), "2 · 1 · 1");
 }
-
-TEST(Small_MusicalTimeText, MusicalTimeTextLabelsAClipWithItsBarAndBeat)
-{
-    SushiDSP::MusicalClock clock;
-    make_four_four(clock);
-
-    EXPECT_EQ(ui::bar_beat_text(0u, clock), "1.1");
-    EXPECT_EQ(ui::bar_beat_text(768000u, clock), "9.1");
-    EXPECT_EQ(ui::bar_beat_text(24000u, clock), "1.2");
-}

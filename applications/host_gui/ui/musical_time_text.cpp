@@ -34,16 +34,6 @@
 
 namespace ui
 {
-    std::string bar_beat_text(std::uint64_t frame, const SushiDSP::MusicalClock& clock)
-    {
-        const SushiDSP::BarBeat placed = clock.position_of(frame);
-        std::array<char, 48> text{};
-
-        std::snprintf(text.data(), text.size(), "%llu.%u",
-                      static_cast<unsigned long long>(placed.bar),
-                      static_cast<unsigned>(placed.beat));
-        return std::string(text.data());
-    }
 
     std::string bar_beat_sixteenth_text(std::uint64_t frame, const SushiDSP::MusicalClock& clock)
     {

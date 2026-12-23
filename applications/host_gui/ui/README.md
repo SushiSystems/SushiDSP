@@ -1,7 +1,7 @@
 # `applications/host_gui/ui`: the host's widgets and views
 
 Everything the host draws. The units that only do arithmetic (`chain_layout.hpp`,
-`clip_boxes.hpp`, `clip_gesture.hpp`, `divider_math.hpp`, `furniture_model.hpp`, `gear_filter.hpp`,
+`clip_boxes.hpp`, `clip_gesture.hpp`, `furniture_model.hpp`, `gear_filter.hpp`,
 `knob_math.hpp`, `lane_editor.hpp`, `lane_layout.hpp`, `level_text.hpp`, `mixer_model.hpp`,
 `musical_grid.hpp`, `room_model.hpp`, `scene_camera.hpp`, `scene_interaction.hpp`,
 `scene_solids.hpp`, `studio_plan.hpp`, `surface_layout.hpp`, `timeline_scale.hpp`, `tap_tempo.hpp`)
@@ -107,13 +107,6 @@ last. A path long enough to be cut at the message limit then still shows why it 
 `list_directory` reads through a `DirectorySource`. `FileSystemDirectorySource` is the default;
 `InMemoryDirectorySource` serves named directories from memory and can refuse one with a given
 error, so a test reaches the ordering, the extension filter and the refusal without a disk.
-
-## `divider.hpp`
-
-`DrawDivider` draws a 14 px-thick invisible button spanning the region's cross axis, with a
-centered 3x36 px rounded handle, and advances the cursor like a normal item. `available` is the
-total space split between this pane and the other one along the resize axis; the strip's own
-drawn length follows the current content region.
 
 ## `gear_selector.hpp` and `gear_filter.hpp`
 

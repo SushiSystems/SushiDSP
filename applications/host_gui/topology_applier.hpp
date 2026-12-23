@@ -91,12 +91,6 @@ class TopologyApplier
         /// does.
         void remove_microphone(RigTopology& topology, RigController& rig, SlotId microphone);
 
-        /// @brief Copies every microphone's pattern and proximity switch into its room's
-        /// arrangement, without rewiring. Called after one of those parameters changes.
-        /// @param error_out Receives the reason when a room refuses the arrangement.
-        /// @return False when a room refused.
-        bool refresh_rooms(RigController& rig, std::string& error_out) const;
-
         /// @brief Reads the hidden slots as the last edit left them.
         const HiddenSlots& hidden() const noexcept;
 
