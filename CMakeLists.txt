@@ -11,7 +11,7 @@ include(SushiBuild)
 sushi_vcpkg_disable_applocal()
 sushi_toolchain_bootstrap()
 
-project(SushiDSP VERSION 0.2.0 LANGUAGES CXX)
+project(SushiDSP VERSION 0.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
