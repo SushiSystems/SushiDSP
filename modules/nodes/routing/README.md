@@ -1,8 +1,7 @@
 # `modules/nodes/routing`, the graph's own routing nodes
 
-Five plain `AudioNode`s a user places directly in the rig graph, registered under the
-"Routing" gear-panel category: `SplitterNode`, `MixerNode`, `PanNode`, `ChannelStripNode` and
-`BusNode`.
+Six plain `AudioNode`s, registered under the "Routing" category: `SplitterNode`, `MixerNode`,
+`PanNode`, `ChannelStripNode`, `StereoStripNode` and `BusNode`.
 [`docs/design/SUSHIDSP/STUDIO_PATH.md`](../../../docs/design/SUSHIDSP/STUDIO_PATH.md) describes `RigGraph`'s own
 edge-width adaptation (one-into-two copied, two-into-one summed and scaled); these nodes are the
 user-visible complement to that, things a rig can name and place, not things the graph does
@@ -18,6 +17,10 @@ silently at an edge. This file records what the code in this directory does.
 | `ChannelStripNode` | `sushidsp.channel_strip` | 1 in, 2 out | One mono source's channel: `level` (dB, -60 to 12), `pan` (constant power, as `PanNode`), `polarity` (Boolean) and `delay` (ms, 0 to 50), the delay through a `SampleDelayLine`. Level and pan are smoothed over 20 ms; the delay is not, so a delay change takes effect at once |
 | `StereoStripNode` | `sushidsp.stereo_strip` | 2 in, 2 out | One stereo source's strip: `level` (dB, -60 to 12), `balance` (-1 to 1) and `width` (0 to 1), all smoothed over 20 ms. Balance leaves the centre at unity on both sides and turns the far side down; width scales the side signal, 0 being the mono sum |
 | `BusNode` | `sushidsp.bus` | 8 stereo inputs, 2 out | Gates and sums the mixer's inputs. `mute_0`..`mute_7` and `solo_0`..`solo_7` are Boolean. A muted input is silent whatever its solo; while any connected input is soloed, only soloed inputs sound. Each gate moves over 5 ms, so a toggle does not click; the first block after construction or `reset()` starts each gate at its target, so a bus built with an input muted never lets it through |
+
+Both strips implement `MeteredNode`: `take_peak()` returns the largest magnitude the strip has played on
+either output since the previous call, behind its level and its pan, so a mixer's meter shows what the
+strip sends on.
 
 The bus holds solo because only the bus sees every input; a strip cannot silence its neighbours.
 `MixerNode` stays as the plain summing node the splitter topologies use. Width belongs to

@@ -121,6 +121,13 @@ namespace SushiDSP
             left[i] = delayed * left_gain;
             right[i] = delayed * right_gain;
         }
+        probe_.report(left, context.frames);
+        probe_.report(right, context.frames);
+    }
+
+    float ChannelStripNode::take_peak() noexcept
+    {
+        return probe_.read_peak();
     }
 
     PortLayout ChannelStripNode::ports() const

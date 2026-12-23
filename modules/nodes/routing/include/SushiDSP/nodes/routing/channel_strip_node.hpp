@@ -30,6 +30,8 @@
 #pragma once
 
 #include <SushiDSP/foundation/core/audio_node.hpp>
+#include <SushiDSP/foundation/core/level_probe.hpp>
+#include <SushiDSP/foundation/core/metered_node.hpp>
 #include <SushiDSP/foundation/core/node_descriptor.hpp>
 #include <SushiDSP/foundation/core/parameter_table.hpp>
 #include <SushiDSP/foundation/math/smoothed_parameter.hpp>
@@ -38,7 +40,7 @@
 namespace SushiDSP
 {
     /// @brief One mono source's channel strip: polarity, delay, level and pan, out as stereo.
-    class ChannelStripNode : public AudioNode
+    class ChannelStripNode : public AudioNode, public MeteredNode
     {
         public:
             /// @brief The longest delay the strip's delay control accepts, in milliseconds.
@@ -81,6 +83,9 @@ namespace SushiDSP
             /// @return "sushidsp.channel_strip".
             const char* type_id() const override;
 
+            /// @brief Reads the peak of both output channels, after the level.
+            float take_peak() noexcept override;
+
             /// @brief This node's parameters, one row each. Declared on the class so a row's lambdas
             /// can reach the private fields the knobs live in.
             /// @return The table, built once on first use.
@@ -115,6 +120,9 @@ namespace SushiDSP
             float gain_left_ = 0.0f;
             /// @brief The current right-channel gain.
             float gain_right_ = 0.0f;
+
+            /// @brief Carries the output's peak to the meter.
+            LevelProbe probe_;
     };
 
     /// @brief The channel strip's product registration entry point.

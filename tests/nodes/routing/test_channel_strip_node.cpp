@@ -178,3 +178,15 @@ TEST(Small_ChannelStripNode, ChannelStripLevelReadsBackInDecibels)
 
     EXPECT_FLOAT_EQ(strip.get_parameter("level"), -12.0f);
 }
+
+TEST(Small_ChannelStripNode, ChannelStripMeterReadsTheLoudestSampleOfEitherSideOnce)
+{
+    SushiDSP::ChannelStripNode strip;
+    prepare(strip);
+    std::vector<float> input(K_BLOCK, 0.25f);
+    input[7] = -0.5f;
+    static_cast<void>(run_block(strip, input));
+
+    expect_sample(strip.take_peak(), 0.5 * K_CENTRE_GAIN, 1.0);
+    EXPECT_EQ(strip.take_peak(), 0.0f);
+}

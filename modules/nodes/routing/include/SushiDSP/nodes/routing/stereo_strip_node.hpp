@@ -32,6 +32,8 @@
 #include <cstdint>
 
 #include <SushiDSP/foundation/core/audio_node.hpp>
+#include <SushiDSP/foundation/core/level_probe.hpp>
+#include <SushiDSP/foundation/core/metered_node.hpp>
 #include <SushiDSP/foundation/core/node_descriptor.hpp>
 #include <SushiDSP/foundation/core/parameter_table.hpp>
 #include <SushiDSP/foundation/math/smoothed_parameter.hpp>
@@ -43,7 +45,7 @@ namespace SushiDSP
     /// Balance leaves the centre at unity on both sides and turns the far side down: at -1 the
     /// right channel is silent, at +1 the left. Width scales the side signal: 0 is mono, 1 is the
     /// input. All three are smoothed, so a move does not click.
-    class StereoStripNode : public AudioNode
+    class StereoStripNode : public AudioNode, public MeteredNode
     {
         public:
             /// @brief Constructs the strip at 0 dB, centred, at full width.
@@ -83,6 +85,9 @@ namespace SushiDSP
             /// @return "sushidsp.stereo_strip".
             const char* type_id() const override;
 
+            /// @brief Reads the peak of both output channels, after the level.
+            float take_peak() noexcept override;
+
             /// @brief This node's parameters, one row each.
             /// @return The table, built once on first use.
             static const ParameterTable<StereoStripNode, 3>& parameters();
@@ -99,6 +104,9 @@ namespace SushiDSP
 
             /// @brief Stores the level in decibels, what get_parameter reads back.
             float level_db_ = 0.0f;
+
+            /// @brief Carries the output's peak to the meter.
+            LevelProbe probe_;
     };
 
     /// @brief The stereo strip's registration entry point.

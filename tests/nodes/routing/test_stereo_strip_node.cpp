@@ -169,3 +169,19 @@ INSTANTIATE_TEST_SUITE_P(Parameters, Small_StereoStripClamp,
                                                     -1.0f},
                                            ClampRow{"WidthAboveItsMaximum", "width", 2.0f, 1.0f}),
                          clamp_row_name);
+
+TEST(Small_StereoStripNode, StereoStripMeterReadsTheLoudestSampleOfEitherSideOnce)
+{
+    SushiDSP::StereoStripNode strip;
+    strip.prepare(SushiDSP::PrepareInfo{K_RATE, K_BLOCK, 2});
+    const std::vector<float> left(K_BLOCK, 0.25f);
+    const std::vector<float> right(K_BLOCK, -0.75f);
+    const float* inputs[2] = {left.data(), right.data()};
+    StereoBlock block;
+    float* outputs[2] = {block.left.data(), block.right.data()};
+    SushiDSP::ProcessContext context{outputs, inputs, K_BLOCK, 0.0};
+    strip.process(context);
+
+    expect_strip_value(strip.take_peak(), 0.75);
+    EXPECT_EQ(strip.take_peak(), 0.0f);
+}

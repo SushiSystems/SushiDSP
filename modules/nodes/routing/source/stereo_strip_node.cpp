@@ -74,6 +74,13 @@ namespace SushiDSP
             left[i] = level * std::min(1.0f, 1.0f - balance) * (mid + side);
             right[i] = level * std::min(1.0f, 1.0f + balance) * (mid - side);
         }
+        probe_.report(left, context.frames);
+        probe_.report(right, context.frames);
+    }
+
+    float StereoStripNode::take_peak() noexcept
+    {
+        return probe_.read_peak();
     }
 
     PortLayout StereoStripNode::ports() const
