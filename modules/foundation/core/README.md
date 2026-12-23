@@ -218,6 +218,12 @@ holds the channel pointers of port `p` and `port_outputs[0]` is `outputs`. The g
 every block; a caller that calls `process()` directly leaves `port_outputs` null. A node with one
 port ignores the table. A node with more than one must run under `RigGraph`.
 
+`port_outputs[p]` is null for a port no edge reads, and so is `outputs` when that port is port 0 of a
+node with several. The graph keeps no buffer for it and the node leaves it out of its work, which is how
+a room does not render a listener nobody hears. The sink's port 0 and the one port of any other node
+always have their buffers. Which ports are read is settled by `compile()` and stays so until the next
+`prepare()`, so a node may let the state behind an unread port stand still.
+
 Each edge adapts its own port's width to the consumer's input with the rule of `channels_adapt`, so
 a port 1 of two channels summed into a mono consumer arrives at half level, exactly as a main output
 would. `disconnect(from, to)` removes every edge between the two nodes, whichever ports they read.

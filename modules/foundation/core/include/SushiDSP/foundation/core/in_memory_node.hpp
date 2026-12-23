@@ -105,6 +105,8 @@ namespace SushiDSP
             bool port_table_present = false;
             /// @brief Holds whether the last port table's port 0 was the outputs pointer.
             bool port_zero_is_outputs = false;
+            /// @brief Holds whether each declared port of the last process() had channels to write.
+            std::array<bool, K_IN_MEMORY_NODE_MAX_PORTS> port_present{};
             /// @brief Holds the first sample of each input channel of the last process(); NaN for a null one.
             std::array<float, K_IN_MEMORY_NODE_MAX_INPUTS> first_input_samples{};
             /// @brief Holds the index of the last audio-thread parameter write, or 0xFFFF before any.
@@ -116,8 +118,8 @@ namespace SushiDSP
     /// @brief An AudioNode held in memory, of any shape, whose output is an affine mix of its input.
     ///
     /// It keeps every promise of AudioNode: process() fills exactly [0, frames) of every channel of
-    /// every declared port and allocates nothing. Its two parameters, the gain and port 0's level,
-    /// are reachable by id and by index; any other id or index changes nothing.
+    /// every declared port that is read and allocates nothing. Its two parameters, the gain and
+    /// port 0's level, are reachable by id and by index; any other id or index changes nothing.
     class InMemoryNode final : public AudioNode
     {
         public:
@@ -154,7 +156,8 @@ namespace SushiDSP
                 record_->last_prepare = info;
             }
 
-            /// @brief Records what it was given and writes the mix to every declared port.
+            /// @brief Records what it was given and writes the mix to every declared port that is
+            /// read.
             void process(ProcessContext& context) override
             {
                 record_call(context);
@@ -269,6 +272,12 @@ namespace SushiDSP
                 record_->port_table_present = context.port_outputs != nullptr;
                 record_->port_zero_is_outputs =
                     context.port_outputs != nullptr && context.port_outputs[0] == context.outputs;
+                record_->port_present.fill(false);
+                const std::uint32_t ports = output_port_count();
+                for (std::uint32_t port = 0; port < ports && port < K_IN_MEMORY_NODE_MAX_PORTS; ++port)
+                {
+                    record_->port_present[port] = port_outputs(context, port) != nullptr;
+                }
                 record_->first_input_samples.fill(std::numeric_limits<float>::quiet_NaN());
                 const std::uint32_t inputs = input_count();
                 for (std::uint32_t input = 0; input < inputs; ++input)

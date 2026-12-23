@@ -46,8 +46,9 @@ namespace SushiDSP
     /// @brief Per-block processing context. process() must fill exactly [0, frames) of each output channel.
     ///
     /// A node with one output port writes `outputs` and ignores `port_outputs`. A node that declares
-    /// more output ports writes port p through `port_outputs[p]`. RigGraph always sets `port_outputs`
-    /// and makes `port_outputs[0]` equal `outputs`; a caller that invokes process() directly leaves it
+    /// more output ports writes port p through `port_outputs[p]`, which is null for a port nothing
+    /// reads; the node leaves such a port out of its work. RigGraph always sets `port_outputs` and
+    /// makes `port_outputs[0]` equal `outputs`; a caller that invokes process() directly leaves it
     /// null, and such a caller may then drive only port 0.
     struct ProcessContext
     {
@@ -55,7 +56,8 @@ namespace SushiDSP
             const float* const* inputs;
             std::uint32_t frames;
             double time_seconds;
-            /// @brief Holds one channel-pointer array per output port; null outside RigGraph.
+            /// @brief Holds one channel-pointer array per output port, null for a port nothing
+            /// reads; itself null outside RigGraph. Which ports are read changes only at prepare().
             float* const* const* port_outputs = nullptr;
     };
 

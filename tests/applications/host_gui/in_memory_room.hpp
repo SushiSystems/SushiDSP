@@ -64,7 +64,7 @@ namespace TestSupport
             {
             }
 
-            /// @brief Writes silence on the listener port and on every microphone port.
+            /// @brief Writes silence on every port that is read.
             void process(SushiDSP::ProcessContext& context) override
             {
                 const std::uint32_t ports = output_port_count();
@@ -72,7 +72,8 @@ namespace TestSupport
                 {
                     float* const* outputs =
                         context.port_outputs != nullptr ? context.port_outputs[port] : context.outputs;
-                    const std::uint32_t channels = output_port_channels(port);
+                    const std::uint32_t channels =
+                        outputs != nullptr ? output_port_channels(port) : 0u;
                     for (std::uint32_t channel = 0; channel < channels; ++channel)
                     {
                         std::fill_n(outputs[channel], context.frames, 0.0f);

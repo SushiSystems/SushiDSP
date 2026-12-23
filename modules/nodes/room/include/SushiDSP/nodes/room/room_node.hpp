@@ -59,7 +59,8 @@ namespace SushiDSP::room
 {
     /// @brief One room that holds up to three cabinets, the listener and up to eight microphones.
     /// Each cabinet is one input slot; output port 0 is the listener's two ears and port 1 + m is
-    /// microphone m, mono. A port with no receiver behind it carries silence.
+    /// microphone m, mono. A port with no receiver behind it carries silence, and a receiver whose
+    /// port nothing reads is not rendered.
     /// @see modules/nodes/room/README.md, "The room as an environment"
     class RoomNode final : public AudioNode, public RoomHost
     {
@@ -108,9 +109,9 @@ namespace SushiDSP::room
             /// @param info Sample rate and block size.
             void prepare(const PrepareInfo& info) override;
 
-            /// @brief Renders one block: one acquire per slot, each cabinet's stage, each pair,
-            /// and each receiver's sum into its port. A context with no port table, a node run
-            /// outside a RigGraph, renders the listener alone into outputs.
+            /// @brief Renders one block: one acquire per slot, each cabinet's stage, and each pair
+            /// and sum of the receivers whose port is read. A context with no port table, a node
+            /// run outside a RigGraph, renders the listener alone into outputs.
             /// @param context The block's buffers; inputs[K_SLOT_CHANNELS * s] is cabinet s.
             void process(ProcessContext& context) override;
 
@@ -240,6 +241,12 @@ namespace SushiDSP::room
             /// @brief Hands a newly acquired set to every stage it names and starts the fade; the
             /// first set ever is taken in from zero state with no fade.
             void adopt(const Room::EnvironmentRenderSet& set) noexcept;
+
+            /// @brief Renders the listener's pairs and their sum at the two ears.
+            /// @param ears The two channels to fill.
+            /// @param decoder The decoder of the head in place.
+            void render_listener(float* const* ears, BinauralDecoder* decoder,
+                                 std::uint32_t frames, const FadeWindow& window) noexcept;
 
             /// @brief Writes silence to every port the context carries.
             void write_silence(ProcessContext& context, std::uint32_t frames) noexcept;

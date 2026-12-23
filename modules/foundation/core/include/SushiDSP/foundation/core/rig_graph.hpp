@@ -181,9 +181,9 @@ namespace SushiDSP
             std::uint32_t latency_samples() const;
 
             /// @brief Reports the single-channel buffers the compiled graph needs live at once: one
-            /// per node output channel, plus the reserve the edge adaptation borrows while gathering
-            /// one node's inputs. compile() sizes buffer_pool_ from it; a host may read it to size
-            /// its own pool. Valid only after a successful compile().
+            /// per channel of each output port something reads, plus the reserve the edge adaptation
+            /// borrows while gathering one node's inputs. compile() sizes buffer_pool_ from it; a
+            /// host may read it to size its own pool. Valid only after a successful compile().
             /// @return The buffer count.
             std::uint32_t live_buffer_count() const;
 
@@ -220,6 +220,10 @@ namespace SushiDSP
             /// the node has no input at all.
             std::uint32_t gather_inputs(NodeHandle handle, std::uint32_t width,
                                         std::uint32_t slots, const ProcessContext& context);
+
+            /// @brief Records which output ports an edge or the host reads. Port 0 of a node with
+            /// one port counts as read.
+            void mark_read_ports();
 
             /// @brief Processes a block longer than block_size as consecutive pieces.
             void process_pieces(ProcessContext& context);
@@ -258,7 +262,10 @@ namespace SushiDSP
             /// @brief Holds the channel width of each output port, indexed handle * K_MAX_OUTPUT_PORTS + port.
             std::vector<std::uint32_t> port_widths_;
 
-            /// @brief Holds one buffer per node output channel, indexed
+            /// @brief Holds whether anything reads each output port, indexed as port_widths_.
+            std::vector<bool> port_is_read_;
+
+            /// @brief Holds one buffer per channel of each read port, indexed
             /// (handle * K_MAX_OUTPUT_PORTS + port) * max_output_channels_ + channel.
             std::vector<float*> node_output_scratch_;
 

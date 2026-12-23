@@ -558,6 +558,7 @@ add_executable(sushidsp_tests
     nodes/room/test_room_node/test_microphone.cpp
     nodes/room/test_room_node/test_ears.cpp
     nodes/room/test_room_node/test_measured_hrtf.cpp
+    nodes/room/test_room_node/test_unread_ports.cpp
     nodes/room/test_environment_render_set.cpp
     nodes/room/test_room_arrangement.cpp
     nodes/room/test_driver_field.cpp

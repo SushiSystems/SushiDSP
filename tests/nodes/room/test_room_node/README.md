@@ -432,6 +432,12 @@ Spec 9.5 as measured: the ears facing away from the cabinet, the source at 180 d
 left ear's rear notch within 1 dB of the set's own (assets/hrtf/README.md).
 
 
+## `test_unread_ports.cpp`
+
+A receiver whose port nothing reads is left out, and the others play the same samples as beside it. The
+oracle of each case is a second node that renders both receivers from the same impulse, compared bit for
+bit over eight blocks. A buffer nobody handed to the node keeps the 9 it was filled with.
+
 ## `test_rt_safety.cpp`
 
 ### `ProcessPerformsNoHeapAllocation`

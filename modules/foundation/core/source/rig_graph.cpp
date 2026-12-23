@@ -367,15 +367,16 @@ namespace SushiDSP
             }
         }
 
+        mark_read_ports();
         max_output_channels_ = 1;
         std::uint32_t total_output_channels = 0;
         for (NodeHandle handle : topological_order_)
         {
             for (std::uint32_t port = 0; port < port_count_[handle]; ++port)
             {
-                const std::uint32_t width = port_widths_[handle * K_MAX_OUTPUT_PORTS + port];
-                max_output_channels_ = std::max(max_output_channels_, width);
-                total_output_channels += width;
+                const std::size_t slot = handle * K_MAX_OUTPUT_PORTS + port;
+                max_output_channels_ = std::max(max_output_channels_, port_widths_[slot]);
+                total_output_channels += port_is_read_[slot] ? port_widths_[slot] : 0u;
             }
         }
 
@@ -420,6 +421,23 @@ namespace SushiDSP
             latency_at[handle] = upstream_max + nodes_[handle]->latency_samples();
         }
         cached_latency_samples_ = topological_order_.empty() ? 0u : latency_at[sink_handle_];
+    }
+
+    void RigGraph::mark_read_ports()
+    {
+        port_is_read_.assign(nodes_.size() * K_MAX_OUTPUT_PORTS, false);
+        for (const Edge& edge : edges_)
+        {
+            port_is_read_[edge.from * K_MAX_OUTPUT_PORTS + edge.from_port] = true;
+        }
+        for (NodeHandle handle : topological_order_)
+        {
+            // The host reads the sink, and a node of one port writes it without looking.
+            if (handle == sink_handle_ || port_count_[handle] == 1)
+            {
+                port_is_read_[handle * K_MAX_OUTPUT_PORTS] = true;
+            }
+        }
     }
 
     bool RigGraph::is_empty() const noexcept
@@ -637,16 +655,16 @@ namespace SushiDSP
 
             for (std::uint32_t port = 0; port < K_MAX_OUTPUT_PORTS; ++port)
             {
+                const std::size_t port_slot = handle * K_MAX_OUTPUT_PORTS + port;
                 const std::uint32_t width =
-                    port < port_count_[handle] ? port_widths_[handle * K_MAX_OUTPUT_PORTS + port]
-                                               : 0u;
+                    port_is_read_[port_slot] ? port_widths_[port_slot] : 0u;
                 for (std::uint32_t channel = 0; channel < K_MAX_CHANNELS; ++channel)
                 {
                     port_output_ptrs_[port][channel] = nullptr;
                 }
                 for (std::uint32_t channel = 0; channel < width; ++channel)
                 {
-                    // compile() sizes the pool at sum(output channels) + K_MAX_FAN_IN_OUT * K_MAX_CHANNELS, so acquire() cannot fail here.
+                    // compile() sizes the pool at sum(read output channels) + K_MAX_FAN_IN_OUT * K_MAX_CHANNELS, so acquire() cannot fail here.
                     float* node_buffer = buffer_pool_.acquire(context.frames);
                     assert(node_buffer != nullptr &&
                            "RigGraph: BufferPool exhausted; compile() sizes it from live_buffer_count()");
@@ -671,7 +689,7 @@ namespace SushiDSP
             const std::uint32_t edge_index = gather_inputs(handle, width, slots, context);
             const float* const* node_inputs = (edge_index > 0) ? gathered_inputs_ : nullptr;
 
-            ProcessContext node_context{port_output_ptrs_[0], node_inputs, context.frames,
+            ProcessContext node_context{port_output_table_[0], node_inputs, context.frames,
                                         context.time_seconds, port_output_table_};
             {
                 SD_ZONE_NAMED(profile::names::K_NODE_ZONE, profile::names::K_NODE_GROUP,

@@ -21,8 +21,9 @@ any edge it rejects, naming the edge, so an unroutable rig fails at build time. 
 this tree, `MixerNode` declares `{8, 1}` and reads one edge per slot, so a node's width is
 `min(input_channels, output_channels)` and its slot count is `input_channels / width`; edges past
 the last slot fold into it, summed per channel. `live_buffer_count()` reports the pool size
-`compile()` needed: every node's channels, plus `K_MAX_FAN_IN_OUT * K_MAX_CHANNELS` = 16 adaptation
-buffers added once, because a gather's buffers go back to the pool before the next node runs.
+`compile()` needed: the channels of every port that is read, plus
+`K_MAX_FAN_IN_OUT * K_MAX_CHANNELS` = 16 adaptation buffers added once, because a gather's buffers go
+back to the pool before the next node runs.
 
 **Pan and the device edge.** `routing::PanNode` is `PortLayout{1, 2}` with one `pan` parameter in
 [-1, 1] on a constant-power law, smoothed by `SmoothedParameter`, registered under Routing with a

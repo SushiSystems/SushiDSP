@@ -224,49 +224,25 @@ namespace SushiDSP::room
         }
 
         const bool has_ports = context.port_outputs != nullptr;
-        float* const left =
-            has_ports ? context.port_outputs[K_LISTENER_PORT][0] : context.outputs[0];
-        float* const right =
-            has_ports ? context.port_outputs[K_LISTENER_PORT][1] : context.outputs[1];
-        stages.ears.apply_pending_when_due(window);
-        stages.ears.begin();
-        for (std::uint32_t source = 0; source < source_count_; ++source)
+        float* const* const listener =
+            has_ports ? context.port_outputs[K_LISTENER_PORT] : context.outputs;
+        if (listener != nullptr)
         {
-            Room::SourceStage& stage = stages.sources[source];
-            Room::PairStage& pair = stages.pairs[source][0];
-            const auto render_pair = [&stage, &pair, frames, &window]
-            { pair.render(stage.ring(), stage.tail_ring(0), stage.tail_ring(1), frames, window); };
-            if (sink != nullptr)
-            {
-                run_in_sink_zone(*sink, profile::names::K_ROOM_PAIR_ZONE, render_pair);
-            }
-            else
-            {
-                SD_ZONE_GROUP(profile::names::K_ROOM_PAIR_ZONE, profile::names::K_ROOM_GROUP);
-                render_pair();
-            }
-            stages.ears.add(pair, stage.modal(0), stage.modal(1), frames);
-        }
-        const auto finish_ears = [&stages, decoder, left, right, frames]
-        { stages.ears.finish(decoder, left, right, frames); };
-        if (sink != nullptr)
-        {
-            run_in_sink_zone(*sink, profile::names::K_ROOM_EARS_ZONE, finish_ears);
-        }
-        else
-        {
-            SD_ZONE_GROUP(profile::names::K_ROOM_EARS_ZONE, profile::names::K_ROOM_GROUP);
-            finish_ears();
+            render_listener(listener, decoder, frames, window);
         }
 
         const auto render_microphones = [&]
         {
             for (std::uint32_t microphone = 0; microphone < K_MAX_MICROPHONES; ++microphone)
             {
+                float* const* const port =
+                    has_ports ? context.port_outputs[microphone_port(microphone)] : nullptr;
+                if (has_ports && port == nullptr)
+                {
+                    continue;
+                }
                 // With no port table a microphone still renders, so its state stays current.
-                float* const output = has_ports
-                                          ? context.port_outputs[microphone_port(microphone)][0]
-                                          : scratch_.data();
+                float* const output = has_ports ? port[0] : scratch_.data();
                 if (microphone >= microphone_count_)
                 {
                     std::fill_n(output, frames, 0.0f);
@@ -313,11 +289,51 @@ namespace SushiDSP::room
             std::fill_n(context.outputs[1], frames, 0.0f);
             return;
         }
-        std::fill_n(context.port_outputs[K_LISTENER_PORT][0], frames, 0.0f);
-        std::fill_n(context.port_outputs[K_LISTENER_PORT][1], frames, 0.0f);
-        for (std::uint32_t microphone = 0; microphone < K_MAX_MICROPHONES; ++microphone)
+        for (std::uint32_t port = 0; port < K_OUTPUT_PORTS; ++port)
         {
-            std::fill_n(context.port_outputs[microphone_port(microphone)][0], frames, 0.0f);
+            float* const* const channels = context.port_outputs[port];
+            const std::uint32_t width = channels != nullptr ? output_port_channels(port) : 0u;
+            for (std::uint32_t channel = 0; channel < width; ++channel)
+            {
+                std::fill_n(channels[channel], frames, 0.0f);
+            }
+        }
+    }
+
+    void RoomNode::render_listener(float* const* ears, BinauralDecoder* decoder,
+                                   std::uint32_t frames, const FadeWindow& window) noexcept
+    {
+        Stages& stages = *stages_;
+        RoomProfileSink* const sink = profile_sink_;
+        stages.ears.apply_pending_when_due(window);
+        stages.ears.begin();
+        for (std::uint32_t source = 0; source < source_count_; ++source)
+        {
+            Room::SourceStage& stage = stages.sources[source];
+            Room::PairStage& pair = stages.pairs[source][0];
+            const auto render_pair = [&stage, &pair, frames, &window]
+            { pair.render(stage.ring(), stage.tail_ring(0), stage.tail_ring(1), frames, window); };
+            if (sink != nullptr)
+            {
+                run_in_sink_zone(*sink, profile::names::K_ROOM_PAIR_ZONE, render_pair);
+            }
+            else
+            {
+                SD_ZONE_GROUP(profile::names::K_ROOM_PAIR_ZONE, profile::names::K_ROOM_GROUP);
+                render_pair();
+            }
+            stages.ears.add(pair, stage.modal(0), stage.modal(1), frames);
+        }
+        const auto finish_ears = [&stages, decoder, ears, frames]
+        { stages.ears.finish(decoder, ears[0], ears[1], frames); };
+        if (sink != nullptr)
+        {
+            run_in_sink_zone(*sink, profile::names::K_ROOM_EARS_ZONE, finish_ears);
+        }
+        else
+        {
+            SD_ZONE_GROUP(profile::names::K_ROOM_EARS_ZONE, profile::names::K_ROOM_GROUP);
+            finish_ears();
         }
     }
 

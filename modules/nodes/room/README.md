@@ -83,8 +83,9 @@ hand-written record and a solver with arrival times alone.
 `RoomNode` declares `PortLayout{6, 2}`: three input slots as wide as its main output, of which it
 reads the first channel, so a mono cabinet is copied into its slot by the graph's own adaptation
 rule. It declares nine output ports: port 0, the listener, is two channels wide, and ports 1 to 8
-are one channel each. A port with no microphone behind it carries silence, and a node run outside
-a `RigGraph`, with no port table, renders the listener into its two outputs.
+are one channel each. A port with no microphone behind it carries silence, a receiver whose port
+nothing reads is not rendered, and a node run outside a `RigGraph`, with no port table, renders the
+listener into its two outputs.
 
 What is placed in the room is a `Room::Arrangement`: the shell (a `RoomScene`'s dimensions,
 materials, patches, furnishings and cabinet geometry), the listener's pose, up to three sources

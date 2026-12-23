@@ -52,6 +52,34 @@ namespace
         return TestSupport::multi_port_source_node(2, {1, 2}, signal);
     }
 
+    /// @brief Returns that source, recording what it is given in @p record.
+    std::unique_ptr<SushiDSP::InMemoryNode>
+    recorded_two_port_source_node(SushiDSP::InMemoryNodeRecord& record)
+    {
+        SushiDSP::InMemoryNodeShape shape;
+        shape.ports = {0, 1};
+        shape.output_port_count = 2;
+        shape.port_channels = {1, 2};
+        SushiDSP::InMemoryNodeSignal signal;
+        signal.levels[1] = {0.75f, 0.5f};
+        return std::make_unique<SushiDSP::InMemoryNode>(shape, signal, record);
+    }
+
+    /// @brief Returns the buffers a graph of a two-port source needs when a join reads ports 0 to
+    /// @p read_ports - 1 of it.
+    std::uint32_t buffers_with_ports_read(std::uint32_t read_ports)
+    {
+        SushiDSP::RigGraph graph(256, 4);
+        const auto source = graph.add_node(two_port_source_node(0.25f, 0.75f, 0.5f));
+        const auto join = graph.add_node(TestSupport::gain_node(1.0f));
+        for (std::uint32_t port = 0; port < read_ports; ++port)
+        {
+            graph.connect(source, join, port);
+        }
+        graph.compile(SushiDSP::PrepareInfo{48000.0, 256, 1});
+        return graph.live_buffer_count();
+    }
+
     /// @brief Returns a source of as many mono output ports as RigGraph allows; port p carries the level p + 1.
     std::unique_ptr<SushiDSP::InMemoryNode> every_port_source_node()
     {
@@ -160,6 +188,31 @@ TEST(Small_RigGraph, RigGraphRoutesAnEdgeFromItsOwnPortAndAdaptsItsWidth)
     graph.process(context);
 
     EXPECT_FLOAT_EQ(sink_record.first_input_samples[0], 0.625f);
+}
+
+TEST(Small_RigGraph, RigGraphGivesAPortNothingReadsNoChannels)
+{
+    SushiDSP::InMemoryNodeRecord source_record;
+    SushiDSP::InMemoryNodeRecord sink_record;
+    SushiDSP::RigGraph graph(256, 4);
+    const auto source = graph.add_node(recorded_two_port_source_node(source_record));
+    graph.connect(source, graph.add_node(TestSupport::recording_sink_node(sink_record)), 1);
+    graph.compile(SushiDSP::PrepareInfo{48000.0, 256, 1});
+
+    std::vector<float> out(256, 0.0f);
+    float* outputs[1] = {out.data()};
+    SushiDSP::ProcessContext context{outputs, nullptr, 256, 0.0};
+    graph.process(context);
+
+    EXPECT_FALSE(source_record.port_present[0]);
+    EXPECT_TRUE(source_record.port_present[1]);
+    EXPECT_FLOAT_EQ(sink_record.first_input_samples[0], 0.625f);
+}
+
+TEST(Small_RigGraph, RigGraphNeedsNoBufferForAPortNothingReads)
+{
+    // Port 1 is stereo, so reading it takes two buffers more.
+    EXPECT_EQ(buffers_with_ports_read(2), buffers_with_ports_read(1) + 2u);
 }
 
 TEST(Small_RigGraph, RigGraphSetsPortZeroOfTheTableToTheOutputsPointer)
