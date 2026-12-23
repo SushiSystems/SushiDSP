@@ -156,7 +156,8 @@ centimetres, and `microphone_on_cone` turns the three numbers into a pose that f
 The second part is the room: the shipped rooms, the shoebox's dimensions, a material and a
 scattering word per surface, the openings and coverings, and the furnishings with their quantities.
 Under them sit the direct-delay choice, the Schroeder frequency the node split its last set at,
-Weyl's estimate of the modes under it, and where the HRTF came from. Every edit writes the whole
+Weyl's estimate of the modes under it, and where the HRTF came from. A room of which nothing is heard
+is not computed, and a note saying so stands in place of these three. Every edit writes the whole
 arrangement through `RigEditor::arrange_room`, and the rig paces a drag. A dimension that shrinks
 under a cabinet, a microphone or the listener moves it inside (`keep_inside`).
 

@@ -13,9 +13,9 @@ centre, two cabinets, so the graph's job is to carry whatever width its endpoint
 never collapse one by accident.
 
 **The channel rule.** `RigGraph` acquires `PortLayout::output_channels` buffers per node instead
-of one, and adapts at each edge under a table the graph applies and no node ever sees: one channel
-into two is copied to both, two into one is summed and scaled by 0.5, n into n passes channel for
-channel. `RigGraph::channels_adapt(from, to)` is that table as a predicate, and `compile()` refuses
+of one, and none for an output port that nothing reads. It adapts at each edge under a table the
+graph applies and no node ever sees: one channel into two is copied to both, two into one is summed
+and scaled by 0.5, n into n passes channel for channel. `RigGraph::channels_adapt(from, to)` is that table as a predicate, and `compile()` refuses
 any edge it rejects, naming the edge, so an unroutable rig fails at build time. `K_MAX_CHANNELS` is
 2. `K_MAX_FAN_IN_OUT` stays 8, now counted in edges. `PortLayout::input_channels` is a slot count in
 this tree, `MixerNode` declares `{8, 1}` and reads one edge per slot, so a node's width is

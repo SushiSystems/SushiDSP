@@ -435,8 +435,9 @@ left ear's rear notch within 1 dB of the set's own (assets/hrtf/README.md).
 ## `test_unread_ports.cpp`
 
 A receiver whose port nothing reads is left out, and the others play the same samples as beside it. The
-oracle of each case is a second node that renders both receivers from the same impulse, compared bit for
-bit over eight blocks. A buffer nobody handed to the node keeps the 9 it was filled with.
+oracle of the first two cases is a second node that renders both receivers from the same impulse,
+compared bit for bit over eight blocks. The third runs one block without an input: the port that is
+read, filled with 9 before, holds zeros, and the listener's port has no buffer to write.
 
 ## `test_rt_safety.cpp`
 

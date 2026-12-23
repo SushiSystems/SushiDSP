@@ -217,7 +217,7 @@ a 32-bit float WAV under `cache/frozen_tracks/` beside the executable, and has
 
 A frozen track costs a copy out of memory in place of a rig, and 115 MB for five minutes at 48 kHz.
 
-A track thaws by itself when its clips change, when its rig is switched off, or when its rig changes.
+A track thaws by itself when its clips change, when its rig is bypassed, or when its rig changes.
 The rig is compared as its preset text four times a second, and for the selected track alone, since no
 other rig can be turned. The guitar still plays through the rig of a frozen track. A project does not hold
 a frozen state: it opens with every track live. The files are deleted when a track thaws and when the
@@ -330,9 +330,8 @@ input repeats it. The rig's output is as wide as the device can take, up to
 `RigGraph::K_MAX_CHANNELS`, and `RigGraph` adapts a mono terminal node to that width itself.
 
 A rig holding nothing and a rig whose every slot is bypassed are both a cable; a rig whose every channel
-is switched off is silent. The metronome's click
-is added to the output after both recorder legs are written and behind the master strip, so it reaches no
-recorded file and no loudness reading.
+is switched off is silent. The metronome's click is added to the output after both recorder legs are
+written and behind the master strip, so it reaches no recorded file and no loudness reading.
 
 ### `host_window.cpp`
 
@@ -439,7 +438,7 @@ A slot whose descriptor the catalogue does not know builds no node. The builder 
 it does around a bypassed slot, so audio passes through, in the save's unbypassed build too.
 
 The signal ends at a slot that is switched off. `idle_nodes()` (`node_edges.hpp`) finds what need not run
-because of it: the slot, what only it feeds and what only it hears. A node that rests is not built. Where
+because of it: the slot, what only it feeds and what only it hears. The graph holds no resting node. Where
 it fed a node that runs, a `SilentNode` takes its place, so a bus's inputs keep their order and its mutes
 stay with their feeders. A rig in which every node rests is one `SilentNode`, since an empty graph would
 pass the guitar through. Switching a slot publishes a new graph, as a bypass does.
@@ -508,7 +507,7 @@ cabinet bus + room buses + listener strips + DI strip -> amp bus -> Master stage
   cabinet's impulse response is already a close microphone's capture, so its strip is a signal in
   its own right: a new rig starts with the cabinets on and the listener and the direct path switched
   off, and sounds as its cabinets do until one of them is switched on. The room is not computed until
-  then, or until a microphone stands in it.
+  its listener is switched on or a microphone stands in it.
 - **Rooms.** `RigTopology::cabinet_room` says which room a lane's cabinet stands in, and the applier
   keeps one `sushidsp.room` slot per room in use, three at most. A cabinet that moves takes along
   the microphones standing closer to it than to any other cabinet of its room. A room closes when

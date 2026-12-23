@@ -80,10 +80,10 @@ a state load has just replaced every value anyway.
 `RigAdapter::save_state()` first writes every value the audio thread set back into the
 controller, so the preset carries the automation's last value.
 
-`RigController::nodes_of(slot)` names the nodes a slot became: none when it is bypassed, switched off
-or heard by nobody, two when it is an amplifier whose effects loop is in use, one otherwise. A route
-holds up to two node handles, and the audio thread writes the value to each, so both halves of a split
-amplifier follow the automation.
+`RigController::nodes_of(slot)` names the nodes a slot became: none when it is bypassed or switched
+off, or when only slots that are off feed it or hear it, two when it is an amplifier whose effects
+loop is in use, one otherwise. A route holds up to two node handles, and the audio thread writes the
+value to each, so both halves of a split amplifier follow the automation.
 
 A parameter that is a choice carries the names of its steps from the product's table. The shell
 writes a value of such a parameter as the step's name, `8:1` for a ratio, and reads the name back; any
