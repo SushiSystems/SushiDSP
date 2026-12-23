@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-23 — cli: Raised sushicore to 0.26.0 with the other repositories of the stack (`cli/pyproject.toml`).
 - 2026-12-22 — cli: Listed `backlog`, `design` and `map` under a Records panel on the help screen (`cli/sushidsp/cli.py`).
 - 2026-12-17 — cmake: Adopted `SushiBuild` on CMake 3.29, converted modules to `OBJECT` libraries, scoped LTO away from tests and enabled donor PCH and unity test batching; not built yet (`docs/design/BUILD_THROUGHPUT/README.md`).
 - 2026-12-17 — dependencies: Raised SushiLog to 0.5.3, the version the other repositories of the stack pin (`cli/sushistack.deps.toml`, `NOTICE.md`).
