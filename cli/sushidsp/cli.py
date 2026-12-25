@@ -92,7 +92,8 @@ def build(
     sanitize: Optional[Sanitizer] = _sanitize_option(),
     jobs: Optional[int] = typer.Option(
         None, "--jobs", "-j", min=1,
-        help="Compile jobs. Default: the hardware threads, or CMAKE_BUILD_PARALLEL_LEVEL."),
+        help="Compile jobs. Default: the build_jobs config key, else the hardware threads "
+             "(CMAKE_BUILD_PARALLEL_LEVEL when it is set)."),
     report: bool = typer.Option(
         False, "--report", help="Print the edges this build compiled by kind, with their time "
                                 "and peak memory, and save the report in the tree."),

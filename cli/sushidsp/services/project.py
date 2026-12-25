@@ -27,6 +27,7 @@ from sushicore.aliases import AliasTable
 from sushicore.build_tree import K_DEFAULT_BUILD_TYPE, tree_dir
 from sushicore.cmake_driver import CleanTreeError, CMakeDriver
 from sushicore.example_catalog import ExampleCatalog
+from sushicore.job_resolution import resolve_jobs
 from sushicore.ninja_log import NinjaLogMark, mark_ninja_log
 from sushicore.proc import CommandRunner, ConsoleLike, Runner
 from sushicore.provision.sushi_packages import PackageError, PackageSet
@@ -326,7 +327,7 @@ def build(build_type: BuildType | None,
     Args:
         defines: `VAR=VALUE` cache variables; any of them reconfigures a configured tree.
         sanitizer: Builds the tree that sanitizer owns.
-        jobs: Compile jobs; none uses the hardware threads.
+        jobs: Compile jobs; none takes the build_jobs key, else the hardware threads.
         report: Prints the edges this build compiled and saves the report in the tree.
         workspace: The checkout to build; none builds the one `sd` runs in.
 
@@ -354,7 +355,7 @@ def build(build_type: BuildType | None,
     mark = mark_ninja_log(build_dir)
     rc = space.driver.compile(cfg, build_dir, cwd=root, env=space.build_env(build_dir),
                               config=_CMAKE_BUILD_TYPE[build_type],
-                              jobs=jobs or space.hardware_threads())
+                              jobs=resolve_jobs(jobs, cfg.build_jobs, space.hardware_threads))
     if report:
         _print_report(console, build_dir, mark)
     return rc
@@ -370,7 +371,7 @@ def test(build_type: BuildType | None, sizes: Sequence[TestLabel] = (),
         sizes: The sizes to run; none runs small and medium.
         filter: A ctest -R regex over the `Suite.Case` names the test build registers.
         sanitizer: Builds with this sanitizer first.
-        jobs: Tests run at once; none leaves the count to ctest.
+        jobs: Tests run at once; none takes the build_jobs key, else the count sushicore chooses.
         repeat: Reruns each test up to this many times, stopping at its first failure.
         every_size: Runs every size, the large tests included.
         workspace: The checkout to test; none tests the one `sd` runs in.
@@ -395,6 +396,7 @@ def test(build_type: BuildType | None, sizes: Sequence[TestLabel] = (),
         run_program=ProgramRunner(build_dir, space.runner.run, env),
         # The build above succeeded just now, so the tree is current whatever its generator.
         rebuilt=lambda directory: True,
+        configured_jobs=lambda: cfg.build_jobs,
         sanitized=_sanitized_tests(space, build_type))
     return run_tests(module, select_labels(sizes, every_size=every_size), name_filter=filter,
                      repeat=repeat, jobs=jobs, every_size=every_size,

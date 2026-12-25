@@ -134,6 +134,19 @@ def test_the_compile_takes_the_jobs_the_user_gave_else_the_hardware_threads(
 
 
 @pytest.mark.medium
+def test_the_build_jobs_key_is_the_count_of_a_compile_and_the_most_of_a_test_run(project):
+    """Check that the key the --jobs help names is read; free memory may lower a test run further."""
+    project.configure_tree()
+    settings = replace(project.workspace.config, build_jobs=5)
+
+    assert project_svc.test(None, workspace=replace(project.workspace, config=settings)) == 0
+
+    compile_ = next(command for command in project.commands if "--build" in command)
+    assert compile_[compile_.index("--parallel") + 1] == "5"
+    assert any("default 5" in text for text in project.console.texts("info"))
+
+
+@pytest.mark.medium
 @pytest.mark.parametrize("report", [True, False])
 def test_a_report_is_printed_and_saved_only_with_the_flag(project, report):
     """--report prints the report path and saves the file in the tree; without it nothing is."""

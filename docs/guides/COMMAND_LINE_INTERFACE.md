@@ -40,8 +40,8 @@ Configures the tree if it isn't already, then builds every CMake target.
 - `--sanitize address | thread`, builds the tree of that sanitizer with AddressSanitizer and
   UndefinedBehaviorSanitizer, or with ThreadSanitizer, through `SUSHIDSP_SANITIZE`. Clang and
   GCC only; MSVC ignores it.
-- `--jobs` / `-j <count>`, compile jobs. Without it the count is the hardware threads, or
-  `CMAKE_BUILD_PARALLEL_LEVEL` when that is set.
+- `--jobs` / `-j <count>`, compile jobs. Without it the count is the `build_jobs` key of the
+  config, else the hardware threads, or `CMAKE_BUILD_PARALLEL_LEVEL` when that is set.
 - `--report`, prints the edges this build compiled by kind, with their time and peak memory,
   and saves the report in the tree.
 
@@ -62,7 +62,7 @@ Builds the tree if it isn't already, then runs `ctest`.
   `'Small_*:Medium_*-*Slow*'`.
 - `--repeat` / `-r <count>`, reruns each test up to that many times and stops at the first failure.
 - `--jobs` / `-j <count>`, how many tests run at once, passed to `ctest --parallel`. Without it the
-  count is the hardware threads less four, and fewer when memory is short.
+  count is the `build_jobs` key, else the hardware threads less four, and fewer when memory is short.
 - `--sanitize address | thread`, builds and tests the tree of that sanitizer, as
   `sd build --sanitize` does. Such a run judges no time limit, since the sanitizer slows every
   test; its oracle is the sanitizer's report.
