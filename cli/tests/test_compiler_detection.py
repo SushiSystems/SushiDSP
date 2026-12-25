@@ -38,6 +38,14 @@ def test_a_pinned_cxx_wins_over_every_other_step():
     assert cfg.compiler_source(host).startswith("pinned")
 
 
+def test_the_compiler_of_the_build_above_wins_over_the_pinned_one():
+    """A package of SushiDSP is built with the compiler of what links it."""
+    cfg = Config(cxx="/opt/mycc", stack_cxx="/stack/clang++")
+
+    assert cfg.resolved_compiler(host=MemoryHost()) == "/stack/clang++"
+    assert "SUSHISTACK_CXX" in cfg.compiler_source(MemoryHost())
+
+
 def test_the_bundle_llvm_root_names_is_the_compiler():
     exe = _clang(Path("/llvm"))
     cfg = Config(llvm_root="/llvm")

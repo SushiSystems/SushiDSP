@@ -14,6 +14,8 @@ from pathlib import Path
 
 from sushicore.module_config import ModuleConfig
 from sushicore.profile import ModuleProfile
+from sushicore.provision.toolchains.building.llvm_bundle import bundle_compiler, bundle_root
+from sushicore.provision.toolchains.toolchain_search import ToolchainSearch
 from sushicore.stack_config import StackConfig
 
 from .host import Host
@@ -46,9 +48,6 @@ def system_host() -> Host:
 #: Maps each field to its SD_* variable; `sd config` reads the reverse map (cli/README.md).
 _ENV_OVERRIDES = PROFILE.env_overrides()
 
-#: Directory names searched for the intel/llvm bundle, in preference order.
-_INTEL_LLVM_BUNDLE_DIRS = ("llvm-sycl-nightly", "llvm-sycl")
-
 
 @dataclass
 class Config(StackConfig):
@@ -63,36 +62,28 @@ class Config(StackConfig):
     # Left unset so CMake picks the platform default when no compiler is found; see cli/README.md.
     generator: str = ""
 
-    def _clang_name(self) -> str:
-        """Return the platform's clang++ executable name."""
-        return "clang++.exe" if self.is_windows else "clang++"
-
-    def _clang_candidates(self, host: Host) -> list[tuple[Path, str]]:
-        """Return every intel/llvm bundle root to probe, paired with its origin label."""
-        candidates: list[tuple[Path, str]] = []
-        if self.llvm_root:
-            candidates.append((Path(self.expand(self.llvm_root)), "llvm_root (intel/llvm)"))
-        candidates += [(root / "toolchains" / name, f"provision root {root} (intel/llvm)")
-                       for root in host.provision_roots()
-                       for name in _INTEL_LLVM_BUNDLE_DIRS]
+    def _bundle_search(self, host: Host) -> ToolchainSearch:
+        """Return sushicore's toolchain search over the provision roots and the workspace of *host*."""
         home = host.workspace_home()
-        if home:
-            candidates += [(home / "dependencies" / "toolchains" / name,
-                            "SushiStack workspace (intel/llvm)")
-                           for name in _INTEL_LLVM_BUNDLE_DIRS]
-        return candidates
+        roots = [*host.provision_roots(), *([home / "dependencies"] if home else [])]
+        return ToolchainSearch(self, roots, is_file=host.is_file, which=host.which)
 
-    def _find_bundled_clang(self, host: Host) -> tuple[str, str]:
-        """Return the first bundled clang++ found and its origin, or ('', '')."""
-        for root, origin in self._clang_candidates(host):
-            exe = root / "bin" / self._clang_name()
-            if host.is_file(exe):
-                return str(exe), origin
-        return "", ""
+    def _bundle_origin(self, host: Host) -> str:
+        """Return where the bundle of :meth:`bundled_clang` lies, or '' when there is none."""
+        search = self._bundle_search(host)
+        found = bundle_root(search)
+        if found is None:
+            return ""
+        if found == search.configured(self.llvm_root):
+            return "llvm_root (intel/llvm)"
+        for root in host.provision_roots():
+            if found.is_relative_to(root):
+                return f"provision root {root} (intel/llvm)"
+        return "SushiStack workspace (intel/llvm)"
 
     def bundled_clang(self, host: Host | None = None) -> str:
         """Return the bundled intel/llvm clang++ found on *host*, or '' when none is installed."""
-        return self._find_bundled_clang(host or system_host())[0]
+        return bundle_compiler(self._bundle_search(host or system_host()))
 
     def resolved_compiler(self, root: Path | None = None, host: Host | None = None) -> str:
         """The C++ compiler to drive the build, or '' for CMake's platform default.
@@ -102,8 +93,8 @@ class Config(StackConfig):
         @param host Where the search reads the machine; the system's when None.
         """
         host = host or system_host()
-        if self.cxx:
-            return self.expand(self.cxx)
+        if self.stack_cxx or self.cxx:
+            return self.expand(self.stack_cxx or self.cxx)
         bundled = self.bundled_clang(host)
         if bundled:
             return bundled
@@ -112,9 +103,11 @@ class Config(StackConfig):
     def compiler_source(self, host: Host | None = None) -> str:
         """Which step of the search produced resolved_compiler(), for diagnostics."""
         host = host or system_host()
+        if self.stack_cxx:
+            return "the build above (SUSHISTACK_CXX)"
         if self.cxx:
             return "pinned (cxx)"
-        origin = self._find_bundled_clang(host)[1]
+        origin = self._bundle_origin(host)
         if origin:
             return origin
         if host.which("clang++"):

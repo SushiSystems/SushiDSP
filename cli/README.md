@@ -68,14 +68,16 @@ The layers, from lowest precedence to highest: built-in defaults, `config.toml`,
 SushiDSP pins no toolchain. It builds with whatever C++17 compiler it can find, in this order,
 and `sd config` reports which one won:
 
-1. an explicit `cxx`, from `config.local.toml` or `SD_CXX`;
-2. the intel/llvm `clang++` that `sd setup` or the workspace provides (`llvm_root` in a
-   `config.local.toml`);
-3. a `clang++` on `PATH`;
-4. nothing, which leaves CMake's platform default: MSVC through the Visual Studio generator on
+1. the compiler of the build above, which `SUSHISTACK_CXX` names while SushiDSP is built as a
+   package;
+2. an explicit `cxx`, from `config.local.toml` or `SD_CXX`;
+3. the intel/llvm `clang++` that `sd setup` or the workspace provides (`llvm_root` in a
+   `config.local.toml`), found by sushicore's own search;
+4. a `clang++` on `PATH`;
+5. nothing, which leaves CMake's platform default: MSVC through the Visual Studio generator on
    Windows, the system compiler elsewhere.
 
-Step 4 is why a standalone checkout keeps building with no SushiStack at all. The workspace
+Step 5 is why a standalone checkout keeps building with no SushiStack at all. The workspace
 only upgrades the compiler when it is there to be found.
 
 `_ENV_OVERRIDES` maps each field to its environment variable and is derived from the profile's

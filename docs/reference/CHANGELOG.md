@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 2026-12-25 — cli: Raised sushicore to 0.28.0 and replaced the CLI's own search for the intel/llvm bundle with sushicore's (`cli/sushidsp/config.py`).
+- 2026-12-25 — cli: Fixed a package of SushiDSP being built with its own compiler instead of the one `SUSHISTACK_CXX` names (`cli/sushidsp/config.py`).
+- 2026-12-25 — cli: Fixed the build report missing builds before which ninja rewrote its log (`cli/sushidsp/services/project.py`).
 ## v0.4.0 — 2026-12-24
 
 - 2026-12-24 — core: Breaking change: Gave an output port nothing reads a null entry in `ProcessContext::port_outputs`, so a node leaves it out of its work (`audio_node.hpp`).

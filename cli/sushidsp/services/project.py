@@ -27,6 +27,7 @@ from sushicore.aliases import AliasTable
 from sushicore.build_tree import K_DEFAULT_BUILD_TYPE, tree_dir
 from sushicore.cmake_driver import CleanTreeError, CMakeDriver
 from sushicore.example_catalog import ExampleCatalog
+from sushicore.ninja_log import NinjaLogMark, mark_ninja_log
 from sushicore.proc import CommandRunner, ConsoleLike, Runner
 from sushicore.provision.sushi_packages import PackageError, PackageSet
 from sushicore.testing import ModuleTests, SanitizedTests, TestLabel, run_tests, select_labels
@@ -249,9 +250,9 @@ def _refuse_a_wrong_start(space: Workspace, build_dir: Path, build_type: BuildTy
                       program="sd", defines=defines or ())
 
 
-def _print_report(console: ServiceConsole, build_dir: Path, offset: int) -> None:
-    """Prints the report of the edges the build wrote after *offset* and saves it in the tree."""
-    report = build_report.of_build(build_dir, offset, build_admission.state_dir(build_dir))
+def _print_report(console: ServiceConsole, build_dir: Path, mark: NinjaLogMark) -> None:
+    """Prints the report of the build that ran after *mark* and saves it in the tree."""
+    report = build_report.of_build(build_dir, mark, build_admission.state_dir(build_dir))
     for line in report.lines():
         console.info(line)
     console.info(f"Report: {report.write(build_dir)}")
@@ -350,12 +351,12 @@ def build(build_type: BuildType | None,
         if rc != 0:
             return rc
 
-    offset = build_report.ninja_log_offset(build_dir)
+    mark = mark_ninja_log(build_dir)
     rc = space.driver.compile(cfg, build_dir, cwd=root, env=space.build_env(build_dir),
                               config=_CMAKE_BUILD_TYPE[build_type],
                               jobs=jobs or space.hardware_threads())
     if report:
-        _print_report(console, build_dir, offset)
+        _print_report(console, build_dir, mark)
     return rc
 
 
