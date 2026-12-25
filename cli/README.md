@@ -87,15 +87,16 @@ environment and needs the reverse map.
 
 `Config.generator` is left unset so that, with no compiler found, CMake picks the platform
 default, which on Windows is Visual Studio's multi-config generator. When a compiler is found,
-`resolved_generator()` chooses the generator. `unused_compiler()` names the compiler that Visual
-Studio would ignore, and `sd configure` refuses to start with one.
+`resolved_generator()` chooses the generator `sd` passes, and `generator_in_use()` adds the one
+`CMAKE_GENERATOR` names. `unused_compiler()` names the compiler that Visual
+Studio would ignore, and `sd configure` and `sd build` refuse to start with one.
 
 ### host.py
 
-The `Host` port is how `sd` reads the machine when it picks a toolchain: `which(name)`, `is_file(path)`, `provision_roots()` and `workspace_home()`. `host_system.py` answers
-it from `shutil.which`, the disk and sushicore; `host_memory.py` answers it from its
+The `Host` port is how `sd` reads the machine when it picks a toolchain: `which(name)`, `is_file(path)`, `cmake_generator()`, `provision_roots()` and `workspace_home()`. `host_system.py` answers
+it from `shutil.which`, the environment, the disk and sushicore; `host_memory.py` answers it from its
 fields, for tests. `Config.resolved_compiler`, `bundled_clang`, `compiler_source`, `resolved_ninja`,
-`resolved_generator` and `is_multi_config` take a `host`; none means the system one, built by
+`resolved_generator`, `generator_in_use` and `is_multi_config` take a `host`; none means the system one, built by
 `config.system_host()`.
 
 ### files.py, processes.py and package_resolver.py

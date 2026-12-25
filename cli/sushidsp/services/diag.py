@@ -42,7 +42,7 @@ class CompilerDiagnostics:
         """Prints the resolved configuration, then how the compiler and generator were chosen."""
         rc = self._shared.config_show()
         cfg = self._load_config()
-        generator = cfg.resolved_generator() or "(CMake platform default)"
+        generator = cfg.generator_in_use() or "(CMake platform default)"
         self._console.info(f"Compiler search: {cfg.compiler_source()}")
         self._console.info(f"Generator:       {generator}")
         return rc

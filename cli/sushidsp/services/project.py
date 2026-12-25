@@ -246,9 +246,10 @@ def _needs_configure(space: Workspace, build_dir: Path) -> bool:
 
 def _refuse_a_wrong_start(space: Workspace, build_dir: Path, build_type: BuildType,
                           defines: Sequence[str] | None) -> None:
-    """Raises when a configure of the checkout as *build_type* may not use *build_dir*."""
+    """Raises when a configure of the checkout as *build_type* may not use *build_dir*, or its compiler."""
+    _refuse_an_unused_compiler(space.config)
     refuse_unfit_tree(space.driver, build_dir, build_type=_CMAKE_BUILD_TYPE[build_type],
-                      generator=space.config.resolved_generator(), source=space.root,
+                      generator=space.config.generator_in_use(), source=space.root,
                       program="sd", defines=defines or ())
 
 
@@ -296,7 +297,6 @@ def configure(build_type: BuildType | None, defines: Sequence[str] | None = None
     root, cfg = space.root, space.config
     build_dir = _build_dir(root, build_type, sanitizer)
     _refuse_a_wrong_start(space, build_dir, build_type, defines)
-    _refuse_an_unused_compiler(cfg)
     build_dir.mkdir(parents=True, exist_ok=True)
     if packages is None:
         packages = _link_packages(space, build_dir, build_type)
@@ -345,7 +345,8 @@ def build(build_type: BuildType | None,
         workspace: The checkout to build; none builds the one `sd` runs in.
 
     Raises:
-        sushicore.errors.ConfigError: The tree holds another build type, or *defines* name one.
+        sushicore.errors.ConfigError: The tree holds another build type, *defines* name one, or the
+            compiler found needs a ninja that is not there.
         sushicore.build_admission.BuildStoppedError: The gate's stop file exists.
     """
     space = workspace or current_workspace()

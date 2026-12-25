@@ -19,12 +19,14 @@ class MemoryHost:
     Attributes:
         executables: The executables on the search path, name to path.
         files: The files that exist.
+        generator: The generator the environment gives CMake.
         roots: The provision roots, in lookup order.
         workspace: The workspace root, or None for a standalone checkout.
     """
 
     executables: dict[str, str] = field(default_factory=dict)
     files: frozenset[Path] = frozenset()
+    generator: str = ""
     roots: tuple[Path, ...] = ()
     workspace: Path | None = None
 
@@ -35,6 +37,10 @@ class MemoryHost:
     def is_file(self, path: Path) -> bool:
         """Returns whether *path* is one of the files."""
         return path in self.files
+
+    def cmake_generator(self) -> str:
+        """Returns the generator of the environment."""
+        return self.generator
 
     def provision_roots(self) -> list[Path]:
         """Returns the provision roots."""

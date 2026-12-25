@@ -24,6 +24,10 @@ class Host(Protocol):
         """Returns whether a file is at *path*."""
         ...
 
+    def cmake_generator(self) -> str:
+        """Returns the generator the environment gives CMake as its default, or ''."""
+        ...
+
     def provision_roots(self) -> list[Path]:
         """Returns the provision roots a toolchain is looked up in, in lookup order."""
         ...

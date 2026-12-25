@@ -283,12 +283,14 @@ whichever step won:
 A compiler found in step 1–4 also decides the generator: `resolved_generator()` pairs it with
 Ninja when a `ninja` binary is available. With no `ninja`, CMake's own default carries the compiler
 where that is Makefiles; on Windows it is Visual Studio, which builds with MSVC whatever compiler it
-is given, so `sd configure` stops there and names the compiler, unless a `generator` is pinned.
-`sd config`'s "Generator:" line reports the result, or `(CMake platform default)` when nothing overrode it.
+is given, so `sd configure` and `sd build` stop there and name the compiler. They go on when a
+`generator` is pinned, when the `CMAKE_GENERATOR` variable names one, or when the compiler is `cl`.
+`sd config`'s "Generator:" line reports the generator a new tree gets, or `(CMake platform default)`
+when neither `sd` nor `CMAKE_GENERATOR` names one.
 
-This order means a standalone checkout with no SushiStack workspace still builds, it falls
-through to a `clang++` on `PATH`, or to CMake's own default, while a workspace upgrades the
-compiler automatically the moment `sd setup --toolchain intel-llvm` provisions one.
+A standalone checkout with no SushiStack workspace builds with a `clang++` on `PATH`, or with
+CMake's own default when there is none. `sd setup --toolchain intel-llvm` provisions a bundle that
+both kinds of checkout take from then on.
 
 ## Configuration precedence
 

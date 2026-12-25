@@ -2,10 +2,11 @@
 # SushiDSP - https://github.com/SushiSystems/SushiDSP
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Reads the real PATH, the real disk and the real workspace."""
+"""Reads the real environment, the real disk and the real workspace."""
 
 from __future__ import annotations
 
+import os
 import shutil
 from collections.abc import Callable
 from pathlib import Path
@@ -16,7 +17,7 @@ from sushicore.provision import home as provision_home
 
 @final
 class SystemHost:
-    """Answers the `Host` port from `shutil.which`, the disk and sushicore.
+    """Answers the `Host` port from `shutil.which`, the environment, the disk and sushicore.
 
     Args:
         workspace_home: Finds the workspace root; the module's own lookup in production.
@@ -33,6 +34,10 @@ class SystemHost:
     def is_file(self, path: Path) -> bool:
         """Returns whether a file is at *path* on the disk."""
         return path.is_file()
+
+    def cmake_generator(self) -> str:
+        """Returns `CMAKE_GENERATOR`, which CMake reads when no generator is passed."""
+        return os.environ.get("CMAKE_GENERATOR", "")
 
     def provision_roots(self) -> list[Path]:
         """Returns the provision root and its legacy roots."""

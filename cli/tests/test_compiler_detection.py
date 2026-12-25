@@ -101,6 +101,7 @@ def test_a_found_compiler_takes_ninja_only_when_ninja_is_available(executables, 
     ("windows", K_PATH_CLANG, "/usr/bin/clang++"),
     ("windows", K_BOTH_ON_PATH, ""),
     ("windows", {}, ""),
+    ("windows", {"clang++": "C:/VC/bin/cl.exe"}, ""),
     ("linux", K_PATH_CLANG, ""),
 ])
 def test_a_found_compiler_is_unused_only_when_windows_has_no_ninja(platform, executables, unused):
@@ -108,10 +109,31 @@ def test_a_found_compiler_is_unused_only_when_windows_has_no_ninja(platform, exe
     assert Config(platform=platform).unused_compiler(MemoryHost(executables=executables)) == unused
 
 
-def test_a_pinned_generator_uses_the_compiler_it_wants():
-    host = MemoryHost(executables=K_PATH_CLANG)
+@pytest.mark.parametrize(("pinned", "of_the_environment"), [
+    ("Visual Studio 17 2022", ""),
+    ("", "NMake Makefiles"),
+])
+def test_a_generator_the_user_names_uses_the_compiler_it_wants(pinned, of_the_environment):
+    host = MemoryHost(executables=K_PATH_CLANG, generator=of_the_environment)
+    cfg = Config(platform="windows", generator=pinned)
 
-    assert Config(platform="windows", generator="Visual Studio 17 2022").unused_compiler(host) == ""
+    assert cfg.unused_compiler(host) == ""
+    assert cfg.resolved_generator(host) == pinned
+    assert cfg.generator_in_use(host) == (pinned or of_the_environment)
+
+
+@pytest.mark.parametrize(("platform", "of_the_environment", "multi_config"), [
+    ("windows", "", True),
+    ("windows", "NMake Makefiles", False),
+    ("windows", "Ninja Multi-Config", True),
+    ("linux", "", False),
+    ("linux", "Ninja Multi-Config", True),
+])
+def test_the_folder_of_a_program_follows_the_generator_of_the_environment(
+        platform, of_the_environment, multi_config):
+    host = MemoryHost(generator=of_the_environment)
+
+    assert Config(platform=platform).is_multi_config(host) == multi_config
 
 
 def test_a_pinned_generator_is_never_overridden():

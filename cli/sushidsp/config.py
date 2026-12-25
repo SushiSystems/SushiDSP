@@ -121,10 +121,9 @@ class Config(StackConfig):
         return (host or system_host()).which("ninja") or ""
 
     def resolved_generator(self, host: Host | None = None) -> str:
-        """The CMake generator: pinned, else Ninja with a found compiler, else CMake's default.
+        """The CMake generator to pass: pinned, else Ninja with a found compiler, else none.
 
-        Without Ninja, CMake's default carries the compiler where it is Makefiles. On Windows
-        it is Visual Studio, which :meth:`unused_compiler` accounts for.
+        :meth:`generator_in_use` says what CMake takes when none is passed.
         """
         if self.generator:
             return self.generator
@@ -133,22 +132,35 @@ class Config(StackConfig):
             return "Ninja"
         return ""
 
+    def generator_in_use(self, host: Host | None = None) -> str:
+        """The generator of a new tree: the one passed, else that of `CMAKE_GENERATOR`, else ''.
+
+        An empty answer is CMake's own default. It carries the compiler where it is Makefiles; on
+        Windows it is Visual Studio, which :meth:`unused_compiler` accounts for.
+        """
+        host = host or system_host()
+        return self.resolved_generator(host) or host.cmake_generator()
+
     def unused_compiler(self, host: Host | None = None) -> str:
         """The compiler of the search when the generator in use ignores it, or ''.
 
         CMake's default on Windows is Visual Studio, which builds with MSVC whatever compiler
-        it is given. A pinned generator is the user's choice and is not judged.
+        it is given, so only a `cl` counts as used. A generator the user named, by a setting or
+        `CMAKE_GENERATOR`, is not judged.
         """
         host = host or system_host()
-        if not self.is_windows or self.resolved_generator(host):
+        if not self.is_windows or self.generator_in_use(host):
             return ""
-        return self.resolved_compiler(host=host)
+        compiler = self.resolved_compiler(host=host)
+        return "" if Path(compiler).stem.lower() == "cl" else compiler
 
     def is_multi_config(self, host: Host | None = None) -> bool:
-        """Whether the generator in use bakes the configuration at build time
-        (Visual Studio, Xcode) rather than at configure time (Ninja, Makefiles)."""
-        generator = self.resolved_generator(host)
-        return generator == "" and self.is_windows or generator.startswith(("Visual Studio", "Xcode"))
+        """Whether the generator in use takes the configuration at build time (Visual Studio,
+        Xcode, Ninja Multi-Config) rather than at configure time (Ninja, Makefiles)."""
+        generator = self.generator_in_use(host)
+        if not generator:
+            return self.is_windows
+        return generator.startswith(("Visual Studio", "Xcode")) or generator == "Ninja Multi-Config"
 
 
 def load_config() -> Config:

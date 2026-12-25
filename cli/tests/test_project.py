@@ -63,8 +63,11 @@ def test_configure_hands_cmake_the_sushilog_package(project):
     assert not [item for item in configure if item.startswith("-DSUSHILOG_DIR")]
 
 
-def test_configure_stops_before_cmake_when_the_compiler_found_would_go_unused(project):
-    """Windows without ninja: Visual Studio would build with MSVC in the compiler's place."""
+@pytest.mark.parametrize("command", [project_svc.configure, project_svc.build])
+def test_a_command_stops_before_cmake_when_the_compiler_found_would_go_unused(project, command):
+    """A tree Visual Studio had configured was built with MSVC in the compiler's place."""
+    project.configure_tree("Debug")
+
     class NoNinja(Config):
         def resolved_ninja(self, host=None):
             return ""
@@ -72,7 +75,7 @@ def test_configure_stops_before_cmake_when_the_compiler_found_would_go_unused(pr
     workspace = replace(project.workspace, config=NoNinja(platform="windows", cxx="/llvm/clang++"))
 
     with pytest.raises(ConfigError, match=r"build with MSVC, not with /llvm/clang\+\+ \[pinned"):
-        project_svc.configure(None, workspace=workspace)
+        command(None, workspace=workspace)
 
     assert project.commands == []
 
