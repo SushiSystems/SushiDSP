@@ -1,15 +1,17 @@
 # SushiDSP CLI configuration.
 #
 # Layering (lowest -> highest precedence):
-#   built-in defaults  ->  this file  ->  config.local.toml  ->  SD_* env vars  ->  CLI flags
+#   built-in defaults  ->  this file  ->  the workspace's config.local.toml  ->  config.local.toml
+#   ->  SD_* env vars  ->  the compiler of a build above  ->  CLI flags
 #
 # This file is committed and holds shared / portable defaults. Machine-specific
 # absolute paths (a pinned compiler, cmake, or ctest) belong in a gitignored
 # `config.local.toml` next to this file, using the SAME section layout.
 #
 # SushiDSP pins no toolchain. `sd` looks for a C++17 compiler in this order and
-# `sd config` says which one it found: an explicit `cxx` here, the intel/llvm
-# clang++ a SushiStack workspace provisions (`hub install`), a clang++ on PATH,
+# `sd config` says which one it found: the compiler of a build above
+# (SUSHISTACK_CXX), an explicit `cxx` here, the intel/llvm clang++ that
+# `sd setup` or a SushiStack workspace provisions, a clang++ on PATH,
 # else CMake's platform default (MSVC via the Visual Studio generator on
 # Windows, the system compiler elsewhere). A standalone checkout therefore
 # needs no local config at all; a workspace upgrades the compiler by itself.

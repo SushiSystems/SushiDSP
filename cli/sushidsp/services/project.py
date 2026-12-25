@@ -129,7 +129,7 @@ class Workspace:
         files: What removes a build tree.
         processes: What runs a checker to read the rules it lists.
         packages: What chooses the library packages; none uses the one the configuration holds.
-        threads: Returns the hardware threads a compile uses without ``--jobs``; none reads the
+        threads: Returns the hardware threads a compile uses without a job count; none reads the
             machine through the memory gate.
         checkers: Returns the modules of the shared checkers `sd check --report` and `--rule` run
             one by one; none reads the list ``sushicore.tools.check_all`` runs.
@@ -157,7 +157,7 @@ class Workspace:
         return (self.checkers or _package_checkers)()
 
     def hardware_threads(self) -> int:
-        """Returns the threads a compile uses when the user gave no job count."""
+        """Returns the threads a compile uses when neither the user nor the config gave a job count."""
         return (self.threads or build_admission.hardware_threads)()
 
     @cached_property
@@ -371,7 +371,8 @@ def test(build_type: BuildType | None, sizes: Sequence[TestLabel] = (),
         sizes: The sizes to run; none runs small and medium.
         filter: A ctest -R regex over the `Suite.Case` names the test build registers.
         sanitizer: Builds with this sanitizer first.
-        jobs: Tests run at once; none takes the build_jobs key, else the count sushicore chooses.
+        jobs: Tests run at once; none takes the build_jobs key, else sushicore's default, and free
+            memory may lower either.
         repeat: Reruns each test up to this many times, stopping at its first failure.
         every_size: Runs every size, the large tests included.
         workspace: The checkout to test; none tests the one `sd` runs in.

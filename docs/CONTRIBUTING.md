@@ -11,9 +11,9 @@ restate them.
 ## 1. Getting set up
 
 [`getting_started/INTRODUCTION.md`](getting_started/INTRODUCTION.md) has the first-run
-sequence. SushiDSP pins no toolchain: `sd` uses the compiler its configuration names, else an
-intel/llvm clang++ when `sd setup` has provisioned one, else a `clang++` on `PATH`, else the
-platform compiler. `sd config` reports
+sequence. SushiDSP pins no toolchain: `sd` uses the compiler of the build above when it is built as a
+package, else the one its configuration names, else an intel/llvm clang++ when `sd setup` has
+provisioned one, else a `clang++` on `PATH`, else the platform compiler. `sd config` reports
 which one it chose and `sd env` the environment it builds in. The regression snapshots hold
 across compilers because `cmake/SushiDSPCompilerFlags.cmake` pins FMA contraction off for every
 toolchain.

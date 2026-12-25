@@ -41,7 +41,7 @@ Configures the tree if it isn't already, then builds every CMake target.
   UndefinedBehaviorSanitizer, or with ThreadSanitizer, through `SUSHIDSP_SANITIZE`. Clang and
   GCC only; MSVC ignores it.
 - `--jobs` / `-j <count>`, compile jobs. Without it the count is the `build_jobs` key of the
-  config, else the hardware threads, or `CMAKE_BUILD_PARALLEL_LEVEL` when that is set.
+  config, else the hardware threads (`CMAKE_BUILD_PARALLEL_LEVEL` where it is set).
 - `--report`, prints the edges this build compiled by kind, with their time and peak memory,
   and saves the report in the tree.
 
@@ -62,7 +62,8 @@ Builds the tree if it isn't already, then runs `ctest`.
   `'Small_*:Medium_*-*Slow*'`.
 - `--repeat` / `-r <count>`, reruns each test up to that many times and stops at the first failure.
 - `--jobs` / `-j <count>`, how many tests run at once, passed to `ctest --parallel`. Without it the
-  count is the `build_jobs` key, else the hardware threads less four, and fewer when memory is short.
+  count is the `build_jobs` key, else the hardware threads (`CMAKE_BUILD_PARALLEL_LEVEL` where it is
+  set) less four, at least one; free memory may lower either.
 - `--sanitize address | thread`, builds and tests the tree of that sanitizer, as
   `sd build --sanitize` does. Such a run judges no time limit, since the sanitizer slows every
   test; its oracle is the sanitizer's report.
@@ -261,22 +262,24 @@ SushiDSP pins no toolchain by default. `Config.resolved_compiler()` (`cli/sushid
 searches for a C++17 compiler in this order, and `sd config`'s "Compiler search:" line names
 whichever step won:
 
-1. **An explicit `cxx`**: set as `cxx` in a `config.local.toml` or as the `SD_CXX` environment
+1. **The compiler of the build above**, which `SUSHISTACK_CXX` names while SushiDSP is built as a
+   package. Reported as `the build above (SUSHISTACK_CXX)`.
+2. **An explicit `cxx`**: set as `cxx` in a `config.local.toml` or as the `SD_CXX` environment
    variable. Reported as `pinned (cxx)`.
-2. **The intel/llvm `clang++` that `sd setup --toolchain intel-llvm` provisions.** `sd setup` writes the bundle's
+3. **The intel/llvm `clang++` that `sd setup --toolchain intel-llvm` provisions.** `sd setup` writes the bundle's
    root to `llvm_root` in `config.local.toml`, or a workspace provides it in the
-   workspace-shared `config.local.toml`. `Config.bundled_clang()` probes three places in
-   order: `llvm_root` itself, reported as `llvm_root (intel/llvm)`; then
-   `<provision root>/toolchains/`, where `sd setup` installs, reported as
-   `provision root <root> (intel/llvm)`; then `<workspace>/dependencies/toolchains/`,
-   reported as `SushiStack workspace (intel/llvm)`. Under the last two it looks for
-   `llvm-sycl-nightly` before `llvm-sycl`.
-3. **A `clang++` on `PATH`.** Reported as `PATH (clang++)`.
-4. **CMake's platform default**: MSVC through the Visual Studio generator on Windows, the
+   workspace-shared `config.local.toml`. `Config.bundled_clang()` looks at `llvm_root` first,
+   reported as `llvm_root (intel/llvm)`; then for `toolchains/llvm-sycl` under each provision
+   root, where `sd setup` installs, and under `<workspace>/dependencies`; then for
+   `toolchains/llvm-sycl-nightly` under the same folders. A bundle below a provision root is
+   reported as `provision root <root> (intel/llvm)`, any other as
+   `SushiStack workspace (intel/llvm)`.
+4. **A `clang++` on `PATH`.** Reported as `PATH (clang++)`.
+5. **CMake's platform default**: MSVC through the Visual Studio generator on Windows, the
    system compiler elsewhere, when none of the above resolved. Reported as
    `platform default (no clang++ found; `sd setup --toolchain intel-llvm` provisions one)`.
 
-A compiler found in step 1–3 also decides the generator: `resolved_generator()` pairs it with
+A compiler found in step 1–4 also decides the generator: `resolved_generator()` pairs it with
 Ninja when a `ninja` binary is available (never with the Visual Studio generator, which would
 otherwise build with MSVC regardless of the resolved compiler); with no `ninja` found, CMake's
 single-config default (Makefiles or NMake) carries the compiler instead. `sd config`'s
@@ -291,6 +294,6 @@ compiler automatically the moment `sd setup --toolchain intel-llvm` provisions o
 `cli/config.toml` documents the layering `sd` resolves every value through, lowest to highest
 precedence: built-in defaults, then `config.toml` (committed, shared defaults), then a
 workspace-shared `config.local.toml`, then a repo-local `config.local.toml`, then `SD_*`
-environment variables, then CLI flags such as `--type` or `--define`. Machine-specific paths , 
-a pinned compiler, CMake, or CTest, belong in a gitignored `config.local.toml` next to
-`cli/config.toml`, using the same `[tool]` section layout.
+environment variables, then the compiler of a build above (`SUSHISTACK_CXX`), then CLI flags such as
+`--type` or `--define`. The path of a pinned compiler, CMake or CTest belongs in a gitignored
+`config.local.toml` next to `cli/config.toml`, in the same `[tool]` section layout.
