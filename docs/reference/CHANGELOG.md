@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-25 — cli: Raised sushicore to 0.29.3 with the other repositories of the stack (`cli/pyproject.toml`).
+
 ## v0.4.1 — 2026-12-25
 
 - 2026-12-25 — cli: Raised sushicore to 0.29.2, whose `sd config` names the variable of a build above that chose a setting (`cli/pyproject.toml`).
