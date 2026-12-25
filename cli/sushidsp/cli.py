@@ -34,8 +34,17 @@ from . import console
 from .aliases import ALIASES
 from .config import PROFILE, find_project_root, load_config
 from .services import diag as diag_svc
-from .services import project as project_svc
-from .services.project import BuildType, Sanitizer
+from .services import api_docs as api_docs_svc
+from .services import bench as bench_svc
+from .services import build as build_svc
+from .services import check as check_svc
+from .services import clean_target as clean_target_svc
+from .services import configure as configure_svc
+from .services import host_gui as host_gui_svc
+from .services import run as run_svc
+from .services import testing as testing_svc
+from .services.build_type import BuildType
+from .services.sanitizer import Sanitizer
 
 K_PROGRAM = "sd"
 K_DISTRIBUTION = "sushidsp-cli"
@@ -81,8 +90,8 @@ def configure(
     sanitize: Optional[Sanitizer] = _sanitize_option(),
 ) -> None:
     """Run cmake's configure step against the tree of the type, build/default-debug by default."""
-    raise typer.Exit(project_svc.configure(type, define, sanitizer=sanitize,
-                                          workspace=ctx.obj))
+    raise typer.Exit(configure_svc.configure(type, define, sanitizer=sanitize,
+                                             workspace=ctx.obj))
 
 
 def build(
@@ -103,8 +112,8 @@ def build(
     A cache variable set with -D stays in the build tree, so a later run without the
     flag keeps it; pass VAR= to clear one, or remove the tree with `sd clean --yes` to start over.
     """
-    raise typer.Exit(project_svc.build(type, defines=define, sanitizer=sanitize,
-                                       jobs=jobs, report=report, workspace=ctx.obj))
+    raise typer.Exit(build_svc.build(type, defines=define, sanitizer=sanitize,
+                                     jobs=jobs, report=report, workspace=ctx.obj))
 
 
 def test(
@@ -118,7 +127,7 @@ def test(
     sanitize: Optional[Sanitizer] = _sanitize_option(),
 ) -> None:
     """Build if needed, then run the tests of the sizes and the filter, then print the budget line."""
-    raise typer.Exit(project_svc.test(type, label or (), filter=filter,
+    raise typer.Exit(testing_svc.test(type, label or (), filter=filter,
                                       sanitizer=sanitize, jobs=jobs, repeat=repeat,
                                       every_size=all_sizes, workspace=ctx.obj))
 
@@ -130,7 +139,7 @@ def bench(
     type: Optional[BuildType] = _type_option(K_BENCH_TYPE_HELP),
 ) -> None:
     """Build if needed, then run the benchmark program and print its table."""
-    raise typer.Exit(project_svc.bench(type, group or (), workspace=ctx.obj))
+    raise typer.Exit(bench_svc.bench(type, group or (), workspace=ctx.obj))
 
 
 def run(
@@ -154,19 +163,19 @@ def run(
         table = ALIASES if ctx.obj is None else ctx.obj.aliases
         table.announce(table.alias_for(K_BARE_RUN))
         app_args = [target, *ctx.args] if forwarded_only else None
-        raise typer.Exit(project_svc.host(type, app_args=app_args, workspace=ctx.obj))
-    raise typer.Exit(project_svc.run(target=target, sort=picking, app_args=list(ctx.args),
-                                     build_type=type, workspace=ctx.obj, list_all=list_all))
+        raise typer.Exit(host_gui_svc.host(type, app_args=app_args, workspace=ctx.obj))
+    raise typer.Exit(run_svc.run(target=target, sort=picking, app_args=list(ctx.args),
+                                 build_type=type, workspace=ctx.obj, list_all=list_all))
 
 
 def _api_source() -> ApiSource:
     """Returns how `sd` builds the API reference and where Doxygen leaves its XML."""
-    return ApiSource(build=project_svc.docs, xml_dir=find_project_root() / K_API_XML)
+    return ApiSource(build=api_docs_svc.docs, xml_dir=find_project_root() / K_API_XML)
 
 
 def _docs_alias(ctx: typer.Context) -> None:
     """Builds the API reference; the callback behind the old spelling `sd doxygen`."""
-    raise typer.Exit(project_svc.docs(workspace=ctx.obj))
+    raise typer.Exit(api_docs_svc.docs(workspace=ctx.obj))
 
 
 def check(
@@ -176,7 +185,7 @@ def check(
     rule: Optional[str] = typer.Option(None, "--rule", help="Run only the specified rule."),
 ) -> None:
     """Run every checker and the checker tests through `python -m sushicore.tools check`."""
-    raise typer.Exit(project_svc.check(report=report, rule=rule, workspace=ctx.obj))
+    raise typer.Exit(check_svc.check(report=report, rule=rule, workspace=ctx.obj))
 
 
 def host(
@@ -186,8 +195,8 @@ def host(
         False, "--no-run", help="Build the host GUI but do not launch it."),
 ) -> None:
     """Build if needed, then launch the standalone host GUI. Args after `--` reach it."""
-    raise typer.Exit(project_svc.host(type, launch=not no_run, app_args=list(ctx.args),
-                                      workspace=ctx.obj))
+    raise typer.Exit(host_gui_svc.host(type, launch=not no_run, app_args=list(ctx.args),
+                                       workspace=ctx.obj))
 
 
 def module_provision(actions: MachineActions | None = None) -> ModuleProvision:
@@ -266,8 +275,8 @@ def make_app(console_provider: Callable[[], Any] = console.current) -> typer.Typ
                "sd run sushidsp_tests -- --gtest_filter='Jmc80.*'  # Flags after -- go to it",
     )(run)
     register_clean_command(
-        app, lambda ctx: project_svc.clean_target(ctx.obj), program=K_PROGRAM, panel=K_BUILD,
-        names=project_svc.K_CLEAN_TREE_NAMES,
+        app, lambda ctx: clean_target_svc.clean_target(ctx.obj), program=K_PROGRAM, panel=K_BUILD,
+        names=clean_target_svc.K_CLEAN_TREE_NAMES,
         build_types=[build_type.value for build_type in BuildType], whole_build=True)
     register_package_command(app, replace(module_provision(), panel=K_BUILD))
     register_docs_commands(

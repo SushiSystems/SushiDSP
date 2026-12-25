@@ -2,7 +2,7 @@
 # SushiDSP - https://github.com/SushiSystems/SushiDSP
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Declares the port through which the project service removes a build tree.
+"""Declares the port through which `sd clean` removes a build tree.
 
 The system adapter is in files_system.py and the in-memory one in files_memory.py.
 """

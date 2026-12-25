@@ -10,7 +10,7 @@ import pytest
 from typer.testing import CliRunner
 
 from sushidsp.cli import app
-from sushidsp.services.project import Sanitizer, sanitizer_defines
+from sushidsp.services.sanitizer import Sanitizer, sanitizer_defines
 
 
 @pytest.mark.small

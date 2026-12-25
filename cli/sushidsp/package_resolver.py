@@ -2,7 +2,7 @@
 # SushiDSP - https://github.com/SushiSystems/SushiDSP
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Declares the port through which the project service obtains the library packages to link.
+"""Declares the port through which a build obtains the library packages to link.
 
 The in-memory adapter is in package_resolver_memory.py; the system one is the resolver of
 ``Config``, which ``library_packages.resolve`` uses when the workspace names no other.

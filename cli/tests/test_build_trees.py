@@ -19,8 +19,12 @@ from sushicore.proc_memory import RecordingRunner
 
 from sushidsp.cli import app
 from sushidsp.config import Config
-from sushidsp.services import project as project_svc
-from sushidsp.services.project import BuildType, Sanitizer, Workspace
+from sushidsp.services import build as build_svc
+from sushidsp.services import build_type as build_type_svc
+from sushidsp.services import testing as testing_svc
+from sushidsp.services.build_type import BuildType
+from sushidsp.services.sanitizer import Sanitizer
+from sushidsp.services.workspace import Workspace
 
 K_ROOT = Path("checkout")
 
@@ -39,15 +43,15 @@ def _define_values(command: list[str]) -> list[str]:
 @pytest.mark.parametrize(("requested", "default", "resolved"), [
     (None, None, BuildType.debug),
     (BuildType.release, None, BuildType.release),
-    (None, project_svc.K_BENCHMARK_TYPE, BuildType.release),
-    (BuildType.debug, project_svc.K_BENCHMARK_TYPE, BuildType.debug),
+    (None, build_type_svc.K_BENCHMARK_TYPE, BuildType.release),
+    (BuildType.debug, build_type_svc.K_BENCHMARK_TYPE, BuildType.debug),
 ])
 def test_a_command_builds_the_type_it_is_given_else_its_default(requested, default, resolved):
     """A command without a type builds Debug, a benchmark builds Release, and a given type wins."""
     if default is None:
-        assert project_svc.resolve_build_type(requested) is resolved
+        assert build_type_svc.resolve_build_type(requested) is resolved
     else:
-        assert project_svc.resolve_build_type(requested, default) is resolved
+        assert build_type_svc.resolve_build_type(requested, default) is resolved
 
 
 @pytest.mark.small
@@ -74,7 +78,7 @@ def test_a_configure_of_another_type_into_a_tree_is_refused(project):
         "CMAKE_BUILD_TYPE:STRING=Release\n", encoding="utf-8")
 
     with pytest.raises(ConfigError, match="Release tree"):
-        project_svc.build(None, workspace=project.workspace)
+        build_svc.build(None, workspace=project.workspace)
 
     assert project.commands == []
 
@@ -82,7 +86,7 @@ def test_a_configure_of_another_type_into_a_tree_is_refused(project):
 @pytest.mark.medium
 def test_a_define_of_the_build_type_is_refused(project):
     with pytest.raises(ConfigError, match="CMAKE_BUILD_TYPE"):
-        project_svc.build(None, defines=["CMAKE_BUILD_TYPE=Release"], workspace=project.workspace)
+        build_svc.build(None, defines=["CMAKE_BUILD_TYPE=Release"], workspace=project.workspace)
 
     assert project.commands == []
 
@@ -94,14 +98,14 @@ def test_a_stopped_gate_refuses_the_build_before_any_command(project):
     stop.write_text("", encoding="utf-8")
 
     with pytest.raises(BuildStoppedError):
-        project_svc.build(None, workspace=project.workspace)
+        build_svc.build(None, workspace=project.workspace)
 
     assert project.commands == []
 
 
 @pytest.mark.medium
 def test_the_configure_carries_every_launcher_entry(project):
-    assert project_svc.build(None, workspace=project.workspace) == 0
+    assert build_svc.build(None, workspace=project.workspace) == 0
 
     configure = _configure_of(project)
     expected = build_admission.launcher_defines(project.build_dir, "")
@@ -112,7 +116,7 @@ def test_the_configure_carries_every_launcher_entry(project):
 
 @pytest.mark.medium
 def test_a_define_of_the_user_comes_after_the_gate_entries(project):
-    assert project_svc.build(None, defines=["FOO=1"], workspace=project.workspace) == 0
+    assert build_svc.build(None, defines=["FOO=1"], workspace=project.workspace) == 0
 
     values = _define_values(_configure_of(project))
     assert values.index("FOO=1") > max(
@@ -127,7 +131,7 @@ def test_the_compile_takes_the_jobs_the_user_gave_else_the_hardware_threads(
     project.configure_tree()
     workspace = replace(project.workspace, threads=lambda: 13)
 
-    assert project_svc.build(None, jobs=jobs, workspace=workspace) == 0
+    assert build_svc.build(None, jobs=jobs, workspace=workspace) == 0
 
     compile_ = project.commands[-1]
     assert compile_[compile_.index("--parallel") + 1] == parallel
@@ -139,7 +143,7 @@ def test_the_build_jobs_key_is_the_count_of_a_compile_and_the_most_of_a_test_run
     project.configure_tree()
     settings = replace(project.workspace.config, build_jobs=5)
 
-    assert project_svc.test(None, workspace=replace(project.workspace, config=settings)) == 0
+    assert testing_svc.test(None, workspace=replace(project.workspace, config=settings)) == 0
 
     compile_ = next(command for command in project.commands if "--build" in command)
     assert compile_[compile_.index("--parallel") + 1] == "5"
@@ -152,7 +156,7 @@ def test_a_report_is_printed_and_saved_only_with_the_flag(project, report):
     """--report prints the report path and saves the file in the tree; without it nothing is."""
     project.configure_tree()
 
-    assert project_svc.build(None, report=report, workspace=project.workspace) == 0
+    assert build_svc.build(None, report=report, workspace=project.workspace) == 0
 
     lines = [text for text in project.console.texts("info") if text.startswith("Report: ")]
     assert len(lines) == int(report)

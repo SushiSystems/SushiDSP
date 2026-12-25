@@ -23,7 +23,7 @@ from sushidsp.cli import app
 
 @pytest.mark.medium
 def test_doxygen_runs_the_api_build_and_exits_with_its_code(project):
-    """`sd doxygen` builds the reference through the project service and exits with its code."""
+    """`sd doxygen` builds the reference through its service and exits with its code."""
     doxyfile = project.root / ".config" / "doxygen" / "Doxyfile"
     doxyfile.parent.mkdir(parents=True)
     doxyfile.write_text("", encoding="utf-8")

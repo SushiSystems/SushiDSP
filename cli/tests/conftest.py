@@ -18,7 +18,7 @@ from sushicore.proc_memory import RecordingRunner
 
 from sushidsp.config import Config
 from sushidsp.package_resolver_memory import MemoryPackages
-from sushidsp.services.project import Workspace
+from sushidsp.services.workspace import Workspace
 
 
 K_SIZE_TIMEOUTS = {"small": 1, "medium": 10, "large": 120}
@@ -41,7 +41,7 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
 
 @dataclass
 class Project:
-    """Holds a scratch checkout and what the project service did to it."""
+    """Holds a scratch checkout and what the services did to it."""
 
     root: Path
     runner: RecordingRunner

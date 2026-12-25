@@ -26,15 +26,21 @@ name and `python -m sushidsp` as a third way in.
 | `config.py` | The module profile, the layered configuration and the compiler search. |
 | `env.py` | The environment `cmake`, `ctest` and the host GUI run under. |
 | `console.py` | The console, built from `config.toml` on first use. |
-| `services/project.py` | Configure, build, test, clean, docs, check, host and run, over one tree per build type and sanitizer. |
-| `services/library_packages.py` | SushiLog as a built package: the request, the configure arguments, the run-time folders and the clean of a tree built against other packages. |
+| `services/configure.py`, `build.py` | `sd configure` and `sd build`: what a start is refused for, the packages, the cmake arguments, the report. |
+| `services/testing.py`, `bench.py` | `sd test` and `sd bench`. |
+| `services/host_gui.py`, `run.py` | `sd host`, and `sd run` over the programs a tree holds. |
+| `services/check.py`, `checkers.py` | `sd check`, and the shared checkers with their rules. |
+| `services/api_docs.py`, `clean_target.py` | The Doxygen run; the removal of a tree behind `sd clean`. |
+| `services/build_type.py`, `sanitizer.py`, `build_trees.py` | The types, the sanitizers and the one tree of each pair. |
+| `services/workspace.py`, `service_console.py` | What a service acts on and prints through. |
+| `services/library_packages.py` | SushiLog as a built package: the request, the configure arguments and the run-time folders. |
 | `services/discovery.py` | The executable search behind `sd run`, over sushicore's index. |
 | `services/diag.py` | The diagnostics object behind `sd config` and `sd env`. |
 
 sushicore supplies `--version`, `--describe`, `config`, `env`, `setup`, `doctor`, `link`,
 `unlink`, the alias table's mechanism and the entry point that turns a configuration error into
 one line. It also supplies the `docs` group: `cli.py` hands `register_docs_commands` the
-Doxygen build in `services/project.py` and the folder its XML lands in, so `sd docs` builds the
+Doxygen build in `services/api_docs.py` and the folder its XML lands in, so `sd docs` builds the
 API reference and `sd docs bundle` packs the documentation bundle `docs/publish.toml` describes.
 
 ## Configuration
@@ -101,7 +107,7 @@ fields, for tests. `Config.resolved_compiler`, `bundled_clang`, `compiler_source
 
 ### files.py, processes.py and package_resolver.py
 
-Three ports the project service acts through, each with a system or default adapter and an
+Three ports the services act through, each with a system or default adapter and an
 in-memory one for tests. `Files.rmtree` removes a build tree (`files_system.py`, `files_memory.py`,
 whose `locked` folders fail as a file held open fails). `Processes.capture` runs a checker for
 its `--list-rules` output (`processes_system.py`, `processes_memory.py`). `PackageResolver.resolve`
