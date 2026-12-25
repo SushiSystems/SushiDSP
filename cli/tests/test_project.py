@@ -16,12 +16,12 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from sushicore.errors import ProjectRootNotFoundError
-from sushicore.errors import ConfigError
+from sushicore.errors import ConfigError, ProjectRootNotFoundError
 from sushicore.proc_memory import RecordingRunner
 from typer.testing import CliRunner
 
 from sushidsp.cli import app
+from sushidsp.config import Config
 from sushidsp.services import project as project_svc
 from sushicore.testing import TestLabel
 from sushicore.testing.session import K_UNJUDGED_TEXT
@@ -61,6 +61,20 @@ def test_configure_hands_cmake_the_sushilog_package(project):
     configure = project.commands[0]
     assert f"-DSushiLog_DIR={project.packages.config_dir}" in configure
     assert not [item for item in configure if item.startswith("-DSUSHILOG_DIR")]
+
+
+def test_configure_stops_before_cmake_when_the_compiler_found_would_go_unused(project):
+    """Windows without ninja: Visual Studio would build with MSVC in the compiler's place."""
+    class NoNinja(Config):
+        def resolved_ninja(self, host=None):
+            return ""
+
+    workspace = replace(project.workspace, config=NoNinja(platform="windows", cxx="/llvm/clang++"))
+
+    with pytest.raises(ConfigError, match=r"build with MSVC, not with /llvm/clang\+\+ \[pinned"):
+        project_svc.configure(None, workspace=workspace)
+
+    assert project.commands == []
 
 
 def test_build_leaves_a_configured_tree_alone_without_a_define(project):

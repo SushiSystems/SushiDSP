@@ -123,10 +123,8 @@ class Config(StackConfig):
     def resolved_generator(self, host: Host | None = None) -> str:
         """The CMake generator: pinned, else Ninja with a found compiler, else CMake's default.
 
-        A found clang++ must not be paired with the Visual Studio generator (which
-        would silently build with MSVC anyway), so it takes Ninja when one is
-        available; with no ninja the compiler is still passed and CMake's
-        single-config Makefile/NMake default carries it.
+        Without Ninja, CMake's default carries the compiler where it is Makefiles. On Windows
+        it is Visual Studio, which :meth:`unused_compiler` accounts for.
         """
         if self.generator:
             return self.generator
@@ -134,6 +132,17 @@ class Config(StackConfig):
         if self.resolved_compiler(host=host) and self.resolved_ninja(host):
             return "Ninja"
         return ""
+
+    def unused_compiler(self, host: Host | None = None) -> str:
+        """The compiler of the search when the generator in use ignores it, or ''.
+
+        CMake's default on Windows is Visual Studio, which builds with MSVC whatever compiler
+        it is given. A pinned generator is the user's choice and is not judged.
+        """
+        host = host or system_host()
+        if not self.is_windows or self.resolved_generator(host):
+            return ""
+        return self.resolved_compiler(host=host)
 
     def is_multi_config(self, host: Host | None = None) -> bool:
         """Whether the generator in use bakes the configuration at build time

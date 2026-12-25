@@ -26,6 +26,7 @@ from sushicore import build_admission, build_report
 from sushicore.aliases import AliasTable
 from sushicore.build_tree import K_DEFAULT_BUILD_TYPE, tree_dir
 from sushicore.cmake_driver import CleanTreeError, CMakeDriver
+from sushicore.errors import ConfigError
 from sushicore.example_catalog import ExampleCatalog
 from sushicore.job_resolution import resolve_jobs
 from sushicore.ninja_log import NinjaLogMark, mark_ninja_log
@@ -251,6 +252,16 @@ def _refuse_a_wrong_start(space: Workspace, build_dir: Path, build_type: BuildTy
                       program="sd", defines=defines or ())
 
 
+def _refuse_an_unused_compiler(cfg: Config) -> None:
+    """Raises when CMake would build with another compiler than the one the search chose."""
+    compiler = cfg.unused_compiler()
+    if compiler:
+        raise ConfigError(
+            f"There is no ninja, so CMake would take Visual Studio and build with MSVC, not with "
+            f"{compiler} [{cfg.compiler_source()}]. Put ninja on PATH, name it as `ninja_exe`, or "
+            "pin a `generator`.")
+
+
 def _print_report(console: ServiceConsole, build_dir: Path, mark: NinjaLogMark) -> None:
     """Prints the report of the build that ran after *mark* and saves it in the tree."""
     report = build_report.of_build(build_dir, mark, build_admission.state_dir(build_dir))
@@ -275,7 +286,8 @@ def configure(build_type: BuildType | None, defines: Sequence[str] | None = None
         workspace: The checkout to configure; none configures the one `sd` runs in.
 
     Raises:
-        sushicore.errors.ConfigError: The tree holds another build type, or *defines* name one.
+        sushicore.errors.ConfigError: The tree holds another build type, *defines* name one, or the
+            compiler found needs a ninja that is not there.
         sushicore.build_admission.BuildStoppedError: The gate's stop file exists.
     """
     space = workspace or current_workspace()
@@ -284,6 +296,7 @@ def configure(build_type: BuildType | None, defines: Sequence[str] | None = None
     root, cfg = space.root, space.config
     build_dir = _build_dir(root, build_type, sanitizer)
     _refuse_a_wrong_start(space, build_dir, build_type, defines)
+    _refuse_an_unused_compiler(cfg)
     build_dir.mkdir(parents=True, exist_ok=True)
     if packages is None:
         packages = _link_packages(space, build_dir, build_type)

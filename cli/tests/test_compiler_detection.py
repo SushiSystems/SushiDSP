@@ -72,7 +72,7 @@ def test_the_bundle_of_a_provision_root_wins_over_the_workspace_one():
     assert cfg.compiler_source(host).startswith("provision root")
 
 
-def test_the_clang_on_path_is_the_third_choice():
+def test_the_clang_on_path_comes_after_the_bundle():
     cfg = Config()
     host = MemoryHost(executables=K_PATH_CLANG)
 
@@ -95,6 +95,23 @@ def test_nothing_found_means_platform_default():
 ])
 def test_a_found_compiler_takes_ninja_only_when_ninja_is_available(executables, generator):
     assert Config().resolved_generator(MemoryHost(executables=executables)) == generator
+
+
+@pytest.mark.parametrize(("platform", "executables", "unused"), [
+    ("windows", K_PATH_CLANG, "/usr/bin/clang++"),
+    ("windows", K_BOTH_ON_PATH, ""),
+    ("windows", {}, ""),
+    ("linux", K_PATH_CLANG, ""),
+])
+def test_a_found_compiler_is_unused_only_when_windows_has_no_ninja(platform, executables, unused):
+    """Visual Studio, CMake's default there, built with MSVC while `sd` printed the clang++."""
+    assert Config(platform=platform).unused_compiler(MemoryHost(executables=executables)) == unused
+
+
+def test_a_pinned_generator_uses_the_compiler_it_wants():
+    host = MemoryHost(executables=K_PATH_CLANG)
+
+    assert Config(platform="windows", generator="Visual Studio 17 2022").unused_compiler(host) == ""
 
 
 def test_a_pinned_generator_is_never_overridden():

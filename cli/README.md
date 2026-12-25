@@ -62,9 +62,9 @@ context object.
 
 ### config.py
 
-The layers, from lowest precedence to highest: built-in defaults, `config.toml`, the workspace
-`config.local.toml`, the repository `config.local.toml`, then the `SD_*` environment variables, then
-the compiler of a build above (`SUSHISTACK_CXX`).
+The layers, from lowest precedence to highest: built-in defaults, `config.toml`, the workspace's
+`workspace.toml`, the repository `config.local.toml`, then the `SD_*` environment
+variables, then the compiler of a build above (`SUSHISTACK_CXX`).
 
 SushiDSP pins no toolchain. It builds with whatever C++17 compiler it can find, in this order,
 and `sd config` reports which one won:
@@ -72,8 +72,8 @@ and `sd config` reports which one won:
 1. the compiler of the build above, which `SUSHISTACK_CXX` names while SushiDSP is built as a
    package;
 2. an explicit `cxx`, from `config.local.toml` or `SD_CXX`;
-3. the intel/llvm `clang++` that `sd setup` or the workspace provides (`llvm_root` in a
-   `config.local.toml`), found by sushicore's own search;
+3. the intel/llvm `clang++` that `sd setup` or the workspace provides (`llvm_root` in the
+   configuration of either), found by sushicore's own search;
 4. a `clang++` on `PATH`;
 5. nothing, which leaves CMake's platform default: MSVC through the Visual Studio generator on
    Windows, the system compiler elsewhere.
@@ -87,7 +87,8 @@ environment and needs the reverse map.
 
 `Config.generator` is left unset so that, with no compiler found, CMake picks the platform
 default, which on Windows is Visual Studio's multi-config generator. When a compiler is found,
-`resolved_generator()` chooses the generator.
+`resolved_generator()` chooses the generator. `unused_compiler()` names the compiler that Visual
+Studio would ignore, and `sd configure` refuses to start with one.
 
 ### host.py
 

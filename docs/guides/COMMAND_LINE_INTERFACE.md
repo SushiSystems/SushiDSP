@@ -142,7 +142,8 @@ the run and publishes nothing.
 
 Prints the resolved configuration, every field `Config` carries (compiler, generator,
 CMake/Ninja/CTest paths, vcvars, the intel/llvm bundle root) and which layer each value came
-from: built-in default, `config.toml`, a `config.local.toml`, or an `SD_*` environment variable.
+from: built-in default, `config.toml`, the workspace, `config.local.toml`, an `SD_*` environment
+variable, or the variable of a build above.
 It then reports two things `sd env` doesn't: which step of the compiler search won
 (`Config.compiler_source()`) and which generator was resolved (`Config.resolved_generator()`).
 This is the command to run before asking "which compiler is actually building this."
@@ -266,9 +267,9 @@ whichever step won:
    package. Reported as `the build above (SUSHISTACK_CXX)`.
 2. **An explicit `cxx`**: set as `cxx` in a `config.local.toml` or as the `SD_CXX` environment
    variable. Reported as `pinned (cxx)`.
-3. **The intel/llvm `clang++` that `sd setup --toolchain intel-llvm` provisions.** `sd setup` writes the bundle's
-   root to `llvm_root` in `config.local.toml`, or a workspace provides it in the
-   workspace-shared `config.local.toml`. `Config.bundled_clang()` looks at `llvm_root` first,
+3. **The intel/llvm `clang++` that `sd setup --toolchain intel-llvm` provisions.** `sd setup` writes the
+   bundle's root to `llvm_root` in `config.local.toml`, or a workspace provides it in
+   its `workspace.toml`. `Config.bundled_clang()` looks at `llvm_root` first,
    reported as `llvm_root (intel/llvm)`; then for `toolchains/llvm-sycl` under each provision
    root, where `sd setup` installs, and under `<workspace>/dependencies`; then for
    `toolchains/llvm-sycl-nightly` under the same folders. A bundle below a provision root is
@@ -280,10 +281,10 @@ whichever step won:
    `platform default (no clang++ found; `sd setup --toolchain intel-llvm` provisions one)`.
 
 A compiler found in step 1–4 also decides the generator: `resolved_generator()` pairs it with
-Ninja when a `ninja` binary is available (never with the Visual Studio generator, which would
-otherwise build with MSVC regardless of the resolved compiler); with no `ninja` found, CMake's
-single-config default (Makefiles or NMake) carries the compiler instead. `sd config`'s
-"Generator:" line reports the result, or `(CMake platform default)` when nothing overrode it.
+Ninja when a `ninja` binary is available. With no `ninja`, CMake's own default carries the compiler
+where that is Makefiles; on Windows it is Visual Studio, which builds with MSVC whatever compiler it
+is given, so `sd configure` stops there and names the compiler, unless a `generator` is pinned.
+`sd config`'s "Generator:" line reports the result, or `(CMake platform default)` when nothing overrode it.
 
 This order means a standalone checkout with no SushiStack workspace still builds, it falls
 through to a `clang++` on `PATH`, or to CMake's own default, while a workspace upgrades the
@@ -292,8 +293,7 @@ compiler automatically the moment `sd setup --toolchain intel-llvm` provisions o
 ## Configuration precedence
 
 `cli/config.toml` documents the layering `sd` resolves every value through, lowest to highest
-precedence: built-in defaults, then `config.toml` (committed, shared defaults), then a
-workspace-shared `config.local.toml`, then a repo-local `config.local.toml`, then `SD_*`
-environment variables, then the compiler of a build above (`SUSHISTACK_CXX`), then CLI flags such as
-`--type` or `--define`. The path of a pinned compiler, CMake or CTest belongs in a gitignored
+precedence: built-in defaults, then `config.toml` (committed, shared defaults), then the
+workspace's `workspace.toml` (the shared `config.local.toml` in a workspace no `hub` command has
+upgraded), then a repo-local `config.local.toml`, then `SD_*` environment variables, then the compiler of a build above (`SUSHISTACK_CXX`), then CLI flags such as `--type` or `--define`. The path of a pinned compiler, CMake or CTest belongs in a gitignored
 `config.local.toml` next to `cli/config.toml`, in the same `[tool]` section layout.

@@ -1,7 +1,7 @@
 # SushiDSP CLI configuration.
 #
 # Layering (lowest -> highest precedence):
-#   built-in defaults  ->  this file  ->  the workspace's config.local.toml  ->  config.local.toml
+#   built-in defaults  ->  this file  ->  the workspace's workspace.toml  ->  config.local.toml
 #   ->  SD_* env vars  ->  the compiler of a build above  ->  CLI flags
 #
 # This file is committed and holds shared / portable defaults. Machine-specific
