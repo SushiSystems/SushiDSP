@@ -150,8 +150,9 @@ This is the command to run before asking "which compiler is actually building th
 
 ## `sd env`
 
-Prints the environment the build subprocesses run in: the `vcvars` snapshot plus the detected
-toolchain's `bin` directory on `PATH`.
+Prints the environment the build subprocesses run in: the `vcvars` snapshot on Windows, the
+toolchain's `bin` directory first on `PATH` when `PATH` does not find the compiler, and on Linux its
+`lib` directory on `LD_LIBRARY_PATH`. A compiler in `/usr/bin` or `/bin` adds no directory.
 
 - `--all` / `-a`, show every variable, not just the build-relevant ones.
 

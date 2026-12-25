@@ -127,10 +127,12 @@ the project layout.
 ### env.py
 
 A found `clang++` needs two things the parent shell may not have. On Windows it needs the MSVC
-headers, libraries and linker that `clang++` targets. `env.py` loads them by running `vcvars64`
-in a child shell and snapshotting the result, and caches the snapshot on disk keyed by the
-settings that produced it. On every platform it needs the toolchain's own `bin` directory, and
-on Linux its `lib` directory, ahead on `PATH`.
+headers, libraries and linker that `clang++` targets. `env.py` loads them through sushicore's
+`CompilerBuildEnv`, which runs `vcvars64` in a child shell and caches the snapshot on disk, keyed by
+the settings that produced it. A toolchain that `PATH` does not find needs its `bin` directory first
+on `PATH`, and on Linux a toolchain needs its `lib` directory on `LD_LIBRARY_PATH`. A compiler in
+`/usr/bin` or `/bin`, and one named without a path, add nothing: `/usr/bin` in front would take the
+cmake that lies there.
 
 With no compiler found nothing is snapshotted and the current environment is used as is. A
 plain checkout with MSVC or g++ already reachable needs no help.
