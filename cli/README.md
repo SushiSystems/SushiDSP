@@ -63,7 +63,8 @@ context object.
 ### config.py
 
 The layers, from lowest precedence to highest: built-in defaults, `config.toml`, the workspace
-`config.local.toml`, the repository `config.local.toml`, then the `SD_*` environment variables.
+`config.local.toml`, the repository `config.local.toml`, then the `SD_*` environment variables, then
+the compiler of a build above (`SUSHISTACK_CXX`).
 
 SushiDSP pins no toolchain. It builds with whatever C++17 compiler it can find, in this order,
 and `sd config` reports which one won:
@@ -90,9 +91,8 @@ default, which on Windows is Visual Studio's multi-config generator. When a comp
 
 ### host.py
 
-The `Host` port is how `sd` reads the machine when it picks a toolchain: `environment()` (a copy),
-`which(name)`, `is_file(path)`, `provision_roots()` and `workspace_home()`. `host_system.py` answers
-it from `os.environ`, `shutil.which`, the disk and sushicore; `host_memory.py` answers it from its
+The `Host` port is how `sd` reads the machine when it picks a toolchain: `which(name)`, `is_file(path)`, `provision_roots()` and `workspace_home()`. `host_system.py` answers
+it from `shutil.which`, the disk and sushicore; `host_memory.py` answers it from its
 fields, for tests. `Config.resolved_compiler`, `bundled_clang`, `compiler_source`, `resolved_ninja`,
 `resolved_generator` and `is_multi_config` take a `host`; none means the system one, built by
 `config.system_host()`.
@@ -105,9 +105,9 @@ whose `locked` folders fail as a file held open fails). `Processes.capture` runs
 its `--list-rules` output (`processes_system.py`, `processes_memory.py`). `PackageResolver.resolve`
 chooses the library packages (`package_resolver_memory.py`; none means the one `Config` holds).
 `Workspace` carries them as `files`, `processes` and `packages`, plus `threads`, the hardware
-thread count a compile uses without `--jobs`, and `tree_path(build_type, sanitizer)`, the public
-build tree of a pair. `cli.main(argv, error_console)` takes its arguments and the console that
-prints a failure; `cli.module_provision(actions)` builds what the provision commands receive.
+thread count a compile uses with neither `--jobs` nor the `build_jobs` key, and
+`tree_path(build_type, sanitizer)`, the public build tree of a pair. `cli.main(argv, error_console)`
+takes its arguments and the console that prints a failure; `cli.module_provision(actions)` builds what the provision commands receive.
 
 ### console.py
 

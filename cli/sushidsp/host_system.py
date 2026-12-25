@@ -2,11 +2,10 @@
 # SushiDSP - https://github.com/SushiSystems/SushiDSP
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Reads the real environment, the real PATH, the real disk and the real workspace."""
+"""Reads the real PATH, the real disk and the real workspace."""
 
 from __future__ import annotations
 
-import os
 import shutil
 from collections.abc import Callable
 from pathlib import Path
@@ -17,7 +16,7 @@ from sushicore.provision import home as provision_home
 
 @final
 class SystemHost:
-    """Answers the `Host` port from `os.environ`, `shutil.which`, the disk and sushicore.
+    """Answers the `Host` port from `shutil.which`, the disk and sushicore.
 
     Args:
         workspace_home: Finds the workspace root; the module's own lookup in production.
@@ -26,10 +25,6 @@ class SystemHost:
     def __init__(self, workspace_home: Callable[[], Path | None]) -> None:
         """Keeps the workspace lookup."""
         self._workspace_home = workspace_home
-
-    def environment(self) -> dict[str, str]:
-        """Returns a copy of `os.environ`."""
-        return dict(os.environ)
 
     def which(self, name: str) -> str | None:
         """Returns the path `shutil.which` finds for *name*, or None."""

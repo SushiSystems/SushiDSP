@@ -14,11 +14,7 @@ from typing import Protocol
 
 
 class Host(Protocol):
-    """Reads the environment, the executable search and the toolchain folders of the machine."""
-
-    def environment(self) -> dict[str, str]:
-        """Returns a copy of every environment variable; changing the copy changes nothing."""
-        ...
+    """Reads the executable search, the files and the toolchain folders of the machine."""
 
     def which(self, name: str) -> str | None:
         """Returns the path of the executable *name* on the search path, or None."""

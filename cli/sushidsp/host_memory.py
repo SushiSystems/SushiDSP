@@ -14,25 +14,19 @@ from typing import final
 @final
 @dataclass(frozen=True, slots=True)
 class MemoryHost:
-    """Answers the `Host` port from its fields and touches neither the process nor the disk.
+    """Answers the `Host` port from its fields and touches neither the search path nor the disk.
 
     Attributes:
-        variables: The environment variables, name to value.
         executables: The executables on the search path, name to path.
         files: The files that exist.
         roots: The provision roots, in lookup order.
         workspace: The workspace root, or None for a standalone checkout.
     """
 
-    variables: dict[str, str] = field(default_factory=dict)
     executables: dict[str, str] = field(default_factory=dict)
     files: frozenset[Path] = frozenset()
     roots: tuple[Path, ...] = ()
     workspace: Path | None = None
-
-    def environment(self) -> dict[str, str]:
-        """Returns a copy of the variables."""
-        return dict(self.variables)
 
     def which(self, name: str) -> str | None:
         """Returns the path the executables map gives *name*, or None."""
