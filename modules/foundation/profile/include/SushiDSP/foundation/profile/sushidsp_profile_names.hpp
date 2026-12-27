@@ -75,9 +75,6 @@ namespace SushiDSP::profile::names
     /// @brief The group of the zones inside a node.
     inline constexpr const char* K_NODE_GROUP = "Node";
 
-    /// @brief The group of the counters of the real-time failures.
-    inline constexpr const char* K_FAILURE_GROUP = "Failure";
-
     /// @brief The group of the zones inside the room node.
     inline constexpr const char* K_ROOM_GROUP = "Room";
 
@@ -230,6 +227,94 @@ namespace SushiDSP::profile::names
         /// @brief The zone around the output clamp.
         inline constexpr const char* K_CLAMP_ZONE = "hv4.clamp";
     } // namespace hv4
+
+    /// @brief Holds the names of the regions of the JMC 90 node.
+    namespace jmc90
+    {
+        /// @brief The group of the JMC 90 regions.
+        inline constexpr const char* K_GROUP = "Jmc90";
+
+        /// @brief The zone around the input scale and the stages before the oversampler.
+        inline constexpr const char* K_INPUT_ZONE = "jmc90.input";
+
+        /// @brief The zone around the upsampler.
+        inline constexpr const char* K_UPSAMPLE_ZONE = "jmc90.upsample";
+
+        /// @brief The zone around the oversampled loop of every stage.
+        inline constexpr const char* K_LOOP_ZONE = "jmc90.oversampled_loop";
+
+        /// @brief The zone around the decimator.
+        inline constexpr const char* K_DOWNSAMPLE_ZONE = "jmc90.downsample";
+
+        /// @brief The zone around the output clamp.
+        inline constexpr const char* K_CLAMP_ZONE = "jmc90.clamp";
+    } // namespace jmc90
+
+    /// @brief Holds the names of the regions of the Mark VK node.
+    namespace mark5k
+    {
+        /// @brief The group of the Mark VK regions.
+        inline constexpr const char* K_GROUP = "Mark5k";
+
+        /// @brief The zone around the input scale and the stages before the oversampler.
+        inline constexpr const char* K_INPUT_ZONE = "mark5k.input";
+
+        /// @brief The zone around the upsampler.
+        inline constexpr const char* K_UPSAMPLE_ZONE = "mark5k.upsample";
+
+        /// @brief The zone around the oversampled loop of every stage.
+        inline constexpr const char* K_LOOP_ZONE = "mark5k.oversampled_loop";
+
+        /// @brief The zone around the decimator.
+        inline constexpr const char* K_DOWNSAMPLE_ZONE = "mark5k.downsample";
+
+        /// @brief The zone around the output clamp.
+        inline constexpr const char* K_CLAMP_ZONE = "mark5k.clamp";
+    } // namespace mark5k
+
+    /// @brief Holds the names of the regions of the Rektifier node.
+    namespace rektifier
+    {
+        /// @brief The group of the Rektifier regions.
+        inline constexpr const char* K_GROUP = "Rektifier";
+
+        /// @brief The zone around the input scale and the stages before the oversampler.
+        inline constexpr const char* K_INPUT_ZONE = "rektifier.input";
+
+        /// @brief The zone around the upsampler.
+        inline constexpr const char* K_UPSAMPLE_ZONE = "rektifier.upsample";
+
+        /// @brief The zone around the oversampled loop of every stage.
+        inline constexpr const char* K_LOOP_ZONE = "rektifier.oversampled_loop";
+
+        /// @brief The zone around the decimator.
+        inline constexpr const char* K_DOWNSAMPLE_ZONE = "rektifier.downsample";
+
+        /// @brief The zone around the output clamp.
+        inline constexpr const char* K_CLAMP_ZONE = "rektifier.clamp";
+    } // namespace rektifier
+
+    /// @brief Holds the names of the regions of the Triple Krown node.
+    namespace triple_krown
+    {
+        /// @brief The group of the Triple Krown regions.
+        inline constexpr const char* K_GROUP = "TripleKrown";
+
+        /// @brief The zone around the input scale and the stages before the oversampler.
+        inline constexpr const char* K_INPUT_ZONE = "triple_krown.input";
+
+        /// @brief The zone around the upsampler.
+        inline constexpr const char* K_UPSAMPLE_ZONE = "triple_krown.upsample";
+
+        /// @brief The zone around the oversampled loop of every stage.
+        inline constexpr const char* K_LOOP_ZONE = "triple_krown.oversampled_loop";
+
+        /// @brief The zone around the decimator.
+        inline constexpr const char* K_DOWNSAMPLE_ZONE = "triple_krown.downsample";
+
+        /// @brief The zone around the output clamp.
+        inline constexpr const char* K_CLAMP_ZONE = "triple_krown.clamp";
+    } // namespace triple_krown
 
     /// @brief Holds the names of the regions of the Tube Dreamer node.
     namespace tubedreamer

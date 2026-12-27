@@ -80,11 +80,9 @@ port argument behave as before.
 
 ## The amplifiers and the tube dreamer
 
-Each of the four amplifiers writes six zones under a group of its own, `jmc80`, `amp5051`,
-`mark2k` and `hv4`: `<module>.input`, `.upsample`, `.oversampled_loop`, `.downsample`,
-`.post` and `.clamp`. The Mark IIK has no linear stage after the decimator, so it writes no `.post` zone.
-The Mark IIK renders a block as 32-frame control periods, so it writes each zone once per control
-period, eight times in a 256-frame block.
+Each amplifier writes its zones under a group of its own, named after its module: `<module>.input`,
+`.upsample`, `.oversampled_loop`, `.downsample` and `.clamp`. `jmc80` and `hv4` also write `.post`, around
+the linear stages after their decimator. The others have none there.
 The tube dreamer writes `tubedreamer.input`, `.upsample`, `.oversampled_loop`, `.downsample` and
 `.output`. A stage inside the oversampled loop carries no zone: 14 stages over 2048 oversampled
 samples would write 28,672 events a block and cost more than the stage, so per-stage cost stays
@@ -92,11 +90,10 @@ with the isolated stage benchmarks.
 
 At the end of each block an amplifier adds the Newton solves its tube stages ran to the counters
 `newton.solves`, `newton.iteration_caps`, `newton.non_finite_steps` and `newton.worst_iterations`,
-and the samples its output clamp cut or found not a number to `output.clamped`; `mark2k` does
-so at the end of each 32-frame control period instead, eight times in a 256-frame block. The tube
+and the samples its output clamp cut or found not a number to `output.clamped`. The tube
 dreamer adds its clip circuit's statistics to `solver.solves`, `solver.non_converged`,
-`solver.nan_fallback` and `solver.worst_iterations`. Each counter is recorded in every block
-(every control period in the Mark IIK), as 0 when nothing happened.
+`solver.nan_fallback` and `solver.worst_iterations`. Each counter is recorded in every block, as 0
+when nothing happened.
 
 ## What is safe on the audio thread
 
