@@ -96,10 +96,10 @@ reused precompiled headers and unity batching to test targets.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | Adopt include(SushiBuild) on CMake 3.29 and remove duplicated ABI pinning, debug info and sanitizer files | building |
-| 2 | Scope link-time optimisation to shipped release libraries and products only, leaving test executables un-LTOed | building |
-| 3 | Prefer vcpkg packages for GoogleTest, SDL2, GLFW and ImGui before falling back to FetchContent | building |
-| 4 | Enable reused precompiled headers and unity batching for the 385 test translation units | building |
+| 1 | Adopt include(SushiBuild) on CMake 3.29 and remove duplicated ABI pinning, debug info and sanitizer files | built |
+| 2 | Scope link-time optimisation to shipped release libraries and products only, leaving test executables un-LTOed | built |
+| 3 | Prefer vcpkg packages for GoogleTest, SDL2, GLFW and ImGui before falling back to FetchContent | built |
+| 4 | Enable reused precompiled headers, which the build has, and unity batching of the test units, which it does not | building |
 
 ## Open questions
 

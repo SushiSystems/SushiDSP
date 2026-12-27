@@ -1,6 +1,6 @@
 # Sushi Systems Programming Standards Migration
 
-**Status:** Open — phase 1 built, phase 2 building, phase 3 planned
+**Status:** Open — phases 1, 3 to be verified
 **About:** Bringing the repository to the Sushi Systems programming standards: tooling, module tiers, code style and comments.
 **Modules:** none
 
@@ -89,8 +89,8 @@ docs/
 ### Module tier restructuring
 
 - Reorganise `src/` and `include/SushiDSP/` into `modules/<tier>/<module>/`.
-- Configure `K_TIER_ORDER` in `sushicore.tools.layering.check_layering` and `cmake/`. The checker's half
-  has the `nodes`, `catalog` and `session` tiers.
+- State the tier order once in `cmake/SushiDSPLayers.cmake`, with the checker's copy, `K_TIER_ORDER`, in
+  `tools/settings.py`.
 
 ### Code style and comment compliance
 
@@ -105,7 +105,7 @@ The work folder of phase 1 is in the version history.
 | Id | Phase | State |
 | --- | --- | --- |
 | 1 | Foundational tooling and documentation layout | built |
-| 2 | Module tier restructuring: the checker's half has landed, `src/` and `include/SushiDSP/` have not moved | building |
+| 2 | Module tier restructuring | verified |
 | 3 | Code style and comment compliance | planned |
 
 ### Work
