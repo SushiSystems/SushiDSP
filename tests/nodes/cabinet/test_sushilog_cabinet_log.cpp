@@ -38,7 +38,8 @@
 namespace
 {
     /// @brief Writes @p refusal through a SushiLogCabinetLog and returns the lines it wrote.
-    std::vector<SushiDSP::CapturedLogLine> lines_written_for(const SushiDSP::CabinetRefusal& refusal)
+    std::vector<SushiDSP::CapturedLogLine>
+    lines_written_for(const SushiDSP::CabinetRefusal& refusal)
     {
         SushiDSP::LogCapture capture;
         SushiDSP::SushiLogCabinetLog log;
@@ -67,6 +68,16 @@ TEST(Small_SushiLogCabinetLog, AnUnpreparedNodeWritesOneWarnNamingTheCause)
 
     ASSERT_EQ(lines.size(), 1u);
     EXPECT_NE(lines[0].message.find("not prepared"), std::string::npos) << lines[0].message;
+}
+
+TEST(Small_SushiLogCabinetLog, AnImpulseResponseOverTheLimitWritesOneWarnNamingTheCause)
+{
+    const std::vector<SushiDSP::CapturedLogLine> lines = lines_written_for(
+        {SushiDSP::CabinetRefusalCause::ImpulseResponseTooLong, 9601, 48000.0, 48000.0});
+
+    ASSERT_EQ(lines.size(), 1u);
+    EXPECT_EQ(lines[0].level, SushiLog::LogLevel::Warn);
+    EXPECT_NE(lines[0].message.find("longer than"), std::string::npos) << lines[0].message;
 }
 
 TEST(Small_SushiLogCabinetLog, ARateMismatchWritesOneWarnNamingBothRates)

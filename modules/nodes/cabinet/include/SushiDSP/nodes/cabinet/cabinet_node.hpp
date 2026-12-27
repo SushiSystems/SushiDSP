@@ -30,13 +30,13 @@
 #pragma once
 
 #include <cstdint>
-#include <vector>
+#include <memory>
 
 #include <SushiDSP/foundation/core/audio_node.hpp>
 #include <SushiDSP/foundation/core/cabinet_host.hpp>
 #include <SushiDSP/foundation/core/node_descriptor.hpp>
-#include <SushiDSP/foundation/core/rt_swap_slot.hpp>
-#include <SushiDSP/foundation/math/streaming_convolution.hpp>
+#include <SushiDSP/foundation/io/ir.hpp>
+#include <SushiDSP/nodes/cabinet/cabinet_convolver.hpp>
 #include <SushiDSP/nodes/cabinet/cabinet_log.hpp>
 #include <SushiDSP/nodes/cabinet/sushilog_cabinet_log.hpp>
 
@@ -71,10 +71,10 @@ namespace SushiDSP
 
         private:
             double sample_rate_ = 48000.0;
-            std::uint32_t cabinet_partition_ = 0;
-            std::uint32_t max_block_ = 0;
-            std::vector<float> cabinet_impulse_response_;
-            RtSwapSlot<StreamingConvolution> cabinet_slot_;
+            /// @brief The response in place, kept for the convolver the next prepare() makes.
+            Ir response_;
+            /// @brief The convolution, or null until prepare().
+            std::unique_ptr<CabinetConvolver> convolver_;
             /// @brief The log a default-constructed node reports to.
             SushiLogCabinetLog default_log_;
             /// @brief Where refusals go: default_log_ or the log the caller gave.

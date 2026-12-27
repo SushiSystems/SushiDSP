@@ -246,7 +246,12 @@ add_executable(sushidsp_tests
     nodes/tubedreamer/test_tube_dreamer/test_behaviour.cpp
     nodes/jmc80/test_jmc_tone_stack.cpp
     nodes/jmc80/test_jmc80/test_behaviour.cpp
+    nodes/cabinet/test_cabinet_alignment.cpp
+    nodes/cabinet/test_cabinet_convolver.cpp
+    nodes/cabinet/test_cabinet_design.cpp
     nodes/cabinet/test_cabinet_node.cpp
+    nodes/cabinet/test_cabinet_render.cpp
+    nodes/cabinet/test_cabinet_source.cpp
     nodes/cabinet/test_sushilog_cabinet_log.cpp
     nodes/cabinet/compile_cabinet_log.cpp
     nodes/cabinet/test_in_memory_cabinet_log.cpp

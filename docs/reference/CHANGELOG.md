@@ -5,6 +5,7 @@
 - 2026-12-26 — tests: Fixed nine test files of `device`, `golden_compare` and `core` that no build named, so their cases never ran (`tests/CMakeLists.txt`).
 - 2026-12-26 — core: Changed what a circuit owes `ChainedAmplifierNode` (breaking): a `Bench`, `K_LOOP_FULL_SCALE_VOLTS` and `make_chain(info, bench)` (`chained_amplifier_node.hpp`).
 - 2026-12-26 — circuits: Added four more preamp tubes, four power tubes and three clipping diodes to choose from (`models/triode_kind.hpp`, `models/power_tube_kind.hpp`, `models/diode_kind.hpp`).
+- 2026-12-26 — cabinet: Added `CabinetDesign`, up to eight responses rendered into one, and a change of response that keeps the sound going (`cabinet_design.hpp`, `cabinet_convolver.hpp`).
 - 2026-12-26 — circuits: Moved the grid solve `TriodeStage` and `PentodeStage` each had a copy of into `ConductingGrid`, and removed their grid probes (breaking) (`stages/conducting_grid.hpp`).
 - 2026-12-26 — io: Added SHA-256 and Base64, and one `response_conditioning` for the loader and the cabinet (`sha256.hpp`, `base64.hpp`).
 - 2026-12-26 — math: Fixed the `newton_iteration_cap` warnings of hard-driven tubes: `solve_joint` takes a `settled_step`, and the plate-feedback stage brackets its root (`newton_raphson_solver.hpp`, `plate_feedback_triode_stage.cpp`).

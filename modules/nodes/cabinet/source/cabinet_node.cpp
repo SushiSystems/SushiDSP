@@ -29,48 +29,46 @@
 
 #include <SushiDSP/nodes/cabinet/cabinet_node.hpp>
 
+#include <algorithm>
 #include <memory>
+#include <utility>
 
 namespace SushiDSP
 {
     CabinetNode::CabinetNode() : log_(&default_log_)
     {
-
     }
 
     CabinetNode::CabinetNode(CabinetLog& log) : log_(&log)
     {
-
     }
 
     void CabinetNode::prepare(const PrepareInfo& info)
     {
         sample_rate_ = info.sample_rate;
-        max_block_ = info.max_block;
-        cabinet_partition_ = StreamingConvolution::partition_size_for(sample_rate_);
-        if (!cabinet_impulse_response_.empty())
+        convolver_ = std::make_unique<CabinetConvolver>(sample_rate_);
+        if (!response_.samples.empty())
         {
-            cabinet_slot_.publish(std::make_unique<StreamingConvolution>(
-                cabinet_partition_, cabinet_impulse_response_.data(),
-                static_cast<std::uint32_t>(cabinet_impulse_response_.size()), max_block_));
+            // A response read at another rate is refused here as set_cabinet() refuses it.
+            static_cast<void>(set_cabinet(std::move(response_)));
         }
     }
 
     void CabinetNode::process(ProcessContext& context)
     {
-        const float* input = context.inputs != nullptr ? context.inputs[0] : nullptr;
-        float* output = context.outputs[0];
-
-        StreamingConvolution* const cabinet = cabinet_slot_.acquire_for_audio_thread();
-        if (cabinet != nullptr && input != nullptr)
+        const float* const input = context.inputs != nullptr ? context.inputs[0] : nullptr;
+        float* const output = context.outputs[0];
+        if (input == nullptr)
         {
-            cabinet->process(input, output, context.frames);
+            std::fill_n(output, context.frames, 0.0f);
             return;
         }
-        for (std::uint32_t i = 0; i < context.frames; ++i)
+        if (has_cabinet())
         {
-            output[i] = input != nullptr ? input[i] : 0.0f;
+            convolver_->process(input, output, context.frames);
+            return;
         }
+        std::copy_n(input, context.frames, output);
     }
 
     PortLayout CabinetNode::ports() const
@@ -80,9 +78,9 @@ namespace SushiDSP
 
     void CabinetNode::reset()
     {
-        if (StreamingConvolution* const cabinet = cabinet_slot_.active_for_publisher())
+        if (convolver_ != nullptr)
         {
-            cabinet->reset();
+            convolver_->reset();
         }
     }
 
@@ -96,7 +94,7 @@ namespace SushiDSP
 
     std::uint32_t CabinetNode::latency_samples() const
     {
-        return has_cabinet() ? cabinet_partition_ : 0;
+        return has_cabinet() ? convolver_->latency_samples() : 0;
     }
 
     const char* CabinetNode::type_id() const
@@ -106,41 +104,48 @@ namespace SushiDSP
 
     CabinetStatus CabinetNode::set_cabinet(Ir impulse_response)
     {
-        if (impulse_response.samples.empty())
+        const std::size_t length = impulse_response.samples.size();
+        const double rate = impulse_response.sample_rate;
+        const auto refuse = [this, length, rate](CabinetRefusalCause cause, CabinetStatus status)
         {
-            log_->report_refusal(
-                {CabinetRefusalCause::EmptyImpulseResponse, 0, impulse_response.sample_rate,
-                 sample_rate_});
-            return CabinetStatus::EmptyImpulseResponse;
-        }
-        if (cabinet_partition_ == 0)
+            log_->report_refusal({cause, length, rate, sample_rate_});
+            return status;
+        };
+        if (length == 0)
         {
-            log_->report_refusal({CabinetRefusalCause::NotPrepared, impulse_response.samples.size(),
-                                  impulse_response.sample_rate, sample_rate_});
-            return CabinetStatus::NotPrepared;
+            return refuse(CabinetRefusalCause::EmptyImpulseResponse,
+                          CabinetStatus::EmptyImpulseResponse);
         }
-        if (impulse_response.sample_rate != sample_rate_)
+        if (convolver_ == nullptr)
         {
-            log_->report_refusal({CabinetRefusalCause::SampleRateMismatch,
-                                  impulse_response.samples.size(), impulse_response.sample_rate,
-                                  sample_rate_});
-            return CabinetStatus::SampleRateMismatch;
+            return refuse(CabinetRefusalCause::NotPrepared, CabinetStatus::NotPrepared);
         }
-        cabinet_impulse_response_ = std::move(impulse_response.samples);
-        cabinet_slot_.publish(std::make_unique<StreamingConvolution>(
-            cabinet_partition_, cabinet_impulse_response_.data(),
-            static_cast<std::uint32_t>(cabinet_impulse_response_.size()), max_block_));
+        if (rate != sample_rate_)
+        {
+            return refuse(CabinetRefusalCause::SampleRateMismatch,
+                          CabinetStatus::SampleRateMismatch);
+        }
+        if (length > CabinetConvolver::longest_response(sample_rate_))
+        {
+            return refuse(CabinetRefusalCause::ImpulseResponseTooLong,
+                          CabinetStatus::ImpulseResponseTooLong);
+        }
+        response_ = std::move(impulse_response);
+        convolver_->publish(response_.samples);
         return CabinetStatus::Installed;
     }
 
     void CabinetNode::reclaim_cabinets()
     {
-        cabinet_slot_.reclaim();
+        if (convolver_ != nullptr)
+        {
+            convolver_->reclaim();
+        }
     }
 
     bool CabinetNode::has_cabinet() const
     {
-        return cabinet_slot_.has_active();
+        return convolver_ != nullptr && convolver_->has_response();
     }
 
     namespace

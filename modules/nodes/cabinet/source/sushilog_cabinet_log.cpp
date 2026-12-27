@@ -38,23 +38,29 @@ namespace SushiDSP
     {
         switch (refusal.cause)
         {
-            case CabinetRefusalCause::EmptyImpulseResponse:
-                SD_LOG_WARN(K_CABINET_LOG_CATEGORY,
-                            "set_cabinet() refused an impulse response of no samples; the active "
-                            "cabinet stays");
-                break;
-            case CabinetRefusalCause::NotPrepared:
-                SD_LOG_WARN(K_CABINET_LOG_CATEGORY,
-                            "set_cabinet() refused an impulse response of {} samples because the "
-                            "node is not prepared; the active cabinet stays",
-                            refusal.samples);
-                break;
-            case CabinetRefusalCause::SampleRateMismatch:
-                SD_LOG_WARN(K_CABINET_LOG_CATEGORY,
-                            "set_cabinet() refused an impulse response at {} Hz for a node at {} "
-                            "Hz; the active cabinet stays",
-                            refusal.impulse_response_rate, refusal.node_rate);
-                break;
+        case CabinetRefusalCause::EmptyImpulseResponse:
+            SD_LOG_WARN(K_CABINET_LOG_CATEGORY,
+                        "set_cabinet() refused an impulse response of no samples; the active "
+                        "cabinet stays");
+            break;
+        case CabinetRefusalCause::NotPrepared:
+            SD_LOG_WARN(K_CABINET_LOG_CATEGORY,
+                        "set_cabinet() refused an impulse response of {} samples because the "
+                        "node is not prepared; the active cabinet stays",
+                        refusal.samples);
+            break;
+        case CabinetRefusalCause::SampleRateMismatch:
+            SD_LOG_WARN(K_CABINET_LOG_CATEGORY,
+                        "set_cabinet() refused an impulse response at {} Hz for a node at {} "
+                        "Hz; the active cabinet stays",
+                        refusal.impulse_response_rate, refusal.node_rate);
+            break;
+        case CabinetRefusalCause::ImpulseResponseTooLong:
+            SD_LOG_WARN(K_CABINET_LOG_CATEGORY,
+                        "set_cabinet() refused an impulse response of {} samples at {} Hz, "
+                        "longer than a cabinet plays; the active cabinet stays",
+                        refusal.samples, refusal.impulse_response_rate);
+            break;
         }
     }
 } // namespace SushiDSP

@@ -37,18 +37,19 @@ namespace SushiDSP
     /// @brief The reason CabinetNode::set_cabinet() refused an impulse response.
     enum class CabinetRefusalCause : std::uint8_t
     {
-        EmptyImpulseResponse, /**< The impulse response held no samples. */
-        NotPrepared,          /**< The node had not been prepared. */
-        SampleRateMismatch,   /**< The impulse response was recorded at another rate. */
+        EmptyImpulseResponse,  /**< The impulse response held no samples. */
+        NotPrepared,           /**< The node had not been prepared. */
+        SampleRateMismatch,    /**< The impulse response was recorded at another rate. */
+        ImpulseResponseTooLong /**< The impulse response is longer than the node plays. */
     };
 
     /// @brief What CabinetNode reports about one refused impulse response.
     struct CabinetRefusal
     {
-        CabinetRefusalCause cause;      /**< Why it was refused. */
-        std::size_t samples;            /**< The length of the impulse response. */
-        double impulse_response_rate;   /**< The rate the impulse response carries. */
-        double node_rate;               /**< The rate the node runs at. */
+            CabinetRefusalCause cause;    /**< Why it was refused. */
+            std::size_t samples;          /**< The length of the impulse response. */
+            double impulse_response_rate; /**< The rate the impulse response carries. */
+            double node_rate;             /**< The rate the node runs at. */
     };
 
     /// @brief Receives each refusal CabinetNode makes. The product's adapter is

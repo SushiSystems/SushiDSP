@@ -106,8 +106,8 @@ namespace
     /// The input and output streams of a run that hands the node blocks of different sizes.
     struct ChunkedRun
     {
-        std::vector<float> input_stream;
-        std::vector<float> output_stream;
+            std::vector<float> input_stream;
+            std::vector<float> output_stream;
     };
 
     /// Feeds the node one block per entry of chunks, each block the leading frames of input.
@@ -170,7 +170,8 @@ namespace
         ASSERT_EQ(actual.size(), expected.size());
         for (std::size_t i = 0; i < expected.size(); ++i)
         {
-            EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_error(actual[i], expected[i], 0.0)))
+            EXPECT_TRUE(
+                TestSupport::is_within(TestSupport::measure_error(actual[i], expected[i], 0.0)))
                 << "sample " << i;
         }
     }
@@ -209,7 +210,8 @@ TEST(Small_CabinetNode, SetCabinetInstallsAnImpulseResponseOnAPreparedNode)
     SushiDSP::CabinetNode node;
     node.prepare(prepare_info(256));
 
-    EXPECT_EQ(node.set_cabinet(make_identity_ir(K_SAMPLE_RATE)), SushiDSP::CabinetStatus::Installed);
+    EXPECT_EQ(node.set_cabinet(make_identity_ir(K_SAMPLE_RATE)),
+              SushiDSP::CabinetStatus::Installed);
     EXPECT_TRUE(node.has_cabinet());
 }
 
@@ -217,7 +219,8 @@ TEST(Small_CabinetNode, CabinetNodeWithAnIdentityImpulseResponseDelaysByItsLaten
 {
     SushiDSP::CabinetNode node;
     node.prepare(prepare_info(256));
-    ASSERT_EQ(node.set_cabinet(make_identity_ir(K_SAMPLE_RATE)), SushiDSP::CabinetStatus::Installed);
+    ASSERT_EQ(node.set_cabinet(make_identity_ir(K_SAMPLE_RATE)),
+              SushiDSP::CabinetStatus::Installed);
     node.reclaim_cabinets();
     const std::vector<float> input(256, 1.0f);
 
@@ -230,7 +233,8 @@ TEST(Small_CabinetNode, CabinetNodeSurvivesVariableBlockSizes)
 {
     SushiDSP::CabinetNode node;
     node.prepare(prepare_info(512));
-    ASSERT_EQ(node.set_cabinet(make_identity_ir(K_SAMPLE_RATE)), SushiDSP::CabinetStatus::Installed);
+    ASSERT_EQ(node.set_cabinet(make_identity_ir(K_SAMPLE_RATE)),
+              SushiDSP::CabinetStatus::Installed);
     node.reclaim_cabinets();
     const std::vector<float> input = make_sine(512, 0.2f, 0.03f);
 
@@ -308,7 +312,8 @@ TEST(Small_CabinetNodeStatus, ARateMismatchIsRefusedWithItsOwnStatus)
     SushiDSP::CabinetNode node;
     node.prepare(prepare_info(256));
 
-    EXPECT_EQ(node.set_cabinet(make_identity_ir(44100.0)), SushiDSP::CabinetStatus::SampleRateMismatch);
+    EXPECT_EQ(node.set_cabinet(make_identity_ir(44100.0)),
+              SushiDSP::CabinetStatus::SampleRateMismatch);
 }
 
 TEST(Small_CabinetNodeStatus, ARateMismatchReportsOneRefusalNamingBothRates)
@@ -325,11 +330,36 @@ TEST(Small_CabinetNodeStatus, ARateMismatchReportsOneRefusalNamingBothRates)
     EXPECT_EQ(log.refusals()[0].node_rate, K_SAMPLE_RATE);
 }
 
+TEST(Small_CabinetNodeStatus, AnImpulseResponseLongerThanACabinetPlaysIsRefused)
+{
+    SushiDSP::InMemoryCabinetLog log;
+    SushiDSP::CabinetNode node(log);
+    node.prepare(prepare_info(256));
+
+    EXPECT_EQ(node.set_cabinet(make_halving_ir(9601)),
+              SushiDSP::CabinetStatus::ImpulseResponseTooLong);
+    ASSERT_EQ(log.refusals().size(), 1u);
+    EXPECT_EQ(log.refusals()[0].cause, SushiDSP::CabinetRefusalCause::ImpulseResponseTooLong);
+}
+
+TEST(Small_CabinetNodeStatus, PreparingAtAnotherRateDropsTheOldResponse)
+{
+    SushiDSP::CabinetNode node;
+    node.prepare(prepare_info(256));
+    ASSERT_EQ(node.set_cabinet(make_identity_ir(K_SAMPLE_RATE)),
+              SushiDSP::CabinetStatus::Installed);
+
+    node.prepare(SushiDSP::PrepareInfo{96000.0, 256, 1});
+
+    EXPECT_FALSE(node.has_cabinet());
+}
+
 TEST(Small_CabinetNodeStatus, AnUnpreparedNodeIsRefusedWithItsOwnStatus)
 {
     SushiDSP::CabinetNode node;
 
-    EXPECT_EQ(node.set_cabinet(make_identity_ir(K_SAMPLE_RATE)), SushiDSP::CabinetStatus::NotPrepared);
+    EXPECT_EQ(node.set_cabinet(make_identity_ir(K_SAMPLE_RATE)),
+              SushiDSP::CabinetStatus::NotPrepared);
 }
 
 TEST(Small_CabinetNodeStatus, AnUnpreparedNodeReportsOneRefusalForItsCause)

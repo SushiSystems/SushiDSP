@@ -9,7 +9,7 @@ delayed input by now must reproduce it exactly.
 
 ### `CabinetNodeSurvivesVariableBlockSizes`
 
-StreamingConvolution re-blocks the stream internally, so the cabinet must survive a host that
+CabinetConvolver re-blocks the stream internally, so the cabinet must survive a host that
 hands the node a different frame count every callback - including counts that are not powers of
 two and not multiples of the partition. An identity IR makes the whole cabinet a pure delay of
 exactly one partition, so the processed stream must reproduce the raw input stream shifted by
@@ -19,9 +19,8 @@ latency_samples(), sample for sample.
 
 `// 500 blocks wrap the spectrum history at least once.`
 
-Cabinet convolution is now sushidsp.cabinet's own surface, not any amp's: it runs
-StreamingConvolution's FFT, spectrum history, and overlap-add buffers, all of which must have
-been sized in prepare(). 500 blocks is more than the impulse response's partition count, so the
+The transform, the history of spectra and the buffers of the fade must all have been sized in
+prepare(). 500 blocks is more than the impulse response's partition count, so the
 circular spectrum history wraps at least once under the trap.
 
 ### `SetCabinetSwapsWithoutAllocatingOnTheAudioThread`
