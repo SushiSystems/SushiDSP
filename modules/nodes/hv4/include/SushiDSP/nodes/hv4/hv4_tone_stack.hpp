@@ -45,7 +45,11 @@ namespace SushiDSP
     {
         public:
             /// @param sample_rate The rate the stack runs at, in hertz.
-            explicit Hv4ToneStack(double sample_rate);
+            /// @param components The parts, the dossier's by default.
+            explicit Hv4ToneStack(double sample_rate, const FmvComponents& components = drawing());
+
+            /// @brief Returns the seven values of dossier section 4; R40 is not one of them.
+            static const FmvComponents& drawing();
 
             /// @brief Sets the bass pot position.
             /// @param normalized Bass pot position in [0, 1]; values outside are clamped.

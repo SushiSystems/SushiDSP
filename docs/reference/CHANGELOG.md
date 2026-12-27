@@ -19,6 +19,7 @@
 - 2026-12-26 — circuits: Cut the time of the tube stages by reading softplus from a table: the HV-4 from 4.19 to 2.82 us a sample, the JMC 80 from 2.64 to 2.01 (`models/tabulated_soft_transition.hpp`).
 - 2026-12-26 — math: Cut the state update of `DkCircuit` by holding its matrices by columns: the Mark IIK from 5.85 to 5.28 us a sample (`dk_circuit.hpp`).
 - 2026-12-26 — tests: Fixed `sd bench` judging no checks file, as the build did not name the tests folder (`tests/CMakeLists.txt`).
+- 2026-12-26 — hv4: Added channels 1, 2 and 4 and the channel selector; `Hv4::parameters()` has 28 rows for 10 (`modules/nodes/hv4`).
 - 2026-12-26 — amp5051: Fixed the 5051's lead channel playing 37 dB louder than its schematic and added the Rhythm channel; removed `Amp5051ToneStack` and the setters of `Amp5051` (`modules/nodes/amp5051`).
 - 2026-12-26 — mark2k: Rebuilt the Mark IIK from its schematic's networks and added Rhythm and every pull switch; removed `Mark2kToneStack` and the setters of `Mark2k` (`modules/nodes/mark2k`).
 - 2026-12-26 — core: Added `ChainedAmplifierNode` and `ParameterBank`, the node of an amplifier with several channels (`chained_amplifier_node.hpp`, `parameter_bank.hpp`).

@@ -80,7 +80,7 @@ filters' and the sag stage's startup transient.
 
 The acceptance the spec settled on after the level staging came out. Every stage past V1a
 saturates at the default setting - dossier section 6 says the circuit is that hot, and the grid
-probes in modules/nodes/hv4/README.md record where the grids sit - so what has to be
+table in modules/nodes/hv4/README.md records where the grids sit - so what has to be
 proved is the other end of the knob: turned down, into a small signal, the channel is still an
 amplifier rather than a fuzz box.
 
@@ -88,12 +88,6 @@ The knob is read at 0.01 rather than 0.0 because the GAIN pot is a plain divider
 0.0 is a short: the node is silent there and THD has no denominator. 0.01 is the first position
 that passes signal. It read 0.0940 % on 2026-09-07 and 1.843 % on the volt-true power stage the
 same day, the pair's class-AB handover now reaching the output.
-
-### `Hv4GridProbesMoveForEveryStageAfterAudio`
-
-The probes are what modules/nodes/hv4/README.md's grid table is measured with, so they
-have to cover the chain rather than a prefix of it: five stages, every one of them moving after
-a render, and nothing but zero outside the range.
 
 ### `Hv4DryLatencyIsOneOversampledRegion`
 
@@ -160,7 +154,7 @@ saturates, so the pair is compressing there by 2.3 dB. Dossier section 6 warns a
 cascade gain figure at all, because at 108.7 dB "nothing survives that linearly" - which is true
 of the amp as it is played, and is why the level here is six orders below it.
 
-Every factor at 1 kHz with the knobs at noon, each one a constant hv4.cpp names. A
+Every factor at 1 kHz with the knobs at noon, each one a constant the sources of `hv4` name. A
 TriodeStage's grid sits on Rg/(Rs + Rg) of its input, so each stage's own divider is on its row
 with its gain:
 
@@ -169,14 +163,14 @@ V1a, grid divider 1M/(1M+10k), gain 56.8                x56.2376  -> 0.0056238 V
 C13 0.923278, the gain pot at 0.5 giving 0.326772       x0.301701 -> 0.0016967 V
 V2a's cathode shelf 0.879497, its Miller pole 0.999304  x0.878885 -> 0.0014912 V
 V2a, grid divider 3M3/(3M3+47k), gain 67.2              x66.2564  -> 0.0988016 V
-C18 0.997970, K_V2A_TO_V3A_DIVIDER 0.4996003                x0.498586 -> 0.0492611 V
+C18 0.997970, K_RELAY_NODE_DIVIDER 0.4996003                x0.498586 -> 0.0492611 V
 V3a's cathode shelf 0.969856, its Miller pole 0.929217  x0.901207 -> 0.0443944 V
 V3a, grid divider 500k/(500k+470k), gain 71.4           x36.8041  -> 1.6339 V
 the V3b follower 0.986, C20 1.000054                    x0.986053 -> 1.61111 V
 the FMV deck at noon, R40 folded into it                x0.388541 -> 0.625983 V
-volume 0.5 x 0.5, K_MIX_BUS_ATTENUATION 0.0660             x0.0165   -> 0.0103287 V
+volume 0.5 x 0.5, K_LEAD_MIX_ATTENUATION 0.0660            x0.0165   -> 0.0103287 V
 V4a, grid divider 48.1k/(48.1k+44.923k), gain 28.7      x14.8401  -> 0.153279 V
-the V4b follower 0.986, / K_PHASE_INVERTER_DEGENERATION    x0.522032 -> 0.0800166 V
+the V4b follower 0.986, / the inverter's degeneration      x0.522032 -> 0.0800166 V
 the inverter, grid divider 1M/(1M+10k), gain 61.927402  x61.3143  -> 4.90620 V
                                                product to the EL34 grids  x49062
 ```
@@ -184,9 +178,9 @@ the inverter, grid divider 1M/(1M+10k), gain 61.927402  x61.3143  -> 4.90620 V
 The EL34 pair differenced, K_POWER_TUBE_TO_TRANSFORMER_ATTENUATION, the transformer and the sag stage
 are the one block left unwritten, and they are worth x0.09225 here: 49062 x 0.09225 is the 4526
 the assertion pins, 73.114 dB on 2026-09-07, with the input at 1e-6 rather than the 1e-4 the
-rows above are written for. The grid probes corroborate the table at that level - it predicts
-0.000229 V on V3a's grid against a measured 0.000244, and 0.000792 V on the inverter's against
-0.000853.
+rows above are written for. The grids, measured the same day, corroborate the table at that
+level: it predicts 0.000229 V on V3a's grid against a measured 0.000244, and 0.000792 V on the
+inverter's against 0.000853.
 
 K_MASTER_UNITY_GAIN is absent on purpose: the knob is set to unity_master_db, which is its
 reciprocal, so the two cancel and the master contributes x1.
@@ -196,6 +190,16 @@ reciprocal, so the two cancel and the master contributes x1.
 The tone stack is passive, so its gain is at most 1 and R40's divider (0.990664) bounds the whole
 path: the settled peak of a 1 kHz sine is at most 0.990664 of the input, up to eight float
 roundings of the filter chain.
+
+## `test_channels.cpp`
+
+`K_SCHEMATIC_GAINS` holds channels 1, 2 and 4 to the table of the module's README, `K_LEVEL_DB` below it.
+`EachChannelHasMoreGainThanTheOneBefore` holds the order the drawing gives at 1 kHz.
+
+## `test_output.cpp`
+
+Channel 3 has a file at 48 and at 96 kHz. The other channels have one each at 48 kHz, a case of
+`Medium_Hv4Golden` named after its file.
 
 ## Characterized constants
 

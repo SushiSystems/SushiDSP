@@ -1,14 +1,16 @@
-# `modules/nodes/hv4`, HV-4, channel 3
+# `modules/nodes/hv4`, HV-4
 
-> **Channel 3's gain chain can be written as a white-box module. Its tone stack, its power section
-> and its supply voltages cannot, and the module as a whole is therefore a documented
-> approximation.**
+> **The gain chains can be written as white boxes. The tone stack, the power section and the supply
+> voltages cannot, and the module as a whole is therefore a documented approximation.**
 
 That is the verdict of
 the hv4 design dossier research note in the version history,
 and this module is built from that dossier and nothing else. Every section number below points
-into it. One `AudioNode`, mono in and mono out, registered as `sushidsp.hv4` with ten
-parameters: Gain, Bass, Middle, Treble, Volume, Deep, Presence, Master, Input Trim and Output.
+into it. One `AudioNode`, mono in and mono out, registered as `sushidsp.hv4` with
+twenty-eight parameters. It plays all four channels. Channel 3 is at rest and holds the ids without a
+prefix, `gain`, `bass`, `middle`, `treble` and `volume`; the others are `ch1_`, `ch2_` and `ch4_` with
+the same names, and channels 1 and 2 have a `bright` switch. Deep, Presence, Master, Input Trim and
+Output are shared.
 
 The maker has never published a schematic. What the dossier reads is one anonymous reverse-engineering
 drawing of the preamp from 2012, checked against the maker's own tube layout and against two impedance
@@ -16,7 +18,57 @@ figures in the factory manuals. Nothing at all exists in public for the power am
 this module does after the effects-send jack is invented on the JMC 80's constants and labelled as
 such, here and in the source.
 
-## The chain
+## The four channels
+
+```
+V1a -+-> 1: 220 nF -> three 470 kΩ sections, gain ----------------------------+
+     +-> 2: 10 nF -> 3.3 MΩ || 680 pF, gain -> V2b -> 470 kΩ, bright ---------+-> V3a -> V3b
+     +-> 3: 1 nF -> 220 kΩ, gain -> V2a --------------------------------------+   -> tone stack
+     +-> 4: 1 nF -> 220 kΩ, gain -> V1b -> 470 kΩ / 220 kΩ -> V2a ------------+   -> volume -> mix
+```
+
+Each channel is a `PanelStage` in a file of its own, `hv4_first_channel.cpp` to
+`hv4_fourth_channel.cpp`, and has a tone stack and a volume of its own. V1a, V3a and its follower, V4a
+and the power section are shared. What follows V3a is `Hv4Parts::OutputDeck`; V2a with the network behind
+it, which channels 3 and 4 share, is `Hv4Parts::LeadStage`.
+
+Channel 1 goes straight from its gain network to V3a, with 56 kΩ into the mix node. The other three reach
+it through 680 kΩ. Channels 1, 2 and 4 are solved by the linear and triode blocks of
+[`circuits`](../../foundation/circuits/README.md); channel 3 keeps the filters described below, and
+its golden files hold it.
+
+`bright` closes a 10 MΩ resistor out of a 68 pF leg around channel 1's gain network, and out of a 470 pF
+leg around the 470 kΩ into V3a on channel 2.
+
+### The level ahead of V3a
+
+The drawing puts the relay node's 500 kΩ to ground ahead of R26 and nothing behind it, so R26 loses
+nothing into V3a's grid. Channel 3 counts the 500 kΩ twice, in `K_RELAY_NODE_DIVIDER` (×0.4996) and in
+V3a's own grid divider (×0.515), and drives V3a 11.8 dB below the drawing. Channels 1, 2 and 4 pass the
+same two factors, so the four channels stand to one another as they do in the drawing.
+
+The dossier takes 8.22 dB of bass loss from each partly bypassed cathode. With the tube's plate resistance
+and load in the figure the loss is 2.97 dB at V3a and 3.39 dB at V2a. Channel 3 keeps the dossier's figure
+and is 4 dB leaner at 100 Hz than the drawing; channels 1, 2 and 4 use the solved ones.
+
+The [schematic gains](../../foundation/circuits/README.md#schematic-gains) of the drawing to the send, in
+decibels. The node stands 20.1 dB below every row: the 11.8 dB, V4a's own grid divider and gain, and the
+tone stack without its 940 kΩ load.
+
+| Voice | 100 Hz | 250 Hz | 1 kHz | 3 kHz | 6 kHz |
+| --- | --- | --- | --- | --- | --- |
+| Channel 1 | 14.09 | 15.00 | 17.68 | 21.97 | 21.68 |
+| Channel 1, Bright | 13.88 | 15.12 | 19.60 | 25.28 | 24.68 |
+| Channel 1, Gain full | 19.26 | 20.10 | 22.34 | 25.68 | 24.73 |
+| Channel 2 | 23.47 | 29.77 | 38.96 | 41.46 | 37.34 |
+| Channel 2, Bright | 23.22 | 29.68 | 40.96 | 47.18 | 44.82 |
+| Channel 2, Gain full | 29.16 | 35.26 | 42.39 | 42.77 | 38.21 |
+| Channel 4 | 46.33 | 57.66 | 64.42 | 64.74 | 58.93 |
+| Channel 4, Gain full | 49.63 | 60.78 | 66.97 | 67.11 | 61.16 |
+
+Channel 3 is 32.16, 38.43, 43.10, 43.60 and 38.75 in the drawing. No test holds it to them.
+
+## Channel 3's chain
 
 Every stage below cites the dossier section its numbers come from. `TriodeStage`, `PentodeStage`,
 `FmvToneStack`, `ResonanceControl`, `OutputTransformerStage`, `PowerSupplySagStage` and `Biquad`
@@ -136,22 +188,15 @@ of source impedance against the maker's stated 4.7 kΩ, and 420 Ω at the follow
 ### The mix bus is hard-coded
 
 Channel 3 reaches V4a's grid through R43's 680 k into the 48.1 kΩ the other three grounded legs
-make, which is ×0.0660, or −23.6 dB (§6). That shunt exists only because all four channels do. A
-single-channel module has to write the number down or drive the mixer triode 24 dB too hard; the
-dossier's §8 question 13 says so in those terms.
+make, which is ×0.0660, or −23.6 dB (§6). That shunt exists because all four channels hang on the node
+whichever plays, so the divider of each is written down as one number (`Hv4Parts::MixLeg`).
 
 ### Level staging is gone
 
-The four staging factors this module carried until 2026-09-07 , 
-`kV1aToV2aLevelStaging`, `kV2aToV3aLevelStaging`, `kFollowerToMixBusLevelStaging` and
-`kV4bToPhaseInverterLevelStaging`, were removed by
-the plate-swing spec, which
-gave `TriodeStage` the plate ceiling the table above lists and left the dossier's own dividers
-(×0.4996, the volume divider, ×0.0660 and the two follower scalars) as the only interstage factors
-in the chain. `K_POWER_TUBE_TO_TRANSFORMER_ATTENUATION` stays, this chain's one output trim to full
-scale, and keeps the corpus name because the name is the citation.
-`K_PHASE_INVERTER_TO_POWER_TUBE_ATTENUATION`, the 1/32 it sat beside, was replaced on the same day by the
-two constants below.
+`TriodeStage` has the plate ceiling the table above lists, so the dossier's own dividers (×0.4996, the
+volume divider, ×0.0660 and the two follower scalars) are the only interstage factors in the chain.
+`K_POWER_TUBE_TO_TRANSFORMER_ATTENUATION` is this chain's one output trim to full scale. Between the
+inverter and the output tubes stand the two figures below.
 
 ### The phase inverter's tail
 
@@ -196,9 +241,8 @@ copies by value. That leaves only 15.8 V toward the supply, which
 
 ### Where the grids sit at the default setting
 
-`triode_stage_count()` and `grid_excursion_peak_volts()` are test hooks that read each stage's
-largest `|Vg − Vk|` since the last `reset()`. After 200 blocks of 256 samples at 48 kHz with the
-knobs untouched and a −12 dBFS 1 kHz sine in, they read (2026-09-07):
+The largest `|Vg − Vk|` of each stage in channel 3 after 200 blocks of 256 samples at 48 kHz, with the
+knobs untouched and a −12 dBFS 1 kHz sine in (2026-09-07):
 
 | Stage | Peak grid excursion |
 | --- | --- |
@@ -220,8 +264,6 @@ That is the circuit rather than the model. §6 puts the midband product V1a × p
 after the first is in grid conduction on any real input". A plate ceiling of 72 to 210 V cannot hold
 the grid behind it inside four, so these are recorded here as measurements and no test asserts them;
 what the tests assert is the clean end of the knob, `Hv4HasACleanEndAtMinimumGain`.
-`Hv4GridProbesMoveForEveryStageAfterAudio` pins the hooks themselves, five stages, every
-one moving after a render, zero outside the range.
 
 ### Silence in, silence out
 
@@ -401,9 +443,8 @@ worth ×0.09225 together.
 
 ## Not modelled
 
-- **Channels 1, 2 and 4.** V1a, V3a, V3b, V4a and V4b are shared silicon and V2a is shared with
-  channel 4, so the other channels are a different input network and a different stack in front of
-  the same chain (§8, question 14). They are not a new module when they arrive.
+- **V1a's load by the channels that are not playing.** The drawing hangs all four networks on V1a's
+  plate; the model loads it with the playing one.
 - **Per-stage supply decoupling.** The drawing gives one undecoupled +367 V node to all eight
   triodes, which is a tracer's simplification; the tech quoted in §3 reports 385–400 V on real
   boards and calls 350 V unusably compressed. Every operating point in the table above moves with
@@ -420,9 +461,8 @@ worth ×0.09225 together.
 
 ### What the class models
 
-`Hv4` is the HV-4's channel 3 ("Mega"): V1a, the channel gain pot's 1 nF split, V2a, V3a,
-the V3b cathode follower, the FMV deck, the channel volume, the four-way mix bus, V4a and the V4b
-send buffer, then a phase inverter, an EL34 quad, the output transformer, power sag, Deep and
+`Hv4` is V1a, the channel the selector chooses, the four-way mix bus, V4a and the V4b send buffer,
+then a phase inverter, an EL34 quad, the output transformer, power sag, Deep and
 Presence, followed by a full-scale clamp. Cabinet convolution lives in the standalone
 `sushidsp.cabinet` node. The class is a documented approximation, not a white-box model: the gain
 chain comes from one reverse-engineering drawing, the tone stack's interconnection is a
@@ -461,14 +501,14 @@ is listed again in this README.
 
 ### V1a's plate impedance
 
-`K_V1A_PLATE_IMPEDANCE_OHMS` is Ra 120 kOhm in parallel with rp 54.6 kOhm (sections 3.1 and 6). It is
-the impedance C13 is driven from, and it is what puts the gain pot's corners on the dossier's
+V1a's plate stands behind Ra 120 kOhm in parallel with rp 54.6 kOhm (sections 3.1 and 6), 37.5 kOhm. C13 is
+driven from it, and it puts the gain pot's corners on the dossier's
 314 Hz and 618 Hz.
 
 ### V2a's stopper and grid leak
 
-`K_V2A_SOURCE_RESISTANCE_OHMS` and `K_V2A_GRID_LEAK_OHMS` are R21 47 kOhm and R22 3M3 as section 3.3
-draws them. Section 8 question 5 records that a tech reports 1 MOhm and 220 kOhm on real boards.
+The stopper and the leak in V2a's row of `hv4_triodes.cpp` are R21 47 kOhm and R22 3M3 as section 3.3 draws
+them. Section 8 question 5 records that a tech reports 1 MOhm and 220 kOhm on real boards.
 
 ### The coupling capacitors
 
@@ -484,8 +524,8 @@ above says why.
 ### V4a's grid
 
 V4a runs Ra 120 kOhm with its 640 Ohm cathode unbypassed (sections 2 and 6), which is already
-folded into the x28.7 gain. Its grid is the mix node, so `K_V4A_SOURCE_RESISTANCE_OHMS` is R43
-680 kOhm in parallel with the node's 48.1 kOhm, and `K_V4A_GRID_LEAK_OHMS` is that node.
+folded into the x28.7 gain. Its grid is the mix node, which `K_LEAD_VOLUME` of `hv4_output_deck.cpp` holds: R43
+680 kOhm into the node's 48.08 kOhm. For channel 1 `K_CLEAN_VOLUME` has 56 kOhm into 226.667 kOhm.
 
 ### The loop return and the phase inverter
 
@@ -546,6 +586,13 @@ Vgk -1.02 V, and Rk 680 Ohm with C19 2.2 uF.
 `Hv4::process` records its regions under the group `hv4` and its solves and clamp as per-block
 counters; the names, the cost of a zone and why no stage inside the oversampled loop carries one are in
 [`modules/foundation/profile/README.md`](../../foundation/profile/README.md).
+
+## Parts and sockets
+
+The amplifier implements `ModifiableGear`: it is built on an `AmplifierBench` and has the sockets listed on
+[the circuits' page](../../foundation/circuits/README.md), but for `loop_return`. The master, Deep and
+Presence stay with the amplifier, also behind a program in `power_amp`. A changed part of channel 3 scales the
+measured stage by what the Koren law says of the change, so with no change the channel is the measured one.
 
 ## Designs
 

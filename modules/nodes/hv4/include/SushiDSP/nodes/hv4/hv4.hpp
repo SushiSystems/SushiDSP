@@ -23,7 +23,7 @@
 
 /**
  * @file hv4.hpp
- * @brief The HV-4 channel-3 amplifier node and its descriptor.
+ * @brief The HV-4 four-channel amplifier node and its descriptor.
  * @author Mustafa Garip & Sushi Systems
  */
 
@@ -36,10 +36,13 @@
 
 #include <SushiDSP/foundation/core/calibration.hpp>
 #include <SushiDSP/foundation/core/audio_node.hpp>
+#include <SushiDSP/foundation/core/bench_built_gear.hpp>
 #include <SushiDSP/foundation/core/looped_amplifier.hpp>
 #include <SushiDSP/foundation/core/node_descriptor.hpp>
+#include <SushiDSP/foundation/core/parameter_bank.hpp>
 #include <SushiDSP/foundation/core/parameter_table.hpp>
-#include <SushiDSP/nodes/hv4/hv4_tone_stack.hpp>
+#include <SushiDSP/foundation/circuits/amplifier/amplifier_inserts.hpp>
+#include <SushiDSP/foundation/circuits/amplifier/panel_stage_selector.hpp>
 #include <SushiDSP/foundation/circuits/stages/output_transformer_stage.hpp>
 #include <SushiDSP/foundation/circuits/stages/pentode_stage.hpp>
 #include <SushiDSP/foundation/circuits/stages/power_supply_sag_stage.hpp>
@@ -47,13 +50,14 @@
 #include <SushiDSP/foundation/circuits/stages/triode_stage.hpp>
 #include <SushiDSP/foundation/math/biquad.hpp>
 #include <SushiDSP/foundation/math/oversampler.hpp>
-#include <SushiDSP/foundation/math/smoothed_parameter.hpp>
 
 namespace SushiDSP
 {
-    /// @brief Models the HV-4's channel 3 ("Mega") from V1a to a full-scale clamp.
+    class AmplifierBench;
+
+    /// @brief Models the HV-4's four channels from V1a to a full-scale clamp.
     /// @see modules/nodes/hv4/README.md, "What the class models"
-    class Hv4 : public AudioNode, public LoopedAmplifier
+    class Hv4 : public AudioNode, public LoopedAmplifier, public BenchBuiltGear
     {
         public:
             Hv4();
@@ -88,16 +92,9 @@ namespace SushiDSP
             /// @return "sushidsp.hv4".
             const char* type_id() const override;
 
-            /// @brief How many triode stages this amp exposes to grid-excursion probing. A test hook
-            /// like Jmc80::set_power_tube_grid_bias_mismatch_volts(): it exists so a test can prove
-            /// no grid sits on the solver's bound.
-            /// @return 5 - V1a, V2a, V3a, V4a and the phase inverter, in signal order.
-            std::size_t triode_stage_count() const;
-
-            /// @brief Reads one stage's largest grid excursion since the last reset(). A test hook.
-            /// @param stage Index into the signal order triode_stage_count() describes.
-            /// @return The peak |Vg - Vk| in volts, or 0 when the index is out of range.
-            float grid_excursion_peak_volts(std::size_t stage) const;
+            /// @brief The voltage at the send buffer's cathode that a full-scale sample stands for
+            /// in the effects loop; pinned by the loop's calibration test.
+            static constexpr float K_LOOP_FULL_SCALE_VOLTS = 100.0f;
 
             /// @brief Linear gain the power section is scaled by when the master knob reads 0 dB.
             /// @see modules/nodes/hv4/README.md, "The master unity gain"
@@ -145,9 +142,8 @@ namespace SushiDSP
             /// @param decibels Output level in [-60, +12] dB; 0 dB is unity.
             void set_output(float decibels);
 
-            /// @brief Whether a tone, Deep, Presence or gain-corner target is still waiting for the
-            /// audio thread to rebuild its coefficients. A diagnostic hook.
-            /// @return True while any of those coefficient sets is out of date.
+            /// @brief Reports whether channel 3's gain or tone, Deep or Presence still moves to its
+            /// target. A diagnostic hook.
             bool tone_stack_is_dirty() const;
 
             float get_parameter(const char* id) const override;
@@ -158,55 +154,70 @@ namespace SushiDSP
             /// @param value The new value, in the descriptor's units.
             void set_parameter_for_audio_thread(std::uint16_t index, float value) override;
 
-            /// @brief This node's parameters, one row each, feeding the descriptor and both
-            /// dispatches. Declared on the class rather than at namespace scope so a row's
-            /// lambdas can reach the private field a knob actually lives in.
-            /// @return The table, built once on first use.
-            static const ParameterTable<Hv4, 10>& parameters();
+            /// @brief The size of the panel.
+            static constexpr std::size_t K_PARAMETER_COUNT = 28;
+
+            /// @brief Returns the panel's rows, built once on first use.
+            static const ParameterTable<Hv4, K_PARAMETER_COUNT>& parameters();
 
         private:
-            /// @brief Runs one oversampled sample from the input to the loop's send.
-            /// @param gain_pot The gain control's divider.
-            /// @param volume_pot The volume control's divider.
-            /// @return The send buffer's cathode, in volts.
-            float render_preamp(float input, float gain_pot, float volume_pot);
+            friend class BankedParameters<Hv4, K_PARAMETER_COUNT>;
 
-            /// @brief Runs one oversampled sample from the loop's return to the transformer.
-            /// @param loop_return The return, in the send buffer's volts.
-            float render_power_amp(float loop_return);
+            /// @brief Returns the panel's store.
+            ParameterBank<K_PARAMETER_COUNT>& parameter_bank()
+            {
+                return bank_;
+            }
+
+            /// @brief Returns the panel's store.
+            const ParameterBank<K_PARAMETER_COUNT>& parameter_bank() const
+            {
+                return bank_;
+            }
+
+            /// @brief Renders oversampled samples from the input to the loop's send into
+            /// scratch_oversampled_, in the send buffer's volts.
+            void render_preamp(const float* input, std::uint32_t samples);
+
+            /// @brief Renders scratch_oversampled_ in place from the loop's return, in the send
+            /// buffer's volts, to the transformer.
+            void render_power_amp(std::uint32_t samples);
+
+            /// @brief Runs one oversampled sample through the stock power amplifier.
+            float power_amp_sample(float loop_return);
+
+            /// @brief Builds every stage up to the loop's send on a bench. Control thread only.
+            void build_preamp(AmplifierBench& bench);
+
+            /// @brief Builds every stage from the loop's return on a bench. Control thread only.
+            void build_power_amp(AmplifierBench& bench);
 
             /// @brief Holds the part of the amplifier this node runs.
             AmplifierSection section_ = AmplifierSection::Whole;
 
             static constexpr std::uint32_t K_OVERSAMPLING_FACTOR = 8;
 
-            /// @brief Rebuilds the gain pot's coupling high-pass for one knob position.
-            /// @param normalized The gain knob position the corner is derived from.
-            void rebuild_gain_high_pass(float normalized);
-
             double sample_rate_ = 48000.0;
 
-            SmoothedParameter gain_{0.5f}, bass_{0.5f}, middle_{0.5f}, treble_{0.5f};
-            SmoothedParameter volume_{0.5f}, deep_{0.5f}, presence_{0.5f};
-            SmoothedParameter master_gain_{1.0f}, input_trim_gain_{1.0f}, output_gain_{1.0f};
-            float master_db_ = 0.0f, input_trim_db_ = 0.0f, output_db_ = 0.0f;
-            float applied_gain_ = -1.0f, applied_bass_ = -1.0f, applied_middle_ = -1.0f;
-            float applied_treble_ = -1.0f, applied_deep_ = -1.0f, applied_presence_ = -1.0f;
+            /// @brief The panel.
+            ParameterBank<K_PARAMETER_COUNT> bank_;
 
-            Biquad gain_high_pass_;
-            Biquad v2a_cathode_shelf_;
-            Biquad v2a_grid_miller_;
-            Biquad v3a_coupling_high_pass_;
-            Biquad v3a_cathode_shelf_;
-            Biquad v3a_grid_miller_;
-            Biquad follower_high_pass_;
+            float applied_deep_ = -1.0f, applied_presence_ = -1.0f;
+
+            /// @brief Where the presence shelf turns, in hertz.
+            float presence_hz_;
+
             Biquad presence_shelf_;
 
-            TriodeStage v1a_;
-            TriodeStage v2a_;
-            TriodeStage v3a_;
-            Hv4ToneStack tone_stack_;
-            TriodeStage v4a_;
+            /// @brief The channels from the jack to the loop's send; prepare() builds them.
+            std::unique_ptr<PanelStageSelector> channels_;
+
+            /// @brief The programs between the parts.
+            AmplifierInserts inserts_;
+
+            /// @brief What the phase inverter's shared cathode divides its input by.
+            float inverter_degeneration_ = 1.0f;
+
             TriodeStage phase_inverter_;
             PentodeStage el34_a_;
             PentodeStage el34_b_;
@@ -220,7 +231,7 @@ namespace SushiDSP
             std::vector<float> scratch_oversampled_;
     };
 
-    /// @brief The HV-4 channel 3 product registration entry point.
+    /// @brief The HV-4 product registration entry point.
     /// @return The static NodeDescriptor for "sushidsp.hv4".
     const NodeDescriptor& hv4_descriptor();
 } // namespace SushiDSP

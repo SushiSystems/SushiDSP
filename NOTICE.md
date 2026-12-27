@@ -100,6 +100,7 @@ The converted HRTF file, the fonts and the two fixtures stay under the licences 
 | TD808 tone and level stage, traced | `docs/reference/spice/td_tone/td_tone.asc` | ElectroSmash's tone and volume schematic; R.G. Keen's article on the circuit (geofex.com) | unverified |
 | Mark IIK component values | `modules/nodes/mark2k/` | jrb32's trace of a chassis; a 1983 factory drawing | unverified |
 | 5051 component values | `modules/nodes/amp5051/` | the factory schematic, as thetubestore.com hosts it | unverified |
+| HV-4 channels 1, 2 and 4 | `modules/nodes/hv4/` | an anonymous 2012 drawing of the preamp, as stremelguitars.com hosts it | unverified |
 
 ## Product names
 

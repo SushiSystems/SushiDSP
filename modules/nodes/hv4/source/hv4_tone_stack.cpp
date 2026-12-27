@@ -35,12 +35,17 @@ namespace SushiDSP
     {
         // Dossier section 4 "Values" gives the seven components; R40 is not one of them.
         constexpr FmvComponents K_HV4_CHANNEL3_STACK{560e-12f, 22e-9f, 22e-9f, 39e3f,
-                                                            1e6f,     22e3f,  220e3f};
+                                                     1e6f,     22e3f,  220e3f};
     } // namespace
 
-    Hv4ToneStack::Hv4ToneStack(double sample_rate)
-        : stack_(sample_rate, K_HV4_CHANNEL3_STACK)
+    Hv4ToneStack::Hv4ToneStack(double sample_rate, const FmvComponents& components)
+        : stack_(sample_rate, components)
     {
+    }
+
+    const FmvComponents& Hv4ToneStack::drawing()
+    {
+        return K_HV4_CHANNEL3_STACK;
     }
 
     void Hv4ToneStack::set_bass(float normalized)

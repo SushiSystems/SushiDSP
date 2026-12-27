@@ -37,6 +37,8 @@
 #include <SushiDSP/foundation/golden_compare/golden_file.hpp>
 #include <SushiDSP/foundation/signal_measure/render.hpp>
 
+#include "support/amplifier_goldens.hpp"
+
 namespace
 {
     constexpr std::uint32_t K_BLOCK = 256u;
@@ -73,7 +75,8 @@ namespace
         node.set_deep(0.5f);
         node.set_presence(0.5f);
         node.set_master(0.0f);
-        return SushiDSP::measure::render(node, SushiDSP::golden::stimulus(sample_rate), sample_rate, K_BLOCK);
+        return SushiDSP::measure::render(node, SushiDSP::golden::stimulus(sample_rate), sample_rate,
+                                         K_BLOCK);
     }
 } // namespace
 
@@ -83,8 +86,28 @@ TEST(Medium_Hv4, Hv4GoldenFileMatchesAtEachRate)
 {
     for (const GoldenRow& row : K_GOLDEN_ROWS)
     {
-        EXPECT_LE(SushiDSP::golden::compare_or_regenerate(SUSHIDSP_GOLDEN_DIR, row.file, render_hv4(row.sample_rate)),
+        EXPECT_LE(SushiDSP::golden::compare_or_regenerate(SUSHIDSP_GOLDEN_DIR, row.file,
+                                                          render_hv4(row.sample_rate)),
                   K_GOLDEN_RESIDUAL_BOUND_DB)
             << row.file;
     }
 }
+
+/// @brief Holds one golden file of the HV-4's channels 1, 2 and 4.
+class Medium_Hv4Golden : public ::testing::TestWithParam<TestSupport::GoldenPanel>
+{
+};
+
+TEST_P(Medium_Hv4Golden, ThePanelMatchesItsFile)
+{
+    EXPECT_LE(TestSupport::golden_residual_db(SushiDSP::hv4_descriptor(), SUSHIDSP_GOLDEN_DIR,
+                                              GetParam()),
+              TestSupport::K_GOLDEN_RESIDUAL_BOUND_DB);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    Files, Medium_Hv4Golden,
+    ::testing::Values(TestSupport::GoldenPanel{"hv4_ch1_48k", 48000.0, {{"channel", 0.0f}}},
+                      TestSupport::GoldenPanel{"hv4_ch2_48k", 48000.0, {{"channel", 1.0f}}},
+                      TestSupport::GoldenPanel{"hv4_ch4_48k", 48000.0, {{"channel", 3.0f}}}),
+    TestSupport::golden_name);

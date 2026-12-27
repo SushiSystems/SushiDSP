@@ -51,6 +51,7 @@ rule: `golden_file.hpp`. Tolerance: RMS residual <= -80 dB.
 | mark2k_48k/96k | SUSHIDSP phase 18, 2026-12-26 | the lead channel rebuilt from its schematic's networks, stage by stage; residual against the old pin +4.44/+4.82 dB, a different sound |
 | amp5051_48k/96k | SUSHIDSP phase 18, 2026-12-26 | the lead channel rebuilt from its schematic's networks, stage by stage; residual against the old pin -4.75/-4.74 dB, a different sound |
 | amp5051_rhythm_48k, amp5051_rhythm_crunch_48k | SUSHIDSP phase 18, 2026-12-26 | first pin; the 5051's rhythm channel, and with Crunch and Bright on |
+| hv4_ch1_48k, hv4_ch2_48k, hv4_ch4_48k | SUSHIDSP phase 18, 2026-12-26 | first pin; the HV-4's channels 1, 2 and 4 |
 
 Regenerate one node with `SUSHIDSP_REGENERATE_GOLDEN=1 sd test --filter '*<Suite>*Golden*'`, or
 every node with `--label medium`, and add a row here. An amplifier with a case per file regenerates one with
