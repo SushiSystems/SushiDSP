@@ -11,18 +11,18 @@ as fact.
 ```
 applications/                 host, host_asio, host_gui, own AudioDevice, drive the rig graph
   ↓
-modules/session/       rig_preset
+modules/session/       rig_preset, gear_package, gear_runtime
   ↓
 modules/catalog/       node_registry
   ↓
-modules/nodes/         jmc80, tubedreamer, dt3, amp5051, mark2k, hv4,
-                        program_eq, fet_limiter,
-                        cabinet, microphone, room, routing, capture, master
+modules/nodes/         jmc80, jmc90, amp5051, mark2k, mark5k, hv4, rektifier, triple_krown,
+                        tubedreamer, dt3, noise_gate, pitch_shifter, program_eq, fet_limiter,
+                        blank_gear, cabinet, microphone, room, routing, capture, master
   ↓
 modules/foundation/    core/     AudioNode, RigGraph, NodeDescriptor, BufferPool, AudioDevice,
                                  SpscRing, the portable graph plumbing
-                       math/     Biquad, Fft, Resampler, Oversampler, Wdf, dk/, the DSP kernels
-                       circuits/ FmvToneStack, GraphicEqualizer, models/, stages/, reusable circuit blocks
+                       math/     Biquad, Fft, Resampler, Oversampler, dk/, the DSP kernels
+                       circuits/ models/, stages/, networks/, amplifier/, reusable circuit blocks
 ```
 
 `device/`, `io/` and `audio_format/` sit beside `core/` at the same tier: `device/` (
@@ -31,7 +31,7 @@ modules/foundation/    core/     AudioNode, RigGraph, NodeDescriptor, BufferPool
 (`asio_sample_converter.hpp`, `channel_selection.hpp`) supply device- and cabinet-adjacent
 utilities that products and hosts both use. Modules of this tier may depend on each other only along the
 edges `cmake/SushiDSPLayers.cmake` lists: `core/` on `io/`, `log/` and `profile/`, `io/` on `math/` and
-`log/`, `circuits/` on `math/` and `log/`, and `device/` on `core/`, `audio_format/`, `log/` and
+`log/`, `circuits/` on `core/`, `math/` and `log/`, and `device/` on `core/`, `audio_format/`, `log/` and
 `profile/`. A lower tier never includes a higher one.
 
 `log/` is the library's front over SushiLog: the `SD_LOG` macros and the `sushidsp` log project.
@@ -49,25 +49,27 @@ per block; `node_descriptor.hpp` is the POD factory contract (id, name, paramete
 `modules/foundation/device/include/SushiDSP/foundation/device/sdl2_audio_device.hpp` implement. `buffer_pool.hpp`, `rt_graph_slot.hpp`, `rt_swap_slot.hpp`
 and `spsc_ring.hpp` are the RT-safe plumbing underneath: block-sized buffer reuse, and the
 control-thread-to-audio-thread handoff for a recompiled graph or a parameter change. This
-matches the interfaces design spec §3 describes; the header contents above are what is
+matches the interfaces the design spec describes; the header contents above are what is
 actually checked into `modules/foundation/core/include/SushiDSP/foundation/core/` today.
 
 ## Math and circuit kernels (`modules/foundation/math/include/SushiDSP/foundation/math/`, `modules/foundation/circuits/include/SushiDSP/foundation/circuits/`)
 
 `math/` holds the portable numerical kernels, `Biquad`, `Fft`, `Oversampler`,
-`PartitionedConvolution`, `StreamingConvolution`, `Resampler`/`SincResampler`, `Wdf`,
+`PartitionedConvolution`, `Resampler`/`SincResampler`,
 `SmoothedParameter`, and `math/dk/` holds the DK-method nonlinear-circuit core:
 `DenseLu`, `DampedNewtonSolver`, `DkNetlist`, `DkCircuit<S, N, I, O>`. `circuits/` holds
-`fmv_tone_stack.hpp` and `graphic_equalizer.hpp` alongside `circuits/models/` (the device laws:
-`SiliconDiode`, `Triode12AX7`, `PentodeEL34`) and `circuits/stages/`. `math/` depends on the C++
-standard library only, and `circuits/` on `math/` and `log/`; neither depends on `core/`. A product
+the device laws in `models/` (`SiliconDiode`, `KorenTriode`, `PentodeEL34`), the tube stages in
+`stages/`, the passive networks between them in `networks/` and the chain they make up in `amplifier/`. `math/` depends on the C++
+standard library only, and `circuits/` on `math/`, `log/` and the node interfaces of `core/`. A product
 module pulls kernels down from here, never the reverse.
 
 ## Products (`modules/`)
 
-Each of `jmc80`, `tubedreamer`, `dt3`, `amp5051`, `mark2k`, `hv4`, `program_eq` and `fet_limiter` is a
-library that composes `math`/`circuits` kernels behind one `AudioNode` implementation and
-exposes exactly one `NodeDescriptor`. `cabinet` is the impulse-response convolution, a node of its
+Each amplifier, pedal and rack unit is a library that composes `math`/`circuits` kernels behind one
+`AudioNode` implementation and exposes one `NodeDescriptor`; `rektifier` exposes two, for its two
+models. An amplifier with several channels is a `ChainedAmplifierNode` over an `AmplifierChain`. The amplifiers and the
+Tube Dreamer are built on a bench (`GearBench`), where a person's parts and programs take the place of the
+drawing's; a host reaches that through `ModifiableGear`, and `blank_gear` has no drawing at all. `cabinet` is the impulse-response convolution, a node of its
 own that follows the amplifier. `routing` supplies the rig graph's own
 `SplitterNode`/`MixerNode`/`PanNode` as ordinary products rather than `RigGraph` special
 cases; `capture` and `room` (phases 12 and 14) are phase modules the same way. `master` holds what a
@@ -77,9 +79,10 @@ the id-to-instance catalog the host GUI and the plugin build a rig from. Adding 
 adds one entry there; the host GUI still names products by id in
 `applications/host_gui/ui/panel_library.cpp`, `gear_catalogue.cpp` and `topology_applier.cpp`. The plugin in `applications/plugin`
 draws from the same catalog through the host's `RigController`. `rig_preset` serializes
-a rig (descriptor id plus parameter values) to and from JSON. This is the dependency rule
-design spec §8 states for `modules/`; what is verified here is that `modules/catalog/node_registry/`
-and `modules/session/rig_preset/` exist in the tree and match that description, alongside the eight
+a rig (descriptor id plus parameter values) to and from JSON, and `gear_package` does the same for what a person changed
+in a piece of gear, in a preset or in a `.sushidsp` file. `gear_runtime` makes their code run. This is the dependency rule
+the design spec states for `modules/`; what is verified here is that `modules/catalog/node_registry/`
+and `modules/session/rig_preset/` exist in the tree and match that description, alongside the
 product modules and `cabinet`/`routing`/`capture`/`master`/`room` under `modules/nodes/`.
 
 ## Hosts (`applications/`)
@@ -98,9 +101,8 @@ DAW, through `RigAdapter`, which knows no plugin format, and a CLAP shell around
 Every constant in a model comes from somewhere, and each module's README says where. A figure read
 off a schematic is marked as read; a figure derived from it shows the arithmetic; a figure nobody
 has published is listed in that module's stand-in table, with what would settle it.
-`modules/nodes/mark2k/README.md` is the longest of these: it records, among other things,
-that the output transformer's primary impedance appears on no sheet and in no published source,
-and which of the model's constants stand in for it.
+`modules/nodes/triple_krown/README.md` has the longest such table: no schematic of that amplifier is
+published, so the page says for every part which other circuit its value was taken from.
 
 ## How the models are held in place
 
@@ -113,14 +115,12 @@ The `*PerformsNoHeapAllocation` tests, each beside the other tests of the unit i
 the first of those four through `modules/foundation/allocation_trap`, which counts every heap
 allocation the audio path makes; the other three are held by review.
 
-## What is spec-only, not yet built
+## What is designed and not built
 
-The following are described in `docs/design/SUSHIDSP/README.md` as intent and were not found under
-`modules/` or `applications/` during this review, read them from the spec, not as
-current fact:
+[`docs/design/SUSHIDSP/README.md`](../design/SUSHIDSP/README.md) describes these as intent, and the tree does not
+hold them:
 
-- A VST3 shell and a plugin editor (design spec §3, §8); the CLAP shell exists.
-- Any packaging step beyond what `sd build`/`sd test` already exercise (design spec §8,
-  "Targets & dependency rules").
-- Roadmap phases beyond what the changelog records as shipped (design spec §9); check
-  [`docs/reference/CHANGELOG.md`](../reference/CHANGELOG.md) for what has actually landed.
+- A VST3 shell and a window in the plugin; the CLAP shell exists.
+- Rules that install the libraries for another project, with a `SushiDSPConfig.cmake`. `sd package` archives the host
+  and the plugin.
+- The SXP90 reverb, the ray tracer of the rooms, and a playback speed that keeps the pitch.

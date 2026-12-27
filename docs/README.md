@@ -14,6 +14,7 @@ beside the code.
 | [Architecture overview](architecture/OVERVIEW.md) | The layers as the tree holds them today |
 | [Modules](architecture/MODULES.md) | One link per module to its own README |
 | [Command line](guides/COMMAND_LINE_INTERFACE.md) | Every `sd` subcommand, its flags and the compiler search |
+| [Make your own gear](guides/MAKE_YOUR_OWN_GEAR.md) | Changing the parts of an amplifier, putting code of your own into it, and handing it on |
 | [FAQ](guides/FAQ.md) | The questions a newcomer asks, each answered from this manual |
 | [Contributing](CONTRIBUTING.md) | How a change lands and what it must document |
 | [Documentation style guide](DOCUMENTATION_STYLE_GUIDE.md) | How a document is written in this repository |

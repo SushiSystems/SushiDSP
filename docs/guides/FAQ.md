@@ -57,6 +57,11 @@ Own an `AudioDevice`, build a `RigGraph` and call `process()` once per audio cal
 throw. [Architecture overview](../architecture/OVERVIEW.md) describes the interfaces, and
 `sd docs` builds the API reference.
 
+## Can I change an amplifier or build my own?
+
+Yes. The editor opens an amplifier or a pedal, lets you change its parts and takes code of your own in place of
+a piece of the circuit. [Make your own gear](MAKE_YOUR_OWN_GEAR.md) leads through it.
+
 ## Is there a VST or CLAP plugin?
 
 `applications/plugin` builds `SushiDSP.clap`, a CLAP plugin that runs a rig saved by the

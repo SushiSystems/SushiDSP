@@ -53,11 +53,13 @@ has the prerequisites for both, and
 
 ## Status
 
-Eight circuits are modelled. The amplifiers are the JMC 80, the Mark IIK in lead mode, the 5051 and
-the HV-4; the pedals are the Tube Dreamer and the DT-3; the rack units are the Program EQ and the
-FET Limiter. Cabinet convolution, room acoustics, a standalone host GUI and a CLAP plugin sit
+Nine amplifiers are modelled, each with every channel: the JMC 80, the JMC 90, the Mark IIK, the
+Mark VK, the 5051, the HV-4, the Dual and the Triple Rektifier, and the Triple Krown. The pedals are the
+Tube Dreamer, the DT-3, the Noise Gate and the Pitch Shifter; the rack units are the Program EQ and
+the FET Limiter. Cabinet convolution, room acoustics, a standalone host GUI and a CLAP plugin sit
 beside them. The HV-4's phase inverter and power section use the JMC 80's figures, as
-[its README](modules/nodes/hv4/README.md) says; `sd backlog list` lists the open work.
+[its README](modules/nodes/hv4/README.md) says, and the Triple Krown is
+[an approximation](modules/nodes/triple_krown/README.md); `sd backlog list` lists the open work.
 
 ## Documentation
 
