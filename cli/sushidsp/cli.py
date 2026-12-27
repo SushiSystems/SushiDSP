@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import replace
+from pathlib import Path
 from typing import Any, NoReturn, Optional, Protocol
 
 import typer
@@ -40,6 +41,7 @@ from .services import build as build_svc
 from .services import check as check_svc
 from .services import clean_target as clean_target_svc
 from .services import configure as configure_svc
+from .services import gear as gear_svc
 from .services import host_gui as host_gui_svc
 from .services import run as run_svc
 from .services import testing as testing_svc
@@ -199,6 +201,38 @@ def host(
                                        workspace=ctx.obj))
 
 
+def gear_new(
+    ctx: typer.Context,
+    source: Path = typer.Argument(..., metavar="FILE.cpp", help="The C++ file to write."),
+) -> None:
+    """Write a small working program to start from."""
+    raise typer.Exit(gear_svc.new(source.resolve(), workspace=ctx.obj))
+
+
+def gear_build(
+    ctx: typer.Context,
+    source: Path = typer.Argument(..., metavar="FILE.cpp", help="The program's C++ file."),
+    output: Optional[Path] = typer.Option(
+        None, "--output", "-o", help="The module to write. Default: FILE.wasm beside the source."),
+) -> None:
+    """Compile a program into the module the editor loads into a piece of gear."""
+    raise typer.Exit(gear_svc.build(source.resolve(), output.resolve() if output else None,
+                                    workspace=ctx.obj))
+
+
+def _register_gear(app: typer.Typer, group: type[Any]) -> None:
+    """Adds the commands for the code people put into their gear."""
+    gear = typer.Typer(name="gear", cls=group, no_args_is_help=True,
+                       help="Write and compile code that goes inside an amplifier or a pedal.")
+    gear.command("new", epilog="sd gear new my_preamp.cpp")(gear_new)
+    gear.command(
+        "build",
+        epilog="sd gear build my_preamp.cpp\n"
+               "sd gear build my_preamp.cpp -o modules/my_preamp.wasm",
+    )(gear_build)
+    app.add_typer(gear, name="gear", rich_help_panel=K_APPLICATION)
+
+
 def module_provision(actions: MachineActions | None = None) -> ModuleProvision:
     """Returns what `sd` hands the shared provision commands.
 
@@ -312,6 +346,7 @@ def make_app(console_provider: Callable[[], Any] = console.current) -> typer.Typ
                "sd host --no-run  # Build only\n"
                "sd host -- --foo  # Arguments after -- reach the host GUI",
     )(host)
+    _register_gear(app, group)
     ALIASES.command(app, "doxygen", _docs_alias, "sd doxygen")
 
     register_root_options(app, distribution=K_DISTRIBUTION)

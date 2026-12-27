@@ -221,6 +221,20 @@ is the same old spelling: a first argument that starts with `-` cannot name an e
 it and what follows go to the host GUI. Both are removed after 2027-03-25; write
 `sd host -- <args>`.
 
+## `sd gear`
+
+Writes and compiles the code that goes inside an amplifier or a pedal.
+[Make your own gear](MAKE_YOUR_OWN_GEAR.md) says what to do with it.
+
+- `sd gear new FILE.cpp`, writes a small working program whose class is named after the file. It refuses a file that
+  is there, a folder that is not, and a name that is no C++ file.
+- `sd gear build FILE.cpp`, compiles it into `FILE.wasm` beside the source.
+  - `--output` / `-o PATH`, the module to write.
+
+The compiler is the first clang++ that lists `wasm32` under `--print-targets`: the build's own, the one on `PATH`,
+then those of the toolchains `sd` finds. The linker is `wasm-ld`, looked for beside that compiler first and then in
+the same places. Without either the command says which one is missing and exits 1. No build tree is needed.
+
 ## `sd setup`
 
 Provisions what `cli/sushistack.deps.toml` lists into the shared root, `~/.sushisystems` (or

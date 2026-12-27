@@ -43,6 +43,11 @@ class SystemHost:
         """Returns the provision root and its legacy roots."""
         return provision_home.search_roots()
 
+    def toolchains(self) -> list[Path]:
+        """Returns the folders under `toolchains` of each root, by name."""
+        return [folder for root in self.provision_roots() if (root / "toolchains").is_dir()
+                for folder in sorted((root / "toolchains").iterdir()) if folder.is_dir()]
+
     def workspace_home(self) -> Path | None:
         """Returns the workspace root the module finds."""
         return self._workspace_home()

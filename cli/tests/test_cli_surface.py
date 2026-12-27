@@ -22,8 +22,9 @@ from sushidsp.cli import app
 
 
 K_DISTRIBUTION = "sushidsp-cli"
-K_SUBCOMMANDS = ["docs bundle"]
+K_SUBCOMMANDS = ["docs bundle", "gear new", "gear build"]
 K_SUSHICORE_GROUPS = ("backlog", "design", "map")
+K_OWN_GROUP = "gear"
 K_ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*m")
 K_GIT = (
     "git", "-c", "user.name=tests", "-c", "user.email=tests@example.invalid",
@@ -93,9 +94,10 @@ def test_describe_names_the_program_sd():
 
 
 @pytest.mark.medium
-def test_describe_lists_the_visible_commands_and_the_bundle_subcommand():
-    """--describe names the visible commands plus `docs bundle`, nothing else."""
-    own_visible = [name for name in _visible_commands() if name not in K_SUSHICORE_GROUPS]
+def test_describe_lists_the_visible_commands_and_their_subcommands():
+    """--describe names the visible commands and the subcommands of the groups, nothing else."""
+    groups = {*K_SUSHICORE_GROUPS, K_OWN_GROUP}
+    own_visible = [name for name in _visible_commands() if name not in groups]
 
     assert _described_names() == sorted(own_visible + K_SUBCOMMANDS)
 
@@ -126,7 +128,7 @@ def test_the_command_set_is_the_documented_one():
     """sd answers to the commands its guide describes and to sushicore's own groups."""
     assert _visible_commands() == sorted([
         "configure", "build", "test", "bench", "clean", "docs", "check", "run", "host",
-        "config", "env", "package", "setup", "doctor", "link", "unlink", *K_SUSHICORE_GROUPS])
+        "gear", "config", "env", "package", "setup", "doctor", "link", "unlink", *K_SUSHICORE_GROUPS])
 
 
 @pytest.mark.medium

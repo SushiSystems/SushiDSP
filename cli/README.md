@@ -29,6 +29,7 @@ name and `python -m sushidsp` as a third way in.
 | `services/configure.py`, `build.py` | `sd configure` and `sd build`: what a start is refused for, the packages, the cmake arguments, the report. |
 | `services/testing.py`, `bench.py` | `sd test` and `sd bench`. |
 | `services/host_gui.py`, `run.py` | `sd host`, and `sd run` over the programs a tree holds. |
+| `services/gear.py`, `wasm_tools.py` | `sd gear`: the starter program, the compile of a module, and the search for a clang++ and a `wasm-ld` that make one. |
 | `services/check.py`, `checkers.py` | `sd check`, and the shared checkers with their rules. |
 | `services/api_docs.py`, `clean_target.py` | The Doxygen run; the removal of a tree behind `sd clean`. |
 | `services/build_type.py`, `sanitizer.py`, `build_trees.py` | The types, the sanitizers and the one tree of each pair. |
@@ -99,7 +100,7 @@ Studio would ignore, and `sd configure` and `sd build` refuse to start with one.
 
 ### host.py
 
-The `Host` port is how `sd` reads the machine when it picks a toolchain: `which(name)`, `is_file(path)`, `cmake_generator()`, `provision_roots()` and `workspace_home()`. `host_system.py` answers
+The `Host` port is how `sd` reads the machine when it picks a toolchain: `which(name)`, `is_file(path)`, `cmake_generator()`, `provision_roots()`, `toolchains()` and `workspace_home()`. `host_system.py` answers
 it from `shutil.which`, the environment, the disk and sushicore; `host_memory.py` answers it from its
 fields, for tests. `Config.resolved_compiler`, `bundled_clang`, `compiler_source`, `resolved_ninja`,
 `resolved_generator`, `generator_in_use` and `is_multi_config` take a `host`; none means the system one, built by
@@ -110,10 +111,11 @@ fields, for tests. `Config.resolved_compiler`, `bundled_clang`, `compiler_source
 Three ports the services act through, each with a system or default adapter and an
 in-memory one for tests. `Files.rmtree` removes a build tree (`files_system.py`, `files_memory.py`,
 whose `locked` folders fail as a file held open fails). `Processes.capture` runs a checker for
-its `--list-rules` output (`processes_system.py`, `processes_memory.py`). `PackageResolver.resolve`
+its `--list-rules` output and a clang++ for its targets (`processes_system.py`, `processes_memory.py`). `PackageResolver.resolve`
 chooses the library packages (`package_resolver_memory.py`; none means the one `Config` holds).
 `Workspace` carries them as `files`, `processes` and `packages`, plus `threads`, the hardware
-thread count a compile uses with neither `--jobs` nor the `build_jobs` key, and
+thread count a compile uses with neither `--jobs` nor the `build_jobs` key, `host`, the `Host` a service asks
+(none means the system's), and
 `tree_path(build_type, sanitizer)`, the public build tree of a pair. `cli.main(argv, error_console)`
 takes its arguments and the console that prints a failure; `cli.module_provision(actions)` builds what the provision commands receive.
 

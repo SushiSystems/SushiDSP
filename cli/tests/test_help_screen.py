@@ -24,7 +24,7 @@ K_GROUPS = {
         "package",
     ],
     "Environment": ["config", "env", "setup", "doctor", "link", "unlink"],
-    "Application": ["host"],
+    "Application": ["host", "gear"],
     "Records": ["backlog", "design", "map"],
 }
 K_ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*m")

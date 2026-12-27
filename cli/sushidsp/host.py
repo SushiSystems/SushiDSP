@@ -32,6 +32,10 @@ class Host(Protocol):
         """Returns the provision roots a toolchain is looked up in, in lookup order."""
         ...
 
+    def toolchains(self) -> list[Path]:
+        """Returns the folder of every toolchain in the provision roots, in lookup order."""
+        ...
+
     def workspace_home(self) -> Path | None:
         """Returns the SushiStack workspace root, or None when the checkout is standalone."""
         ...

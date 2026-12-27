@@ -22,6 +22,7 @@ from ..config import PROFILE, Config, find_project_root, load_config
 from ..env import load_build_env
 from ..files import Files
 from ..files_system import SystemFiles
+from ..host import Host
 from ..package_resolver import PackageResolver
 from ..processes import Processes
 from ..processes_system import SystemProcesses
@@ -49,7 +50,8 @@ class Workspace:
         aliases: The old spellings and the record of which of them were announced; a test hands
             in its own table.
         files: What removes a build tree.
-        processes: What runs a checker to read the rules it lists.
+        processes: What runs a checker to read the rules it lists, and a compiler its targets.
+        host: What reads the machine for a compiler; none reads the one `sd` runs on.
         packages: What chooses the library packages; none uses the one the configuration holds.
         threads: Returns the hardware threads a compile uses without a job count; none reads the
             machine through the memory gate.
@@ -66,6 +68,7 @@ class Workspace:
     aliases: AliasTable = ALIASES
     files: Files = SystemFiles()
     processes: Processes = SystemProcesses()
+    host: Host | None = None
     packages: PackageResolver | None = None
     threads: Callable[[], int] | None = None
     checkers: Callable[[], Sequence[str]] | None = None

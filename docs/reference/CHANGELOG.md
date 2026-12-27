@@ -7,6 +7,7 @@
 - 2026-12-27 — gear_runtime: Added the engine that runs people's programs, Wasmtime 52.0.1, with limits on their reach, time and memory (`modules/session/gear_runtime/source`).
 - 2026-12-26 — host_gui: Fixed the file windows, which could not leave the drive they opened on, by listing the drives above it (`ui/file_browser.cpp`).
 - 2026-12-26 — tests: Fixed nine test files of `device`, `golden_compare` and `core` that no build named, so their cases never ran (`tests/CMakeLists.txt`).
+- 2026-12-26 — cli: Added `sd gear new` and `sd gear build`, which start a program for a piece of gear and compile it to WebAssembly (`services/gear.py`).
 - 2026-12-26 — host_gui: Added the Inside page, where the parts of an amplifier or a pedal are changed and code is loaded into it, and the bake into a `.sushidsp` file (`ui/workbench_page.cpp`, `ui/bake_window.cpp`).
 - 2026-12-26 — host_gui: Added the shelf of packages in the gear list, filled from the folder `addons` and by dropping a file (`package_shelf.cpp`, `ui/package_list.cpp`).
 - 2026-12-26 — host_gui: Added the Responses page of a cabinet with up to eight responses, their curves, Align and a WAV export (`ui/cabinet_page.cpp`).

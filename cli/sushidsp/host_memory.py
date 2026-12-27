@@ -21,6 +21,7 @@ class MemoryHost:
         files: The files that exist.
         generator: The generator the environment gives CMake.
         roots: The provision roots, in lookup order.
+        toolchain_folders: The toolchains of those roots, in lookup order.
         workspace: The workspace root, or None for a standalone checkout.
     """
 
@@ -28,6 +29,7 @@ class MemoryHost:
     files: frozenset[Path] = frozenset()
     generator: str = ""
     roots: tuple[Path, ...] = ()
+    toolchain_folders: tuple[Path, ...] = ()
     workspace: Path | None = None
 
     def which(self, name: str) -> str | None:
@@ -45,6 +47,10 @@ class MemoryHost:
     def provision_roots(self) -> list[Path]:
         """Returns the provision roots."""
         return list(self.roots)
+
+    def toolchains(self) -> list[Path]:
+        """Returns the toolchain folders."""
+        return list(self.toolchain_folders)
 
     def workspace_home(self) -> Path | None:
         """Returns the workspace root."""
