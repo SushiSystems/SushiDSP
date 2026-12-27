@@ -29,7 +29,13 @@ entry, so no product module knows about grouping and no host names a product to 
 | `sushidsp.amp5051` | Amp | Amplifier | `amp5051` |
 | `sushidsp.mark2k` | Amp | Amplifier | `mark2k` |
 | `sushidsp.hv4` | Amp | Amplifier | `hv4` |
+| `sushidsp.jmc90` | Amp | Amplifier | `jmc90` |
+| `sushidsp.mark5k` | Amp | Amplifier | `mark5k` |
+| `sushidsp.dual_rektifier`, `sushidsp.triple_rektifier` | Amp | Amplifier | `rektifier` |
+| `sushidsp.triple_krown` | Amp | Amplifier | `triple_krown` |
 | `sushidsp.dt3` | Delay | Pedal | `dt3` |
+| `sushidsp.noise_gate` | Dynamics | Pedal | `noise_gate` |
+| `sushidsp.pitch_shifter` | Pitch | Pedal | `pitch_shifter` |
 | `sushidsp.program_eq` | Equalizer | Rack unit | `program_eq` |
 | `sushidsp.fet_limiter` | Dynamics | Rack unit | `fet_limiter` |
 | `sushidsp.splitter`, `sushidsp.mixer`, `sushidsp.pan`, `sushidsp.channel_strip`, `sushidsp.stereo_strip`, `sushidsp.bus` | Routing | Internal | `routing` |

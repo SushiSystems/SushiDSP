@@ -202,6 +202,7 @@ add_executable(sushidsp_tests
     foundation/audio_format/test_channel_selection.cpp
     catalog/node_registry/test_node_registry/test_effects_loop.cpp
     catalog/node_registry/test_node_registry/test_entries.cpp
+    catalog/node_registry/test_node_registry/test_reset.cpp
     foundation/core/test_spsc_ring.cpp
 
     nodes/capture/test_track_recorder/test_logging.cpp
@@ -647,6 +648,7 @@ add_executable(sushidsp_tests
     nodes/rektifier/test_rektifier/test_profile.cpp
     nodes/triple_krown/test_triple_krown/test_behaviour.cpp
     nodes/triple_krown/test_triple_krown/test_profile.cpp
+    catalog/node_registry/test_node_registry/test_modifications.cpp
     nodes/blank_gear/test_blank_amplifier.cpp
     nodes/blank_gear/test_blank_gear.cpp
     nodes/blank_gear/test_blank_pedal.cpp

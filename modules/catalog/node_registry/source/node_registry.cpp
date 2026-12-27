@@ -31,16 +31,24 @@
 
 #include <cstring>
 
+#include <SushiDSP/nodes/blank_gear/blank_amplifier.hpp>
+#include <SushiDSP/nodes/blank_gear/blank_pedal.hpp>
 #include <SushiDSP/nodes/cabinet/cabinet_node.hpp>
 #include <SushiDSP/nodes/dt3/dt3_delay.hpp>
 #include <SushiDSP/nodes/fet_limiter/fet_limiter.hpp>
 #include <SushiDSP/nodes/hv4/hv4.hpp>
 #include <SushiDSP/nodes/jmc80/jmc80.hpp>
+#include <SushiDSP/nodes/jmc90/jmc90.hpp>
 #include <SushiDSP/nodes/mark2k/mark2k.hpp>
+#include <SushiDSP/nodes/mark5k/mark5k.hpp>
 #include <SushiDSP/nodes/amp5051/amp5051.hpp>
 #include <SushiDSP/nodes/microphone/microphone_node.hpp>
+#include <SushiDSP/nodes/noise_gate/noise_gate.hpp>
+#include <SushiDSP/nodes/pitch_shifter/pitch_shifter.hpp>
 #include <SushiDSP/nodes/program_eq/program_eq.hpp>
+#include <SushiDSP/nodes/rektifier/rektifier.hpp>
 #include <SushiDSP/nodes/room/room_node.hpp>
+#include <SushiDSP/nodes/triple_krown/triple_krown.hpp>
 #include <SushiDSP/nodes/tubedreamer/tube_dreamer.hpp>
 #include <SushiDSP/nodes/routing/bus_node.hpp>
 #include <SushiDSP/nodes/routing/channel_strip_node.hpp>
@@ -59,7 +67,16 @@ namespace SushiDSP
             {&amp5051_descriptor(), NodeCategory{"Amp", NodeRole::Amplifier}},
             {&mark2k_descriptor(), NodeCategory{"Amp", NodeRole::Amplifier}},
             {&hv4_descriptor(), NodeCategory{"Amp", NodeRole::Amplifier}},
+            {&jmc90_descriptor(), NodeCategory{"Amp", NodeRole::Amplifier}},
+            {&mark5k_descriptor(), NodeCategory{"Amp", NodeRole::Amplifier}},
+            {&dual_rektifier_descriptor(), NodeCategory{"Amp", NodeRole::Amplifier}},
+            {&triple_rektifier_descriptor(), NodeCategory{"Amp", NodeRole::Amplifier}},
+            {&triple_krown_descriptor(), NodeCategory{"Amp", NodeRole::Amplifier}},
+            {&blank_amplifier_descriptor(), NodeCategory{"Amp", NodeRole::Amplifier}},
             {&dt3_descriptor(), NodeCategory{"Delay", NodeRole::Pedal}},
+            {&noise_gate_descriptor(), NodeCategory{"Dynamics", NodeRole::Pedal}},
+            {&pitch_shifter_descriptor(), NodeCategory{"Pitch", NodeRole::Pedal}},
+            {&blank_pedal_descriptor(), NodeCategory{"Your own", NodeRole::Pedal}},
             {&program_eq_descriptor(), NodeCategory{"Equalizer", NodeRole::RackUnit}},
             {&fet_limiter_descriptor(), NodeCategory{"Dynamics", NodeRole::RackUnit}},
             {&splitter_descriptor(), NodeCategory{"Routing", NodeRole::Internal}},

@@ -6,6 +6,7 @@
 - 2026-12-27 — math: Removed the `currents_for_update` hook of `DkCircuit` and the antiderivative functions of `SiliconDiode`, which only that port used (breaking) (`dk_circuit.hpp`).
 - 2026-12-26 — tests: Fixed nine test files of `device`, `golden_compare` and `core` that no build named, so their cases never ran (`tests/CMakeLists.txt`).
 - 2026-12-26 — nodes: Added a blank pedal and a blank amplifier, whose circuit is a person's own code (`modules/nodes/blank_gear`).
+- 2026-12-26 — nodes: Added parts and sockets to every amplifier and the Tube Dreamer, which implement `ModifiableGear`; unchanged gear renders as before (`gear_bench.hpp`, `modifiable_gear.hpp`).
 - 2026-12-26 — core: Changed what a circuit owes `ChainedAmplifierNode` (breaking): a `Bench`, `K_LOOP_FULL_SCALE_VOLTS` and `make_chain(info, bench)` (`chained_amplifier_node.hpp`).
 - 2026-12-26 — circuits: Added four more preamp tubes, four power tubes and three clipping diodes to choose from (`models/triode_kind.hpp`, `models/power_tube_kind.hpp`, `models/diode_kind.hpp`).
 - 2026-12-26 — tubedreamer: Changed `DiodePairPort` to hold one `SiliconDiode` for each direction (breaking) (`tube_dreamer_circuits.hpp`).
