@@ -4,7 +4,11 @@ The test programs of SushiDSP and the notes they share. A unit's tests sit at th
 mirrors the unit's header; the notes of one owner sit in that owner's README.
 
 `tests/support/` holds the headers the tests of several owners include as `"support/<name>.hpp"`:
-`in_memory_nodes.hpp` and `tone_stack_contract.hpp`. A helper that the tests of one owner share
+`in_memory_nodes.hpp`, `tone_stack_contract.hpp` and the four an amplifier's tests share.
+`amplifier_bench.hpp` renders a node at a panel and measures it. `amplifier_contract.hpp` holds what every
+amplifier with several channels owes, as two typed suites; an amplifier instantiates them with its voices and
+with the controls each voice listens to. `amplifier_profile.hpp` checks the zones, and
+`amplifier_goldens.hpp` the pinned renders. A helper that the tests of one owner share
 sits in that owner's folder, with a row in its README. `tolerance.hpp` comes from the sushicore
 package, which `sushi_test_support()` puts on the include path; it derives a floating-point
 tolerance from a rounding bound, so no comparison types one. `support/test_tolerance.cpp` checks

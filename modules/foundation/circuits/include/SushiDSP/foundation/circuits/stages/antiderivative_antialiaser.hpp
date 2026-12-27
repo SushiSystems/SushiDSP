@@ -36,6 +36,7 @@
 #include <vector>
 
 #include <SushiDSP/foundation/circuits/models/soft_transition.hpp>
+#include <SushiDSP/foundation/circuits/models/tabulated_soft_transition.hpp>
 #include <SushiDSP/foundation/circuits/stages/grid_conduction_law.hpp>
 #include <SushiDSP/foundation/circuits/stages/plate_swing.hpp>
 
@@ -215,8 +216,11 @@ namespace SushiDSP
             /// @brief Evaluates g(u) and G(u) from one exponential.
             void evaluate(double excursion, double& input, double& antiderivative_value) const
             {
-                const double softplus_value =
-                    models::softplus((excursion - threshold_excursion_) / transition_);
+                double softplus_value = 0.0;
+                double logistic_value = 0.0;
+                models::tabulated_softplus_and_logistic((excursion - threshold_excursion_) /
+                                                            transition_,
+                                                        softplus_value, logistic_value);
                 input = linear_slope_ * excursion + conduction_scale_volts_ * softplus_value;
 
                 const double plate_value = plate_antiderivative(excursion);

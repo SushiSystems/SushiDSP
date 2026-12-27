@@ -37,6 +37,8 @@
 
 #include <SushiDSP/foundation/circuits/stages/pentode_stage.hpp>
 
+#include "foundation/circuits/stages/newton_overload.hpp"
+
 namespace
 {
     constexpr double K_PI = 3.14159265358979323846;
@@ -96,12 +98,11 @@ namespace
         for (int iteration = 0; iteration < 200; ++iteration)
         {
             const double middle = 0.5 * (low + high);
-            const double residual =
-                (middle - source) / tube.source_resistance_ohms +
-                (middle - bias_volts) / tube.grid_leak_resistance_ohms +
-                tube.grid_conduction.scale_amps *
-                    softplus((middle - tube.grid_conduction.threshold_volts) /
-                             tube.grid_conduction.transition_volts);
+            const double residual = (middle - source) / tube.source_resistance_ohms +
+                                    (middle - bias_volts) / tube.grid_leak_resistance_ohms +
+                                    tube.grid_conduction.scale_amps *
+                                        softplus((middle - tube.grid_conduction.threshold_volts) /
+                                                 tube.grid_conduction.transition_volts);
             (residual > 0.0 ? high : low) = middle;
         }
         return 0.5 * (low + high);
@@ -111,8 +112,8 @@ namespace
     double reference_plate_volts(float bias_volts, double input_volts)
     {
         const double excursion = reference_grid_volts(bias_volts, input_volts) - bias_volts;
-        return K_REFERENCE_PENTODE.plate_swing.bound(-static_cast<double>(K_REFERENCE_PENTODE.gain) *
-                                                     excursion);
+        return K_REFERENCE_PENTODE.plate_swing.bound(
+            -static_cast<double>(K_REFERENCE_PENTODE.gain) * excursion);
     }
 
     // The float grid root is the rounded zero of a residual whose terms carry u relative error: the divider currents are at most (|bias| + |input| + |grid|) / Rs against a slope of about 1 / Rs, and the source voltage, the grid voltage and their difference each round once, so 8 u (|bias| + |input| + |grid|) holds the grid; the plate multiplies it by the gain (the bound's slope is at most 1) and adds its own 4 u |plate| for the tanh, the product and the cast.
@@ -152,8 +153,8 @@ namespace
         std::vector<float> samples;
         for (int i = 0; i < 256; ++i)
         {
-            samples.push_back(
-                40.0f * static_cast<float>(std::sin(2.0 * K_PI * 440.0 * i / 48000.0)));
+            samples.push_back(40.0f *
+                              static_cast<float>(std::sin(2.0 * K_PI * 440.0 * i / 48000.0)));
         }
         return samples;
     }
@@ -226,7 +227,9 @@ TEST_P(Small_PentodeStageSaturation, PlateReachesItsOwnHeadroomAndNeverPastIt)
 
 INSTANTIATE_TEST_SUITE_P(Sides, Small_PentodeStageSaturation, ::testing::ValuesIn(kSaturationRows),
                          [](const ::testing::TestParamInfo<SaturationRow>& info)
-                         { return std::string(info.param.name); });
+                         {
+                             return std::string(info.param.name);
+                         });
 
 class Small_PentodeStageSmallInput : public ::testing::TestWithParam<DcRow>
 {
@@ -252,7 +255,9 @@ TEST_P(Small_PentodeStageSmallInput, PlateIsTheGridDividerTimesTheGainThroughThe
 
 INSTANTIATE_TEST_SUITE_P(Signs, Small_PentodeStageSmallInput, ::testing::ValuesIn(kSmallInputs),
                          [](const ::testing::TestParamInfo<DcRow>& info)
-                         { return std::string(info.param.name); });
+                         {
+                             return std::string(info.param.name);
+                         });
 
 TEST(Small_PentodeStage, PentodeStageGridStaysCleanAcrossTheWholeBiasWindow)
 {
@@ -320,9 +325,8 @@ TEST(Small_PentodeStage, PentodePairBiasDifferenceMovesTheHandover)
     const double expected =
         0.5 * ((reference_plate_volts(-38.0f, drive) - reference_plate_volts(-25.0f, -drive)) +
                (reference_plate_volts(-38.0f, -drive) - reference_plate_volts(-25.0f, drive)));
-    const double bound =
-        2.0 * (plate_bound(-38.0f, drive, reference_plate_volts(-38.0f, drive)) +
-               plate_bound(-25.0f, drive, reference_plate_volts(-25.0f, drive)));
+    const double bound = 2.0 * (plate_bound(-38.0f, drive, reference_plate_volts(-38.0f, drive)) +
+                                plate_bound(-25.0f, drive, reference_plate_volts(-25.0f, drive)));
 
     const float even_part = even_part_of_pair(-38.0f, -25.0f, static_cast<float>(drive));
 
@@ -348,6 +352,13 @@ TEST(Small_PentodeStage, PentodeStageHandsOverTheNewtonSolvesItRan)
     stage.take_newton_tally(tally);
 
     EXPECT_GT(tally.solves, 0U);
+}
+
+TEST(Small_PentodeStage, EverySolveOfAHardDrivenGridReachesItsRoot)
+{
+    SushiDSP::PentodeStage stage(K_REFERENCE_PENTODE);
+
+    EXPECT_EQ(TestSupport::newton_caps_under_overload(stage), 0U);
 }
 
 TEST(Small_PentodeStage, PentodeStageClearsItsNewtonSolvesOnceItHandsThemOver)

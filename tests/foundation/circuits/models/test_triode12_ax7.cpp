@@ -295,22 +295,22 @@ class Small_Triode12Ax7NearZero : public ::testing::TestWithParam<PlateVoltage>
 // At Vgk = 0 the softplus argument is kp / mu = 6 for any plate voltage, so E1 <= Vpk s / kp with s = ln(1 + e^6) <= 6.01. Ip, gm and gp then stay under the power law of that E1 and go to zero with Vpk: the definition is C1 at Vpk = 0. Each bound carries the rounding budget of the model.
 TEST_P(Small_Triode12Ax7NearZero, PlateCurrentAndConductancesStayWithinTheirPowerLaw)
 {
-    using Model = SushiDSP::Triode12AX7;
-    const Model triode;
+    constexpr SushiDSP::KorenFigures law = SushiDSP::K_TRIODE12_AX7_FIGURES;
+    const SushiDSP::Triode12AX7 triode;
     constexpr double s_limit = 6.01;
     const double margin = 1.0 + K_ORACLE_OPERATIONS * kU;
     const double vpk = GetParam().volts;
-    const double e1_limit = vpk * s_limit / Model::K_KP;
-    const double slope = 2.0 * Model::K_KX * std::pow(e1_limit, Model::K_KX - 1.0) / Model::K_KG1;
+    const double e1_limit = vpk * s_limit / law.grid_drive;
+    const double slope = 2.0 * law.exponent * std::pow(e1_limit, law.exponent - 1.0) / law.perveance_divisor;
     const Currents voltages{0.0, vpk};
     const Jacobian jacobian = jacobian_at(triode, voltages);
 
     EXPECT_GE(currents_at(triode, voltages)[K_PLATE], 0.0);
-    EXPECT_LE(currents_at(triode, voltages)[K_PLATE], margin * 2.0 * std::pow(e1_limit, Model::K_KX) / Model::K_KG1);
+    EXPECT_LE(currents_at(triode, voltages)[K_PLATE], margin * 2.0 * std::pow(e1_limit, law.exponent) / law.perveance_divisor);
     EXPECT_GE(jacobian[K_PLATE][0], 0.0);
-    EXPECT_LE(jacobian[K_PLATE][0], margin * slope * vpk / std::sqrt(Model::K_KVB));
+    EXPECT_LE(jacobian[K_PLATE][0], margin * slope * vpk / std::sqrt(law.knee_volts_squared));
     EXPECT_GE(jacobian[K_PLATE][1], 0.0);
-    EXPECT_LE(jacobian[K_PLATE][1], margin * slope * s_limit / Model::K_KP);
+    EXPECT_LE(jacobian[K_PLATE][1], margin * slope * s_limit / law.grid_drive);
 }
 
 INSTANTIATE_TEST_SUITE_P(Voltages, Small_Triode12Ax7NearZero, ::testing::ValuesIn(kNearZeroVoltages), plate_name);

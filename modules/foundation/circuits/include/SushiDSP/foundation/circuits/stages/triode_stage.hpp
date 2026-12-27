@@ -32,6 +32,7 @@
 #include <SushiDSP/foundation/math/newton_raphson_solver.hpp>
 #include <SushiDSP/foundation/circuits/models/triode12_ax7.hpp>
 #include <SushiDSP/foundation/circuits/stages/antiderivative_antialiaser.hpp>
+#include <SushiDSP/foundation/circuits/stages/conducting_grid.hpp>
 #include <SushiDSP/foundation/circuits/stages/grid_conduction_law.hpp>
 #include <SushiDSP/foundation/circuits/stages/plate_swing.hpp>
 
@@ -71,55 +72,19 @@ namespace SushiDSP
             /// over the interval from the previous sample. Always finite.
             float process_sample(float input_voltage);
 
-            /// @brief Returns the largest |Vg - Vk| the grid has reached since the last reset().
-            float peak_grid_excursion_volts() const
-            {
-                return peak_grid_excursion_;
-            }
-
             /// @brief Adds the Newton solves run since the last call to @p into and clears them.
             /// Audio thread; an amplifier calls it once per block for each stage it owns.
             void take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept;
 
-            /// @brief Resets the Newton-Raphson warm start to the bias point, clears the peak and
-            /// drops the antialiaser's previous sample.
+            /// @brief Resets the Newton-Raphson warm start to the bias point and drops the
+            /// antialiaser's previous sample.
             void reset();
 
         private:
-            /// @brief Reports whether a warm start sitting on one of the grid bounds is already the
-            /// solve's result, which the residual's sign there decides without the exponential.
-            /// @param grid_voltage The warm start, the previous sample's root.
-            /// @param source_voltage The cathode bias plus this sample's input.
-            bool root_stays_on_bound(float grid_voltage, float source_voltage) const;
-
-            /// @brief Effective source resistance feeding the grid, in ohms.
-            float source_resistance_;
-
-            /// @brief The grid-leak resistance to the bias point, in ohms.
-            float grid_leak_resistance_;
-
-            /// @brief The grid's resting voltage relative to the cathode, in volts.
-            float cathode_bias_;
-
-            /// @brief The grid-current law the node equation carries.
-            GridConductionLaw grid_conduction_;
-
-            /// @brief The grid voltage below which the plate tanh has saturated toward the supply.
-            float cutoff_grid_limit_;
-
-            /// @brief The grid voltage above which the plate tanh has saturated toward the bottom.
-            float conduction_grid_limit_;
-
-            /// @brief The previous sample's grid voltage, the solver's warm start.
-            float previous_grid_voltage_;
+            /// @brief The grid node.
+            ConductingGrid grid_;
 
             /// @brief The antialiaser of the composite grid-and-plate transfer.
             AntiderivativeAntialiaser antialiaser_;
-
-            /// @brief The Newton solves run since the last take_newton_tally().
-            NewtonRaphsonSolver::Tally newton_tally_;
-
-            /// @brief The largest |Vg - Vk| reached since the last reset().
-            float peak_grid_excursion_ = 0.0f;
     };
 } // namespace SushiDSP

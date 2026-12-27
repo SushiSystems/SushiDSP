@@ -120,6 +120,7 @@ add_executable(sushidsp_tests
     foundation/signal_measure/test_null_test.cpp
     # --- Unit tests written for the units that had none ---
     foundation/circuits/models/test_soft_transition.cpp
+    foundation/circuits/models/test_tabulated_soft_transition.cpp
     foundation/circuits/stages/test_plate_swing.cpp
     foundation/circuits/stages/test_antiderivative_antialiaser.cpp
     foundation/circuits/stages/test_power_tube_presets.cpp
@@ -224,6 +225,7 @@ add_executable(sushidsp_tests
     nodes/tubedreamer/test_tube_dreamer_circuits/test_tone_stage.cpp
 
     # --- Circuits: stages ---
+    foundation/circuits/stages/test_conducting_grid.cpp
     foundation/circuits/stages/test_triode_stage/test_behaviour.cpp
     foundation/circuits/stages/test_pentode_stage/test_behaviour.cpp
     foundation/circuits/stages/test_output_transformer_stage.cpp
@@ -594,6 +596,41 @@ add_executable(sushidsp_tests
     applications/host_gui/ui/test_tap_tempo.cpp
     applications/host_gui/ui/test_musical_time_text.cpp
     nodes/dt3/test_dt3_delay/test_acceptance.cpp
+    foundation/circuits/test_potentiometer_taper.cpp
+    foundation/circuits/test_stepped_network.cpp
+    foundation/circuits/compile_linear_network.cpp
+    foundation/circuits/test_diode_clipped_network.cpp
+    foundation/circuits/test_slider_bus_equalizer.cpp
+    foundation/circuits/test_speaker_feedback_loop.cpp
+    foundation/circuits/stages/test_triode_operating_point.cpp
+    foundation/circuits/stages/test_biased_triode_stage.cpp
+    foundation/circuits/stages/test_plate_feedback_triode_stage.cpp
+    foundation/circuits/stages/test_cathode_follower.cpp
+    foundation/circuits/stages/test_long_tailed_pair_circuit.cpp
+    foundation/circuits/networks/test_absent_parts.cpp
+    foundation/circuits/networks/test_first_order_impedance.cpp
+    foundation/circuits/networks/test_coupled_divider.cpp
+    foundation/circuits/networks/test_gain_control.cpp
+    foundation/circuits/networks/test_master_control.cpp
+    foundation/circuits/networks/test_series_impedance.cpp
+    foundation/circuits/networks/test_loaded_tone_stack.cpp
+    foundation/circuits/models/test_diode_kind.cpp
+    foundation/circuits/models/test_koren_triode.cpp
+    foundation/circuits/models/test_power_tube_kind.cpp
+    foundation/circuits/models/test_triode_kind.cpp
+    foundation/circuits/amplifier/test_drawn_triode.cpp
+    foundation/circuits/amplifier/test_amplifier_bench.cpp
+    foundation/circuits/amplifier/test_amplifier_inserts.cpp
+    foundation/circuits/amplifier/test_fitted_parts.cpp
+    foundation/circuits/amplifier/test_gear_bench.cpp
+    foundation/circuits/amplifier/test_program_slot.cpp
+    foundation/circuits/amplifier/test_program_stage.cpp
+    foundation/circuits/amplifier/test_power_tube_change.cpp
+    foundation/circuits/amplifier/test_program_knobs.cpp
+    foundation/circuits/amplifier/test_panel_stage.cpp
+    foundation/circuits/amplifier/test_panel_stage_selector.cpp
+    foundation/circuits/amplifier/test_power_amplifier.cpp
+    foundation/circuits/amplifier/test_amplifier_chain.cpp
     foundation/core/test_parameter_bank.cpp
     foundation/core/compile_gear_modification.cpp
     foundation/core/compile_gear_program.cpp
@@ -882,7 +919,11 @@ sushi_precompile_headers(sushidsp_tests
 # runs them.
 add_executable(sushidsp_bench
     benchmark_main.cpp
+    foundation/circuits/models/benchmark_soft_transition.cpp
     foundation/circuits/stages/benchmark_triode_stage.cpp
+    foundation/circuits/networks/benchmark_linear_network.cpp
+    foundation/circuits/stages/benchmark_antiderivative_antialiaser.cpp
+    foundation/circuits/stages/benchmark_biased_triode_stage.cpp
     foundation/math/benchmark_oversampler.cpp
     foundation/math/benchmark_partitioned_convolution.cpp
     foundation/math/benchmark_resampler.cpp

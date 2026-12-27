@@ -17,6 +17,7 @@ set(SUSHIDSP_SAME_TIER_EDGES
     core:log
     core:profile
     io:log
+    circuits:core
     circuits:log
     device:log
     device:profile

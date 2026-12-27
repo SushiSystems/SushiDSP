@@ -29,6 +29,8 @@
 
 #pragma once
 
+#include <SushiDSP/foundation/circuits/models/triode_kind.hpp>
+
 namespace SushiDSP
 {
     /// @brief Holds the three capacitances a triode grid presents and turns them, with the
@@ -68,4 +70,13 @@ namespace SushiDSP
     /// docs/reference/spice/models/12ax7_koren.sub and the 10 pF a point-to-point turret board
     /// strays at the grid node.
     inline constexpr MillerInputCapacitance K_TRIODE12_AX7_MILLER_CAPACITANCE{1.6f, 1.7f, 10.0f};
+
+    /// @brief Returns another triode's grid capacitances on the same board.
+    [[nodiscard]] inline MillerInputCapacitance miller_capacitance_of(TriodeKind tube)
+    {
+        const TriodeFigures& figures = triode_figures(tube);
+        return {static_cast<float>(figures.grid_cathode_picofarads),
+                static_cast<float>(figures.grid_plate_picofarads),
+                K_TRIODE12_AX7_MILLER_CAPACITANCE.stray_wiring_picofarads};
+    }
 } // namespace SushiDSP

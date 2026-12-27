@@ -1,5 +1,16 @@
 # tests/foundation/circuits
 
+## Helpers
+
+| File | What it holds |
+| --- | --- |
+| `sine_gain.hpp` | The gain of a stage or a network for one sine, measured from its output |
+| `impedances.hpp` | A capacitor's impedance as the trapezoidal rule leaves it, so a ladder solved by hand agrees with a network at its own rate and not only at a low frequency |
+| `amplifier/power_parts.hpp` | One power amplifier the tests of `PowerAmplifier` and `AmplifierChain` build |
+
+The expected values of the network tests are ladders of these impedances, written out in the test. They
+share no code with the DK method that solves the networks.
+
 ## `test_fmv_tone_stack.cpp`
 
 ### `closed_form_gain_db`

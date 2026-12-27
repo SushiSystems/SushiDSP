@@ -80,29 +80,6 @@ prepared() is checked afterwards rather than preparing twice.
 
 ## `test_behaviour.cpp`
 
-### `K_SOURCE_RESISTANCE`
-
-`// These constants are the JMC 80's V1a-shaped stage.`
-
-The JMC 80's V1a-shaped stage: a 10 kOhm source into a 1 MOhm grid leak, biased 1.5 V below the
-cathode, gain 60, with a 194 / 115 V plate swing.
-
-### `TriodeStageGridFollowsTheSourceDividerBelowTheCathode`
-
-`// 3 V in is 2.9703 V of grid excursion.`
-
-Below the cathode the Norman law's current is nanoamperes, so the grid sits on the Rg / (Rs +
-Rg) divider of the input: 3 V in is 2.9703 V of excursion.
-
-### `GridRootIsTheRootOfTheNormanNodeEquation`
-
-`// The root is checked against an independent bisection.`
-
-The solver's root is the root of the KCL the header states, checked against an independent
-bisection at three inputs: below the 0.5 V knee, on it, and well past it, where the conducting
-slope of 150 kOhm against the 10 kOhm source pulls the grid 0.45 V off the divider (8 V in:
-7.554 V of excursion against 7.921 V linear).
-
 ### `PlateSettlesToTheBoundedLinearAnswerInsideItsHeadroom`
 
 `// The two sides differ by the swing alone.`
@@ -163,8 +140,8 @@ threshold must leave no step larger than the float output's own quantisation.
 `// The stage's output is its antialiaser's output.`
 
 The stage's plate output is its antialiaser fed with the grid excursion its solver found: the
-same excursions through a bare antialiaser reproduce the stage sample for sample, to the Newton
-solver's four-iteration tolerance.
+same excursions through a bare antialiaser reproduce the stage sample for sample, to what a
+settled Newton step leaves.
 
 ## `test_output.cpp`
 

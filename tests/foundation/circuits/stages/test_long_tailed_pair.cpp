@@ -101,7 +101,8 @@ namespace
 
     bool inside_their_swings(const SushiDSP::LongTailedPair::Plates& plates)
     {
-        return plates.a <= 106.646f && plates.a >= -144.645f && plates.b <= 117.503f && plates.b >= -159.365f;
+        return plates.a <= 106.646f && plates.a >= -144.645f && plates.b <= 117.503f &&
+               plates.b >= -159.365f;
     }
 
     bool finite(const SushiDSP::LongTailedPair::Plates& plates)
@@ -113,8 +114,9 @@ namespace
 // gm Rt / (1 + 2 gm Rt), gm 2.8296 mS into the 27.27 k the feedback leg returns through; the model forms it in float: a quotient, a product, a sum, a product and a quotient.
 TEST(Small_LongTailedPair, TheCathodeCouplingIsTheLoopGainOverOnePlusTwiceIt)
 {
-    EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_error(
-        mark2k_inverter().cathode_coupling(), coupling_by_hand(), 8.0 * kFloatU * coupling_by_hand())));
+    EXPECT_TRUE(TestSupport::is_within(
+        TestSupport::measure_error(mark2k_inverter().cathode_coupling(), coupling_by_hand(),
+                                   8.0 * kFloatU * coupling_by_hand())));
 }
 
 TEST(Small_LongTailedPair, TheCathodeFollowsLessThanHalfTheSummedGrids)
@@ -170,22 +172,27 @@ TEST_P(Small_LongTailedPairSwing, PlatesStayInsideTheirOwnSwings)
     EXPECT_TRUE(inside_their_swings(pair.process_sample(GetParam().grid_a, GetParam().grid_b)));
 }
 
-INSTANTIATE_TEST_SUITE_P(Drives, Small_LongTailedPairSwing, ::testing::ValuesIn(kSwingDrives), drive_name);
+INSTANTIATE_TEST_SUITE_P(Drives, Small_LongTailedPairSwing, ::testing::ValuesIn(kSwingDrives),
+                         drive_name);
 
 class Small_LongTailedPairReset : public ::testing::TestWithParam<Drive>
 {
 };
 
-// Each row drives one half only, so a reset that skips either half leaves a peak.
-TEST_P(Small_LongTailedPairReset, ClearsThePeakGridExcursionOfBothHalves)
+// Each row drives one half only, so a reset that skips either half leaves its last sample.
+TEST_P(Small_LongTailedPairReset, MakesTheNextSampleTheFirstOneOfBothHalves)
 {
-    SushiDSP::LongTailedPair pair = mark2k_inverter();
+    SushiDSP::LongTailedPair driven = mark2k_inverter();
+    SushiDSP::LongTailedPair fresh = mark2k_inverter();
+    driven.process_sample(GetParam().grid_a, GetParam().grid_b);
 
-    pair.process_sample(GetParam().grid_a, GetParam().grid_b);
-    EXPECT_GT(pair.peak_grid_excursion_volts(), 0.0f);
+    driven.reset();
 
-    pair.reset();
-    EXPECT_EQ(pair.peak_grid_excursion_volts(), 0.0f);
+    const SushiDSP::LongTailedPair::Plates after = driven.process_sample(1.0f, -1.0f);
+    const SushiDSP::LongTailedPair::Plates first = fresh.process_sample(1.0f, -1.0f);
+    EXPECT_EQ(after.a, first.a);
+    EXPECT_EQ(after.b, first.b);
 }
 
-INSTANTIATE_TEST_SUITE_P(Drives, Small_LongTailedPairReset, ::testing::ValuesIn(kResetDrives), drive_name);
+INSTANTIATE_TEST_SUITE_P(Drives, Small_LongTailedPairReset, ::testing::ValuesIn(kResetDrives),
+                         drive_name);

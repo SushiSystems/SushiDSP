@@ -41,31 +41,20 @@
 #include <SushiDSP/foundation/circuits/stages/power_tube_presets.hpp>
 #include <SushiDSP/foundation/circuits/stages/triode_stage.hpp>
 
+#include "foundation/circuits/stages/grid_reference.hpp"
+#include "foundation/circuits/stages/newton_overload.hpp"
+
 namespace
 {
-    const double kU = TestSupport::unit_roundoff<float>();
-    const double kUDouble = TestSupport::unit_roundoff<double>();
-
-    /// @brief The six constants of one stage and the name its rows are reported under.
-    struct Circuit
-    {
-            const char* name;
-            float source_resistance;
-            float grid_leak_resistance;
-            float cathode_bias;
-            float gain;
-            SushiDSP::GridConductionLaw law;
-            SushiDSP::PlateSwing swing;
-    };
-
-    // These constants are the JMC 80's V1a-shaped stage. See tests/foundation/circuits/stages/test_triode_stage/README.md.
-    constexpr Circuit K_JMC{"Jmc",
-                            10000.0f,
-                            1000000.0f,
-                            -1.5f,
-                            60.0f,
-                            SushiDSP::K_TRIODE12_AX7_GRID_CONDUCTION,
-                            SushiDSP::PlateSwing{194.0f, 115.0f}};
+    using Circuit = TestSupport::GridCircuit;
+    using TestSupport::divider;
+    using TestSupport::grid_error;
+    using TestSupport::K_JMC;
+    using TestSupport::kU;
+    using TestSupport::kUDouble;
+    using TestSupport::reference_excursion;
+    using TestSupport::reference_grid_bound;
+    using TestSupport::softplus;
 
     /// @brief The 5051's V5A stage, whose plate reaches its supply headroom.
     constexpr Circuit K_V5A{"V5a",
@@ -97,13 +86,6 @@ namespace
                                                    c.cathode_bias, c.gain, c.law, c.swing);
     }
 
-    /// @brief The grid-leak divider Rg / (Rs + Rg) the grid follows while it draws no current.
-    double divider(const Circuit& c)
-    {
-        return static_cast<double>(c.grid_leak_resistance) /
-               (static_cast<double>(c.grid_leak_resistance) + c.source_resistance);
-    }
-
     /// @brief The knee's centre as a grid excursion Vg - Vk.
     double knee(const Circuit& c)
     {
@@ -126,31 +108,6 @@ namespace
         return static_cast<double>(c.source_resistance) * c.law.scale_amps / c.law.transition_volts;
     }
 
-    /// @brief The softplus ln(1 + e^x) in double, written so that neither tail overflows.
-    double softplus(double x)
-    {
-        return x > 0.0 ? x + std::log1p(std::exp(-x)) : std::log1p(std::exp(x));
-    }
-
-    /// @brief Solves the stage's own grid node by bisection in double, independently of the Newton solver.
-    /// @return The signed excursion Vg - Vk at the root of the KCL the header states, for a DC input.
-    double reference_excursion(const Circuit& c, double input)
-    {
-        double low = c.cathode_bias - 1000.0;
-        double high = c.cathode_bias + 1000.0;
-        for (int step = 0; step < 64; ++step)
-        {
-            const double middle = 0.5 * (low + high);
-            const double residual =
-                (middle - (c.cathode_bias + input)) / c.source_resistance +
-                (middle - c.cathode_bias) / c.grid_leak_resistance +
-                c.law.scale_amps *
-                    softplus((middle - c.law.threshold_volts) / c.law.transition_volts);
-            (residual > 0.0 ? high : low) = middle;
-        }
-        return 0.5 * (low + high) - c.cathode_bias;
-    }
-
     /// @brief The plate output at one grid excursion, bound(-gain * u).
     double plate_at(const Circuit& c, double excursion)
     {
@@ -163,48 +120,6 @@ namespace
         return plate_at(c, reference_excursion(c, input));
     }
 
-    // The bisection stops at the spacing of doubles, so its residual terms (|Vg| + |Vs| + |bias|) / R each round at u_double, and dividing by the residual's slope (about 1 / Rs) leaves 16 u_double (|Vg| + |Vs| + |bias|) volts at the grid; the input map multiplies it by its slope, at most 1.1 at these circuits.
-    double reference_grid_bound(const Circuit& c, double input, double excursion)
-    {
-        const double bias = std::fabs(c.cathode_bias);
-        return 1.1 * 16.0 * kUDouble * (std::fabs(bias + excursion) + std::fabs(bias + input) + bias);
-    }
-
-    // The float solve rounds the source voltage, the grid voltage and the residual's divider terms once each, like the bisection, at u_float: 8 u (|bias| + |input| + |grid|) volts at the grid.
-    double float_grid_bound(const Circuit& c, double input, double excursion)
-    {
-        const double bias = std::fabs(c.cathode_bias);
-        return 8.0 * kU * (bias + std::fabs(input) + std::fabs(c.cathode_bias + excursion));
-    }
-
-    // Newton on the node equation f, convex and increasing, satisfies e(k+1) <= C e(k)^2 with C = max f'' / (2 min f'), f'' = scale sigma'(x) / transition^2 on the interval from the warm start (the bias) to the root and min f' = 1 / Rs + 1 / Rg. Four iterations from e0 leave (C e0)^16 / C; a C e0 of 1 or more makes the derivation void, and the bound is NaN so the check fails.
-    double newton_bound(const Circuit& c, double excursion)
-    {
-        const double transition = c.law.transition_volts;
-        const double left = std::min(0.0, excursion) + c.cathode_bias;
-        const double right = std::max(0.0, excursion) + c.cathode_bias;
-        double sigma_slope = 0.25;
-        if (c.law.threshold_volts < left || c.law.threshold_volts > right)
-        {
-            const double nearest = c.law.threshold_volts > right ? right : left;
-            const double x = std::fabs(nearest - c.law.threshold_volts) / transition;
-            sigma_slope = std::exp(-x) / ((1.0 + std::exp(-x)) * (1.0 + std::exp(-x)));
-        }
-        const double ratio = c.law.scale_amps * sigma_slope / (transition * transition) /
-                             (2.0 * (1.0 / c.source_resistance + 1.0 / c.grid_leak_resistance));
-        const double scaled = ratio * std::fabs(excursion);
-        return scaled >= 1.0 ? std::numeric_limits<double>::quiet_NaN()
-                             : std::pow(scaled, 16.0) / ratio;
-    }
-
-    /// @brief The error in volts of the stage's grid for a DC input: reference, float rounding and Newton.
-    double grid_error(const Circuit& c, double input)
-    {
-        const double excursion = reference_excursion(c, input);
-        return reference_grid_bound(c, input, excursion) + float_grid_bound(c, input, excursion) +
-               newton_bound(c, excursion);
-    }
-
     // The plate is the grid error times the gain (the bound's slope is at most 1) plus 4 u |plate| for the tanh, the product and the cast.
     double plate_error(const Circuit& c, double input)
     {
@@ -215,7 +130,8 @@ namespace
     double table_slope_bound(const Circuit& c)
     {
         const double h = largest_headroom(c);
-        const double linear_slope = 1.0 + static_cast<double>(c.source_resistance) / c.grid_leak_resistance;
+        const double linear_slope =
+            1.0 + static_cast<double>(c.source_resistance) / c.grid_leak_resistance;
         return h * (linear_slope / (262144.0 * 62.4) + conduction_slope(c) / (4096.0 * 62.4 * 4.0));
     }
 
@@ -223,7 +139,8 @@ namespace
     double table_value_bound(const Circuit& c)
     {
         const double h = largest_headroom(c);
-        const double linear_slope = 1.0 + static_cast<double>(c.source_resistance) / c.grid_leak_resistance;
+        const double linear_slope =
+            1.0 + static_cast<double>(c.source_resistance) / c.grid_leak_resistance;
         return linear_slope * h * h / (16777216.0 * 192.0 * c.gain) +
                c.law.transition_volts * conduction_slope(c) * h / (65536.0 * 192.0);
     }
@@ -272,20 +189,19 @@ namespace
         return row_name(info.param);
     }
 
-    const InputRow kNormanInputs[] = {{"BelowTheKnee", 0.1}, {"OnTheKnee", 1.5}, {"PastTheKnee", 3.0}, {"WellPastTheKnee", 8.0}};
-
     const InputRow kSwingInputs[] = {{"TowardTheSupply", -10.0}, {"TowardTheBottom", 10.0}};
 
-    const InputRow kMapInputs[] = {{"MinusThirty", -30.0}, {"MinusThree", -3.0}, {"MinusOneTenth", -0.1},
-                                   {"OneTenth", 0.1},      {"OnePointFive", 1.5}, {"Two", 2.0},
-                                   {"TwoPointFive", 2.5},  {"Three", 3.0},        {"Eight", 8.0},
-                                   {"Thirty", 30.0}};
+    const InputRow kMapInputs[] = {
+        {"MinusThirty", -30.0}, {"MinusThree", -3.0}, {"MinusOneTenth", -0.1}, {"OneTenth", 0.1},
+        {"OnePointFive", 1.5},  {"Two", 2.0},         {"TwoPointFive", 2.5},   {"Three", 3.0},
+        {"Eight", 8.0},         {"Thirty", 30.0}};
 
     const KneeRow kSlopeRows[] = {
-        {"JmcMinusForty", &K_JMC, -40.0}, {"JmcMinusFive", &K_JMC, -5.0}, {"JmcAtTheKnee", &K_JMC, 0.0},
-        {"JmcPlusFive", &K_JMC, 5.0},     {"JmcPlusForty", &K_JMC, 40.0},  {"El34MinusForty", &K_EL34, -40.0},
-        {"El34MinusFive", &K_EL34, -5.0}, {"El34AtTheKnee", &K_EL34, 0.0}, {"El34PlusFive", &K_EL34, 5.0},
-        {"El34PlusForty", &K_EL34, 40.0},
+        {"JmcMinusForty", &K_JMC, -40.0}, {"JmcMinusFive", &K_JMC, -5.0},
+        {"JmcAtTheKnee", &K_JMC, 0.0},    {"JmcPlusFive", &K_JMC, 5.0},
+        {"JmcPlusForty", &K_JMC, 40.0},   {"El34MinusForty", &K_EL34, -40.0},
+        {"El34MinusFive", &K_EL34, -5.0}, {"El34AtTheKnee", &K_EL34, 0.0},
+        {"El34PlusFive", &K_EL34, 5.0},   {"El34PlusForty", &K_EL34, 40.0},
     };
 
     const KneeRow kBetweenKnotRows[] = {
@@ -294,10 +210,8 @@ namespace
     };
 
     const IntervalRow kIntervals[] = {
-        {"InsideTheKnee", -1.0, 1.0},
-        {"AcrossTheKnee", 0.0, 6.0},
-        {"AcrossBothCeilings", -2.0, 4.0},
-        {"WholeRange", -30.0, 30.0},
+        {"InsideTheKnee", -1.0, 1.0},      {"AcrossTheKnee", 0.0, 6.0},
+        {"AcrossBothCeilings", -2.0, 4.0}, {"WholeRange", -30.0, 30.0},
         {"NarrowPastTheKnee", 4.0, 4.01},
     };
 
@@ -339,11 +253,11 @@ namespace
             const float produced = stage.process_sample(input);
             const float reference =
                 antialiaser.process(static_cast<float>(reference_excursion(K_JMC, input)));
-            const double bound =
-                2.0 * (largest_headroom(K_JMC) + 1.1 * std::fabs(reference)) *
-                    grid_error(K_JMC, input) / 0.5 +
-                4.0 * kU * std::fabs(reference);
-            EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_error(produced, reference, bound)))
+            const double bound = 2.0 * (largest_headroom(K_JMC) + 1.1 * std::fabs(reference)) *
+                                     grid_error(K_JMC, input) / 0.5 +
+                                 4.0 * kU * std::fabs(reference);
+            EXPECT_TRUE(
+                TestSupport::is_within(TestSupport::measure_error(produced, reference, bound)))
                 << "input " << input;
         }
     }
@@ -358,11 +272,13 @@ namespace
     }
 
     /// @brief The antialiaser's second output for a pair of inputs that differ by @p difference, after a reset.
-    double second_output(SushiDSP::AntiderivativeAntialiaser& antialiaser, double base, double difference)
+    double second_output(SushiDSP::AntiderivativeAntialiaser& antialiaser, double base,
+                         double difference)
     {
         antialiaser.reset();
         antialiaser.process(static_cast<float>(reference_excursion(K_JMC, base)));
-        return antialiaser.process(static_cast<float>(reference_excursion(K_JMC, base + difference)));
+        return antialiaser.process(
+            static_cast<float>(reference_excursion(K_JMC, base + difference)));
     }
 } // namespace
 
@@ -374,8 +290,8 @@ TEST(Small_TriodeStage, TriodeStageSettlesToOneOutputForConstantInput)
     const float first = stage.process_sample(0.1f);
     const float second = stage.process_sample(0.1f);
 
-    EXPECT_TRUE(TestSupport::is_within(
-        TestSupport::measure_error(first, second, plate_error(K_JMC, 0.1))));
+    EXPECT_TRUE(
+        TestSupport::is_within(TestSupport::measure_error(first, second, plate_error(K_JMC, 0.1))));
 }
 
 TEST(Small_TriodeStage, TriodeStageIsInvertingForSmallSignal)
@@ -383,38 +299,6 @@ TEST(Small_TriodeStage, TriodeStageIsInvertingForSmallSignal)
     SushiDSP::TriodeStage stage = make_stage();
     EXPECT_LT(settled_plate(stage, 0.05f), 0.0f);
 }
-
-TEST(Small_TriodeStage, TriodeStageGridFollowsTheSourceDividerBelowTheCathode)
-{
-    // 3 V in is 2.9703 V of grid excursion. See tests/foundation/circuits/stages/test_triode_stage/README.md.
-    SushiDSP::TriodeStage stage = make_stage();
-    static_cast<void>(settled_plate(stage, -3.0f));
-    const double expected = 3.0 * divider(K_JMC);
-    const double grid = K_JMC.cathode_bias - expected;
-    const double tail_volts = K_JMC.source_resistance * K_JMC.law.scale_amps *
-                              softplus((grid - K_JMC.law.threshold_volts) / K_JMC.law.transition_volts);
-
-    EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_error(
-        stage.peak_grid_excursion_volts(), expected, grid_error(K_JMC, -3.0) + tail_volts)));
-}
-
-class Small_TriodeStageNorman : public ::testing::TestWithParam<InputRow>
-{
-};
-
-TEST_P(Small_TriodeStageNorman, GridRootIsTheRootOfTheNormanNodeEquation)
-{
-    // The root is checked against an independent bisection. See tests/foundation/circuits/stages/test_triode_stage/README.md.
-    const double input = GetParam().input_volts;
-    SushiDSP::TriodeStage stage = make_stage();
-    static_cast<void>(settled_plate(stage, static_cast<float>(input)));
-
-    EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_error(
-        stage.peak_grid_excursion_volts(), std::fabs(reference_excursion(K_JMC, input)),
-        grid_error(K_JMC, input))));
-}
-
-INSTANTIATE_TEST_SUITE_P(Inputs, Small_TriodeStageNorman, ::testing::ValuesIn(kNormanInputs), name_of<InputRow>);
 
 TEST(Small_TriodeStage, TriodeStageResetReturnsToCathodeBiasWarmStart)
 {
@@ -446,7 +330,8 @@ TEST_P(Small_TriodeStageSwing, PlateSettlesToTheBoundedLinearAnswerInsideItsHead
     EXPECT_GT(plate, -K_JMC.swing.headroom_to_bottom_volts);
 }
 
-INSTANTIATE_TEST_SUITE_P(Sides, Small_TriodeStageSwing, ::testing::ValuesIn(kSwingInputs), name_of<InputRow>);
+INSTANTIATE_TEST_SUITE_P(Sides, Small_TriodeStageSwing, ::testing::ValuesIn(kSwingInputs),
+                         name_of<InputRow>);
 
 TEST(Small_TriodeStage, TriodeStageCutoffIsThePlateCeiling)
 {
@@ -470,39 +355,16 @@ TEST(Small_TriodeStage, TriodeStageSmallSignalGainIsUnchangedByThePlateSwing)
     const double linear = -K_JMC.gain * divider(K_JMC) * input;
     const double smallest = smallest_headroom(K_JMC);
     // tanh(z) differs from z by at most z^3 / 3, and the grid law adds a tail current of the knee's softplus below the cathode.
-    const double tail_volts = K_JMC.source_resistance * K_JMC.law.scale_amps *
-                              softplus((K_JMC.cathode_bias + input * divider(K_JMC) - K_JMC.law.threshold_volts) /
-                                       K_JMC.law.transition_volts);
-    const double bound = plate_error(K_JMC, input) + std::pow(std::fabs(linear), 3.0) / (3.0 * smallest * smallest) +
+    const double tail_volts =
+        K_JMC.source_resistance * K_JMC.law.scale_amps *
+        softplus((K_JMC.cathode_bias + input * divider(K_JMC) - K_JMC.law.threshold_volts) /
+                 K_JMC.law.transition_volts);
+    const double bound = plate_error(K_JMC, input) +
+                         std::pow(std::fabs(linear), 3.0) / (3.0 * smallest * smallest) +
                          K_JMC.gain * tail_volts;
 
-    EXPECT_TRUE(TestSupport::is_within(
-        TestSupport::measure_error(settled_plate(stage, static_cast<float>(input)), linear, bound)));
-}
-
-TEST(Small_TriodeStage, TriodeStagePeakGridExcursionKeepsTheLargestSinceReset)
-{
-    SushiDSP::TriodeStage stage = make_stage();
-    static_cast<void>(settled_plate(stage, -2.0f));
-    static_cast<void>(settled_plate(stage, -0.5f));
-    const double expected = 2.0 * divider(K_JMC);
-    const double grid = K_JMC.cathode_bias - expected;
-    const double tail_volts = K_JMC.source_resistance * K_JMC.law.scale_amps *
-                              softplus((grid - K_JMC.law.threshold_volts) / K_JMC.law.transition_volts);
-
     EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_error(
-        stage.peak_grid_excursion_volts(), expected, grid_error(K_JMC, -2.0) + tail_volts)));
-}
-
-TEST(Small_TriodeStage, TriodeStageResetClearsThePeakGridExcursion)
-{
-    SushiDSP::TriodeStage stage = make_stage();
-    static_cast<void>(settled_plate(stage, -2.0f));
-    ASSERT_GT(stage.peak_grid_excursion_volts(), 0.0f);
-
-    stage.reset();
-
-    EXPECT_EQ(stage.peak_grid_excursion_volts(), 0.0f);
+        settled_plate(stage, static_cast<float>(input)), linear, bound)));
 }
 
 TEST(Small_TriodeStage, TriodeStageGridLawIsTheTriode12AX7Model)
@@ -527,17 +389,20 @@ TEST_P(Small_TriodeStageInputMap, AntiderivativeAntialiaserInputMapInvertsTheGri
     const SushiDSP::AntiderivativeAntialiaser antialiaser = make_antialiaser();
     const double excursion = reference_excursion(K_JMC, input);
 
-    EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_error(
-        antialiaser.input_for_excursion(excursion), input, reference_grid_bound(K_JMC, input, excursion))));
+    EXPECT_TRUE(TestSupport::is_within(
+        TestSupport::measure_error(antialiaser.input_for_excursion(excursion), input,
+                                   reference_grid_bound(K_JMC, input, excursion))));
 }
 
-INSTANTIATE_TEST_SUITE_P(Inputs, Small_TriodeStageInputMap, ::testing::ValuesIn(kMapInputs), name_of<InputRow>);
+INSTANTIATE_TEST_SUITE_P(Inputs, Small_TriodeStageInputMap, ::testing::ValuesIn(kMapInputs),
+                         name_of<InputRow>);
 
 class Small_TriodeStageDerivative : public ::testing::TestWithParam<KneeRow>
 {
 };
 
-TEST_P(Small_TriodeStageDerivative, AntiderivativeAntialiaserAntiderivativeDifferentiatesBackToTheTransfer)
+TEST_P(Small_TriodeStageDerivative,
+       AntiderivativeAntialiaserAntiderivativeDifferentiatesBackToTheTransfer)
 {
     // dG/du equals bound(-gain u) times dg/du everywhere. See tests/foundation/circuits/stages/test_triode_stage/README.md.
     const Circuit& c = *GetParam().circuit;
@@ -553,29 +418,33 @@ TEST_P(Small_TriodeStageDerivative, AntiderivativeAntialiaserAntiderivativeDiffe
     // A centred difference truncates at delta^2 / 6 of the third derivative of G, here at most 4 * 0.77 gain^2 / H_min times the input slope; its rounding is 8 u_double over the two values of G, over 2 delta.
     const double values = std::fabs(antialiaser.antiderivative(excursion + K_DELTA)) +
                           std::fabs(antialiaser.antiderivative(excursion - K_DELTA));
-    const double numeric_bound = K_DELTA * K_DELTA / 6.0 * 4.0 * 0.77 * c.gain * c.gain / smallest_headroom(c) * input_slope +
+    const double numeric_bound = K_DELTA * K_DELTA / 6.0 * 4.0 * 0.77 * c.gain * c.gain /
+                                     smallest_headroom(c) * input_slope +
                                  8.0 * kUDouble * values / (2.0 * K_DELTA);
-    const double rounding_of_slope = largest_headroom(c) * 8.0 * kUDouble * 2.0 * std::fabs(excursion) / (2.0 * K_DELTA);
+    const double rounding_of_slope =
+        largest_headroom(c) * 8.0 * kUDouble * 2.0 * std::fabs(excursion) / (2.0 * K_DELTA);
     const double bound = numeric_bound + rounding_of_slope + table_slope_bound(c);
 
-    EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_error(
-        numeric_slope, plate_at(c, excursion) * input_slope, bound)))
+    EXPECT_TRUE(TestSupport::is_within(
+        TestSupport::measure_error(numeric_slope, plate_at(c, excursion) * input_slope, bound)))
         << "excursion " << excursion;
 }
 
-INSTANTIATE_TEST_SUITE_P(Knee, Small_TriodeStageDerivative, ::testing::ValuesIn(kSlopeRows), name_of<KneeRow>);
+INSTANTIATE_TEST_SUITE_P(Knee, Small_TriodeStageDerivative, ::testing::ValuesIn(kSlopeRows),
+                         name_of<KneeRow>);
 
 class Small_TriodeStageBetweenKnots : public ::testing::TestWithParam<KneeRow>
 {
 };
 
-TEST_P(Small_TriodeStageBetweenKnots, AntiderivativeAntialiaserTransferMatchesThePlateBoundBetweenKnots)
+TEST_P(Small_TriodeStageBetweenKnots,
+       AntiderivativeAntialiaserTransferMatchesThePlateBoundBetweenKnots)
 {
     // Between knots only the Hermite slope error remains. See tests/foundation/circuits/stages/test_triode_stage/README.md.
     const Circuit& c = *GetParam().circuit;
     const SushiDSP::AntiderivativeAntialiaser antialiaser = make_antialiaser(c);
-    const double half_step =
-        c.law.transition_volts / SushiDSP::AntiderivativeAntialiaser::K_INTERVALS_PER_TRANSITION / 2.0;
+    const double half_step = c.law.transition_volts /
+                             SushiDSP::AntiderivativeAntialiaser::K_INTERVALS_PER_TRANSITION / 2.0;
     const double excursion = knee(c) + GetParam().transitions * c.law.transition_volts + half_step;
 
     // The transfer is the table's slope over the input slope, which is at least 1.
@@ -583,13 +452,15 @@ TEST_P(Small_TriodeStageBetweenKnots, AntiderivativeAntialiaserTransferMatchesTh
         antialiaser.transfer(excursion), plate_at(c, excursion), table_slope_bound(c))));
 }
 
-INSTANTIATE_TEST_SUITE_P(Knee, Small_TriodeStageBetweenKnots, ::testing::ValuesIn(kBetweenKnotRows), name_of<KneeRow>);
+INSTANTIATE_TEST_SUITE_P(Knee, Small_TriodeStageBetweenKnots, ::testing::ValuesIn(kBetweenKnotRows),
+                         name_of<KneeRow>);
 
 class Small_TriodeStageDividedDifference : public ::testing::TestWithParam<IntervalRow>
 {
 };
 
-TEST_P(Small_TriodeStageDividedDifference, AntiderivativeAntialiaserDividedDifferenceIsTheMeanOfTheCompositeTransfer)
+TEST_P(Small_TriodeStageDividedDifference,
+       AntiderivativeAntialiaserDividedDifferenceIsTheMeanOfTheCompositeTransfer)
 {
     // The divided difference of G is the mean transfer. See tests/foundation/circuits/stages/test_triode_stage/README.md.
     const IntervalRow& interval = GetParam();
@@ -599,7 +470,8 @@ TEST_P(Small_TriodeStageDividedDifference, AntiderivativeAntialiaserDividedDiffe
     const double input_difference = antialiaser.input_for_excursion(high_excursion) -
                                     antialiaser.input_for_excursion(low_excursion);
     const double divided_difference =
-        (antialiaser.antiderivative(high_excursion) - antialiaser.antiderivative(low_excursion)) / input_difference;
+        (antialiaser.antiderivative(high_excursion) - antialiaser.antiderivative(low_excursion)) /
+        input_difference;
     constexpr int K_PANELS = 20000;
     const double step = (interval.high - interval.low) / K_PANELS;
     double sum = composite_transfer(K_JMC, interval.low) + composite_transfer(K_JMC, interval.high);
@@ -612,15 +484,16 @@ TEST_P(Small_TriodeStageDividedDifference, AntiderivativeAntialiaserDividedDiffe
     const double simpson_bound = std::pow(step, 4.0) / 180.0 * largest_headroom(K_JMC) /
                                  std::pow(K_JMC.law.transition_volts, 4.0);
     const double table_bound = 2.0 * table_value_bound(K_JMC) / std::fabs(input_difference);
-    const double grid_bound = K_JMC.gain * (reference_grid_bound(K_JMC, interval.low, low_excursion) +
-                                            reference_grid_bound(K_JMC, interval.high, high_excursion));
+    const double grid_bound =
+        K_JMC.gain * (reference_grid_bound(K_JMC, interval.low, low_excursion) +
+                      reference_grid_bound(K_JMC, interval.high, high_excursion));
 
-    EXPECT_TRUE(TestSupport::is_within(
-        TestSupport::measure_error(divided_difference, mean, simpson_bound + table_bound + grid_bound)));
+    EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_error(
+        divided_difference, mean, simpson_bound + table_bound + grid_bound)));
 }
 
-INSTANTIATE_TEST_SUITE_P(Intervals, Small_TriodeStageDividedDifference, ::testing::ValuesIn(kIntervals),
-                         name_of<IntervalRow>);
+INSTANTIATE_TEST_SUITE_P(Intervals, Small_TriodeStageDividedDifference,
+                         ::testing::ValuesIn(kIntervals), name_of<IntervalRow>);
 
 TEST(Small_TriodeStage, AntiderivativeAntialiaserRepeatedExcursionReturnsThePlateBound)
 {
@@ -632,8 +505,8 @@ TEST(Small_TriodeStage, AntiderivativeAntialiaserRepeatedExcursionReturnsThePlat
     antialiaser.process(excursion);
     const float second = antialiaser.process(excursion);
 
-    EXPECT_TRUE(TestSupport::is_within(
-        TestSupport::measure_error(second, plate, table_slope_bound(K_JMC) + kU * std::fabs(plate))));
+    EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_error(
+        second, plate, table_slope_bound(K_JMC) + kU * std::fabs(plate))));
 }
 
 TEST(Small_TriodeStage, AntiderivativeAntialiaserSamplesOneUlpApartReturnThePlateBound)
@@ -684,6 +557,13 @@ TEST(Small_TriodeStage, TriodeStageHandsOverTheNewtonSolvesItRan)
     stage.take_newton_tally(tally);
 
     EXPECT_GT(tally.solves, 0U);
+}
+
+TEST(Small_TriodeStage, EverySolveOfAHardDrivenGridReachesItsRoot)
+{
+    SushiDSP::TriodeStage stage = make_stage(K_V5A);
+
+    EXPECT_EQ(TestSupport::newton_caps_under_overload(stage), 0U);
 }
 
 TEST(Small_TriodeStage, TriodeStageClearsItsNewtonSolvesOnceItHandsThemOver)

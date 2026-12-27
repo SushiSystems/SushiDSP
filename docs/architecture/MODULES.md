@@ -16,7 +16,7 @@ No product links a module marked for tests or benchmarks.
 | Module | What it is |
 | --- | --- |
 | [`audio_format`](../../modules/foundation/audio_format/README.md) | Hardware sample formats and device channel selection |
-| [`circuits`](../../modules/foundation/circuits/README.md) | Tone stacks, the equaliser, feedback, the clamp, the tube stages and the device models |
+| [`circuits`](../../modules/foundation/circuits/README.md) | Tone stacks, the equaliser, feedback, the clamp, the tube stages, the device models and the bench gear is built on |
 | [`core`](../../modules/foundation/core/README.md) | The node and device interfaces, `RigGraph`, the real-time slots, the buffer pool and the interfaces of gear a person can change |
 | [`device`](../../modules/foundation/device/README.md) | The ASIO and SDL2 audio devices |
 | [`io`](../../modules/foundation/io/README.md) | Impulse responses, WAV files, SHA-256 and Base64 |

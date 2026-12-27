@@ -31,6 +31,7 @@
 
 #include <SushiDSP/foundation/math/newton_raphson_solver.hpp>
 #include <SushiDSP/foundation/circuits/stages/antiderivative_antialiaser.hpp>
+#include <SushiDSP/foundation/circuits/stages/conducting_grid.hpp>
 #include <SushiDSP/foundation/circuits/stages/grid_conduction_law.hpp>
 #include <SushiDSP/foundation/circuits/stages/plate_swing.hpp>
 #include <SushiDSP/foundation/circuits/stages/power_tube_presets.hpp>
@@ -76,37 +77,10 @@ namespace SushiDSP
             void reset();
 
         private:
-            /// @brief Reports whether a warm start sitting on one of the grid bounds is already the
-            /// solve's result, which the residual's sign there decides without the exponential.
-            /// @param grid_voltage The warm start, the previous sample's root.
-            /// @param source_voltage The cathode bias plus this sample's input.
-            bool root_stays_on_bound(float grid_voltage, float source_voltage) const;
-
-            /// @brief Effective source resistance feeding the grid, in ohms.
-            float source_resistance_;
-
-            /// @brief The grid-leak resistance to the bias supply, in ohms.
-            float grid_leak_resistance_;
-
-            /// @brief The grid's resting voltage relative to the cathode, in volts.
-            float cathode_bias_;
-
-            /// @brief The grid-current law the node equation carries.
-            GridConductionLaw grid_conduction_;
-
-            /// @brief The grid voltage below which the plate tanh has saturated toward the supply.
-            float cutoff_grid_limit_;
-
-            /// @brief The grid voltage above which the plate tanh has saturated toward the bottom.
-            float conduction_grid_limit_;
-
-            /// @brief The previous sample's grid voltage, the solver's warm start.
-            float previous_grid_voltage_;
+            /// @brief The grid node.
+            ConductingGrid grid_;
 
             /// @brief The antialiaser of the composite grid-and-plate transfer.
             AntiderivativeAntialiaser antialiaser_;
-
-            /// @brief The Newton solves run since the last take_newton_tally().
-            NewtonRaphsonSolver::Tally newton_tally_;
     };
 } // namespace SushiDSP

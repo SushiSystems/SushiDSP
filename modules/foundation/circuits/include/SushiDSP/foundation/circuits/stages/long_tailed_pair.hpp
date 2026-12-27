@@ -32,6 +32,7 @@
 #include <SushiDSP/foundation/circuits/stages/grid_conduction_law.hpp>
 #include <SushiDSP/foundation/circuits/stages/plate_swing.hpp>
 #include <SushiDSP/foundation/circuits/stages/triode_stage.hpp>
+#include <SushiDSP/foundation/math/newton_raphson_solver.hpp>
 
 namespace SushiDSP
 {
@@ -100,8 +101,8 @@ namespace SushiDSP
                 return cathode_coupling_;
             }
 
-            /// @brief Returns the larger |Vg - Vk| either half has reached since the last reset().
-            float peak_grid_excursion_volts() const;
+            /// @brief Adds both halves' Newton solves since the last call to @p into. Audio thread.
+            void take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept;
 
             /// @brief Resets both halves.
             void reset();

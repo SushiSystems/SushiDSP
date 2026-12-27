@@ -29,7 +29,6 @@
 
 #include <SushiDSP/foundation/circuits/stages/long_tailed_pair.hpp>
 
-#include <algorithm>
 #include <cassert>
 
 namespace SushiDSP
@@ -83,9 +82,10 @@ namespace SushiDSP
                       half_b_.process_sample(grid_b - cathode)};
     }
 
-    float LongTailedPair::peak_grid_excursion_volts() const
+    void LongTailedPair::take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
     {
-        return std::max(half_a_.peak_grid_excursion_volts(), half_b_.peak_grid_excursion_volts());
+        half_a_.take_newton_tally(into);
+        half_b_.take_newton_tally(into);
     }
 
     void LongTailedPair::reset()
