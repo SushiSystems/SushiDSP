@@ -99,6 +99,7 @@ The converted HRTF file, the fonts and the two fixtures stay under the licences 
 | --- | --- | --- | --- |
 | TD808 tone and level stage, traced | `docs/reference/spice/td_tone/td_tone.asc` | ElectroSmash's tone and volume schematic; R.G. Keen's article on the circuit (geofex.com) | unverified |
 | Mark IIK component values | `modules/nodes/mark2k/` | jrb32's trace of a chassis; a 1983 factory drawing | unverified |
+| Dual and Triple Rektifier component values | `modules/nodes/rektifier/` | the factory schematic of the three-channel Dual, as el34world.com hosts it | unverified |
 | Mark VK component values | `modules/nodes/mark5k/` | the factory schematic, as el34world.com hosts it | unverified |
 | JMC 90 component values | `modules/nodes/jmc90/` | the maker's sheets JMP52-02 issue 11 and 4100-60-02 issue 14, as drtube.com hosts them | unverified |
 | JMC 80 Low input | `modules/nodes/jmc80/source/jmc80_low_input.cpp` | the maker's 2203 sheet, as drtube.com hosts it | unverified |
