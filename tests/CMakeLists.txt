@@ -648,6 +648,7 @@ add_executable(sushidsp_tests
     nodes/triple_krown/test_triple_krown/test_behaviour.cpp
     nodes/triple_krown/test_triple_krown/test_profile.cpp
     nodes/noise_gate/test_noise_gate.cpp
+    nodes/pitch_shifter/test_pitch_shifter.cpp
 
     # --- Regression ---
     nodes/dt3/test_dt3_delay/test_output.cpp
@@ -688,6 +689,7 @@ target_link_libraries(sushidsp_tests PRIVATE
     SushiDSP::rektifier
     SushiDSP::triple_krown
     SushiDSP::noise_gate
+    SushiDSP::pitch_shifter
     SushiDSP::dt3
     SushiDSP::program_eq
     SushiDSP::fet_limiter
@@ -963,6 +965,7 @@ add_executable(sushidsp_bench
     nodes/mark5k/benchmark_mark5k.cpp
     nodes/rektifier/benchmark_rektifier.cpp
     nodes/triple_krown/benchmark_triple_krown.cpp
+    nodes/pitch_shifter/benchmark_pitch_shifter.cpp
     nodes/room/benchmark_band_response_fit.cpp
     nodes/room/benchmark_binaural_decoder.cpp
     nodes/room/benchmark_early_reflection_renderer.cpp
@@ -985,6 +988,7 @@ target_link_libraries(sushidsp_bench PRIVATE
     SushiDSP::mark5k
     SushiDSP::rektifier
     SushiDSP::triple_krown
+    SushiDSP::pitch_shifter
     SushiDSP::capture
     SushiDSP::dt3
     SushiDSP::room

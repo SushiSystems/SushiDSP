@@ -55,6 +55,7 @@ No product links a module marked for tests or benchmarks.
 | [`program_eq`](../../modules/nodes/program_eq/README.md) | `sushidsp.program_eq` | Program EQ, a passive equalizer as a rack unit |
 | [`fet_limiter`](../../modules/nodes/fet_limiter/README.md) | `sushidsp.fet_limiter` | FET Limiter, a feedback limiter as a rack unit |
 | [`noise_gate`](../../modules/nodes/noise_gate/README.md) | `sushidsp.noise_gate` | Noise Gate pedal |
+| [`pitch_shifter`](../../modules/nodes/pitch_shifter/README.md) | `sushidsp.pitch_shifter` | Pitch Shifter pedal, an octave either way |
 | [`tubedreamer`](../../modules/nodes/tubedreamer/README.md) | `sushidsp.tubedreamer` | Tube Dreamer overdrive |
 
 ## `catalog`
