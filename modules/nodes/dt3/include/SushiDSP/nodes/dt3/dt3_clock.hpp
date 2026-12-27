@@ -72,9 +72,7 @@ namespace SushiDSP::dt3
 
             static constexpr double K_FAST_RATE_HZ = 82500.0;
             static constexpr double K_SLOW_RATE_HZ = 20000.0;
-            static constexpr double K_SLEW_RESISTANCE_OHMS = 22000.0;       // R56
-            static constexpr double K_SLEW_CAPACITANCE_FARADS = 2.7e-8;     // C52 0.027 uF
-            static constexpr double K_SLEW_TIME_CONSTANT_SECONDS = 5.94e-4; // 22k * 0.027u
+            static constexpr double K_SLEW_TIME_CONSTANT_SECONDS = 5.94e-4; // R56 22k * C52 0.027u
             static constexpr float K_SLEW_TIME_CONSTANT_MS = 0.594f;
 
         private:
