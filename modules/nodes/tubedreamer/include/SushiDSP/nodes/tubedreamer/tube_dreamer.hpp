@@ -34,8 +34,11 @@
 #include <memory>
 #include <vector>
 
+#include <SushiDSP/foundation/circuits/amplifier/gear_bench.hpp>
+#include <SushiDSP/foundation/circuits/amplifier/program_slot.hpp>
 #include <SushiDSP/foundation/core/calibration.hpp>
 #include <SushiDSP/foundation/core/audio_node.hpp>
+#include <SushiDSP/foundation/core/bench_built_gear.hpp>
 #include <SushiDSP/foundation/core/node_descriptor.hpp>
 #include <SushiDSP/foundation/core/parameter_table.hpp>
 #include <SushiDSP/foundation/math/oversampler.hpp>
@@ -46,7 +49,7 @@ namespace SushiDSP
 {
     /// @brief The Tube Dreamer overdrive pedal: the td_clip and td_tone DK blocks cascaded
     /// inside one 4x-oversampled region, then output level. Exposes tube_dreamer_descriptor().
-    class TubeDreamer : public AudioNode
+    class TubeDreamer : public AudioNode, public BenchBuiltGear
     {
         public:
             /// @brief Constructs the pedal at its default knob positions; prepare() builds the blocks.
@@ -123,13 +126,18 @@ namespace SushiDSP
             /// nothing else.
             static constexpr float K_LEVEL_UNITY_GAIN = 0.6942987f;
 
-            /// @brief The endpoints of the drive rheostat in tube_dreamer_circuits.hpp: the feedback
-            /// resistance the clip block presents at Drive 0 and at Drive 1. Public so a host or a
-            /// test can read what the Drive knob's ends mean in ohms without opening the netlist.
-            static constexpr float K_MIN_FEEDBACK_RESISTANCE = 51000.0f;
-            static constexpr float K_MAX_FEEDBACK_RESISTANCE = 551000.0f;
-
         private:
+            /// @brief Builds both circuits and the sockets' programs on a bench. Control thread.
+            /// @throws std::runtime_error When a circuit cannot be derived at the rate.
+            void build_circuits(GearBench& bench);
+
+            /// @brief Renders the clip stage, or the program in its place, into clipped_volts_.
+            void render_clip(const PanelValues& panel, const float* input, std::uint32_t samples);
+
+            /// @brief Renders the tone stage, or the program in its place, from clipped_volts_ into
+            /// oversampled_.
+            void render_tone(const PanelValues& panel, std::uint32_t samples);
+
             double sample_rate_ = 48000.0;
 
             SmoothedParameter drive_{0.5f};
@@ -150,7 +158,15 @@ namespace SushiDSP
 
             std::unique_ptr<Oversampler4x> oversampler_;
             std::vector<float> oversampled_scratch_;
-            std::vector<float> clipped_scratch_;
+
+            /// @brief The oversampled signal between and behind the circuits, in volts.
+            std::vector<float> oversampled_;
+
+            /// @brief The clip stage's output, in volts.
+            std::vector<double> clipped_volts_;
+
+            /// @brief The programs before the pedal, in place of its two circuits, and behind it.
+            ProgramSlot input_program_, clip_program_, tone_program_, output_program_;
     };
 
     /// @brief The Tube Dreamer's product registration entry point.

@@ -2,11 +2,10 @@
 
 One `AudioNode`, mono in and mono out, registered as `sushidsp.tubedreamer` with four
 parameters: drive, tone, level, input trim.
-[`docs/design/SUSHIDSP/TUBE_DREAMER.md`](../../../docs/design/SUSHIDSP/TUBE_DREAMER.md) describes it as an input buffer
-stage, an op-amp soft-clipping stage with a diode feedback pair, and a passive tone/output
-stage, all via WDF/DK-method on the same solver as JMC 80 (§4.5); as built, the pedal runs at
-4x oversampling, not the 8x the spec names, and this file records that discrepancy rather than
-repeating the spec's figure as fact. This file records what the code in this directory does.
+It is an op-amp soft-clipping stage with a diode pair in its feedback and a passive tone network, both
+solved by the DK method at 4x oversampling.
+[`docs/design/SUSHIDSP/TUBE_DREAMER.md`](../../../docs/design/SUSHIDSP/TUBE_DREAMER.md) holds the design;
+this file records what the code in this directory does.
 
 ## The two DK blocks
 
@@ -29,9 +28,8 @@ and cleared, along with both DK blocks, in `reset()`.
 
 - `K_LEVEL_UNITY_GAIN = 0.6942987f`, the Level knob's 0 dB gain, measured against the 4x DK chain
   directly: a −12 dBFS 82 Hz sine measures −7.94 dBFS through the chain at this setting.
-- `K_MIN_FEEDBACK_RESISTANCE = 51000.0f` / `K_MAX_FEEDBACK_RESISTANCE = 551000.0f`, the Drive
-  rheostat's endpoints in ohms, exposed publicly so a host or test can read what the knob's ends
-  mean without opening the netlist.
+- The Drive rheostat runs from 51 kΩ to 551 kΩ: `K_FEEDBACK_FIXED_OHMS` alone, and with the whole of
+  `K_DRIVE_POT_OHMS`.
 
 ## Latency
 
@@ -53,9 +51,7 @@ is handed the port per sample and does not own it, so `DkCircuit::reset()` canno
 
 ## Dependencies
 
-Links only `SushiDSP::sushi_dsp` (`modules/nodes/tubedreamer/CMakeLists.txt`), this is the phase 4
-product the design spec uses to validate the shared DK solver core before JMC 80 (§9, phase 4), as
-the simpler single-nonlinear-stage circuit.
+Links `circuits`, `core`, `log`, `math` and `profile` of the foundation tier, and no other product.
 
 ## Implementation notes
 
@@ -140,6 +136,18 @@ clip circuit's solves, non-converged solves, NaN fallbacks and worst iteration c
 counters `solver.solves`, `solver.non_converged`, `solver.nan_fallback` and
 `solver.worst_iterations`, then clears the circuit's statistics. The statistics are plain
 integers the audio thread writes, so the flush runs on that thread.
+
+## Parts and sockets
+
+The pedal implements `ModifiableGear`. Its parts are the components of the two DK blocks and the two diodes,
+one choice each, so a pair may be uneven. A 1.0 of a program is the pedal's full-scale voltage.
+
+| Socket | Takes the place of |
+| --- | --- |
+| `input` | Nothing; in front of the clipping stage |
+| `clipping` | The clipping stage, with Drive |
+| `tone` | The tone stage, with Tone |
+| `output` | Nothing; behind the tone stage, in front of Level |
 
 ## Designs
 

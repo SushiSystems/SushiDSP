@@ -113,6 +113,33 @@ namespace SushiDSP::tube_dreamer_circuits
     /// node, and so a later phase can expose it without re-deriving the circuit.
     inline constexpr double K_LEVEL_POT_POSITION = 0.0;
 
+    /// @brief The clip stage's parts, the reference's by default.
+    struct ClipComponents
+    {
+            double input_farads = K_INPUT_FARADS;               ///< Cin.
+            double input_leak_ohms = K_INPUT_LEAK_OHMS;         ///< Rin.
+            double feedback_fixed_ohms = K_FEEDBACK_FIXED_OHMS; ///< Rf's fixed part.
+            double drive_pot_ohms = K_DRIVE_POT_OHMS;           ///< Rf's Drive part.
+            double feedback_farads = K_FEEDBACK_FARADS;         ///< Cf.
+            double ground_leg_ohms = K_GROUND_LEG_OHMS;         ///< Rg.
+            double ground_leg_farads = K_GROUND_LEG_FARADS;     ///< Cg.
+    };
+
+    /// @brief The tone stage's parts, the reference's by default.
+    struct ToneComponents
+    {
+            double input_series_ohms = K_INPUT_SERIES_OHMS;   ///< R7.
+            double input_shunt_farads = K_INPUT_SHUNT_FARADS; ///< C5.
+            double bias_return_ohms = K_BIAS_RETURN_OHMS;     ///< R9.
+            double tone_pot_ohms = K_TONE_POT_OHMS;           ///< The tone pot.
+            double tone_leg_farads = K_TONE_LEG_FARADS;       ///< C6.
+            double tone_leg_ohms = K_TONE_LEG_OHMS;           ///< R8.
+            double feedback_ohms = K_FEEDBACK_OHMS;           ///< R11.
+            double output_farads = K_OUTPUT_FARADS;           ///< C7.
+            double output_series_ohms = K_OUTPUT_SERIES_OHMS; ///< R12.
+            double level_pot_ohms = K_LEVEL_POT_OHMS;         ///< The level pot.
+    };
+
     using ClipNetlist = dk::DkNetlist<3, 2, 1, 1>;
     using ClipCircuit = dk::DkCircuit<3, 2, 1, 1>;
     using ToneNetlist = dk::DkNetlist<3, 0, 1, 1>;
@@ -127,7 +154,8 @@ namespace SushiDSP::tube_dreamer_circuits
     /// antiparallel branch so an asymmetric pair stays a value change (spec phase 7 step 3).
     struct DiodePairPort
     {
-            SiliconDiode diode{};
+            SiliconDiode diode{};   ///< D1.
+            SiliconDiode reverse{}; ///< D2.
 
             /// @brief Evaluates both diode currents and the diagonal Jacobian at one port voltage.
             /// @param v Branch voltages in volts: v[0] across D1, v[1] across D2.
@@ -137,7 +165,7 @@ namespace SushiDSP::tube_dreamer_circuits
                                        std::array<std::array<double, 2>, 2>& j) const
             {
                 diode.current_and_jacobian(v[0], i[0], j[0][0]);
-                diode.current_and_jacobian(v[1], i[1], j[1][1]);
+                reverse.current_and_jacobian(v[1], i[1], j[1][1]);
             }
     };
 
@@ -274,30 +302,31 @@ namespace SushiDSP::tube_dreamer_circuits
     /// summing junction, so the dead wiper-to-b section stamps nothing: both its terminals are
     /// the same node (phase 7 step 3 plan, ruling 2).
     /// @param netlist Receives the description; any previous contents are overwritten.
+    /// @param parts The components, the reference's by default.
     /// @return The drive rheostat's index, for DkCircuit::set_potentiometer.
-    inline std::size_t build_clip_block(ClipNetlist& netlist)
+    inline std::size_t build_clip_block(ClipNetlist& netlist, const ClipComponents& parts = {})
     {
         netlist = ClipNetlist{};
         netlist.node_count = kClipNodeFeedbackMiddle;
 
         netlist.voltage_source(kClipNodeSource, 0);
-        netlist.capacitor(kClipNodeSource, kClipNodeInput, K_INPUT_FARADS);
-        netlist.resistor(kClipNodeInput, 0, K_INPUT_LEAK_OHMS);
+        netlist.capacitor(kClipNodeSource, kClipNodeInput, parts.input_farads);
+        netlist.resistor(kClipNodeInput, 0, parts.input_leak_ohms);
 
-        netlist.resistor(kClipNodeOutput, kClipNodeFeedbackMiddle, K_FEEDBACK_FIXED_OHMS);
+        netlist.resistor(kClipNodeOutput, kClipNodeFeedbackMiddle, parts.feedback_fixed_ohms);
         netlist.capacitor(kClipNodeOutput, kClipNodeInverting,
-                          K_FEEDBACK_FARADS + 2.0 * K_DIODE_JUNCTION_FARADS);
+                          parts.feedback_farads + 2.0 * K_DIODE_JUNCTION_FARADS);
         netlist.nonlinear(kClipNodeOutput, kClipNodeInverting);
         netlist.nonlinear(kClipNodeInverting, kClipNodeOutput);
 
-        netlist.resistor(kClipNodeInverting, kClipNodeGroundLeg, K_GROUND_LEG_OHMS);
-        netlist.capacitor(kClipNodeGroundLeg, 0, K_GROUND_LEG_FARADS);
+        netlist.resistor(kClipNodeInverting, kClipNodeGroundLeg, parts.ground_leg_ohms);
+        netlist.capacitor(kClipNodeGroundLeg, 0, parts.ground_leg_farads);
 
         netlist.nullor(kClipNodeInput, kClipNodeInverting, kClipNodeOutput, 0);
         netlist.output(kClipNodeOutput, 0);
 
         return netlist.potentiometer(kClipNodeFeedbackMiddle, kClipNodeInverting,
-                                     kClipNodeInverting, K_DRIVE_POT_OHMS);
+                                     kClipNodeInverting, parts.drive_pot_ohms);
     }
 
     /// @brief The two wiper indices build_tone_block() hands back.
@@ -311,32 +340,33 @@ namespace SushiDSP::tube_dreamer_circuits
     ///
     /// The op-amp is non-inverting: the nullor senses the filter node against the inverting
     /// input and K_FEEDBACK_OHMS closes the loop, so the tone pot's inverting-side section and the
-    /// 220 nF / 220 Ohm leg are the stage's gain leg. Wiring it as a virtual-earth integrator
-    /// instead is the error the 2026-09-06 correction removed, which td_tone/README.md records.
+    /// 220 nF / 220 Ohm leg are the stage's gain leg.
     /// @param netlist Receives the description; any previous contents are overwritten.
     /// @return Both wiper indices, for DkCircuit::set_potentiometer.
-    inline TonePotentiometers build_tone_block(ToneNetlist& netlist)
+    inline TonePotentiometers build_tone_block(ToneNetlist& netlist,
+                                               const ToneComponents& parts = {})
     {
         netlist = ToneNetlist{};
         netlist.node_count = kToneNodeOutput;
 
         netlist.voltage_source(kToneNodeSource, 0);
-        netlist.resistor(kToneNodeSource, kToneNodeFilter, K_INPUT_SERIES_OHMS);
-        netlist.capacitor(kToneNodeFilter, 0, K_INPUT_SHUNT_FARADS);
-        netlist.resistor(kToneNodeFilter, 0, K_BIAS_RETURN_OHMS);
+        netlist.resistor(kToneNodeSource, kToneNodeFilter, parts.input_series_ohms);
+        netlist.capacitor(kToneNodeFilter, 0, parts.input_shunt_farads);
+        netlist.resistor(kToneNodeFilter, 0, parts.bias_return_ohms);
 
         TonePotentiometers pots;
         pots.tone = netlist.potentiometer(kToneNodeFilter, kToneNodeWiper, kToneNodeInverting,
-                                          K_TONE_POT_OHMS);
-        netlist.capacitor(kToneNodeWiper, kToneNodeLegMiddle, K_TONE_LEG_FARADS);
-        netlist.resistor(kToneNodeLegMiddle, 0, K_TONE_LEG_OHMS);
+                                          parts.tone_pot_ohms);
+        netlist.capacitor(kToneNodeWiper, kToneNodeLegMiddle, parts.tone_leg_farads);
+        netlist.resistor(kToneNodeLegMiddle, 0, parts.tone_leg_ohms);
 
-        netlist.resistor(kToneNodeInverting, kToneNodeStageOutput, K_FEEDBACK_OHMS);
+        netlist.resistor(kToneNodeInverting, kToneNodeStageOutput, parts.feedback_ohms);
         netlist.nullor(kToneNodeFilter, kToneNodeInverting, kToneNodeStageOutput, 0);
 
-        netlist.capacitor(kToneNodeStageOutput, kToneNodeOutputMiddle, K_OUTPUT_FARADS);
-        netlist.resistor(kToneNodeOutputMiddle, kToneNodeLevelTop, K_OUTPUT_SERIES_OHMS);
-        pots.level = netlist.potentiometer(kToneNodeLevelTop, kToneNodeOutput, 0, K_LEVEL_POT_OHMS);
+        netlist.capacitor(kToneNodeStageOutput, kToneNodeOutputMiddle, parts.output_farads);
+        netlist.resistor(kToneNodeOutputMiddle, kToneNodeLevelTop, parts.output_series_ohms);
+        pots.level =
+            netlist.potentiometer(kToneNodeLevelTop, kToneNodeOutput, 0, parts.level_pot_ohms);
         netlist.output(kToneNodeOutput, 0);
 
         return pots;

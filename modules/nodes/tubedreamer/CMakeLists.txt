@@ -5,6 +5,7 @@
 
 add_library(tubedreamer STATIC
     source/tube_dreamer.cpp
+    source/tube_dreamer_parts.cpp
 )
 add_library(SushiDSP::tubedreamer ALIAS tubedreamer)
 target_link_libraries(tubedreamer PUBLIC SushiDSP::sushi_dsp_circuits SushiDSP::sushi_dsp_core SushiDSP::sushi_dsp_log SushiDSP::sushi_dsp_math SushiDSP::sushi_dsp_profile)
