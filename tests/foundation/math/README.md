@@ -73,17 +73,16 @@ input has sqrt(N) less norm than the spectrum, so it adds log2(N) eta of ||x|| a
 A real cosine at bin k has N/2 at bins k and N - k and zero elsewhere. The float rounding of the
 input adds sqrt(N) u ||x|| to the bound.
 
-## `test_partitioned_convolution.cpp` and `test_streaming_convolution.cpp`
+## `test_partitioned_convolution.cpp`
 
-Both compare the float FFT convolution with the direct form in double precision. The bound is
+It compares the float FFT convolution with the direct form in double precision. The bound is
 `TestSupport::partitioned_block_error_bound` in `fft_error_bound.hpp`: per output block, the
 2-norm error is at most (3 r + (P + 2) u) times P times the largest input-block 2-norm times the
 largest impulse-response-slice l1 norm, where r is the relative bound of the 2N-point float FFT
 (`fft_relative_bound`) and P the partition count. The three r are the two forward transforms and
-the inverse; the (P + 2) u is the float sum of the P spectra and the overlap-add. The product error
+the inverse; the (P + 2) u is the float sum of the P spectra. The product error
 is taken against the larger spectrum, whose sup norm is at most the slice's l1 norm. A sample's
-error is at most its block's 2-norm error. The streaming test adds nothing to the bound: its
-re-blocking only copies samples.
+error is at most its block's 2-norm error.
 
 ## `test_newton_raphson_solver.cpp`
 

@@ -303,39 +303,21 @@ namespace SushiDSP::dk
                 }
 
                 // x[n] = A x[n-1] + B u[n] + C i[n]  (phase 7 step 2 plan, Per sample).
-                for (std::size_t row = 0; row < S; ++row)
-                {
-                    double accumulator = 0.0;
-                    for (std::size_t column = 0; column < S; ++column)
-                    {
-                        accumulator += matrix_a_[row][column] * state_[column];
-                    }
-                    for (std::size_t column = 0; column < I; ++column)
-                    {
-                        accumulator += matrix_b_[row][column] * inputs[column];
-                    }
-                    for (std::size_t column = 0; column < N; ++column)
-                    {
-                        accumulator += matrix_c_[row][column] * nonlinear_current_[column];
-                    }
-                    next_state_[row] = accumulator;
-                }
+                next_state_.fill(0.0);
+                accumulate_columns(state_columns_, state_);
+                accumulate_columns(input_columns_, inputs);
+                accumulate_columns(current_columns_, nonlinear_current_);
 
-                bool finite = true;
+                // Each comparison is false for a NaN, so a NaN passes the clamp and is counted.
+                std::size_t not_a_number = 0;
                 for (std::size_t row = 0; row < S; ++row)
                 {
-                    double value = next_state_[row];
-                    if (value > state_limit_)
-                    {
-                        value = state_limit_;
-                    }
-                    else if (value < -state_limit_)
-                    {
-                        value = -state_limit_;
-                    }
-                    state_[row] = value;
-                    finite = finite && std::isfinite(value);
+                    const double value = next_state_[row];
+                    const double capped = value > state_limit_ ? state_limit_ : value;
+                    state_[row] = capped < -state_limit_ ? -state_limit_ : capped;
+                    not_a_number += value != value ? 1 : 0;
                 }
+                bool finite = not_a_number == 0;
                 for (std::size_t row = 0; row < O; ++row)
                 {
                     finite = finite && std::isfinite(outputs[row]);
@@ -536,6 +518,21 @@ namespace SushiDSP::dk
                 }
             }
 
+            /// @brief Adds a matrix held by columns, times a vector, to the next state.
+            template <std::size_t Columns>
+            void accumulate_columns(const std::array<std::array<double, S>, Columns>& columns,
+                                    const std::array<double, Columns>& factors)
+            {
+                for (std::size_t column = 0; column < Columns; ++column)
+                {
+                    const double factor = factors[column];
+                    for (std::size_t row = 0; row < S; ++row)
+                    {
+                        next_state_[row] += columns[column][row] * factor;
+                    }
+                }
+            }
+
             double output_from_state(std::size_t row, const std::array<double, S>& state,
                                      const std::array<double, I>& inputs,
                                      bool include_current) const
@@ -672,19 +669,19 @@ namespace SushiDSP::dk
                     const double twice_gx = 2.0 * gx_[row];
                     for (std::size_t column = 0; column < S; ++column)
                     {
-                        matrix_a_[row][column] =
+                        state_columns_[column][row] =
                             twice_gx *
                             column_difference(reactive_left_[row], netlist_.reactive_[column]) *
                             netlist_.reactive_sign_[column];
                     }
-                    matrix_a_[row][row] -= netlist_.reactive_sign_[row];
+                    state_columns_[row][row] -= netlist_.reactive_sign_[row];
                     for (std::size_t column = 0; column < I; ++column)
                     {
-                        matrix_b_[row][column] = twice_gx * reactive_right_[row][column];
+                        input_columns_[column][row] = twice_gx * reactive_right_[row][column];
                     }
                     for (std::size_t column = 0; column < N; ++column)
                     {
-                        matrix_c_[row][column] =
+                        current_columns_[column][row] =
                             -twice_gx *
                             column_difference(reactive_left_[row], netlist_.nonlinear_[column]);
                     }
@@ -767,9 +764,10 @@ namespace SushiDSP::dk
 
             std::array<double, S> gx_{};
 
-            std::array<std::array<double, S>, S> matrix_a_{};
-            std::array<std::array<double, I>, S> matrix_b_{};
-            std::array<std::array<double, N>, S> matrix_c_{};
+            /// @brief A, B and C of the state update, each held by columns.
+            std::array<std::array<double, S>, S> state_columns_{};
+            std::array<std::array<double, S>, I> input_columns_{};
+            std::array<std::array<double, S>, N> current_columns_{};
             std::array<std::array<double, S>, N> matrix_d_{};
             std::array<std::array<double, I>, N> matrix_e_{};
             std::array<std::array<double, N>, N> matrix_f_{};

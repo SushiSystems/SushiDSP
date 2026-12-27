@@ -53,9 +53,9 @@ namespace SushiDSP
             /// @brief Names how a solve stopped.
             enum class Ending : std::uint8_t
             {
-                IterationCap, /**< Every allowed iteration ran and the last step still moved. */
+                IterationCap,  /**< Every allowed iteration ran and the last step still moved. */
                 NonFiniteStep, /**< A step was not finite; the last good iterate is returned. */
-                FixedPoint     /**< A step landed on the current iterate, the solve's convergence. */
+                FixedPoint /**< A step no longer than the settled step, the solve's convergence. */
             };
 
             /// @brief What a solve did, for a caller that counts its solves.
@@ -113,16 +113,16 @@ namespace SushiDSP
             /// @tparam JointFunction Any callable Evaluation(float) returning f(x) and f'(x) together; a
             /// template so that no call allocates (modules/foundation/math/README.md).
             /// @param initial_guess Starting point; the previous sample's solution is the intended one.
-            /// @param minimum_x Lower bound of the iterate; an exponential residual needs it finite.
-            /// @param maximum_x Upper bound the iterate is clamped to after every step.
-            /// @param report Receives the iteration count and the ending when not null.
+            /// @param minimum_x Lower bound of every iterate; an exponential residual needs it
+            /// finite.
+            /// @param settled_step The longest step that ends the solve, at the point it lands on.
             /// @return The converged root estimate. Always finite when the bounds are finite.
             template <typename JointFunction>
             static float solve_joint(JointFunction&& function, float initial_guess,
                                      std::uint32_t max_iterations = 4,
                                      float minimum_x = -std::numeric_limits<float>::infinity(),
                                      float maximum_x = std::numeric_limits<float>::infinity(),
-                                     Report* report = nullptr)
+                                     Report* report = nullptr, float settled_step = 0.0f)
             {
                 constexpr float minimum_derivative_magnitude = 1e-6f;
 
@@ -170,13 +170,14 @@ namespace SushiDSP
                     {
                         next = maximum_x;
                     }
-                    // A step onto the current iterate is a float fixed point (modules/foundation/math/README.md).
-                    if (next == x)
+                    // The error falls with the step's square (modules/foundation/math/README.md).
+                    const bool settled = std::abs(next - x) <= settled_step;
+                    x = next;
+                    if (settled)
                     {
                         ending = Ending::FixedPoint;
                         break;
                     }
-                    x = next;
                 }
                 if (report != nullptr)
                 {
@@ -187,7 +188,7 @@ namespace SushiDSP
             }
 
             /// @brief Finds the root from a residual and a derivative supplied as separate callables,
-            /// under the contract and arithmetic of solve_joint().
+            /// under the contract and arithmetic of solve_joint() with a settled step of 0.
             /// @tparam Residual Any callable float(float).
             /// @tparam Derivative Any callable float(float).
             /// @param minimum_x Lower clamp on the iterate.

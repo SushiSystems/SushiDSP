@@ -4,6 +4,8 @@
 
 - 2026-12-26 — tests: Fixed nine test files of `device`, `golden_compare` and `core` that no build named, so their cases never ran (`tests/CMakeLists.txt`).
 - 2026-12-26 — io: Added SHA-256 and Base64, and one `response_conditioning` for the loader and the cabinet (`sha256.hpp`, `base64.hpp`).
+- 2026-12-26 — math: Fixed the `newton_iteration_cap` warnings of hard-driven tubes: `solve_joint` takes a `settled_step`, and the plate-feedback stage brackets its root (`newton_raphson_solver.hpp`, `plate_feedback_triode_stage.cpp`).
+- 2026-12-26 — math: Cut the state update of `DkCircuit` by holding its matrices by columns: the Mark IIK from 5.85 to 5.28 us a sample (`dk_circuit.hpp`).
 - 2026-12-26 — tests: Fixed `sd bench` judging no checks file, as the build did not name the tests folder (`tests/CMakeLists.txt`).
 
 ## v0.4.2 — 2026-12-25

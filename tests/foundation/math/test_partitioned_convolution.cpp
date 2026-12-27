@@ -83,7 +83,8 @@ namespace
     }
 
     /// @brief Feeds the input through the convolution block by block and returns what it emitted.
-    std::vector<float> stream(SushiDSP::PartitionedConvolution& convolution, const std::vector<float>& input)
+    std::vector<float> stream(SushiDSP::PartitionedConvolution& convolution,
+                              const std::vector<float>& input)
     {
         std::vector<float> streamed;
         for (std::size_t position = 0; position < input.size(); position += K_PARTITION)
@@ -105,13 +106,15 @@ namespace
 
     /// @brief Returns the largest absolute difference between a stream and a reference over [begin, end).
     template <typename Reference>
-    double worst_difference(const std::vector<float>& streamed, const std::vector<Reference>& reference,
-                            std::size_t begin, std::size_t end)
+    double worst_difference(const std::vector<float>& streamed,
+                            const std::vector<Reference>& reference, std::size_t begin,
+                            std::size_t end)
     {
         double worst = 0.0;
         for (std::size_t i = begin; i < end; ++i)
         {
-            worst = std::max(worst, std::abs(static_cast<double>(streamed[i]) - static_cast<double>(reference[i])));
+            worst = std::max(worst, std::abs(static_cast<double>(streamed[i]) -
+                                             static_cast<double>(reference[i])));
         }
         return worst;
     }
@@ -125,11 +128,11 @@ namespace
 
             ImpulseRun()
             {
-                SushiDSP::PartitionedConvolution convolution(K_PARTITION, response.data(),
-                                                             static_cast<std::uint32_t>(response.size()));
+                SushiDSP::PartitionedConvolution convolution(
+                    K_PARTITION, response.data(), static_cast<std::uint32_t>(response.size()));
                 collected = stream(convolution, impulse_blocks());
-                bound = TestSupport::partitioned_block_error_bound(K_PARTITION, 2, 1.0,
-                                                                   TestSupport::largest_slice_l1(response, K_PARTITION));
+                bound = TestSupport::partitioned_block_error_bound(
+                    K_PARTITION, 2, 1.0, TestSupport::largest_slice_l1(response, K_PARTITION));
             }
     };
 
@@ -161,17 +164,22 @@ TEST(Small_PartitionedConvolution, ImpulseLeavesNothingAfterTheResponse)
     const ImpulseRun run;
 
     EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_error(
-        worst_difference(run.collected, std::vector<float>(run.collected.size(), 0.0f), run.response.size(),
-                         run.collected.size()),
+        worst_difference(run.collected, std::vector<float>(run.collected.size(), 0.0f),
+                         run.response.size(), run.collected.size()),
         0.0, run.bound)));
 }
 
 // The impulse response of 150 samples spans three partitions, the last one padded.
 TEST(Small_PartitionedConvolution, MatchesDirectConvolutionForWhiteNoise)
 {
-    const std::vector<float> response = [] {
+    const std::vector<float> response = []
+    {
         std::vector<float> h = noise(150, 12345u);
-        std::transform(h.begin(), h.end(), h.begin(), [](float value) { return value * 0.3f; });
+        std::transform(h.begin(), h.end(), h.begin(),
+                       [](float value)
+                       {
+                           return value * 0.3f;
+                       });
         return h;
     }();
     const std::vector<float> input = noise(K_PARTITION * 6, 54321u);
@@ -184,8 +192,8 @@ TEST(Small_PartitionedConvolution, MatchesDirectConvolutionForWhiteNoise)
     const double bound = TestSupport::partitioned_block_error_bound(
         K_PARTITION, 3, TestSupport::largest_block_norm(input, K_PARTITION),
         TestSupport::largest_slice_l1(response, K_PARTITION));
-    EXPECT_TRUE(TestSupport::is_within(
-        TestSupport::measure_error(worst_difference(streamed, reference, 0, streamed.size()), 0.0, bound)));
+    EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_error(
+        worst_difference(streamed, reference, 0, streamed.size()), 0.0, bound)));
 }
 
 TEST(Small_PartitionedConvolution, ResetClearsTheTail)
@@ -211,4 +219,11 @@ TEST(Small_PartitionedConvolution, ProcessPerformsNoHeapAllocation)
     trap.disarm();
 
     EXPECT_EQ(trap.count(), 0);
+}
+
+TEST(Small_PartitionedConvolution, PartitionSizeFollowsTheSampleRate)
+{
+    EXPECT_EQ(SushiDSP::PartitionedConvolution::partition_size_for(44100.0), 128u);
+    EXPECT_EQ(SushiDSP::PartitionedConvolution::partition_size_for(48000.0), 128u);
+    EXPECT_EQ(SushiDSP::PartitionedConvolution::partition_size_for(96000.0), 256u);
 }

@@ -260,8 +260,11 @@ add_executable(sushidsp_tests
     foundation/math/dk/test_damped_newton_solver.cpp
     foundation/math/test_oversampler.cpp
     foundation/spice_reference/test_spice_csv.cpp
+    foundation/math/test_input_spectra.cpp
     foundation/math/test_partitioned_convolution.cpp
     foundation/math/test_streaming_convolution.cpp
+    foundation/math/test_response_spectra.cpp
+    foundation/math/test_fractional_delay.cpp
     foundation/math/test_sinc_resampler.cpp
     foundation/math/compile_resampler_design.cpp
     foundation/math/test_resampler.cpp

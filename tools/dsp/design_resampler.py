@@ -207,8 +207,6 @@ def emit_design(out, measurements):
     out.write("    /// and one guard entry.\n")
     out.write(f"    inline constexpr std::uint32_t K_RESAMPLER_KERNEL_LENGTH "
               f"= {HALF_WIDTH * PHASES + 2}u;\n\n")
-    out.write("    /// @brief Cutoff of the prototype's ideal lowpass, in cycles per input sample.\n")
-    out.write(f"    inline constexpr float K_RESAMPLER_CUTOFF = {CUTOFF}f;\n\n")
     out.write("    /// @brief Edge of the band over which the passband ripple above is measured.\n")
     out.write(f"    inline constexpr float K_RESAMPLER_PASSBAND_EDGE = {PASSBAND_EDGE}f;\n\n")
     out.write("    /// @brief Worst stopband level measured on the oversampled kernel, in dB.\n")
@@ -231,7 +229,7 @@ def emit_kernel(out, kernel, measurements):
     out.write('#include <SushiDSP/foundation/math/resampler_design.hpp>\n\nnamespace SushiDSP\n{\n')
     out.write("    /// @brief Right wing of the even Kaiser-windowed sinc kernel: K_RESAMPLER_KERNEL[i]\n")
     out.write("    /// is h(i / K_RESAMPLER_PHASES_PER_ZERO_CROSSING) in input samples. Entry 0 is the peak,\n")
-    out.write("    /// which is 2*K_RESAMPLER_CUTOFF (the centre tap of a sub-Nyquist lowpass impulse\n")
+    out.write("    /// which is twice the cutoff (the centre tap of a sub-Nyquist lowpass impulse\n")
     out.write("    /// response), not 1.0 - the kernel is normalised on the polyphase DC sums, which\n")
     out.write("    /// are already ~1 for any cutoff below 0.5 and barely move the peak. The last two\n")
     out.write("    /// entries are the exact-zero endpoint and guard.\n")

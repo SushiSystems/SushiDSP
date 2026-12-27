@@ -6,7 +6,9 @@ Filters, FFT, convolution, resampling, oversampling and the scalar and nodal sol
 
 - `modules/foundation/math/include/SushiDSP/foundation/math/biquad.hpp`
 - `modules/foundation/math/include/SushiDSP/foundation/math/fft.hpp`
+- `modules/foundation/math/include/SushiDSP/foundation/math/fractional_delay.hpp`
 - `modules/foundation/math/include/SushiDSP/foundation/math/halfband_coefficients.hpp`
+- `modules/foundation/math/include/SushiDSP/foundation/math/input_spectra.hpp`
 - `modules/foundation/math/include/SushiDSP/foundation/math/newton_raphson_solver.hpp`
 - `modules/foundation/math/include/SushiDSP/foundation/math/oversampler.hpp`
 - `modules/foundation/math/include/SushiDSP/foundation/math/partitioned_convolution.hpp`
@@ -16,6 +18,7 @@ Filters, FFT, convolution, resampling, oversampling and the scalar and nodal sol
 - `modules/foundation/math/include/SushiDSP/foundation/math/smoothed_parameter.hpp`
 - `modules/foundation/math/include/SushiDSP/foundation/math/streaming_convolution.hpp`
 - `modules/foundation/math/include/SushiDSP/foundation/math/wdf.hpp`
+- `modules/foundation/math/include/SushiDSP/foundation/math/response_spectra.hpp`
 - `modules/foundation/math/include/SushiDSP/foundation/math/dk/conductance_port.hpp`
 - `modules/foundation/math/include/SushiDSP/foundation/math/dk/damped_newton_solver.hpp`
 - `modules/foundation/math/include/SushiDSP/foundation/math/dk/dense_lu.hpp`
@@ -73,9 +76,12 @@ trial point. Without bounds a single overshoot evaluates `exp()` past the float 
 `inf` or `nan` in the warm-start state for good. For the same reason a non-finite step ends the
 iteration on the last good iterate.
 
-A step that lands exactly on the current iterate is a fixed point in float. Every further
-iteration would recompute the same value, so stopping there changes nothing but the cost.
-Warm-started audio-rate solves reach this on most samples well before `max_iterations`.
+`settled_step` is the step that ends a solve. Newton's error after a step is the square of that step
+times half the residual's curvature over its slope, so a caller that knows both picks the step whose
+remainder is under the rounding of its residual. The last places of a rounded residual can send the
+iterate to and fro for ever, and a step under `settled_step` ends that as well. At its default of 0
+only a step onto the current iterate ends the solve. `Ending::IterationCap` then means that the root
+was not reached, which `newton_iteration_cap` reports to the host.
 
 `solve()` exists for residuals whose derivative shares no work with the residual itself.
 
@@ -155,6 +161,8 @@ memoryless map from p to i that the block's linear part sees. Antiderivative ant
 reason the hook exists
 (`2026-08-26-aaa-audio-quality-design.md`,
 Model corrections phase 7 step 3 C2).
+A, B and C are held by columns. The state update adds each column times its factor, which is the same sum in
+the same order as a row by row product and fills a vector register on the way.
 
 The reactive companion conductance `Gx` follows the phase 7 step 2 plan's "Reactive companion" section.
 
@@ -251,13 +259,17 @@ down-stages at the same rates; each delay is converted to base-rate samples befo
 
 ### `modules/foundation/math/source/partitioned_convolution.cpp`
 
-Each partition is the impulse-response slice `[k*N, (k+1)*N)` zero-padded to 2N. The second half
-must stay zero: it is the headroom that turns the FFT's circular convolution into the linear one
-the overlap-add reconstruction assumes.
+It joins two classes that are of use apart. `ResponseSpectra` holds the transforms of a response:
+each partition is the slice `[k*N, (k+1)*N)` zero-padded to 2N. `InputSpectra` holds the transforms
+of the past input, which do not depend on the response, so one past can be convolved with two
+responses, as `CabinetNode` does while it fades from one to the other.
 
-In `process`, the copy of the input block overwrites the whole lower half of the padded scratch,
-so only the upper half needs clearing, and that half is already zero on every call after the
-first.
+The reconstruction is overlap-save: each transform of the input spans the block before the last and
+the last, 2N samples, and the second half of the inverse transform is the output. The response's
+zero half is what keeps that half free of the circular convolution's wrap.
+
+`partition_size_for()` answers 128 samples up to 50 kHz and 256 above, about 2.7 ms at the common
+rates.
 
 The accumulation is `Y = Σ X[i-k] * H[k]`: impulse-response partition k lines up with the
 input block received k calls ago, which is the history slot k steps behind the one just written.
@@ -297,10 +309,13 @@ above. The same section records how the comments in the two committed files diff
 generator writes.
 
 ### `modules/foundation/math/source/streaming_convolution.cpp`
+### `modules/foundation/math/source/fractional_delay.cpp`
 
 `output_fifo_[fifo_fill_ ..)` is the not-yet-emitted result of the previous partition, so reading
 one output sample and writing one input sample keep the same cursor. Starting from a zero
 `output_fifo_` is what makes the latency exactly one partition.
+A whole number of samples is a shift. The rest, between half a sample and three and a half, is a
+Thiran all-pass, whose magnitude is one at every frequency, so a delayed response keeps its tone.
 
 ## Designs
 

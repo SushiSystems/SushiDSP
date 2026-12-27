@@ -94,8 +94,8 @@ namespace
     };
 
     const GuessRow kGuessRows[] = {
-        {"MinusTwo", -2.0f}, {"MinusOne", -1.0f}, {"Zero", 0.0f},  {"Half", 0.5f}, {"One", 1.0f},
-        {"Two", 2.0f},       {"Three", 3.0f},     {"Four", 4.0f},
+        {"MinusTwo", -2.0f}, {"MinusOne", -1.0f}, {"Zero", 0.0f},  {"Half", 0.5f},
+        {"One", 1.0f},       {"Two", 2.0f},       {"Three", 3.0f}, {"Four", 4.0f},
     };
 
     std::string square_root_name(const ::testing::TestParamInfo<SquareRootRow>& info)
@@ -119,8 +119,8 @@ namespace
     /// @brief Solves x^2 - 4 from 3 with the joint form and an unbounded range, filling the report.
     float solve_square_minus_four(std::uint32_t max_iterations, NewtonRaphsonSolver::Report& report)
     {
-        return NewtonRaphsonSolver::solve_joint(square_minus_four, 3.0f, max_iterations, K_NO_MINIMUM, K_NO_MAXIMUM,
-                                                &report);
+        return NewtonRaphsonSolver::solve_joint(square_minus_four, 3.0f, max_iterations,
+                                                K_NO_MINIMUM, K_NO_MAXIMUM, &report);
     }
 } // namespace
 
@@ -133,10 +133,11 @@ TEST_P(Small_NewtonRaphsonSolverSquareRoot, ConvergesToTheSquareRootOfTwo)
         TestSupport::measure_relative_error<float>(root, GetParam().root, K_STEP_OPERATIONS)));
 }
 
-INSTANTIATE_TEST_SUITE_P(Guesses, Small_NewtonRaphsonSolverSquareRoot, ::testing::ValuesIn(kSquareRootRows),
-                         square_root_name);
+INSTANTIATE_TEST_SUITE_P(Guesses, Small_NewtonRaphsonSolverSquareRoot,
+                         ::testing::ValuesIn(kSquareRootRows), square_root_name);
 
-TEST(Small_NewtonRaphsonSolver, NewtonRaphsonSolverHandlesNearZeroDerivativeWithoutDivergingToNanOrInf)
+TEST(Small_NewtonRaphsonSolver,
+     NewtonRaphsonSolverHandlesNearZeroDerivativeWithoutDivergingToNanOrInf)
 {
     // f(x) = x^3, root at 0, derivative 3x^2 vanishes exactly at the root.
     auto function = [](float x)
@@ -174,13 +175,16 @@ TEST_P(Small_NewtonRaphsonSolverGuess, JointOverloadMatchesSplitOverloadBitForBi
         return std::exp(x);
     };
 
-    const float split = NewtonRaphsonSolver::solve(function, derivative, GetParam().guess, 4, -5.0f, 5.0f);
-    const float shared = NewtonRaphsonSolver::solve_joint(exponential_minus_three, GetParam().guess, 4, -5.0f, 5.0f);
+    const float split =
+        NewtonRaphsonSolver::solve(function, derivative, GetParam().guess, 4, -5.0f, 5.0f);
+    const float shared =
+        NewtonRaphsonSolver::solve_joint(exponential_minus_three, GetParam().guess, 4, -5.0f, 5.0f);
 
     EXPECT_EQ(split, shared);
 }
 
-INSTANTIATE_TEST_SUITE_P(Guesses, Small_NewtonRaphsonSolverGuess, ::testing::ValuesIn(kGuessRows), guess_name);
+INSTANTIATE_TEST_SUITE_P(Guesses, Small_NewtonRaphsonSolverGuess, ::testing::ValuesIn(kGuessRows),
+                         guess_name);
 
 TEST(Small_NewtonRaphsonSolver, NewtonRaphsonSolverJointOverloadEvaluatesOncePerIteration)
 {
@@ -201,7 +205,8 @@ TEST(Small_NewtonRaphsonSolverReport, AFixedPointEndsTheSolveAtTheRoot)
 
     const float root = solve_square_minus_four(50, report);
 
-    EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_relative_error<float>(root, 2.0, K_STEP_OPERATIONS)));
+    EXPECT_TRUE(TestSupport::is_within(
+        TestSupport::measure_relative_error<float>(root, 2.0, K_STEP_OPERATIONS)));
 }
 
 TEST(Small_NewtonRaphsonSolverReport, AFixedPointIsReportedAsFixedPoint)
@@ -233,6 +238,33 @@ TEST(Small_NewtonRaphsonSolverReport, TheIterationCapIsReportedWithItsCount)
     EXPECT_EQ(report.iterations, 1u);
 }
 
+// From 3 the steps are 0.833, 0.160 and 0.0064, so 0.01 is first undercut by the third.
+TEST(Small_NewtonRaphsonSolverReport, AStepNoLongerThanTheSettledStepEndsTheSolve)
+{
+    NewtonRaphsonSolver::Report report;
+
+    static_cast<void>(NewtonRaphsonSolver::solve_joint(square_minus_four, 3.0f, 50, K_NO_MINIMUM,
+                                                       K_NO_MAXIMUM, &report, 0.01f));
+
+    EXPECT_EQ(report.ending, NewtonRaphsonSolver::Ending::FixedPoint);
+    EXPECT_EQ(report.iterations, 3u);
+}
+
+// A residual that only changes sign at 1 sends the iterate to and fro by 1e-5 without end.
+TEST(Small_NewtonRaphsonSolverReport, StepsToAndFroWithinTheSettledStepAreNoIterationCap)
+{
+    auto function = [](float x)
+    {
+        return NewtonRaphsonSolver::Evaluation{x >= 1.0f ? 1.0e-5f : -1.0e-5f, 1.0f};
+    };
+    NewtonRaphsonSolver::Report report;
+
+    static_cast<void>(NewtonRaphsonSolver::solve_joint(function, 1.0f, 4, K_NO_MINIMUM,
+                                                       K_NO_MAXIMUM, &report, 1.0e-4f));
+
+    EXPECT_EQ(report.ending, NewtonRaphsonSolver::Ending::FixedPoint);
+}
+
 TEST(Small_NewtonRaphsonSolverReport, ANonFiniteStepIsReportedAndKeepsTheInitialGuess)
 {
     auto function = [](float)
@@ -241,7 +273,8 @@ TEST(Small_NewtonRaphsonSolverReport, ANonFiniteStepIsReportedAndKeepsTheInitial
     };
     NewtonRaphsonSolver::Report report;
 
-    const float root = NewtonRaphsonSolver::solve_joint(function, 1.5f, 8, K_NO_MINIMUM, K_NO_MAXIMUM, &report);
+    const float root =
+        NewtonRaphsonSolver::solve_joint(function, 1.5f, 8, K_NO_MINIMUM, K_NO_MAXIMUM, &report);
 
     EXPECT_FLOAT_EQ(root, 1.5f);
     EXPECT_EQ(report.ending, NewtonRaphsonSolver::Ending::NonFiniteStep);
@@ -256,7 +289,8 @@ TEST(Small_NewtonRaphsonSolverReport, ZeroAllowedIterationsReportZero)
     };
     NewtonRaphsonSolver::Report report;
 
-    static_cast<void>(NewtonRaphsonSolver::solve_joint(function, 1.0f, 0, K_NO_MINIMUM, K_NO_MAXIMUM, &report));
+    static_cast<void>(
+        NewtonRaphsonSolver::solve_joint(function, 1.0f, 0, K_NO_MINIMUM, K_NO_MAXIMUM, &report));
 
     EXPECT_EQ(report.iterations, 0u);
     EXPECT_EQ(report.ending, NewtonRaphsonSolver::Ending::IterationCap);
@@ -267,8 +301,8 @@ TEST(Small_NewtonRaphsonSolverReport, AskingForAReportLeavesTheRootBitForBit)
     NewtonRaphsonSolver::Report report;
 
     const float without = NewtonRaphsonSolver::solve_joint(exponential_minus_three, 0.2f, 4);
-    const float with =
-        NewtonRaphsonSolver::solve_joint(exponential_minus_three, 0.2f, 4, K_NO_MINIMUM, K_NO_MAXIMUM, &report);
+    const float with = NewtonRaphsonSolver::solve_joint(exponential_minus_three, 0.2f, 4,
+                                                        K_NO_MINIMUM, K_NO_MAXIMUM, &report);
 
     EXPECT_EQ(std::memcmp(&without, &with, sizeof(float)), 0);
 }

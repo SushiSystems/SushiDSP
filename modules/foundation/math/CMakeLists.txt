@@ -7,7 +7,10 @@ add_library(sushi_dsp_math STATIC
     source/biquad.cpp
     source/fft.cpp
     source/oversampler.cpp
+    source/fractional_delay.cpp
+    source/input_spectra.cpp
     source/partitioned_convolution.cpp
+    source/response_spectra.cpp
     source/resampler.cpp
     source/sinc_resampler.cpp
     source/smoothed_parameter.cpp

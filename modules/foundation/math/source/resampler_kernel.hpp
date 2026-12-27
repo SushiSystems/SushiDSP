@@ -37,7 +37,7 @@ namespace SushiDSP
 {
     /// @brief Right wing of the even Kaiser-windowed sinc kernel: K_RESAMPLER_KERNEL[i]
     /// is h(i / K_RESAMPLER_PHASES_PER_ZERO_CROSSING) in input samples. Entry 0 is the peak,
-    /// which is 2*K_RESAMPLER_CUTOFF (the centre tap of a sub-Nyquist lowpass impulse
+    /// which is twice the cutoff (the centre tap of a sub-Nyquist lowpass impulse
     /// response), not 1.0 - the kernel is normalised on the polyphase DC sums, which
     /// are already ~1 for any cutoff below 0.5 and barely move the peak. The last two
     /// entries are the exact-zero endpoint and guard.

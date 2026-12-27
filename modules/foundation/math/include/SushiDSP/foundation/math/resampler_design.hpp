@@ -46,9 +46,6 @@ namespace SushiDSP
     /// and one guard entry.
     inline constexpr std::uint32_t K_RESAMPLER_KERNEL_LENGTH = 17410u;
 
-    /// @brief Cutoff of the prototype's ideal lowpass, in cycles per input sample.
-    inline constexpr float K_RESAMPLER_CUTOFF = 0.45f;
-
     /// @brief Edge of the band over which the passband ripple is measured.
     inline constexpr float K_RESAMPLER_PASSBAND_EDGE = 0.4f;
 
