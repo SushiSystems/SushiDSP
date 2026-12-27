@@ -22,7 +22,7 @@ finds a compiler.
 
 Yes. The [releases page](https://github.com/SushiSystems/SushiDSP/releases) carries the host app and
 the CLAP plugin for Windows and Linux. [Install](../getting_started/INSTALL.md) says how to start
-them and what the downloads leave out. `sd package` makes the same archive of your own build, as
+them and what the downloads leave out. `sd ship` makes the same archive of your own build, as
 [the `sd` command line](COMMAND_LINE_INTERFACE.md) describes.
 
 ## How do I get and build it?

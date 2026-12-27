@@ -5,7 +5,7 @@
 
 # Finds the installed packages and fetches the third-party libraries the products need. Each
 # function provides one dependency; the root build file and cmake/SushiDSPProducts.cmake call them.
-# A fetched project is EXCLUDE_FROM_ALL, which keeps its install rules out of `sd package`, and a
+# A fetched project is EXCLUDE_FROM_ALL, which keeps its install rules out of `sd ship`, and a
 # copy that merely lies on PATH, such as a conda one, is never taken for an installed package.
 
 include(FetchContent)

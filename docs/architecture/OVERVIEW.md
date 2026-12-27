@@ -121,6 +121,6 @@ allocation the audio path makes; the other three are held by review.
 hold them:
 
 - A VST3 shell and a window in the plugin; the CLAP shell exists.
-- Rules that install the libraries for another project, with a `SushiDSPConfig.cmake`. `sd package` archives the host
+- Rules that install the libraries for another project, with a `SushiDSPConfig.cmake`. `sd ship` archives the host
   and the plugin.
 - The SXP90 reverb, the ray tracer of the rooms, and a playback speed that keeps the pitch.

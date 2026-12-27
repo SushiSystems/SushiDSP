@@ -43,7 +43,7 @@ set(ASIO_SDK_DIR "${CMAKE_SOURCE_DIR}/third_party/asio" CACHE PATH "Path to the 
 # CI can turn the GUI off, like SDL2 and ASIO, to skip the GLFW and ImGui fetches and their build.
 option(SUSHIDSP_BUILD_GUI "Build the ImGui rig GUI (applications/host_gui); needs SUSHIDSP_BUILD_SDL2" ON)
 option(SUSHIDSP_BUILD_PLUGIN "Build the CLAP plugin (applications/plugin)" ON)
-option(SUSHIDSP_DISTRIBUTION "Build a tree `sd package` may archive: no Steinberg ASIO SDK, no profiler, pinned libraries" OFF)
+option(SUSHIDSP_DISTRIBUTION "Build a tree `sd ship` may archive: no Steinberg ASIO SDK, no profiler, pinned libraries" OFF)
 
 # Names the adapter files of the platform the build is for: <name>_windows.cpp, <name>_linux.cpp.
 string(TOLOWER "${CMAKE_SYSTEM_NAME}" SUSHIDSP_PLATFORM)

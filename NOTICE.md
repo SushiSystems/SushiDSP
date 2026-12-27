@@ -71,7 +71,7 @@ None recorded. No source file in the tree carries an upstream copyright line.
 
 The repository tracks no executable and no library beside
 `tests/session/gear_runtime/fixtures/rack_preamp/rack_preamp.wasm`, which `sd gear build` makes of a source in the
-tree. The archive `sd package` makes holds these beside
+tree. The archive `sd ship` makes holds these beside
 SushiDSP's own programs, and the text of each licence under `licenses/`:
 
 | Component | Where | Source | Version | Licence |
@@ -84,7 +84,7 @@ SushiDSP's own programs, and the text of each licence under `licenses/`:
 | Wasmtime | linked into the host and the plugin | the table above | the table above | the table above |
 | CLAP, nlohmann/json | compiled into the plugin | the tables above | the tables above | the tables above |
 
-The archive holds no part of the Steinberg ASIO SDK: `sd package` refuses to archive a build that may have it.
+The archive holds no part of the Steinberg ASIO SDK: `sd ship` refuses to archive a build that may have it.
 
 ## Third-party data
 

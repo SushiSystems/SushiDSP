@@ -161,13 +161,13 @@ cwASIO comes first and is the one a download carries. It is young: a handful of 
 
 ### Repository, modules and packaging
 
-SushiDSP is a standalone repository with a developer CLI **`sd`** (`sd build`, `sd test`, `sd bench`, `sd host`, `sd gear`, `sd package` and more; [the CLI's page](../../guides/COMMAND_LINE_INTERFACE.md) lists them). It is in SushiHub's catalog (`hub add sushidsp` / `hub link sushidsp <path>`, alias `sd`), which buys the shared CLI presentation layer (`sushicore`, CLI membership) and dependency-fragment aggregation (`cli/sushistack.deps.toml`), not a code dependency. Building and testing this repository outside a SushiStack workspace works unchanged.
+SushiDSP is a standalone repository with a developer CLI **`sd`** (`sd build`, `sd test`, `sd bench`, `sd host`, `sd gear`, `sd ship` and more; [the CLI's page](../../guides/COMMAND_LINE_INTERFACE.md) lists them). It is in SushiHub's catalog (`hub add sushidsp` / `hub link sushidsp <path>`, alias `sd`), which buys the shared CLI presentation layer (`sushicore`, CLI membership) and dependency-fragment aggregation (`cli/sushistack.deps.toml`), not a code dependency. Building and testing this repository outside a SushiStack workspace works unchanged.
 
 #### Binary package
 
-`sd package`, sushicore's shared command, installs a built tree and archives it; `cmake/SushiDSPPackage.cmake` holds what goes in. The archive carries the host at its root, because the host reads its assets and keeps its files beside itself, and the plugin as one file, because a DAW does not search the plugin's folder for libraries. The libraries come from the link graph, so a new shared dependency ships without an edit.
+`sd ship`, sushicore's shared command, installs a built tree and archives it; `cmake/SushiDSPPackage.cmake` holds what goes in. The archive carries the host at its root, because the host reads its assets and keeps its files beside itself, and the plugin as one file, because a DAW does not search the plugin's folder for libraries. The libraries come from the link graph, so a new shared dependency ships without an edit.
 
-An archive is for other people's machines, so only a Release tree built with `SUSHIDSP_DISTRIBUTION` is archived. The option leaves out the Steinberg ASIO SDK, whose licence asks for a signed agreement first, and the profiler, which would tie the plugin to a second library, and it fetches the linked libraries, because an installed copy has neither the pinned version nor a licence text in the tree. `--no-archive` installs any tree for private use. The public archives come from `release.yml`, whose runners have no copy of that SDK.
+An archive is for other people's machines, so only a Release tree built with `--runs-on any-machine` is archived, `build/any-machine-release`. The CLI turns `SUSHIDSP_DISTRIBUTION` on for it and refuses the variable as a `-D`, so the tree a person works in never becomes one that ships. The switch leaves out the Steinberg ASIO SDK, whose licence asks for a signed agreement first, and the profiler, which would tie the plugin to a second library, and it fetches the linked libraries, because an installed copy has neither the pinned version nor a licence text in the tree. `--no-archive` installs any tree for private use. The public archives come from `release.yml`, whose runners have no copy of that SDK.
 
 #### Layout
 
@@ -211,7 +211,7 @@ sushidsp/
 | 5 | JMC 80 (`modules/nodes/jmc80`): white-box chain and cabinet convolution | built |
 | 6 | Rig recompile and presets: free-graph editing, atomic-swap recompile, portable rig-preset save and load | built |
 | 7 | The plugin: `applications/plugin` hosts the rig in a DAW. The CLAP shell and its adapter exist and are tested; a VST3 shell, a window in the plugin and a run in a DAW are missing | building |
-| 8 | Hardening and packaging. The binary archive exists (`sd package`); rules that install the libraries with a `SushiDSPConfig.cmake`, and a comparison with recordings of the originals, are missing | building |
+| 8 | Hardening and packaging. The binary archive exists (`sd ship`); rules that install the libraries with a `SushiDSPConfig.cmake`, and a comparison with recordings of the originals, are missing | building |
 | 9 | High-gain amplifiers: `amp5051`, `mark2k` and `hv4` on shared stages; phase 18 rebuilt the first two | built |
 | 10 | A plate that is bounded by its swing, `TriodeStage`; see [the amplifiers](AMPLIFIERS.md) | built |
 | 11 | The grid knee, antialiasing and the volt-true power stage. All of it exists; the -33.8 dB alias bound is not met, see [the amplifiers](AMPLIFIERS.md) | building |

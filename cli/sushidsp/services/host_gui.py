@@ -10,6 +10,8 @@ import os
 from collections.abc import Sequence
 from pathlib import Path
 
+from sushicore.build_purpose import Purpose
+
 from ..config import Config
 from .build import build
 from .build_trees import tree_folder
@@ -36,13 +38,15 @@ def _locate_host_gui(cfg: Config, build_dir: Path, config: str) -> Path | None:
 
 
 def host(build_type: BuildType | None = None, launch: bool = True,
-         app_args: Sequence[str] | None = None, workspace: Workspace | None = None) -> int:
+         app_args: Sequence[str] | None = None, workspace: Workspace | None = None,
+         runs_on: Purpose | None = None) -> int:
     """Builds the requested type, then launches the standalone host GUI of that type.
 
     Args:
         launch: False stops after the build.
         app_args: Arguments handed to the host GUI unchanged.
         workspace: The checkout to build and launch from; none uses the one `sd` runs in.
+        runs_on: What the tree is built for; none takes the settings, else this machine.
 
     Returns:
         The build's code when it fails or *launch* is off, 1 when the tree holds no host GUI,
@@ -51,12 +55,13 @@ def host(build_type: BuildType | None = None, launch: bool = True,
     space = workspace or current_workspace()
     console = space.console
     build_type = resolve_build_type(build_type)
-    rc = build(build_type, workspace=space)
+    purpose = space.purpose("host", runs_on)
+    rc = build(build_type, workspace=space, runs_on=purpose)
     if rc != 0 or not launch:
         return rc
 
     root, cfg = space.root, space.config
-    build_dir = tree_folder(root, build_type)
+    build_dir = tree_folder(root, build_type, purpose=purpose)
     config = K_CMAKE_BUILD_TYPE[build_type]
 
     exe = _locate_host_gui(cfg, build_dir, config)

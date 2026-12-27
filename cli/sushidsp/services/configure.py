@@ -10,14 +10,15 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from sushicore import build_admission
+from sushicore.build_purpose import Purpose
 from sushicore.errors import ConfigError
 from sushicore.provision.sushi_packages import PackageError, PackageSet
 from sushicore.toolchain_args import c_compiler_for
-from sushicore.tree_guard import refuse_unfit_tree
+from sushicore.tree_guard import VariantClaim, refuse_unfit_tree
 
 from ..config import Config
 from . import library_packages
-from .build_trees import tree_folder
+from .build_trees import K_PURPOSE_SWITCH, K_TREE_VARIANTS, clean_command, tree_folder
 from .build_type import K_CMAKE_BUILD_TYPE, BuildType, resolve_build_type
 from .sanitizer import Sanitizer, sanitizer_defines
 from .workspace import Workspace, current_workspace
@@ -41,13 +42,17 @@ def link_packages(space: Workspace, build_dir: Path,
     return packages
 
 
-def refuse_a_wrong_start(space: Workspace, build_dir: Path, build_type: BuildType,
-                         defines: Sequence[str] | None) -> None:
-    """Raises when *build_dir* cannot become a *build_type* tree, or CMake ignores the compiler."""
+def refuse_a_wrong_start(space: Workspace, build_type: BuildType, sanitizer: Sanitizer | None,
+                         purpose: Purpose, defines: Sequence[str] | None) -> None:
+    """Raises when the tree of these three cannot be configured, or CMake ignores the compiler."""
     _refuse_an_unused_compiler(space.config)
-    refuse_unfit_tree(space.driver, build_dir, build_type=K_CMAKE_BUILD_TYPE[build_type],
-                       generator=space.config.generator_in_use(), source=space.root,
-                       program="sd", defines=defines or ())
+    K_TREE_VARIANTS.refuse_defines(defines or ())
+    claim = VariantClaim(K_TREE_VARIANTS, K_PURPOSE_SWITCH.words(purpose),
+                         clean_command(build_type, sanitizer, purpose))
+    refuse_unfit_tree(space.driver, tree_folder(space.root, build_type, sanitizer, purpose),
+                      build_type=K_CMAKE_BUILD_TYPE[build_type],
+                      generator=space.config.generator_in_use(), source=space.root,
+                      program="sd", defines=defines or (), variant=claim)
 
 
 def _refuse_an_unused_compiler(cfg: Config) -> None:
@@ -62,7 +67,7 @@ def _refuse_an_unused_compiler(cfg: Config) -> None:
 
 def configure(build_type: BuildType | None, defines: Sequence[str] | None = None,
               packages: PackageSet | None = None, sanitizer: Sanitizer | None = None,
-              workspace: Workspace | None = None) -> int:
+              workspace: Workspace | None = None, runs_on: Purpose | None = None) -> int:
     """Runs `cmake -S . -B build/<name>-<type>` with the detected compiler and generator.
 
     SushiLog is linked as a built package: its config folder reaches CMake as
@@ -74,18 +79,20 @@ def configure(build_type: BuildType | None, defines: Sequence[str] | None = None
         packages: The packages `build` already resolved; resolved here when None.
         sanitizer: Configures the tree that sanitizer owns.
         workspace: The checkout to configure; none configures the one `sd` runs in.
+        runs_on: What the tree is built for; none takes the settings, else this machine.
 
     Raises:
-        sushicore.errors.ConfigError: The tree holds another build type, *defines* name one, or the
-            compiler found needs a ninja that is not there.
+        sushicore.errors.ConfigError: The tree holds another build type or purpose, *defines* name
+            one, or the compiler found needs a ninja that is not there.
         sushicore.build_admission.BuildStoppedError: The gate's stop file exists.
     """
     space = workspace or current_workspace()
     console = space.console
     build_type = resolve_build_type(build_type)
     root, cfg = space.root, space.config
-    build_dir = tree_folder(root, build_type, sanitizer)
-    refuse_a_wrong_start(space, build_dir, build_type, defines)
+    purpose = space.purpose("configure", runs_on)
+    build_dir = tree_folder(root, build_type, sanitizer, purpose)
+    refuse_a_wrong_start(space, build_type, sanitizer, purpose, defines)
     build_dir.mkdir(parents=True, exist_ok=True)
     if packages is None:
         packages = link_packages(space, build_dir, build_type)
@@ -111,7 +118,8 @@ def configure(build_type: BuildType | None, defines: Sequence[str] | None = None
     cmd += library_packages.configure_arguments(cfg, root, packages)
     gate = build_admission.launcher_defines(
         build_dir, build_admission.compiler_cache(cfg.ccache_exe))
-    for define in (*gate, *sanitizer_defines(sanitizer), *(defines or ())):
+    variant = K_TREE_VARIANTS.defines(K_PURPOSE_SWITCH.words(purpose))
+    for define in (*gate, *variant, *sanitizer_defines(sanitizer), *(defines or ())):
         cmd += ["-D", define]
 
     return space.driver.configure(cmd, cwd=root, env=space.build_env(build_dir))

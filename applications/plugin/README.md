@@ -116,7 +116,7 @@ load and save, at `deactivate()`, and in `on_main_thread()`, which a state load 
 ## Where a DAW finds the plugin
 
 The target's output file is `SushiDSP.clap`, in the build tree's `applications/plugin` folder.
-`sd package` puts it in the `plugin` folder of its archive. On Windows a CLAP host scans `%COMMONPROGRAMFILES%\CLAP` and
+`sd ship` puts it in the `plugin` folder of its archive. On Windows a CLAP host scans `%COMMONPROGRAMFILES%\CLAP` and
 `%LOCALAPPDATA%\Programs\Common\CLAP`, and every folder the `CLAP_PATH` environment variable
 lists; copy the file into one of them, or add the build folder to `CLAP_PATH`.
 
@@ -171,5 +171,5 @@ When `SD_PROFILE_CONFIG` names a profiler configuration, `activate` starts a ses
 `deactivate` ends it. The block is marked on the `dsp.block` timeline with the host's frame count
 and the rate of `activate`, and the process zone is `dsp.process`. One session runs per
 process: a second instance asks for a session, is refused, and writes one `WARN`. The plugin links the shared `SushiProfiler::SushiProfiler`, as every other target does,
-so it needs that library on the search path. `sd package` archives only a build with
-`SUSHIDSP_DISTRIBUTION` on, which leaves the profiler out, so its plugin is one file.
+so it needs that library on the search path. `sd ship` archives only a build made
+with `--runs-on any-machine`, which leaves the profiler out, so its plugin is one file.

@@ -128,18 +128,18 @@ def test_the_command_set_is_the_documented_one():
     """sd answers to the commands its guide describes and to sushicore's own groups."""
     assert _visible_commands() == sorted([
         "configure", "build", "test", "bench", "clean", "docs", "check", "run", "host",
-        "gear", "config", "env", "package", "setup", "doctor", "link", "unlink", *K_SUSHICORE_GROUPS])
+        "gear", "config", "env", "ship", "setup", "doctor", "link", "unlink", *K_SUSHICORE_GROUPS])
 
 
 @pytest.mark.medium
-def test_package_is_the_shared_command_with_its_options():
-    """package is the command sushicore declares once, listed with the build commands."""
-    command = typer.main.get_command(app).commands["package"]
+def test_ship_is_the_shared_command_and_there_is_no_package():
+    """SushiDSP makes programs, so it ships them; package is the word of a library."""
+    commands = typer.main.get_command(app).commands
 
-    assert command.callback.__module__ == "sushicore.provision.package_command"
-    assert command.rich_help_panel == cli.K_BUILD
-    options = {name for parameter in command.params for name in parameter.opts}
-    assert {"--build-dir", "--prefix", "--no-archive", "--force"} <= options
+    assert commands["ship"].rich_help_panel == cli.K_BUILD
+    options = {name for parameter in commands["ship"].params for name in parameter.opts}
+    assert {"--build-dir", "--prefix", "--no-archive", "--force", "--runs-on"} <= options
+    assert "package" not in commands
 
 
 @pytest.mark.medium

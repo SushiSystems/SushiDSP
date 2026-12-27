@@ -3,7 +3,7 @@
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 
-# The binary package: what `sd package` installs from a built tree and archives with CPack. It
+# The binary package: what `sd ship` installs from a built tree and archives with CPack. It
 # holds the rig host at its root, the CLAP plugin under plugin/, and the libraries, assets and
 # licence texts both need. docs/design/SUSHIDSP/README.md says why a tree may be refused.
 
@@ -135,7 +135,7 @@ function(sushidsp_add_package)
     endif()
     if(NOT SUSHIDSP_DISTRIBUTION)
         _sushidsp_add_package_obstacle(
-            "SUSHIDSP_DISTRIBUTION is off, so it may hold the Steinberg ASIO SDK, the profiler or a library of unknown version")
+            "it is built for this machine, so it may hold the Steinberg ASIO SDK, the profiler or a library of unknown version")
     endif()
     _sushidsp_install_host()
     _sushidsp_install_plugin()

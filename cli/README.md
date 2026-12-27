@@ -32,7 +32,7 @@ name and `python -m sushidsp` as a third way in.
 | `services/gear.py`, `wasm_tools.py` | `sd gear`: the starter program, the compile of a module, and the search for a clang++ and a `wasm-ld` that make one. |
 | `services/check.py`, `checkers.py` | `sd check`, and the shared checkers with their rules. |
 | `services/api_docs.py`, `clean_target.py` | The Doxygen run; the removal of a tree behind `sd clean`. |
-| `services/build_type.py`, `sanitizer.py`, `build_trees.py` | The types, the sanitizers and the one tree of each pair. |
+| `services/build_type.py`, `sanitizer.py`, `build_trees.py` | The types, the sanitizers, what a tree is built for, and the one tree of the three. |
 | `services/workspace.py`, `service_console.py` | What a service acts on and prints through. |
 | `services/library_packages.py` | SushiLog as a built package: the request, the configure arguments and the run-time folders. |
 | `services/discovery.py` | The executable search behind `sd run`, over sushicore's index. |

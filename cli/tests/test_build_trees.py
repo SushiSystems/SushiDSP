@@ -13,6 +13,7 @@ import pytest
 from typer.testing import CliRunner
 from sushicore import build_admission
 from sushicore.build_admission import BuildStoppedError
+from sushicore.build_purpose import Purpose
 from sushicore.console_memory import RecordingConsole
 from sushicore.errors import ConfigError
 from sushicore.proc_memory import RecordingRunner
@@ -21,6 +22,7 @@ from sushidsp.cli import app
 from sushidsp.config import Config
 from sushidsp.services import build as build_svc
 from sushidsp.services import build_type as build_type_svc
+from sushidsp.services import run as run_svc
 from sushidsp.services import testing as testing_svc
 from sushidsp.services.build_type import BuildType
 from sushidsp.services.sanitizer import Sanitizer
@@ -55,20 +57,22 @@ def test_a_command_builds_the_type_it_is_given_else_its_default(requested, defau
 
 
 @pytest.mark.small
-@pytest.mark.parametrize(("build_type", "sanitizer", "name"), [
-    (BuildType.debug, None, "default-debug"),
-    (BuildType.release, None, "default-release"),
-    (BuildType.relwithdebinfo, None, "default-relwithdebinfo"),
-    (BuildType.debug, Sanitizer.address, "asan-debug"),
-    (BuildType.relwithdebinfo, Sanitizer.thread, "tsan-relwithdebinfo"),
+@pytest.mark.parametrize(("build_type", "sanitizer", "purpose", "name"), [
+    (BuildType.debug, None, Purpose.THIS_MACHINE, "default-debug"),
+    (BuildType.release, None, Purpose.THIS_MACHINE, "default-release"),
+    (BuildType.relwithdebinfo, None, Purpose.THIS_MACHINE, "default-relwithdebinfo"),
+    (BuildType.debug, Sanitizer.address, Purpose.THIS_MACHINE, "asan-debug"),
+    (BuildType.relwithdebinfo, Sanitizer.thread, Purpose.THIS_MACHINE, "tsan-relwithdebinfo"),
+    (BuildType.release, None, Purpose.ANY_MACHINE, "any-machine-release"),
+    (BuildType.debug, Sanitizer.address, Purpose.ANY_MACHINE, "asan-any-machine-debug"),
 ])
-def test_each_type_and_sanitizer_owns_one_tree(build_type, sanitizer, name):
-    """The workspace gives the type and the sanitizer the tree build/<name>-<type>."""
+def test_each_type_sanitizer_and_purpose_owns_one_tree(build_type, sanitizer, purpose, name):
+    """The workspace gives the three the tree build/<name>-<type>."""
     console = RecordingConsole()
     runner = RecordingRunner(console)
     workspace = Workspace(K_ROOT, Config(), console, runner, runner)
 
-    assert workspace.tree_path(build_type, sanitizer) == K_ROOT / "build" / name
+    assert workspace.tree_path(build_type, sanitizer, purpose) == K_ROOT / "build" / name
 
 
 @pytest.mark.medium
@@ -89,6 +93,57 @@ def test_a_define_of_the_build_type_is_refused(project):
         build_svc.build(None, defines=["CMAKE_BUILD_TYPE=Release"], workspace=project.workspace)
 
     assert project.commands == []
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize(("asked", "setting", "name", "define"), [
+    (None, "", "default", "SUSHIDSP_DISTRIBUTION=OFF"),
+    (Purpose.ANY_MACHINE, "", "any-machine", "SUSHIDSP_DISTRIBUTION=ON"),
+    (None, "any-machine", "any-machine", "SUSHIDSP_DISTRIBUTION=ON"),
+    (Purpose.THIS_MACHINE, "any-machine", "default", "SUSHIDSP_DISTRIBUTION=OFF"),
+])
+def test_a_build_configures_the_tree_of_its_purpose(project, asked, setting, name, define):
+    """The option outranks the setting, and the tree and the CMake variable follow both."""
+    settings = replace(project.workspace.config, runs_on=setting)
+
+    assert build_svc.build(BuildType.release, runs_on=asked,
+                           workspace=replace(project.workspace, config=settings)) == 0
+
+    configure = _configure_of(project)
+    assert configure[configure.index("-B") + 1] == str(project.tree_of("Release", name))
+    assert define in _define_values(configure)
+
+
+@pytest.mark.medium
+def test_the_distribution_switch_is_set_by_runs_on_alone(project):
+    """-D SUSHIDSP_DISTRIBUTION=ON would turn the tree a person works in into one that ships."""
+    with pytest.raises(ConfigError, match="--runs-on any-machine"):
+        build_svc.build(None, defines=["SUSHIDSP_DISTRIBUTION=ON"], workspace=project.workspace)
+
+    assert project.commands == []
+
+
+@pytest.mark.medium
+def test_a_tree_that_ships_under_another_name_is_refused(project):
+    """A default tree configured to ship before the trees were split is not taken over."""
+    cache = project.configure_tree() / "CMakeCache.txt"
+    cache.write_text(cache.read_text(encoding="utf-8") + "SUSHIDSP_DISTRIBUTION:BOOL=ON\n",
+                     encoding="utf-8")
+
+    with pytest.raises(ConfigError, match="sd clean --type debug --yes"):
+        build_svc.build(None, workspace=project.workspace)
+
+    assert project.commands == []
+
+
+@pytest.mark.medium
+def test_a_run_names_the_build_that_makes_the_missing_tree(project):
+    """The remedy names the purpose too, or it would build the wrong tree."""
+    assert run_svc.run("sushidsp_tests", build_type=BuildType.release,
+                       runs_on=Purpose.ANY_MACHINE, workspace=project.workspace) == 1
+
+    (line,) = project.console.texts("error")
+    assert "`sd build --type release --runs-on any-machine`" in line
 
 
 @pytest.mark.medium
@@ -188,6 +243,17 @@ def test_clean_with_a_sanitizer_and_yes_removes_its_tree(project):
     assert _clean(project, "--sanitize", "address", "--yes").exit_code == 0
 
     assert not address.exists() and debug.exists()
+
+
+@pytest.mark.medium
+def test_clean_of_the_tree_that_ships_leaves_the_one_a_person_works_in(project):
+    """--any-machine selects the trees built with --runs-on any-machine."""
+    default = project.configure_tree("Release")
+    ships = project.configure_tree("Release", name="any-machine")
+
+    assert _clean(project, "--type", "release", "--any-machine", "--yes").exit_code == 0
+
+    assert not ships.exists() and default.exists()
 
 
 @pytest.mark.medium

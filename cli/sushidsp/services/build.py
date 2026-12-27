@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from sushicore import build_admission, build_report
+from sushicore.build_purpose import Purpose
 from sushicore.job_resolution import resolve_jobs
 from sushicore.ninja_log import NinjaLogMark, mark_ninja_log
 
@@ -44,7 +45,7 @@ def _print_report(console: ServiceConsole, build_dir: Path, mark: NinjaLogMark) 
 def build(build_type: BuildType | None,
           defines: Sequence[str] | None = None, sanitizer: Sanitizer | None = None,
           jobs: int | None = None, report: bool = False,
-          workspace: Workspace | None = None) -> int:
+          workspace: Workspace | None = None, runs_on: Purpose | None = None) -> int:
     """Configures when the tree needs it or *defines* are given, then compiles every target.
 
     A tree configured with another generator, or for another source folder, is refused, because
@@ -56,18 +57,20 @@ def build(build_type: BuildType | None,
         jobs: Compile jobs; none takes the build_jobs key, else the hardware threads.
         report: Prints the edges this build compiled and saves the report in the tree.
         workspace: The checkout to build; none builds the one `sd` runs in.
+        runs_on: What the tree is built for; none takes the settings, else this machine.
 
     Raises:
-        sushicore.errors.ConfigError: The tree holds another build type, *defines* name one, or the
-            compiler found needs a ninja that is not there.
+        sushicore.errors.ConfigError: The tree holds another build type or purpose, *defines* name
+            one, or the compiler found needs a ninja that is not there.
         sushicore.build_admission.BuildStoppedError: The gate's stop file exists.
     """
     space = workspace or current_workspace()
     console = space.console
     build_type = resolve_build_type(build_type)
     root, cfg = space.root, space.config
-    build_dir = tree_folder(root, build_type, sanitizer)
-    refuse_a_wrong_start(space, build_dir, build_type, defines)
+    purpose = space.purpose("build", runs_on)
+    build_dir = tree_folder(root, build_type, sanitizer, purpose)
+    refuse_a_wrong_start(space, build_type, sanitizer, purpose, defines)
 
     # The packages are chosen on every build, so a changed library reaches the link and the path.
     packages = link_packages(space, build_dir, build_type)
@@ -75,7 +78,7 @@ def build(build_type: BuildType | None,
         return 1
 
     if defines or _needs_configure(space, build_dir):
-        rc = configure(build_type, defines, packages, sanitizer, workspace=space)
+        rc = configure(build_type, defines, packages, sanitizer, workspace=space, runs_on=purpose)
         if rc != 0:
             return rc
 

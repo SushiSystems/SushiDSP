@@ -9,7 +9,7 @@ message(FATAL_ERROR [==[
 SushiDSP makes no archive of this tree:
   - @SUSHIDSP_PACKAGE_OBSTACLE_LINES@
 A tree that can be archived is built with
-  sd build --type release -D SUSHIDSP_DISTRIBUTION=ON
-  sd package --build-dir build/default-release
-With --no-archive, `sd package` installs any tree for your own use.
+  sd build --type release --runs-on any-machine
+  sd ship
+With --no-archive, `sd ship` installs any tree for your own use.
 ]==])

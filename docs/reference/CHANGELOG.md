@@ -29,6 +29,9 @@
 - 2026-12-26 — math: Removed the WDF one-ports (breaking), which no circuit used (`wdf.hpp`).
 - 2026-12-26 — circuits: Removed `GraphicEqualizer` (breaking); `SliderBusEqualizer` took its place (`graphic_equalizer.hpp`).
 - 2026-12-26 — circuits: Removed `PowerAmpFeedback` (breaking); `SpeakerFeedbackLoop` took its place (`power_amp_feedback.hpp`).
+- 2026-12-26 — cli: Added `--runs-on any-machine`, which builds what may be given away in `build/any-machine-<type>`, and `SUSHI_RUNS_ON` and the `runs_on` key (`build_trees.py`).
+- 2026-12-26 — cli: Renamed `sd package` to `sd ship` (breaking); it archives `build/any-machine-release` unless told otherwise (`cli.py`).
+- 2026-12-26 — cli: Removed `-D SUSHIDSP_DISTRIBUTION=ON` (breaking); `--runs-on any-machine` sets the variable (`configure.py`).
 - 2026-12-26 — host_gui: Rebuilt every amplifier's, pedal's and rack unit's front with its controls placed as on the gear, with levers, buttons, jacks, lamps and pull collars (`ui/amplifier_panels.cpp`, `ui/control_faces.cpp`).
 - 2026-12-26 — host_gui: Changed every selector knob to a drag that stops at each choice, in place of a click per choice (`ui/widgets.cpp`).
 - 2026-12-26 — math: Fixed the `newton_iteration_cap` warnings of hard-driven tubes: `solve_joint` takes a `settled_step`, and the plate-feedback stage brackets its root (`newton_raphson_solver.hpp`, `plate_feedback_triode_stage.cpp`).

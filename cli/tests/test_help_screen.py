@@ -21,7 +21,7 @@ pytestmark = pytest.mark.small
 K_GROUPS = {
     "Build": [
         "configure", "build", "test", "bench", "run", "clean", "check", "docs",
-        "package",
+        "ship",
     ],
     "Environment": ["config", "env", "setup", "doctor", "link", "unlink"],
     "Application": ["host", "gear"],

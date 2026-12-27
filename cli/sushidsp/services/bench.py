@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from sushicore.build_purpose import Purpose
+
 from . import discovery
 from .build import build
 from .build_trees import tree_folder
@@ -18,12 +20,13 @@ _BENCHMARK = "sushidsp_bench"
 
 
 def bench(build_type: BuildType | None, groups: Sequence[str] = (),
-          workspace: Workspace | None = None) -> int:
+          workspace: Workspace | None = None, runs_on: Purpose | None = None) -> int:
     """Builds when needed, then runs the benchmark program over the groups *groups* name.
 
     Args:
         groups: Substrings of the case groups to run; none runs every group.
         workspace: The checkout to benchmark; none uses the one `sd` runs in.
+        runs_on: What the measured tree is built for; none takes the settings, else this machine.
 
     Returns:
         The build's code when it fails, 1 when the tree holds no benchmark program, else the
@@ -31,12 +34,13 @@ def bench(build_type: BuildType | None, groups: Sequence[str] = (),
     """
     space = workspace or current_workspace()
     build_type = resolve_build_type(build_type, K_BENCHMARK_TYPE)
-    rc = build(build_type, workspace=space)
+    purpose = space.purpose("bench", runs_on)
+    rc = build(build_type, workspace=space, runs_on=purpose)
     if rc != 0:
         return rc
 
     root = space.root
-    build_dir = tree_folder(root, build_type)
+    build_dir = tree_folder(root, build_type, purpose=purpose)
     exe = discovery.resolve(build_dir, space.console, target=_BENCHMARK, sort=False, default=None)
     if exe is None:
         return 1

@@ -13,6 +13,7 @@ from pathlib import Path
 
 from sushicore import build_admission
 from sushicore.aliases import AliasTable
+from sushicore.build_purpose import Purpose, choose_purpose
 from sushicore.cmake_driver import CMakeDriver
 from sushicore.proc import CommandRunner, Runner
 
@@ -73,9 +74,14 @@ class Workspace:
     threads: Callable[[], int] | None = None
     checkers: Callable[[], Sequence[str]] | None = None
 
-    def tree_path(self, build_type: "BuildType", sanitizer: "Sanitizer | None" = None) -> Path:
-        """Returns the build tree the type and the sanitizer own, build/<name>-<type>."""
-        return tree_folder(self.root, build_type, sanitizer)
+    def tree_path(self, build_type: "BuildType", sanitizer: "Sanitizer | None" = None,
+                  purpose: Purpose = Purpose.THIS_MACHINE) -> Path:
+        """Returns the build tree these three own, build/<name>-<type>."""
+        return tree_folder(self.root, build_type, sanitizer, purpose)
+
+    def purpose(self, command: str, asked: Purpose | None) -> Purpose:
+        """Returns what *command* builds for: *asked*, else the settings, else the command itself."""
+        return choose_purpose(command, self.config.runs_on, asked)
 
     def shared_checkers(self) -> Sequence[str]:
         """Returns the module of each shared checker, in the order SushiCore's check runs them."""

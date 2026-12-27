@@ -43,7 +43,8 @@ def test_config_dir_is_cli_with_or_without_a_config_file(tmp_path, config_toml):
 
 @pytest.mark.small
 def test_every_env_field_has_an_environment_variable():
-    """Each field the profile lists as overridable maps to a real SD_* variable."""
+    """Each listed field maps to a real SD_* variable, and the purpose to the shared one."""
     overrides = config.PROFILE.env_overrides()
+    assert overrides.pop("runs_on") == "SUSHI_RUNS_ON"
     assert set(overrides) == set(config.PROFILE.env_fields)
     assert all(name.startswith("SD_") for name in overrides.values())

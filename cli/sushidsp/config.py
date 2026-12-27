@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from sushicore.build_purpose import K_RUNS_ON_FIELD, K_RUNS_ON_VARIABLE
 from sushicore.module_config import ModuleConfig
 from sushicore.profile import ModuleProfile
 from sushicore.provision.toolchains.building.llvm_bundle import bundle_compiler, bundle_root
@@ -31,6 +32,8 @@ PROFILE = ModuleProfile(
     # Every name here has a suffix in sushicore's table, so each one is a real SD_* variable.
     env_fields=("cxx", "generator", "cmake_exe", "ctest_exe", "ninja_exe",
                 "vs_vcvars", "ccache_exe", "target_bin"),
+    # Unprefixed: every CLI that ships something reads the same variable.
+    extra_env_overrides={K_RUNS_ON_FIELD: K_RUNS_ON_VARIABLE},
 )
 
 # Layers the workspace-shared config.local.toml, which holds the intel/llvm root from the workspace.
@@ -58,6 +61,9 @@ class Config(StackConfig):
     """
 
     target_bin: str = "sushidsp_host"
+
+    # What the commands build for; empty leaves it to each command. See cli/README.md.
+    runs_on: str = ""
 
     # Left unset so CMake picks the platform default when no compiler is found; see cli/README.md.
     generator: str = ""

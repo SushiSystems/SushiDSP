@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any, NoReturn, Optional, Protocol
 
 import typer
+from sushicore.build_purpose import Purpose, runs_on_option
 from sushicore.clean_command import register_clean_command
 from sushicore.command_surface import register_records_commands
 from sushicore.diag_commands import register_diagnostic_commands
@@ -25,7 +26,7 @@ from sushicore.docs_bundle import ApiSource, register_docs_commands
 from sushicore.entry import run as run_app
 from sushicore.provision.commands import ModuleProvision, register_provision_commands
 from sushicore.provision.machine_actions import MachineActions
-from sushicore.provision.package_command import register_package_command
+from sushicore.provision.ship_command import register_ship_command
 from sushicore.root_options import register_root_options
 from sushicore.testing import (TestLabel, all_option, filter_option, jobs_option, label_option,
                                repeat_option)
@@ -45,6 +46,7 @@ from .services import gear as gear_svc
 from .services import host_gui as host_gui_svc
 from .services import run as run_svc
 from .services import testing as testing_svc
+from .services.build_trees import K_PURPOSE_SWITCH, K_TREE_VARIANTS
 from .services.build_type import BuildType
 from .services.sanitizer import Sanitizer
 
@@ -90,10 +92,11 @@ def configure(
     type: Optional[BuildType] = _type_option(),
     define: Optional[list[str]] = _define_option(),
     sanitize: Optional[Sanitizer] = _sanitize_option(),
+    runs_on: Optional[Purpose] = runs_on_option("configure"),
 ) -> None:
     """Run cmake's configure step against the tree of the type, build/default-debug by default."""
     raise typer.Exit(configure_svc.configure(type, define, sanitizer=sanitize,
-                                             workspace=ctx.obj))
+                                             workspace=ctx.obj, runs_on=runs_on))
 
 
 def build(
@@ -101,6 +104,7 @@ def build(
     type: Optional[BuildType] = _type_option(),
     define: Optional[list[str]] = _define_option(),
     sanitize: Optional[Sanitizer] = _sanitize_option(),
+    runs_on: Optional[Purpose] = runs_on_option("build"),
     jobs: Optional[int] = typer.Option(
         None, "--jobs", "-j", min=1,
         help="Compile jobs. Default: the build_jobs config key, else the hardware threads "
@@ -115,7 +119,8 @@ def build(
     flag keeps it; pass VAR= to clear one, or remove the tree with `sd clean --yes` to start over.
     """
     raise typer.Exit(build_svc.build(type, defines=define, sanitizer=sanitize,
-                                     jobs=jobs, report=report, workspace=ctx.obj))
+                                     jobs=jobs, report=report, workspace=ctx.obj,
+                                     runs_on=runs_on))
 
 
 def test(
@@ -127,11 +132,12 @@ def test(
     jobs: Optional[int] = jobs_option(),
     all_sizes: bool = all_option(),
     sanitize: Optional[Sanitizer] = _sanitize_option(),
+    runs_on: Optional[Purpose] = runs_on_option("test"),
 ) -> None:
     """Build if needed, then run the tests of the sizes and the filter, then print the budget line."""
     raise typer.Exit(testing_svc.test(type, label or (), filter=filter,
                                       sanitizer=sanitize, jobs=jobs, repeat=repeat,
-                                      every_size=all_sizes, workspace=ctx.obj))
+                                      every_size=all_sizes, workspace=ctx.obj, runs_on=runs_on))
 
 
 def bench(
@@ -139,9 +145,10 @@ def bench(
     group: Optional[list[str]] = typer.Argument(
         None, help="Substrings of the case groups to run. Default: every group."),
     type: Optional[BuildType] = _type_option(K_BENCH_TYPE_HELP),
+    runs_on: Optional[Purpose] = runs_on_option("bench"),
 ) -> None:
     """Build if needed, then run the benchmark program and print its table."""
-    raise typer.Exit(bench_svc.bench(type, group or (), workspace=ctx.obj))
+    raise typer.Exit(bench_svc.bench(type, group or (), workspace=ctx.obj, runs_on=runs_on))
 
 
 def run(
@@ -157,6 +164,7 @@ def run(
         False, "--all", help="With --pick, also list the test and benchmark programs."),
     type: Optional[BuildType] = _type_option(
         "Whose tree to run from: debug | release | relwithdebinfo. Default: debug."),
+    runs_on: Optional[Purpose] = runs_on_option("run"),
 ) -> None:
     """Run a built executable. Args after `--` are forwarded to it."""
     picking = pick or sort
@@ -165,9 +173,11 @@ def run(
         table = ALIASES if ctx.obj is None else ctx.obj.aliases
         table.announce(table.alias_for(K_BARE_RUN))
         app_args = [target, *ctx.args] if forwarded_only else None
-        raise typer.Exit(host_gui_svc.host(type, app_args=app_args, workspace=ctx.obj))
+        raise typer.Exit(host_gui_svc.host(type, app_args=app_args, workspace=ctx.obj,
+                                           runs_on=runs_on))
     raise typer.Exit(run_svc.run(target=target, sort=picking, app_args=list(ctx.args),
-                                 build_type=type, workspace=ctx.obj, list_all=list_all))
+                                 build_type=type, workspace=ctx.obj, list_all=list_all,
+                                 runs_on=runs_on))
 
 
 def _api_source() -> ApiSource:
@@ -195,10 +205,11 @@ def host(
     type: Optional[BuildType] = _type_option(),
     no_run: bool = typer.Option(
         False, "--no-run", help="Build the host GUI but do not launch it."),
+    runs_on: Optional[Purpose] = runs_on_option("host"),
 ) -> None:
     """Build if needed, then launch the standalone host GUI. Args after `--` reach it."""
     raise typer.Exit(host_gui_svc.host(type, launch=not no_run, app_args=list(ctx.args),
-                                       workspace=ctx.obj))
+                                       workspace=ctx.obj, runs_on=runs_on))
 
 
 def gear_new(
@@ -246,6 +257,7 @@ def module_provision(actions: MachineActions | None = None) -> ModuleProvision:
         console=lambda: console,
         panel=K_ENVIRONMENT,
         actions=actions,
+        purpose_switch=K_PURPOSE_SWITCH,
     )
 
 
@@ -282,7 +294,8 @@ def make_app(console_provider: Callable[[], Any] = console.current) -> typer.Typ
                "sd build --type release\n"
                "sd build -D FOO=1  # Reconfigure with a CMake cache variable, then build\n"
                "sd build --sanitize address  # ASan and UBSan in build/asan-debug; thread for TSan\n"
-               "sd build --report  # Print the build's edges by kind and save the report",
+               "sd build --report  # Print the build's edges by kind and save the report\n"
+               "sd build --type release --runs-on any-machine  # The tree `sd ship` archives",
     )(build)
     app.command(
         "test",
@@ -311,8 +324,9 @@ def make_app(console_provider: Callable[[], Any] = console.current) -> typer.Typ
     register_clean_command(
         app, lambda ctx: clean_target_svc.clean_target(ctx.obj), program=K_PROGRAM, panel=K_BUILD,
         names=clean_target_svc.K_CLEAN_TREE_NAMES,
-        build_types=[build_type.value for build_type in BuildType], whole_build=True)
-    register_package_command(app, replace(module_provision(), panel=K_BUILD))
+        build_types=[build_type.value for build_type in BuildType], whole_build=True,
+        variants=K_TREE_VARIANTS)
+    register_ship_command(app, replace(module_provision(), panel=K_BUILD))
     register_docs_commands(
         app,
         program=K_PROGRAM,

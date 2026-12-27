@@ -21,6 +21,13 @@ switching type never recompiles a tree. A sanitizer build has its own pair, `bui
 and `build/tsan-<type>`. A configure refuses a tree that holds another type, and refuses
 `-D CMAKE_BUILD_TYPE=...`: the type picks the tree.
 
+A build is made for this machine unless you say otherwise. `--runs-on any-machine` makes one that may be
+given away, in `build/any-machine-<type>`: it leaves out the Steinberg ASIO SDK and the profiler, and
+fetches SDL2, GLFW, Dear ImGui and nlohmann/json at their pinned versions instead of taking an installed copy.
+The tree you work in is never reconfigured for it. `sd configure`, `build`, `test`, `bench`, `run`, `host`
+and `ship` take the option; `SUSHI_RUNS_ON` in the environment and `runs_on` in `config.local.toml` set it for
+all of them, and the option wins over both.
+
 Every compile and link of a tree runs through sushicore's memory gate, which admits an edge only
 when its expected peak fits in the free memory. An empty `build/build_gate/stop` file makes the
 gate refuse every edge. When `ccache` is on `PATH`, or `ccache_exe` in `config.local.toml` or
@@ -29,6 +36,7 @@ gate refuse every edge. When `ccache` is on `PATH`, or `ccache_exe` in `config.l
 - `--type` / `-t debug | release | relwithdebinfo`, the build type. Default: `debug`.
 - `--define` / `-D VAR=VALUE`, passes a CMake cache variable through to configure. Repeatable.
 - `--sanitize address | thread`, configures the tree of that sanitizer.
+- `--runs-on this-machine | any-machine`, what the tree is built for. Default: `this-machine`.
 
 ## `sd build`
 
@@ -92,6 +100,7 @@ it prints one line naming the file and exits 1.
 - `--type` / `-t`, the build type of the tree, repeatable. Without it and without `--sanitize`
   every tree is selected.
 - `--sanitize address | thread`, selects the trees of that sanitizer instead.
+- `--any-machine`, selects the trees built with `--runs-on any-machine` instead.
 - `--all`, selects `build/` whole: every tree, the gate's state and its cache. It takes no
   `--type` or `--sanitize`.
 - `--yes` / `-y`, removes what the command listed.
@@ -107,32 +116,30 @@ sd clean --all --yes      # remove build/ whole
 configured with another generator, or for another source folder, is refused with a message that
 names `sd clean`, because CMake cannot change either in place.
 
-## `sd package`
+## `sd ship`
 
 Installs a built tree into a folder and archives it: `sushidsp_host_gui` with the libraries and
 assets it needs, `SushiDSP.clap` in a `plugin` folder, `LICENSE`, `NOTICE.md` and the licence text of every
 component inside. The command comes from sushicore, builds nothing and compiles nothing.
 
 ```bash
-sd build --type release -D SUSHIDSP_DISTRIBUTION=ON
-sd package --build-dir build/default-release
+sd build --type release --runs-on any-machine
+sd ship
 ```
 
-The archive is `build/default-release/packages/SushiDSP-<version>-<system>-<processor>`, a `.zip` on
+The archive is `build/any-machine-release/packages/SushiDSP-<version>-<system>-<processor>`, a `.zip` on
 Windows and a `.tar.gz` on Linux, with its `.sha256` beside it.
 
-- `--build-dir <folder>`, the built tree. Default: `build/default-debug`, which makes no archive.
+- `--build-dir <folder>`, the built tree. Default: `build/any-machine-release`.
+- `--runs-on this-machine`, takes `build/default-release` instead, which makes no archive.
 - `--prefix <folder>`, where the files are installed. Default: `build/dist`. The folder is emptied
   first; one that holds files the command did not put there is refused.
 - `--force`, empties such a folder anyway.
 - `--no-archive`, installs and stops, which works on any tree and gives a copy for your own use.
 
-Only a tree that may be handed out is archived. `SUSHIDSP_DISTRIBUTION` makes one: it leaves out the
-Steinberg ASIO SDK and the profiler, and fetches SDL2, GLFW, Dear ImGui and nlohmann/json at their pinned
-versions instead of taking an installed copy. The command installs, then stops and names the reason
-when the option is off, the tree is not a Release build, or the host, the plugin, a licence text or
-the Visual C++ runtime is missing. The option stays in the tree; build once more with
-`-D SUSHIDSP_DISTRIBUTION=OFF` to get both back. ASIO drivers work either way, through cwASIO.
+Only a tree that may be handed out is archived. The command installs, then stops and names the reason
+when the tree is built for this machine, is not a Release build, or misses the host, the plugin, a licence
+text or the Visual C++ runtime. ASIO drivers work either way, through cwASIO.
 
 `release.yml` runs the command on Windows and Linux for every version tag and attaches both
 archives to the GitHub release. Started by hand, it builds the same files as artifacts of
