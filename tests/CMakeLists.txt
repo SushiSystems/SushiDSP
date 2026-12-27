@@ -594,6 +594,15 @@ add_executable(sushidsp_tests
     applications/host_gui/ui/test_tap_tempo.cpp
     applications/host_gui/ui/test_musical_time_text.cpp
     nodes/dt3/test_dt3_delay/test_acceptance.cpp
+    foundation/core/test_parameter_bank.cpp
+    foundation/core/compile_gear_modification.cpp
+    foundation/core/compile_gear_program.cpp
+    foundation/core/compile_modifiable_gear.cpp
+    foundation/core/compile_program_fronted_gear.cpp
+    foundation/core/test_bench_built_gear.cpp
+    foundation/core/test_part_bench.cpp
+    foundation/core/test_part_group.cpp
+    foundation/core/test_chained_amplifier_node.cpp
 
     # --- Regression ---
     nodes/dt3/test_dt3_delay/test_output.cpp

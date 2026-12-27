@@ -1,18 +1,23 @@
 # `modules/foundation/core`
 
-The node and device interfaces, `RigGraph`, the real-time slots and the buffer pool.
+The node and device interfaces, `RigGraph`, the real-time slots, the buffer pool, and the interfaces through
+which a person changes a piece of gear.
 
 ## Owns
 
-- `modules/foundation/core/include/SushiDSP/foundation/core/buffer_pool.hpp`
-- `modules/foundation/core/include/SushiDSP/foundation/core/calibration.hpp`
-- `modules/foundation/core/include/SushiDSP/foundation/core/denormal_guard.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/audio_device.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/audio_node.hpp`
+- `modules/foundation/core/include/SushiDSP/foundation/core/bench_built_gear.hpp`
+- `modules/foundation/core/include/SushiDSP/foundation/core/buffer_pool.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/cabinet_host.hpp`
+- `modules/foundation/core/include/SushiDSP/foundation/core/calibration.hpp`
+- `modules/foundation/core/include/SushiDSP/foundation/core/chained_amplifier_node.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/core_counter_report.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/core_log_category.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/counter_poll_thread.hpp`
+- `modules/foundation/core/include/SushiDSP/foundation/core/denormal_guard.hpp`
+- `modules/foundation/core/include/SushiDSP/foundation/core/gear_modification.hpp`
+- `modules/foundation/core/include/SushiDSP/foundation/core/gear_program.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/in_memory_audio_device.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/in_memory_cabinet_host.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/in_memory_minimal_node.hpp`
@@ -21,12 +26,18 @@ The node and device interfaces, `RigGraph`, the real-time slots and the buffer p
 - `modules/foundation/core/include/SushiDSP/foundation/core/level_probe.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/looped_amplifier.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/metered_node.hpp`
+- `modules/foundation/core/include/SushiDSP/foundation/core/modifiable_gear.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/node_counters.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/node_descriptor.hpp`
+- `modules/foundation/core/include/SushiDSP/foundation/core/parameter_bank.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/parameter_change.hpp`
+- `modules/foundation/core/include/SushiDSP/foundation/core/parameter_report.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/parameter_table.hpp`
+- `modules/foundation/core/include/SushiDSP/foundation/core/part_bench.hpp`
+- `modules/foundation/core/include/SushiDSP/foundation/core/part_group.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/poll_clock.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/port_layout.hpp`
+- `modules/foundation/core/include/SushiDSP/foundation/core/program_fronted_gear.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/rig_graph.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/rt_counter.hpp`
 - `modules/foundation/core/include/SushiDSP/foundation/core/rt_counter_report.hpp`
@@ -100,6 +111,55 @@ that do.
 
 A parameter of kind `ParamKind::Choice` counts its steps from 0. `ParameterDescriptor::choice_names`
 points at one name per step, for a control or a plugin host to show in place of the number.
+
+## A node over a bank of parameters
+
+`ParameterBank<N>` holds a panel: one target per descriptor row, written by any thread, and one smoothed
+value per row, which `advance()` moves on the audio thread. A choice and a switch jump; a knob glides.
+`BankedParameters` builds the `ParameterTable` of a node that keeps its panel in such a bank, so the node
+writes its rows once.
+
+`ChainedAmplifierNode<Circuit>` is the node of an amplifier with several channels. It owns the bank, the
+half of the effects loop it plays, the zones and the counters. It holds the panel still for 32 frames at a
+time, so a render does not depend on the host's block size. The circuit is a value type that owes:
+
+| Member | What it is |
+| --- | --- |
+| `K_PARAMETER_COUNT`, `K_INPUT_TRIM`, `K_OUTPUT` | The panel's size and the rows of the two levels |
+| `descriptors()` | The panel's rows, in index order |
+| `Regions` | The zone names of [`profile`](../profile/README.md) |
+| `Chain` | The chain's type, `AmplifierChain` of [`circuits`](../circuits/README.md) or one of its shape |
+| `Bench`, `K_LOOP_FULL_SCALE_VOLTS` | What the chain is built on, `AmplifierBench` of `circuits` or one of its shape |
+| `make_chain(info, bench)` | Builds the chain from the bench's parts at a rate and a block size; it may allocate |
+| `render(chain, panel, first, frames, halves)` | Reads the panel and renders part of a block; it may not |
+| `output_unity_gain()` | The gain from the transformer to the reference level |
+| `type_id()` | The id of the descriptor |
+
+`core` names no type of `circuits`: the template asks for the members above, and the modules meet in the
+product that instantiates it.
+
+## Gear a person can change
+
+A host finds these with a `dynamic_cast` on the `AudioNode`, as it finds a `CabinetHost`.
+
+| Interface | A node that has it |
+| --- | --- |
+| `ModifiableGear` | Is built from parts and has sockets for programs. `modify()` comes before `prepare()`; `parts()` and `sockets()` are read after it |
+| `ProgramFrontedGear` | Shows the knobs of its programs on its first parameters, all in [0, 1] |
+
+A change takes a new node, which the host swaps in, so the audio thread runs the same code over other numbers.
+`GearModification` holds the change: the parts by their ids and the programs by their sockets' ids. A part's
+number is its value over the drawing's, or the place of a `Choice`. An id the gear does not have is ignored.
+
+`PartBench` hands a circuit its parts while it is built. It notes each part with the drawing's value and returns the
+value to build with, and an unchanged part comes back as it went in. A resistor, a pot, a capacitor or an
+inductor moves from a quarter of the drawing's value to four times it, a voltage, a frequency or another figure
+by a factor of 1.5. `PartGroup` is the same bench under the name of one place, such as "V1A". `BenchBuiltGear`
+keeps a node's changes until `prepare()` and afterwards the lists its bench noted.
+
+A `GearProgram` is a person's code, checked and ready; `start()` returns a `RunningProgram` for one node, and
+`process()` of that returns false once the code broke off. `core` runs no code itself: a `ProgramLoader` of
+[`gear_package`](../../session/gear_package/README.md) makes the programs.
 
 ## Zones
 

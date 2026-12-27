@@ -10,6 +10,7 @@ sushidsp_require_same_tier_edge(core profile)
 add_library(sushi_dsp_core STATIC
     source/buffer_pool.cpp
     source/parameter_report.cpp
+    source/part_bench.cpp
     source/rig_graph.cpp
     source/rt_counter_report.cpp
     source/rt_graph_slot.cpp
