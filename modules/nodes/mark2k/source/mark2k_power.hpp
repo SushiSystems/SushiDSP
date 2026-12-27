@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* test_mark2k_tone_stack.cpp                                             */
+/* mark2k_power.hpp                                                       */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiDSP                                */
@@ -22,32 +22,21 @@
 /**************************************************************************/
 
 /**
- * @file test_mark2k_tone_stack.cpp
- * @brief Tests that the Mark IIK tone stack is silent from silence and finite with the bright switch on.
+ * @file mark2k_power.hpp
+ * @brief Declares the Mark IIK's power amplifier and how the panel reaches it.
  * @author Mustafa Garip & Sushi Systems
  */
 
-#include <gtest/gtest.h>
+#pragma once
 
-#include <SushiDSP/nodes/mark2k/mark2k_tone_stack.hpp>
+#include <SushiDSP/foundation/circuits/amplifier/panel_stage.hpp>
+#include <SushiDSP/foundation/circuits/amplifier/power_amplifier.hpp>
 
-#include "support/tone_stack_contract.hpp"
-
-namespace
+namespace SushiDSP::Mark2kParts
 {
-    constexpr double K_SAMPLE_RATE = 48000.0;
-} // namespace
+    /// @brief Returns the power amplifier with its 6L6 pair and its triode-strapped EL34 pair.
+    PowerAmplifierComponents power_amplifier_parts();
 
-TEST(Small_Mark2kToneStack, SilenceGivesSilence)
-{
-    SushiDSP::Mark2kToneStack stack(K_SAMPLE_RATE);
-    TestSupport::expect_silence_gives_silence(stack);
-}
-
-TEST(Small_Mark2kToneStack, BrightSwitchKeepsTheOutputFinite)
-{
-    SushiDSP::Mark2kToneStack stack(K_SAMPLE_RATE);
-    stack.set_bright(true);
-    stack.set_treble(0.9f);
-    TestSupport::expect_finite_on_a_sine(stack, 2000.0, K_SAMPLE_RATE, 4800u, 0.1f);
-}
+    /// @brief Returns where the panel has the presence and the power switch.
+    PowerAmplifierSettings power_amplifier_settings(const PanelValues& panel);
+} // namespace SushiDSP::Mark2kParts

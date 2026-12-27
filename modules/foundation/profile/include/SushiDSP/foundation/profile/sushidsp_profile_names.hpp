@@ -193,9 +193,6 @@ namespace SushiDSP::profile::names
         /// @brief The zone around the decimator.
         inline constexpr const char* K_DOWNSAMPLE_ZONE = "mark2k.downsample";
 
-        /// @brief The zone around the linear stages after the decimator.
-        inline constexpr const char* K_POST_ZONE = "mark2k.post";
-
         /// @brief The zone around the output clamp.
         inline constexpr const char* K_CLAMP_ZONE = "mark2k.clamp";
     } // namespace mark2k

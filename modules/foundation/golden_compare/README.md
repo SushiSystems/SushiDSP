@@ -47,6 +47,8 @@ rule: `golden_file.hpp`. Tolerance: RMS residual <= -80 dB.
 
 | jmc80, amp5051, mark2k, hv4 (48k/96k) | phase 10, 2026-09-07 | plate-swing TriodeStage, level staging removed, LTP degeneration, power-grid scale, first-order couplings, corrected long-tailed pair with the shunt form, shared AC tail and local mu (spec the triode plate swing design spec in the version history); JMC 80 alias floor -43.4 -> -6.7 dB, known issue |
 | mark2k_48k/96k | v0.1.0 phase A3, 2026-09-20 | the IIK's tone stack is terminated by V1A's 44 k plate impedance and Volume 1's 1 M, which the model omitted; residual against the old pin -28.2 dB, default peak still inside the -7 to -5 dBFS window so K_MASTER_UNITY_GAIN is unchanged (plan `docs/agent/2026_09_20_V0_1_0_RELEASE/PLAN.md`) |
+| mark2k_rhythm_48k | SUSHIDSP phase 18, 2026-12-26 | first pin; the Mark IIK's rhythm channel |
+| mark2k_48k/96k | SUSHIDSP phase 18, 2026-12-26 | the lead channel rebuilt from its schematic's networks, stage by stage; residual against the old pin +4.44/+4.82 dB, a different sound |
 | amp5051_48k/96k | SUSHIDSP phase 18, 2026-12-26 | the lead channel rebuilt from its schematic's networks, stage by stage; residual against the old pin -4.75/-4.74 dB, a different sound |
 | amp5051_rhythm_48k, amp5051_rhythm_crunch_48k | SUSHIDSP phase 18, 2026-12-26 | first pin; the 5051's rhythm channel, and with Crunch and Bright on |
 

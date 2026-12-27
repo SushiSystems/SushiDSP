@@ -23,72 +23,31 @@
 
 /**
  * @file test_output.cpp
- * @brief Golden-vector regression tests for the Mark2k node.
- * @author Mustafa Garip
+ * @brief Compares the Mark IIK node with its golden files.
+ * @author Mustafa Garip & Sushi Systems
  */
-
-#include <cstddef>
-#include <cstdint>
-#include <vector>
 
 #include <gtest/gtest.h>
 
 #include <SushiDSP/nodes/mark2k/mark2k.hpp>
-#include <SushiDSP/foundation/golden_compare/golden_file.hpp>
-#include <SushiDSP/foundation/signal_measure/render.hpp>
 
-namespace
+#include "support/amplifier_goldens.hpp"
+
+/// @brief Holds one golden file of the Mark IIK.
+class Medium_Mark2kGolden : public ::testing::TestWithParam<TestSupport::GoldenPanel>
 {
-    constexpr std::uint32_t K_BLOCK = 256u;
+};
 
-    /// @brief The residual, in dB against the golden file, a render may reach.
-    /// Characterized: the golden is the code's own output, so the bound only has to cover the
-    /// last-bit differences between builds that the saturating chain amplifies; -80 dB is the
-    /// bound the golden tests of every node use. A missing or short file reads 0 dB and fails.
-    constexpr double K_GOLDEN_RESIDUAL_BOUND_DB = -80.0;
-
-    /// @brief Names a golden file and the rate it was rendered at.
-    struct GoldenRow
-    {
-            const char* file;
-            double sample_rate;
-    };
-
-    const GoldenRow K_GOLDEN_ROWS[] = {{"mark2k_48k", 48000.0}, {"mark2k_96k", 96000.0}};
-
-    /// @brief Renders one second of the amp at the knob positions the snapshot pins.
-    ///
-    /// Every knob is set before the render prepares the node, so the smoothers snap and the file
-    /// holds the settled amp.
-    /// @param sample_rate Rate to render at.
-    /// @return sample_rate samples of output.
-    std::vector<float> render_mark2k(double sample_rate)
-    {
-        SushiDSP::Mark2k node;
-        node.set_volume_1(0.6f);
-        node.set_treble(0.7f);
-        node.set_bass(0.4f);
-        node.set_middle(0.5f);
-        node.set_lead_drive(0.7f);
-        node.set_lead_master(0.5f);
-        node.set_master_1(0.0f);
-        node.set_presence(0.5f);
-        for (std::size_t band = 0; band < SushiDSP::Mark2k::K_EQUALIZER_BAND_COUNT; ++band)
-        {
-            node.set_equalizer_band(band, 0.0f);
-        }
-        return SushiDSP::measure::render(node, SushiDSP::golden::stimulus(sample_rate), sample_rate, K_BLOCK);
-    }
-} // namespace
-
-/// @brief Tests that the render at each rate matches its golden file within the bound.
-/// @see tests/nodes/mark2k/test_mark2k/README.md
-TEST(Medium_Mark2k, Mark2kGoldenFileMatchesAtEachRate)
+TEST_P(Medium_Mark2kGolden, ThePanelMatchesItsFile)
 {
-    for (const GoldenRow& row : K_GOLDEN_ROWS)
-    {
-        EXPECT_LE(SushiDSP::golden::compare_or_regenerate(SUSHIDSP_GOLDEN_DIR, row.file, render_mark2k(row.sample_rate)),
-                  K_GOLDEN_RESIDUAL_BOUND_DB)
-            << row.file;
-    }
+    EXPECT_LE(TestSupport::golden_residual_db(SushiDSP::mark2k_descriptor(), SUSHIDSP_GOLDEN_DIR,
+                                              GetParam()),
+              TestSupport::K_GOLDEN_RESIDUAL_BOUND_DB);
 }
+
+INSTANTIATE_TEST_SUITE_P(Files, Medium_Mark2kGolden,
+                         ::testing::Values(TestSupport::GoldenPanel{"mark2k_48k", 48000.0, {}},
+                                           TestSupport::GoldenPanel{"mark2k_96k", 96000.0, {}},
+                                           TestSupport::GoldenPanel{
+                                               "mark2k_rhythm_48k", 48000.0, {{"channel", 0.0f}}}),
+                         TestSupport::golden_name);

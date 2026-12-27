@@ -42,7 +42,7 @@ No product links a module marked for tests or benchmarks.
 | [`dt3`](../../modules/nodes/dt3/README.md) | `sushidsp.dt3` | DT-3 digital delay |
 | [`hv4`](../../modules/nodes/hv4/README.md) | `sushidsp.hv4` | HV-4, channel 3 |
 | [`jmc80`](../../modules/nodes/jmc80/README.md) | `sushidsp.jmc80` | JMC 80 |
-| [`mark2k`](../../modules/nodes/mark2k/README.md) | `sushidsp.mark2k` | Mark IIK, lead mode |
+| [`mark2k`](../../modules/nodes/mark2k/README.md) | `sushidsp.mark2k` | Mark IIK, Rhythm and Lead |
 | [`amp5051`](../../modules/nodes/amp5051/README.md) | `sushidsp.amp5051` | 5051, Rhythm and Lead |
 | [`microphone`](../../modules/nodes/microphone/README.md) | `sushidsp.microphone` | A microphone as a rig element: pattern, proximity, polarity and the room flag |
 | [`room`](../../modules/nodes/room/README.md) | `sushidsp.room` | One room holding up to three cabinets, a listener and up to eight microphones |

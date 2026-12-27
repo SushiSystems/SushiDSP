@@ -24,7 +24,7 @@
 /**
  * @file benchmark_mark2k.cpp
  * @brief Times Mark2k's process() over one block.
- * @author Mustafa Garip
+ * @author Mustafa Garip & Sushi Systems
  */
 
 #include <SushiDSP/foundation/benchmark_harness/benchmark_harness.hpp>
@@ -35,19 +35,19 @@
 namespace
 {
     const SushiDSP::bench::BenchmarkRegistration K_MARK2K_CASE{
-        "Mark2k",
-        []
+        "Mark2k", []
         {
             SushiDSP::bench::report(SushiDSP::bench::measure_node<SushiDSP::Mark2k>(
-                                       "Mark2k (no cabinet)",
-                                       [](SushiDSP::Mark2k& node)
-                                       {
-                                        node.set_parameter_for_control_thread("lead_drive", 0.7f);
-                                        node.set_parameter_for_control_thread("bass", 0.5f);
-                                        node.set_parameter_for_control_thread("middle", 0.5f);
-                                        node.set_parameter_for_control_thread("treble", 0.7f);
-                                        node.set_parameter_for_control_thread("presence", 0.5f);
-                                       }),
-                                   1.5, "nodes/mark2k/mark2k.checks.json");
+                                        "Mark2k (no cabinet)",
+                                        [](SushiDSP::Mark2k& node)
+                                        {
+                                            node.set_parameter_for_control_thread("lead_drive",
+                                                                                  0.7f);
+                                            node.set_parameter_for_control_thread("bass", 0.5f);
+                                            node.set_parameter_for_control_thread("middle", 0.5f);
+                                            node.set_parameter_for_control_thread("treble", 0.7f);
+                                            node.set_parameter_for_control_thread("presence", 0.5f);
+                                        }),
+                                    1.5, "nodes/mark2k/mark2k.checks.json");
         }};
 } // namespace

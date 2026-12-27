@@ -4,8 +4,13 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 
 add_library(mark2k STATIC
-    source/mark2k_tone_stack.cpp
     source/mark2k.cpp
+    source/mark2k_front_end.cpp
+    source/mark2k_lead_voice.cpp
+    source/mark2k_loop_return.cpp
+    source/mark2k_parameters.cpp
+    source/mark2k_power.cpp
+    source/mark2k_rhythm_voice.cpp
 )
 add_library(SushiDSP::mark2k ALIAS mark2k)
 target_link_libraries(mark2k PUBLIC SushiDSP::sushi_dsp_circuits SushiDSP::sushi_dsp_core SushiDSP::sushi_dsp_math SushiDSP::sushi_dsp_profile)
