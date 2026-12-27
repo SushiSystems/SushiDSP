@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-27 — deps: Raised `sushicore` to 0.31.0, which reads both versions of a benchmark's results and leaves slowed rows out of a report (`cli/pyproject.toml`).
 - 2026-12-27 — cmake: Fixed a new version compiling every file of the plug-in and the tests again; only `clap_plugin.cpp` is given the number (`applications/plugin/CMakeLists.txt`).
 - 2026-12-27 — cmake: Removed `sushidsp_set_runtime_and_debug_info`, which nothing called (`cmake/SushiDSPCompilerFlags.cmake`).
 - 2026-12-27 — deps: Raised `sushicore` to 0.30.0, whose commands know what a build is for (`cli/pyproject.toml`).
