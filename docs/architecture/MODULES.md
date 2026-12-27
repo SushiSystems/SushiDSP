@@ -54,6 +54,7 @@ No product links a module marked for tests or benchmarks.
 | [`routing`](../../modules/nodes/routing/README.md) | `sushidsp.splitter`, `sushidsp.mixer`, `sushidsp.pan`, `sushidsp.channel_strip`, `sushidsp.stereo_strip`, `sushidsp.bus` | The rig graph's routing nodes and the mixer's strips and buses |
 | [`program_eq`](../../modules/nodes/program_eq/README.md) | `sushidsp.program_eq` | Program EQ, a passive equalizer as a rack unit |
 | [`fet_limiter`](../../modules/nodes/fet_limiter/README.md) | `sushidsp.fet_limiter` | FET Limiter, a feedback limiter as a rack unit |
+| [`noise_gate`](../../modules/nodes/noise_gate/README.md) | `sushidsp.noise_gate` | Noise Gate pedal |
 | [`tubedreamer`](../../modules/nodes/tubedreamer/README.md) | `sushidsp.tubedreamer` | Tube Dreamer overdrive |
 
 ## `catalog`

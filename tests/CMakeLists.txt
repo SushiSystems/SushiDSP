@@ -647,6 +647,7 @@ add_executable(sushidsp_tests
     nodes/rektifier/test_rektifier/test_profile.cpp
     nodes/triple_krown/test_triple_krown/test_behaviour.cpp
     nodes/triple_krown/test_triple_krown/test_profile.cpp
+    nodes/noise_gate/test_noise_gate.cpp
 
     # --- Regression ---
     nodes/dt3/test_dt3_delay/test_output.cpp
@@ -686,6 +687,7 @@ target_link_libraries(sushidsp_tests PRIVATE
     SushiDSP::mark5k
     SushiDSP::rektifier
     SushiDSP::triple_krown
+    SushiDSP::noise_gate
     SushiDSP::dt3
     SushiDSP::program_eq
     SushiDSP::fet_limiter
