@@ -22,6 +22,7 @@ K_SAME_TIER_EDGES: frozenset[tuple[str, str]] = frozenset({
     ("circuit_blocks", "circuits"),
     ("benchmark_harness", "core"),
     ("room_scenes", "room"),
+    ("gear_runtime", "gear_package"),
     ("golden_compare", "log"),
     ("log_capture", "log"),
     ("io", "log"),

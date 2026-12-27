@@ -201,6 +201,17 @@ add_executable(sushidsp_tests
     session/gear_package/test_gear_design.cpp
     session/gear_package/test_package_file.cpp
     session/gear_package/test_program_loader.cpp
+    session/gear_runtime/compile_program_abi.cpp
+    session/gear_runtime/test_program/test_rack_preamp.cpp
+    session/gear_runtime/test_program/test_runner.cpp
+    session/gear_runtime/test_program/test_starter_pedal.cpp
+    session/gear_runtime/test_program_filters.cpp
+    session/gear_runtime/test_program_math.cpp
+    session/gear_runtime/module_text.cpp
+    session/gear_runtime/test_program_runtime/test_baked_example.cpp
+    session/gear_runtime/test_program_runtime/test_limits.cpp
+    session/gear_runtime/test_program_runtime/test_loading.cpp
+    session/gear_runtime/test_program_runtime/test_playing.cpp
     session/rig_preset/test_rig_preset.cpp
     session/rig_preset/test_node_catalogue.cpp
     foundation/core/test_rt_graph_slot.cpp
@@ -687,6 +698,9 @@ target_include_directories(sushidsp_tests PRIVATE ${CMAKE_SOURCE_DIR}/applicatio
 target_include_directories(sushidsp_tests PRIVATE ${CMAKE_SOURCE_DIR}/applications/host_gui)
 target_include_directories(sushidsp_tests PRIVATE ${CMAKE_SOURCE_DIR}/applications/plugin)
 target_include_directories(sushidsp_tests PRIVATE ${CMAKE_SOURCE_DIR}/third_party)
+# An example program is one file a person compiles, so its test includes that file.
+target_include_directories(sushidsp_tests PRIVATE
+    ${CMAKE_SOURCE_DIR}/modules/session/gear_runtime/programs)
 target_link_libraries(sushidsp_tests PRIVATE
     SushiDSP::sushi_dsp
     SushiDSP::tubedreamer
@@ -712,6 +726,8 @@ target_link_libraries(sushidsp_tests PRIVATE
     SushiDSP::room
     SushiDSP::microphone
     SushiDSP::gear_package
+    SushiDSP::gear_runtime
+    wasmtime
     SushiDSP::rig_preset
     SushiDSP::sushi_dsp_signal_measure
     SushiDSP::sushi_dsp_spice_reference
@@ -924,6 +940,9 @@ set_source_files_properties(nodes/room/test_room_node/test_logging.cpp PROPERTIE
     "SUSHIDSP_FIXTURE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/nodes/room/fixtures/hrtf_set_loader\"")
 set_source_files_properties(foundation/spice_reference/test_spice_csv.cpp PROPERTIES COMPILE_DEFINITIONS
     "SUSHIDSP_FIXTURE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/foundation/spice_reference/fixtures/spice_csv\"")
+set_source_files_properties(session/gear_runtime/test_program_runtime/test_baked_example.cpp
+    session/gear_runtime/benchmark_wasm_program.cpp PROPERTIES COMPILE_DEFINITIONS
+    "SUSHIDSP_FIXTURE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/session/gear_runtime/fixtures/rack_preamp\"")
 
 # The repository assets folder, for the tests that read a shipped asset.
 target_compile_definitions(sushidsp_tests PRIVATE SUSHIDSP_ASSETS_DIR="${CMAKE_SOURCE_DIR}/assets")
@@ -988,6 +1007,7 @@ add_executable(sushidsp_bench
     nodes/room/benchmark_room_render_set.cpp
     nodes/tubedreamer/benchmark_tube_dreamer.cpp
     nodes/tubedreamer/benchmark_tube_dreamer_circuits.cpp
+    session/gear_runtime/benchmark_wasm_program.cpp
 )
 target_link_libraries(sushidsp_bench PRIVATE
     SushiDSP::sushi_dsp_benchmark_harness
@@ -1007,7 +1027,10 @@ target_link_libraries(sushidsp_bench PRIVATE
     SushiDSP::room
     SushiDSP::sushi_dsp_circuit_blocks
     SushiDSP::room_scenes
+    SushiDSP::gear_runtime
 )
+target_include_directories(sushidsp_bench PRIVATE
+    ${CMAKE_SOURCE_DIR}/modules/session/gear_runtime/programs)
 # The host's benchmarks link the objects of the host itself, all but its main().
 if(TARGET sushidsp_host_gui)
     find_package(OpenGL REQUIRED)

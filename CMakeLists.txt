@@ -65,6 +65,8 @@ sushidsp_provide_json()
 sushidsp_add_gui()
 add_subdirectory(modules/session/rig_preset)
 add_subdirectory(modules/session/gear_package)
+sushidsp_fetch_wasmtime()
+add_subdirectory(modules/session/gear_runtime)
 sushidsp_add_plugin()
 sushidsp_add_package()
 

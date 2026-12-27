@@ -22,6 +22,7 @@ licence was read from the licence file in the fetched source.
 | GoogleTest | fetched by `tests/CMakeLists.txt` | https://github.com/google/googletest | v1.14.0 | BSD-3-Clause, Copyright 2008, Google Inc. |
 | LAME | fetched by `cmake/SushiDSPLame.cmake`; built as `libmp3lame.dll` and linked dynamically by `applications/host_gui` | https://lame.sourceforge.io | 3.100 | LGPL-2.0-or-later, Copyright (c) 1999-2017 The LAME Project |
 | cwASIO | fetched by `cmake/SushiDSPDependencies.cmake` on Windows; linked by `modules/foundation/device` | https://github.com/s13n/cwASIO | commit a7f1080f3b38df6cd750ffc042f883a24d17ad5d | MIT, Copyright (c) 2024 Stefan Heinzmann |
+| Wasmtime | the C API archive, fetched by `cmake/SushiDSPDependencies.cmake`; linked statically by `modules/session/gear_runtime` | https://github.com/bytecodealliance/wasmtime | v52.0.1 | Apache License 2.0 with LLVM exception, from the `LICENSE` in the archive |
 | CLAP | fetched by `cmake/SushiDSPDependencies.cmake`; headers used by `applications/plugin` | https://github.com/free-audio/clap | 1.2.2 | MIT, Copyright (c) 2021 Alexandre Bique |
 
 GoogleTest is fetched for the test suite and is not part of a shipped build.
@@ -68,7 +69,9 @@ None recorded. No source file in the tree carries an upstream copyright line.
 
 ## Redistributed binaries
 
-The repository tracks no executable and no library. The archive `sd package` makes holds these beside
+The repository tracks no executable and no library beside
+`tests/session/gear_runtime/fixtures/rack_preamp/rack_preamp.wasm`, which `sd gear build` makes of a source in the
+tree. The archive `sd package` makes holds these beside
 SushiDSP's own programs, and the text of each licence under `licenses/`:
 
 | Component | Where | Source | Version | Licence |
@@ -78,6 +81,7 @@ SushiDSP's own programs, and the text of each licence under `licenses/`:
 | `msvcp140.dll`, `vcruntime140.dll`, `vcruntime140_1.dll` | the Windows archive | the redist folder of the Visual Studio 2022 that built it | that of the toolchain | Microsoft Visual Studio Distributable Code terms |
 | SDL, GLFW, Dear ImGui, nlohmann/json, dr_libs | linked into the host | the tables above | the tables above | the tables above |
 | cwASIO | linked into the Windows host | the tables above | the tables above | the tables above |
+| Wasmtime | linked into the host and the plugin | the table above | the table above | the table above |
 | CLAP, nlohmann/json | compiled into the plugin | the tables above | the tables above | the tables above |
 
 The archive holds no part of the Steinberg ASIO SDK: `sd package` refuses to archive a build that may have it.

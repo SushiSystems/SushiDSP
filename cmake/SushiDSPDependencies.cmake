@@ -190,6 +190,46 @@ function(sushidsp_fetch_imgui)
     target_link_libraries(imgui PUBLIC glfw)
 endfunction()
 
+# Provides wasmtime, the engine modules/session/gear_runtime runs people's programs in, from the
+# archive its project publishes. The static library is linked, since the plugin is one file.
+function(sushidsp_fetch_wasmtime)
+    if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|x86_64)$")
+        message(FATAL_ERROR "SushiDSP is built for x86-64, and this is ${CMAKE_SYSTEM_PROCESSOR}")
+    endif()
+    set(version v52.0.1)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
+        set(archive wasmtime-${version}-x86_64-windows-c-api.zip)
+        set(hash 18fea985003c81a45cbd63d705d0009f53ec01675dce560dc8701db0ff020c02)
+        set(library lib/wasmtime.lib)
+        set(system_libraries ws2_32 advapi32 userenv ntdll shell32 ole32 bcrypt)
+    elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        set(archive wasmtime-${version}-x86_64-linux-c-api.tar.xz)
+        set(hash a700878350b2bd6ac51396504acb7c5ef89817dd8e72f9e8a7be5888396c65e2)
+        set(library lib/libwasmtime.a)
+        find_package(Threads REQUIRED)
+        set(system_libraries Threads::Threads ${CMAKE_DL_LIBS} m)
+    else()
+        message(FATAL_ERROR "SushiDSP is built for Windows and Linux, not ${CMAKE_SYSTEM_NAME}")
+    endif()
+    FetchContent_Declare(
+        wasmtime
+        URL      https://github.com/bytecodealliance/wasmtime/releases/download/${version}/${archive}
+        URL_HASH SHA256=${hash}
+    )
+    FetchContent_MakeAvailable(wasmtime)
+    add_library(wasmtime STATIC IMPORTED GLOBAL)
+    set_target_properties(wasmtime PROPERTIES
+        IMPORTED_LOCATION "${wasmtime_SOURCE_DIR}/${library}"
+        INTERFACE_INCLUDE_DIRECTORIES "${wasmtime_SOURCE_DIR}/include"
+        INTERFACE_COMPILE_DEFINITIONS "WASM_API_EXTERN=;WASI_API_EXTERN="
+        INTERFACE_LINK_LIBRARIES "${system_libraries}"
+    )
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        # The plugin shares its process with other plugins, so it exports none of the engine's names.
+        target_link_options(wasmtime INTERFACE "LINKER:--exclude-libs,libwasmtime.a")
+    endif()
+endfunction()
+
 # Fetches CLAP, which is headers only, MIT, and private to applications/plugin.
 function(sushidsp_fetch_clap)
     FetchContent_Declare(

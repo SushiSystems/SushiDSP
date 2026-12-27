@@ -143,5 +143,6 @@ function(sushidsp_add_package)
     _sushidsp_install_licence(Apache-2.0
         "${PROJECT_SOURCE_DIR}/third_party/licenses/Apache-2.0.txt")
     _sushidsp_install_fetched_licence(nlohmann_json json LICENSE.MIT)
+    _sushidsp_install_fetched_licence(Wasmtime wasmtime LICENSE)
     _sushidsp_configure_archive()
 endfunction()
