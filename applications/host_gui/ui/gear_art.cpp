@@ -38,8 +38,8 @@
 #include <SushiDSP/catalog/node_registry/node_registry.hpp>
 #include <SushiDSP/nodes/room/cabinet_geometry.hpp>
 
-#include "ui/knob_math.hpp"
-#include "ui/widgets.hpp"
+#include "ui/control_faces.hpp"
+#include "ui/gear_fronts.hpp"
 
 namespace ui
 {
@@ -47,6 +47,9 @@ namespace ui
     {
         /// @brief Holds the units one metre of a cabinet is drawn as.
         constexpr double K_UNITS_PER_METRE = 400.0;
+
+        /// @brief Holds the height of the word on a plate's mark.
+        constexpr float K_MARK_SIZE = 13.0f;
 
         /// @brief Holds the margin of a cabinet's cloth inside its box.
         constexpr float K_CLOTH_MARGIN = 18.0f;
@@ -86,6 +89,43 @@ namespace ui
             light(canvas, rect, 5.0f);
         }
 
+        /// @brief Holds what the power switch of a head is drawn for; no node has it.
+        constexpr SushiDSP::ParameterDescriptor K_POWER_SWITCH{
+            "power", "Power", 0.0f, 1.0f, 1.0f, SushiDSP::ParamKind::Boolean, ""};
+
+        /// @brief Draws the marks that group a plate's controls.
+        void draw_marks(const Canvas& canvas, const PanelDescriptor& panel)
+        {
+            const Color ink = panel.skin.ink;
+            for (const PanelMark& mark : panel.marks)
+            {
+                const Vec2 middle = mark.area.centre();
+                const TextStyle word{FontFace::Condensed, K_MARK_SIZE, ink, Align::Centre};
+                switch (mark.kind)
+                {
+                case MarkKind::Frame:
+                    canvas.outline(mark.area, with_opacity(ink, 0.55f), 8.0f, 1.5f);
+                    canvas.text({middle.x, mark.area.y + 0.75f * K_MARK_SIZE}, mark.word, word);
+                    break;
+                case MarkKind::Bar:
+                    canvas.fill(mark.area, rgba(18, 16, 16), 3.0f);
+                    canvas.text(
+                        middle, mark.word,
+                        {FontFace::Condensed, K_MARK_SIZE, rgba(240, 238, 234), Align::Centre});
+                    break;
+                case MarkKind::Word:
+                    canvas.text(middle, mark.word,
+                                {FontFace::Condensed, panel.caption_size, ink, Align::Centre});
+                    break;
+                case MarkKind::Band:
+                    canvas.fill(mark.area, with_opacity(K_SHADE, 0.12f), 6.0f);
+                    canvas.text({mark.area.x + 10.0f, middle.y}, mark.word,
+                                {FontFace::Condensed, K_MARK_SIZE, with_opacity(ink, 0.7f)});
+                    break;
+                }
+            }
+        }
+
         /// @brief Draws a head: handle, box, cloth with the name, control plate and power switch.
         void draw_head(const Canvas& canvas, const PanelDescriptor& panel, const std::string& name,
                        bool on)
@@ -110,10 +150,12 @@ namespace ui
             canvas.shade(plate, skin.plate_top, skin.plate_bottom, 5.0f);
             canvas.fill({plate.x + 5.0f, plate.y + 1.0f, plate.w - 10.0f, 1.5f},
                         with_opacity(K_LIGHT, 0.4f));
-            const float middle = plate.centre().y;
-            draw_rocker(canvas, rect_around({88.0f, middle - 14.0f}, {42.0f, 68.0f}), on);
-            canvas.text({88.0f, 398.0f}, "Power",
-                        {FontFace::Condensed, 18.0f, skin.ink, Align::Centre});
+            draw_marks(canvas, panel);
+            face_of(panel.power.kind)
+                .draw(canvas, {panel.power, K_POWER_SWITCH, skin.ink, panel.caption_size},
+                      on ? 1.0f : 0.0f);
+            canvas.text({panel.power.centre.x, panel.power.caption_y}, panel.power.caption,
+                        {FontFace::Condensed, panel.caption_size, skin.ink, Align::Centre});
         }
 
         /// @brief Draws a pedal: box, control field, lamp, name and footswitch.
@@ -154,6 +196,7 @@ namespace ui
                 canvas.disc({x, box.h - 24.0f}, 7.0f, rgba(20, 16, 15));
             }
             canvas.text({46.0f, 18.0f}, name, {FontFace::Condensed, 22.0f, panel.skin.name});
+            draw_marks(canvas, panel);
         }
 
         /// @brief Draws a cabinet: box, cloth, the cones behind it and its badge.
@@ -191,12 +234,16 @@ namespace ui
                         {FontFace::Condensed, 15.0f, skin.ink, Align::Centre});
         }
 
+        /// @brief Returns the panel a drawing shows.
+        const PanelDescriptor& panel_in(const GearDrawing& gear)
+        {
+            return gear.front != nullptr ? gear.front->panel : panel_of(*gear.item);
+        }
+
         /// @brief Draws every control of a panel at the value a reader gives.
         void draw_controls(const Canvas& canvas, const PanelDescriptor& panel,
                            const SushiDSP::NodeDescriptor& node, const ValueReader& value)
         {
-            KnobSkin knob_skin = panel_knob_skin();
-            knob_skin.ticks = panel.skin.ink;
             for (const ControlPlacement& control : panel.controls)
             {
                 const SushiDSP::ParameterDescriptor* param = parameter_of(node, control.param_id);
@@ -204,24 +251,9 @@ namespace ui
                 {
                     continue;
                 }
-                const float held = value ? value(*param) : param->default_value;
-                const float normalized = value_to_normalized(*param, held);
-                switch (control.kind)
-                {
-                case ControlKind::Knob:
-                case ControlKind::Selector:
-                    draw_knob(canvas, control.centre, control.size, normalized, knob_skin);
-                    break;
-                case ControlKind::Rocker:
-                    draw_rocker(canvas,
-                                rect_around(control.centre, {0.64f * control.size, control.size}),
-                                held >= 0.5f);
-                    break;
-                case ControlKind::Fader:
-                    draw_fader(canvas, rect_around(control.centre, {26.0f, control.size}),
-                               normalized, rgba(216, 205, 184), panel.skin.ink);
-                    break;
-                }
+                face_of(control.kind)
+                    .draw(canvas, {control, *param, panel.skin.ink, panel.caption_size},
+                          value ? value(*param) : param->default_value);
             }
         }
     } // namespace
@@ -287,24 +319,26 @@ namespace ui
                          SushiDSP::room::cabinet_preset(*item.cabinet).name);
             return;
         }
-        const PanelDescriptor& panel = panel_of(item);
+        const PanelDescriptor& panel = panel_in(gear);
+        const std::string& name = gear.front != nullptr ? gear.front->name : item.name;
         switch (panel.shape)
         {
         case PanelShape::Head:
-            draw_head(canvas, panel, item.name, gear.on);
+            draw_head(canvas, panel, name, gear.on);
             break;
         case PanelShape::Pedal:
-            draw_pedal(canvas, panel, item.name, gear.on);
+            draw_pedal(canvas, panel, name, gear.on);
             break;
         case PanelShape::Rack:
-            draw_rack(canvas, panel, item.name);
+            draw_rack(canvas, panel, name);
             break;
         }
     }
 
     void draw_gear(const Canvas& canvas, const Rect& box, const GearDrawing& gear)
     {
-        const Vec2 size = gear_size(*gear.item);
+        const Vec2 size =
+            gear.item->cabinet.has_value() ? gear_size(*gear.item) : panel_in(gear).size;
         const float fit = std::min(box.w / size.x, box.h / size.y);
         const Canvas own = canvas
                                .moved({box.x + 0.5f * (box.w - size.x * fit),
@@ -314,7 +348,7 @@ namespace ui
         draw_gear_body(own, gear);
         if (!gear.item->cabinet.has_value())
         {
-            draw_controls(own, panel_of(*gear.item), descriptor_of(*gear.item), gear.value);
+            draw_controls(own, panel_in(gear), descriptor_of(*gear.item), gear.value);
         }
     }
 } // namespace ui

@@ -42,9 +42,12 @@
 #include <SushiDSP/foundation/core/rt_graph_slot.hpp>
 #include <SushiDSP/nodes/room/room_arrangement.hpp>
 #include <SushiDSP/nodes/room/room_host.hpp>
+#include <SushiDSP/session/gear_package/gear_design.hpp>
+#include <SushiDSP/session/gear_runtime/program_runtime.hpp>
 #include <SushiDSP/session/rig_preset/node_catalogue.hpp>
 
 #include "audio_files.hpp"
+#include "gear_maker.hpp"
 #include "hrtf_files.hpp"
 #include "rig_graph_builder.hpp"
 #include "rig_shape.hpp"
@@ -82,12 +85,13 @@ class SlotGraph
         /// @param catalogue Resolves each slot's descriptor id; it outlives the graph.
         /// @param files Reads the cabinets' impulse responses; it outlives the graph.
         /// @param hrtf_files Reads the HRTF asset; it outlives the graph.
-        explicit SlotGraph(const SushiDSP::PrepareInfo& info, ClockSource clock = {},
-                           const SushiDSP::NodeCatalogue& catalogue =
-                               SushiDSP::registry_node_catalogue(),
-                           SushiDSP::host::AudioFiles& files = SushiDSP::host::disk_audio_files(),
-                           SushiDSP::host::HrtfFiles& hrtf_files =
-                               SushiDSP::host::disk_hrtf_files());
+        /// @param programs Loads the code people put into gear; it outlives the graph.
+        explicit SlotGraph(
+            const SushiDSP::PrepareInfo& info, ClockSource clock = {},
+            const SushiDSP::NodeCatalogue& catalogue = SushiDSP::registry_node_catalogue(),
+            SushiDSP::host::AudioFiles& files = SushiDSP::host::disk_audio_files(),
+            SushiDSP::host::HrtfFiles& hrtf_files = SushiDSP::host::disk_hrtf_files(),
+            SushiDSP::ProgramLoader& programs = SushiDSP::program_runtime());
 
         /// @brief Adds a new, unconnected slot and republishes.
         /// @param descriptor_id The NodeDescriptor id to construct.
@@ -123,7 +127,7 @@ class SlotGraph
         void publish();
 
         /// @brief Marks a slot bypassed or active and republishes. A bypassed slot keeps its
-        /// parameters, its cabinet path and its edges; the published graph simply leaves it out and
+        /// parameters, its cabinet and its edges; the published graph simply leaves it out and
         /// connects its upstream neighbours straight to its downstream neighbours.
         /// @param slot The slot; a slot that is not live is ignored.
         /// @param bypassed True to bypass.
@@ -163,21 +167,43 @@ class SlotGraph
         /// @brief Reads this graph's stored value for a parameter on `slot`.
         float get_parameter(SlotId slot, const char* param_id) const;
 
-        /// @brief Installs a cabinet impulse response on the amplifier at `slot`, loading it at the
-        /// prepared sample rate and remembering the path so a rebuild or a preset reproduces it. A
-        /// bypassed slot keeps the path and takes the cabinet on the publish that brings it back.
-        /// @param slot The slot to install the cabinet on.
-        /// @param path The impulse-response file.
-        /// @return True when the node took the impulse response, or the bypassed slot stored it.
-        /// @throws std::runtime_error if the file cannot be opened or parsed.
-        bool set_cabinet(SlotId slot, const std::string& path);
-
-        /// @brief Installs a cabinet as the two-argument form does and says why it did not.
+        /// @brief Gives a slot's cabinet a recipe, heard at once and kept for a rebuild or a
+        /// preset. A bypassed slot takes it on the publish that brings it back.
         /// @param reason_out Receives the reason when the result is false: no such slot, a node
         /// that hosts no cabinet, or the node's own refusal.
-        /// @return True when the node took the impulse response, or the bypassed slot stored it.
-        /// @throws std::runtime_error if the file cannot be opened or parsed.
-        bool set_cabinet(SlotId slot, const std::string& path, std::string& reason_out);
+        /// @return True when the node took the sound, or the bypassed slot kept the recipe.
+        bool set_cabinet_design(SlotId slot, const SushiDSP::CabinetDesign& design,
+                                std::string& reason_out);
+
+        /// @brief Reads what was changed in a slot's gear, with its product and its knobs.
+        SushiDSP::GearDesign gear_design(SlotId slot) const;
+
+        /// @brief Builds a slot's gear with other changes and republishes. A design that differs
+        /// only in its name, its author, its licence or its notes rebuilds nothing.
+        /// @param reason_out Receives why it cannot be built; the slot then keeps what it has.
+        /// @return True when the slot took the design.
+        bool set_gear_design(SlotId slot, const SushiDSP::GearDesign& design,
+                             std::string& reason_out);
+
+        /// @brief Reads a number that is another one after every change of a slot's gear, and that
+        /// no two slots share; 0 for a slot that is not live.
+        std::uint64_t gear_revision(SlotId slot) const;
+
+        /// @brief Reports whether code in a slot broke off while it played.
+        bool has_stopped_program(SlotId slot);
+
+        /// @brief Reports whether a slot is heard without its changes.
+        bool plays_stock(SlotId slot) const;
+
+        /// @brief Lets a slot be heard as the product came, or with its changes again, and
+        /// republishes. A preset does not keep this.
+        void set_plays_stock(SlotId slot, bool stock);
+
+        /// @brief Hands out what builds this rig's gear.
+        const GearMaker& maker() const noexcept;
+
+        /// @brief Hands out what reads and renders the recipes of this rig's cabinets.
+        SlotCabinets& cabinets() noexcept;
 
         /// @brief Reclaims retired graphs and the retired cabinets of every live node that hosts
         /// one. Control thread only; call once per GUI frame.
@@ -195,8 +221,8 @@ class SlotGraph
         /// @return The id, or "" if slot is not live.
         std::string descriptor_id(SlotId slot) const;
 
-        /// @brief A slot's cabinet impulse response path, or "" if it has none or hosts no cabinet.
-        std::string cabinet_path(SlotId slot) const;
+        /// @brief Reads a slot's cabinet; one without a response for a slot that has none.
+        SushiDSP::CabinetDesign cabinet_design(SlotId slot) const;
 
         /// @brief Bounds how many scenes a second one slot's room takes; a drag inside
         /// 1 / K_ROOM_PUBLISH_HZ of the last publish keeps the newest one for reclaim() to publish.
@@ -238,7 +264,7 @@ class SlotGraph
         std::size_t room_publishes(SlotId slot) const;
 
         /// @brief Reads an HRTF asset at the prepared sample rate and installs it into every room
-        /// the rig holds now or builds later; the way cabinet_path() survives a rebuild. A file that
+        /// the rig holds now or builds later; the way a cabinet survives a rebuild. A file that
         /// will not load leaves every room on its spherical-head fallback. Control thread.
         /// @param error_out Receives the loader's reason on failure; "" otherwise.
         /// @return True when the set is in place.
@@ -283,7 +309,7 @@ class SlotGraph
         std::optional<SlotSnapshot> snapshot(SlotId slot) const;
 
         /// @brief Re-adds a slot from a snapshot, unconnected, restoring its parameters over the
-        /// seeded defaults, its cabinet path, its bypass and off flags and its room scene, applying
+        /// seeded defaults, its cabinet, its bypass and off flags and its room scene, applying
         /// them on the publish that builds the node.
         /// @param snapshot The captured slot state.
         /// @param publish_now Pass false to batch this with other structural edits; call publish()
@@ -308,8 +334,7 @@ class SlotGraph
         /// @throws std::runtime_error if the edges exceed RigGraph::K_MAX_FAN_IN_OUT or the graph does
         /// not compile.
         std::unique_ptr<SushiDSP::RigGraph>
-        build_graph(bool as_played,
-                    RigGraphBuilder::NodesBySlot& nodes_out) const;
+        build_graph(bool as_played, RigGraphBuilder::NodesBySlot& nodes_out) const;
 
         /// @brief Lists the nodes a slot runs as in the active graph: one, two for an amplifier
         /// whose loop is in use, or none for a slot the graph leaves out.
@@ -338,7 +363,7 @@ class SlotGraph
 
         /// @brief Sets one of a slot's flags and publishes, putting the flag back when the graph
         /// does not compile.
-        void set_flag(SlotId slot, bool SlotStore::Slot::*flag, bool value, bool publish_now);
+        void set_flag(SlotId slot, bool SlotStore::Slot::* flag, bool value, bool publish_now);
 
         /// @brief Gives freshly built nodes the parameter values their slots hold.
         void apply_parameters(SushiDSP::RigGraph& graph, SlotId slot, const SlotNodes& nodes);
@@ -350,6 +375,7 @@ class SlotGraph
         const SushiDSP::NodeCatalogue& catalogue_;
 
         SlotStore store_;
+        GearMaker maker_;
         RigGraphBuilder builder_;
         SlotCabinets cabinets_;
         SlotRooms rooms_;
@@ -365,6 +391,9 @@ class SlotGraph
         SushiDSP::RtGraphSlot graph_slot_;
         SushiDSP::RigGraph* active_graph_ = nullptr;
         std::size_t dropped_parameter_changes_ = 0;
+
+        /// @brief Counts the changes of any slot's gear since the graph was made.
+        std::uint64_t gear_revisions_ = 0;
 
         /// @brief Records that a write to an unknown slot has been logged since the last good one.
         bool unknown_slot_reported_ = false;

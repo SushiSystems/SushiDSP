@@ -68,3 +68,8 @@ TEST(Small_HostFolders, WhatTheRecorderWritesStandsBesideTheExecutable)
     EXPECT_EQ(folders.frozen, "/opt/host/cache/frozen_tracks");
     EXPECT_EQ(folders.recovery, "/opt/host/recovery.sdproject");
 }
+
+TEST(Small_HostFolders, WhatPeopleBakeStandsBesideTheExecutable)
+{
+    EXPECT_EQ(host_folders("/opt/host/sushidsp_host_gui").addons, "/opt/host/addons");
+}

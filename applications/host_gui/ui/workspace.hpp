@@ -36,6 +36,7 @@
 #include "audio_engine.hpp"
 #include "file_drop_queue.hpp"
 #include "host_folders.hpp"
+#include "package_shelf.hpp"
 #include "preset_library.hpp"
 #include "rig_editor.hpp"
 #include "session_caretaker.hpp"
@@ -92,16 +93,17 @@ namespace ui
             /// @brief Names the parts of the session the page of tracks works on.
             TracksDesks tracks_of(Session& session);
 
-            /// @brief Takes the dropped and the decoded files to the tracks.
-            void take_files(const TracksDesks& desks,
-                            const std::vector<SushiDSP::host::FileDrop>& drops);
+            /// @brief Takes the dropped files to what is on show, and the decoded to the tracks.
+            void take_files(Session& session, const std::vector<SushiDSP::host::FileDrop>& drops);
+
+            /// @brief Names the parts of a rig its view works on.
+            RigView::Surroundings surroundings_of(RigController& rig, bool& muted);
 
             /// @brief Carries out the key that went down, where its command works.
             void work_keys(const TracksDesks& desks);
 
             /// @brief Works the session once, before it is drawn.
-            void work_session(Session& session,
-                              const std::vector<SushiDSP::host::FileDrop>& drops);
+            void work_session(Session& session, const std::vector<SushiDSP::host::FileDrop>& drops);
 
             /// @brief Draws the page on show and the bar under it.
             void draw_session(const Canvas& canvas, const Rect& middle, Session& session);
@@ -115,6 +117,7 @@ namespace ui
             RigEditor editor_;
             FileSystemDirectorySource disk_;
             PresetLibrary library_;
+            PackageShelf shelf_;
             Tuner tuner_;
 
             RigView rig_view_;

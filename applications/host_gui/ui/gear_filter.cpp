@@ -92,4 +92,25 @@ namespace ui
         }
         return groups;
     }
+
+    GearTab tab_of(const ShelvedPackage& package)
+    {
+        return package.base.empty() ? GearTab::Cabinets : tab_of(gear_kind_of(package.base));
+    }
+
+    std::vector<std::size_t> filter_packages(const std::vector<ShelvedPackage>& packages,
+                                             GearTab tab, const std::string& search)
+    {
+        const std::string needle = to_lower(search);
+        std::vector<std::size_t> shown;
+        for (std::size_t index = 0; index < packages.size(); ++index)
+        {
+            if (tab_of(packages[index]) == tab &&
+                to_lower(packages[index].name).find(needle) != std::string::npos)
+            {
+                shown.push_back(index);
+            }
+        }
+        return shown;
+    }
 } // namespace ui

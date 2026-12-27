@@ -77,8 +77,8 @@ class Session final : public TrackList
         struct AudioTable
         {
                 std::array<AudioTrack, K_MAX_TRACKS> tracks; ///< The tracks, in lane order.
-                std::atomic<std::uint32_t> selected{0};       ///< The track the live input feeds.
-                std::atomic<std::uint64_t> blocks{0};         ///< Counts the blocks rendered.
+                std::atomic<std::uint32_t> selected{0};      ///< The track the live input feeds.
+                std::atomic<std::uint64_t> blocks{0};        ///< Counts the blocks rendered.
         };
 
         /// @brief Builds a session of one empty track.
@@ -89,11 +89,11 @@ class Session final : public TrackList
         /// session. The default is the filesystem.
         /// @param make_reader Builds what reads the takes; the default reads each within the call
         /// that names it.
-        explicit Session(const SushiDSP::PrepareInfo& info,
-                         const SushiDSP::NodeCatalogue& catalogue =
-                             SushiDSP::registry_node_catalogue(),
-                         SushiDSP::host::AudioFiles& files = SushiDSP::host::disk_audio_files(),
-                         const MakeTakeReader& make_reader = make_immediate_take_reader);
+        explicit Session(
+            const SushiDSP::PrepareInfo& info,
+            const SushiDSP::NodeCatalogue& catalogue = SushiDSP::registry_node_catalogue(),
+            SushiDSP::host::AudioFiles& files = SushiDSP::host::disk_audio_files(),
+            const MakeTakeReader& make_reader = make_immediate_take_reader);
 
         ~Session();
         Session(const Session&) = delete;
@@ -149,6 +149,10 @@ class Session final : public TrackList
         /// @param index The track; out of range does nothing.
         void set_preset_path(std::size_t index, const std::string& path);
 
+        /// @brief Names the folder every track looks for a moved impulse response in, now and for
+        /// tracks added later.
+        void set_response_library(const std::string& folder);
+
         /// @brief Sets the HRTF set every track's rooms read, now and for tracks added later.
         /// @param path The set's file.
         /// @param error_out Receives the reason when a rig refuses the file.
@@ -195,15 +199,15 @@ class Session final : public TrackList
         struct Track
         {
                 std::unique_ptr<RigController> rig; ///< The track's rig.
-                TrackStrip strip;                    ///< The track's strip.
-                std::string preset_path;             ///< Where the rig's preset came from.
+                TrackStrip strip;                   ///< The track's strip.
+                std::string preset_path;            ///< Where the rig's preset came from.
         };
 
         /// @brief Holds a rig taken off a track and the block count it was retired at.
         struct Retired
         {
                 std::unique_ptr<RigController> rig; ///< The rig waiting to be freed.
-                std::uint64_t at_block = 0;          ///< The table's block count at retirement.
+                std::uint64_t at_block = 0;         ///< The table's block count at retirement.
         };
 
         /// @brief Writes every track's rig, gains and bypass into the audio table.
@@ -235,6 +239,7 @@ class Session final : public TrackList
 
         /// @brief Stores the HRTF set's file a new track's rig is given; empty for none.
         std::string hrtf_path_;
+        std::string response_library_;
 
         /// @brief Indexes the selected track.
         std::size_t selected_ = 0;

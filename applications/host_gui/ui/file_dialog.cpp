@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file file_dialog.cpp
  * @brief Implements the window a file is chosen in.
@@ -55,13 +54,6 @@ namespace ui
                                return static_cast<char>(std::tolower(letter));
                            });
             return text;
-        }
-
-        /// @brief Reports whether a text ends with an extension, whatever its case.
-        bool has_extension(const std::string& name, const std::string& extension)
-        {
-            return name.size() > extension.size() &&
-                   lowercased(name.substr(name.size() - extension.size())) == extension;
         }
 
         /// @brief Reports whether a folder lists a file, whatever its case.
@@ -124,11 +116,13 @@ namespace ui
             asks_ = false;
         }
         ImGui::SameLine();
-        ImGui::BeginDisabled(name_[0] == '\0');
+        // Above the drives there is no folder a file can stand in.
+        const bool has_place = name_[0] != '\0' && !request_.directory.empty();
+        ImGui::BeginDisabled(!has_place);
         const bool pressed = ImGui::Button(request_.action.c_str(), ImVec2(-1.0f, 0.0f));
         ImGui::EndDisabled();
         const std::string path = named_path();
-        if ((entered || pressed) && name_[0] != '\0')
+        if ((entered || pressed) && has_place)
         {
             if (!holds_file(request_.directory, request_.extensions.front(), file_name_of(path)))
             {

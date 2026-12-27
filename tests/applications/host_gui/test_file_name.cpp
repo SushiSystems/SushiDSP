@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_file_name.cpp
  * @brief Tests the parts of a path the host shows and joins.
@@ -56,4 +55,35 @@ TEST(Small_FileName, AFolderAndANameAreJoinedByOneSeparator)
     EXPECT_EQ(path_in("takes/", "solo.wav"), "takes/solo.wav");
     EXPECT_EQ(path_in("C:\\takes\\", "solo.wav"), "C:\\takes\\solo.wav");
     EXPECT_EQ(path_in("", "solo.wav"), "solo.wav");
+}
+
+TEST(Small_FileName, WhatASystemRefusesInANameBecomesADash)
+{
+    EXPECT_EQ(safe_file_name("AC/DC: live?"), "AC-DC- live-");
+}
+
+TEST(Small_FileName, ADotOrASpaceAtTheEndOfANameIsDropped)
+{
+    EXPECT_EQ(safe_file_name("Mine. "), "Mine");
+}
+
+TEST(Small_FileName, ANameOfNothingIsUnnamed)
+{
+    EXPECT_EQ(safe_file_name(""), "unnamed");
+    EXPECT_EQ(safe_file_name("..."), "unnamed");
+}
+
+TEST(Small_FileName, ALongNameIsCutBetweenTwoLetters)
+{
+    // 79 bytes and then a letter of two, which the eightieth byte would halve.
+    const std::string text = std::string(79, 'a') + "\xC3\xBC" + "b";
+
+    EXPECT_EQ(safe_file_name(text), std::string(79, 'a'));
+}
+
+TEST(Small_FileName, AnExtensionIsReadWhateverItsCase)
+{
+    EXPECT_TRUE(has_extension("takes/Solo.WAV", ".wav"));
+    EXPECT_FALSE(has_extension("takes/solo.wave", ".wav"));
+    EXPECT_FALSE(has_extension(".wav", ".wav"));
 }

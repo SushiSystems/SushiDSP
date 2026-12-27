@@ -36,6 +36,7 @@
 #include "applications/host_gui/ui/in_memory_screen.hpp"
 #include "ui/gear_art.hpp"
 #include "ui/gear_controls.hpp"
+#include "ui/gear_fronts.hpp"
 
 namespace
 {
@@ -64,11 +65,13 @@ namespace
             }
 
             SlotId pedal_;
+            ui::GearFronts fronts_;
             TestSupport::InMemoryScreen screen_{
                 [this](const ui::Canvas& canvas)
                 {
-                    ui::draw_working_gear(canvas, gear("sushidsp.tubedreamer"), rig_, editor_,
-                                          pedal_);
+                    const ui::FrontOf front_of = fronts_.on(rig_);
+                    ui::draw_working_gear(canvas, front_of(pedal_, gear("sushidsp.tubedreamer")),
+                                          rig_, editor_, pedal_);
                     ui::gear_bar(canvas, K_BAR, "", rig_, editor_, pedal_);
                 }};
     };

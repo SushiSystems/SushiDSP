@@ -27,6 +27,9 @@
  * @author Mustafa Garip & Sushi Systems
  */
 
+#include <optional>
+#include <string>
+
 #include <gtest/gtest.h>
 
 #include "applications/host_gui/ui/edited_rig.hpp"
@@ -55,7 +58,7 @@ namespace
             TestSupport::InMemoryScreen screen_{
                 [this](const ui::Canvas& canvas)
                 {
-                    view_.draw(canvas, K_VIEW, {editor_, editor_, rig_, rig_}, page_);
+                    view_.draw(canvas, K_VIEW, {editor_, editor_, rig_, rig_, shelf_}, page_);
                 }};
     };
 } // namespace
@@ -75,6 +78,35 @@ TEST_F(Small_StudioView, ThePaneBesideTheRoomsIsClosedByItsButton)
 
     EXPECT_TRUE(open);
     EXPECT_FALSE(screen_.shows("Ceiling"));
+}
+
+TEST_F(Small_StudioView, TheResponsesTakeThePlaceOfTheRoomAndGiveItBack)
+{
+    screen_.click("Responses");
+    const bool turned = screen_.shows("The whole cabinet");
+    const bool room_hidden = !screen_.shows("Ceiling");
+
+    screen_.click("Room");
+
+    EXPECT_TRUE(turned);
+    EXPECT_TRUE(room_hidden);
+    EXPECT_FALSE(screen_.shows("The whole cabinet"));
+}
+
+TEST_F(Small_StudioView, ADroppedFileIsForTheTracksWhileTheRoomIsOnShow)
+{
+    EXPECT_EQ(view_.take_file({editor_, editor_, rig_, rig_, shelf_}, "none.wav"), std::nullopt);
+}
+
+TEST_F(Small_StudioView, ADroppedFileIsForTheCabinetWhileItsResponsesAreOnShow)
+{
+    screen_.click("Responses");
+
+    const std::optional<std::string> answer =
+        view_.take_file({editor_, editor_, rig_, rig_, shelf_}, "none.wav");
+
+    ASSERT_TRUE(answer.has_value());
+    EXPECT_NE(*answer, "");
 }
 
 TEST_F(Small_StudioView, AnotherRigStartsWithNothingSelected)

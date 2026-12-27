@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file file_name.hpp
  * @brief Declares how a file is named on the screen.
@@ -37,6 +36,14 @@ std::string file_name_of(const std::string& path);
 
 /// @brief Returns the last part of a path without its extension.
 std::string file_stem_of(const std::string& path);
+
+/// @brief Returns a text as a file name every system takes: what one refuses becomes '-', and a
+/// name longer than 80 bytes is cut between two letters.
+std::string safe_file_name(const std::string& text);
+
+/// @brief Reports whether a path ends with an extension, whatever its case.
+/// @param extension The extension with its dot, e.g. ".wav".
+bool has_extension(const std::string& path, const std::string& extension);
 
 /// @brief Joins a folder and a file name; without a folder the name alone is returned.
 std::string path_in(const std::string& folder, const std::string& name);

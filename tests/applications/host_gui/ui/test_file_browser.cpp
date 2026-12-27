@@ -108,6 +108,24 @@ TEST_F(Medium_FileBrowser, AClickedFolderIsEnteredAndTheFirstRowLeadsBack)
     EXPECT_EQ(directory_, root_.string());
 }
 
+TEST_F(Medium_FileBrowser, AboveADriveStandTheRootsAndOneIsEntered)
+{
+    const std::string root = root_.root_path().generic_string();
+    directory_ = root;
+    TestSupport::InMemoryScreen screen(
+        [this](const ui::Canvas&)
+        {
+            ui::FileBrowser("browser", directory_, ".wav");
+        });
+
+    screen.click("..");
+    const std::string above = directory_;
+    screen.click(root);
+
+    EXPECT_EQ(above, "");
+    EXPECT_EQ(directory_, root);
+}
+
 TEST(Small_TakeFile, OnlyWaveAndMp3FilesAreTakes)
 {
     EXPECT_TRUE(ui::is_take_file("a/take.wav"));

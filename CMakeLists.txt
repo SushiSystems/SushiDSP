@@ -45,6 +45,9 @@ option(SUSHIDSP_BUILD_GUI "Build the ImGui rig GUI (applications/host_gui); need
 option(SUSHIDSP_BUILD_PLUGIN "Build the CLAP plugin (applications/plugin)" ON)
 option(SUSHIDSP_DISTRIBUTION "Build a tree `sd package` may archive: no Steinberg ASIO SDK, no profiler, pinned libraries" OFF)
 
+# Names the adapter files of the platform the build is for: <name>_windows.cpp, <name>_linux.cpp.
+string(TOLOWER "${CMAKE_SYSTEM_NAME}" SUSHIDSP_PLATFORM)
+
 include(cmake/SushiDSPCompilerFlags.cmake)
 include(cmake/CompilerWarnings.cmake)
 include(cmake/Sanitizers.cmake)

@@ -37,6 +37,7 @@
 #include <imgui.h>
 
 #include "ui/directory_listing.hpp"
+#include "ui/file_system_roots.hpp"
 #include "ui/theme.hpp"
 
 namespace ui
@@ -49,20 +50,16 @@ namespace ui
 
         /// @brief Names the directory one level above another.
         /// @param directory The directory; a trailing separator is ignored.
-        /// @return The parent, or std::nullopt when directory is a filesystem root.
-        std::optional<std::string> parent_directory(const std::string& directory)
+        /// @return The parent, or "" above a root of the file system.
+        std::string parent_directory(const std::string& directory)
         {
-            std::filesystem::path here(directory);
+            std::filesystem::path here = std::filesystem::absolute(directory);
             if (!here.has_filename())
             {
                 here = here.parent_path();
             }
             const std::filesystem::path up = here.parent_path();
-            if (up.empty() || up == here)
-            {
-                return std::nullopt;
-            }
-            return up.string();
+            return up == here ? std::string() : up.string();
         }
 
         /// @brief Joins a directory and one of its entries into a full path.
@@ -104,6 +101,21 @@ namespace ui
             ImGui::PopStyleColor();
             return clicked;
         }
+
+        /// @brief Draws a row for every root of the file system.
+        /// @return The root whose row was clicked.
+        std::optional<std::string> draw_roots()
+        {
+            std::optional<std::string> chosen;
+            for (const std::string& root : file_system_roots())
+            {
+                if (listing_row(root, palette().accent))
+                {
+                    chosen = root;
+                }
+            }
+            return chosen;
+        }
     } // namespace
 
     bool is_take_file(const std::string& path)
@@ -132,8 +144,15 @@ namespace ui
 
         ImGui::PushID(id);
         ImGui::TextColored(to_imvec4(palette().dim), "%s",
-                           current.empty() ? "(no folder)" : current.c_str());
+                           current.empty() ? "This computer" : current.c_str());
         ImGui::BeginChild("listing", ImVec2(0.0f, K_LISTING_HEIGHT), ImGuiChildFlags_Border);
+        if (current.empty())
+        {
+            directory = draw_roots().value_or("");
+            ImGui::EndChild();
+            ImGui::PopID();
+            return picked;
+        }
 
         int row = 0;
         ImGui::PushID(row++);

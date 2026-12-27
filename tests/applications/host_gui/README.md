@@ -130,7 +130,7 @@ gets one `WARN`, and it names the descriptor id.
 ## `test_rig_controller/test_cabinet.cpp`
 
 The cabinet cases add a 64-sample impulse response to the in-memory `AudioFiles` adapter, because
-`SlotGraph::set_cabinet` reads its file through the port, so the cases are `Small_RigControllerCabinet`
+`SlotCabinets` reads its files through the port, so the cases are `Small_RigControllerCabinet`
 and `Small_RigControllerCabinetRefusal`.
 
 ## `test_rig_controller/test_room.cpp`

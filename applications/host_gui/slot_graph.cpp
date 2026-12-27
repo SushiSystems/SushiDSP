@@ -34,6 +34,7 @@
 #include <utility>
 
 #include <SushiDSP/foundation/core/metered_node.hpp>
+#include <SushiDSP/foundation/core/modifiable_gear.hpp>
 #include <SushiDSP/foundation/core/node_descriptor.hpp>
 #include <SushiDSP/foundation/log/log.hpp>
 
@@ -85,9 +86,9 @@ namespace
 
 SlotGraph::SlotGraph(const SushiDSP::PrepareInfo& info, ClockSource clock,
                      const SushiDSP::NodeCatalogue& catalogue, SushiDSP::host::AudioFiles& files,
-                     SushiDSP::host::HrtfFiles& hrtf_files)
-    : catalogue_(catalogue), builder_(info, catalogue), cabinets_(info.sample_rate, files),
-      rooms_(info.sample_rate, std::move(clock), hrtf_files)
+                     SushiDSP::host::HrtfFiles& hrtf_files, SushiDSP::ProgramLoader& programs)
+    : catalogue_(catalogue), maker_(info, catalogue, programs), builder_(info, maker_),
+      cabinets_(info.sample_rate, files), rooms_(info.sample_rate, std::move(clock), hrtf_files)
 {
     publish();
 }
@@ -95,6 +96,7 @@ SlotGraph::SlotGraph(const SushiDSP::PrepareInfo& info, ClockSource clock,
 SlotGraph::SlotId SlotGraph::add_node(const std::string& descriptor_id, bool publish_now)
 {
     const SlotId id = store_.add(descriptor_id, default_parameters(catalogue_, descriptor_id));
+    store_.find(id)->gear_revision = ++gear_revisions_;
     if (publish_now)
     {
         publish();
@@ -182,13 +184,8 @@ float SlotGraph::get_parameter(SlotId slot, const char* param_id) const
     return value != held->parameters.end() ? value->second : 0.0f;
 }
 
-bool SlotGraph::set_cabinet(SlotId slot, const std::string& path)
-{
-    std::string reason;
-    return set_cabinet(slot, path, reason);
-}
-
-bool SlotGraph::set_cabinet(SlotId slot, const std::string& path, std::string& reason_out)
+bool SlotGraph::set_cabinet_design(SlotId slot, const SushiDSP::CabinetDesign& design,
+                                   std::string& reason_out)
 {
     reason_out.clear();
     SlotStore::Slot* const held = store_.find(slot);
@@ -196,11 +193,102 @@ bool SlotGraph::set_cabinet(SlotId slot, const std::string& path, std::string& r
     {
         reason_out = "no slot " + std::to_string(slot);
         SD_LOG_WARN(K_HOST_GUI_LOG_CATEGORY,
-                    "set_cabinet('{}') named slot {}, which does not exist; nothing is installed",
-                    path, slot);
+                    "a cabinet named slot {}, which does not exist; nothing is installed", slot);
         return false;
     }
-    return cabinets_.install(slot, *held, path, live_node(slot), reason_out);
+    return cabinets_.install(slot, *held, design, live_node(slot), reason_out);
+}
+
+SushiDSP::GearDesign SlotGraph::gear_design(SlotId slot) const
+{
+    const SlotStore::Slot* const held = store_.find(slot);
+    if (held == nullptr)
+    {
+        return {};
+    }
+    SushiDSP::GearDesign design = held->gear;
+    design.base = held->descriptor_id;
+    design.knobs = held->parameters;
+    return design;
+}
+
+bool SlotGraph::set_gear_design(SlotId slot, const SushiDSP::GearDesign& design,
+                                std::string& reason_out)
+{
+    SlotStore::Slot* const held = store_.find(slot);
+    if (held == nullptr)
+    {
+        reason_out = "no slot " + std::to_string(slot);
+        return false;
+    }
+    reason_out.clear();
+    const bool has_other_code = design.programs != held->gear.programs;
+    const bool has_other_circuit = has_other_code || design.parts != held->gear.parts;
+    if (has_other_circuit)
+    {
+        const std::optional<GearInside> inside =
+            maker_.open(held->descriptor_id, design, reason_out);
+        if (!inside.has_value())
+        {
+            return false;
+        }
+        if (has_other_code)
+        {
+            for (const auto& [param_id, value] : inside->starts)
+            {
+                held->parameters[param_id] = value;
+            }
+        }
+    }
+    held->gear = design;
+    held->gear.base.clear();
+    held->gear.knobs.clear();
+    held->gear_revision = ++gear_revisions_;
+    if (has_other_circuit)
+    {
+        publish();
+    }
+    return true;
+}
+
+std::uint64_t SlotGraph::gear_revision(SlotId slot) const
+{
+    const SlotStore::Slot* const held = store_.find(slot);
+    return held != nullptr ? held->gear_revision : 0;
+}
+
+bool SlotGraph::has_stopped_program(SlotId slot)
+{
+    const std::vector<SushiDSP::NodeHandle> nodes = nodes_of(slot);
+    return active_graph_ != nullptr &&
+           std::any_of(nodes.begin(), nodes.end(),
+                       [this](SushiDSP::NodeHandle handle)
+                       {
+                           const auto* const gear = dynamic_cast<const SushiDSP::ModifiableGear*>(
+                               active_graph_->node(handle));
+                           return gear != nullptr && gear->has_stopped_program();
+                       });
+}
+
+bool SlotGraph::plays_stock(SlotId slot) const
+{
+    const SlotStore::Slot* const held = store_.find(slot);
+    return held != nullptr && held->plays_stock;
+}
+
+void SlotGraph::set_plays_stock(SlotId slot, bool stock)
+{
+    set_flag(slot, &SlotStore::Slot::plays_stock, stock, true);
+}
+
+const GearMaker& SlotGraph::maker() const noexcept
+{
+    return maker_;
+}
+
+SlotCabinets& SlotGraph::cabinets() noexcept
+{
+    return cabinets_;
 }
 
 void SlotGraph::reclaim()
@@ -232,10 +320,10 @@ std::string SlotGraph::descriptor_id(SlotId slot) const
     return held != nullptr ? held->descriptor_id : std::string();
 }
 
-std::string SlotGraph::cabinet_path(SlotId slot) const
+SushiDSP::CabinetDesign SlotGraph::cabinet_design(SlotId slot) const
 {
     const SlotStore::Slot* const held = store_.find(slot);
-    return held != nullptr ? held->cabinet_path : std::string();
+    return held != nullptr ? held->cabinet : SushiDSP::CabinetDesign();
 }
 
 bool SlotGraph::hosts_room(SlotId slot) const
@@ -332,7 +420,8 @@ std::optional<SlotGraph::SlotSnapshot> SlotGraph::snapshot(SlotId slot) const
     SlotSnapshot result;
     result.descriptor_id = held->descriptor_id;
     result.parameters = held->parameters;
-    result.cabinet_path = held->cabinet_path;
+    result.gear = held->gear;
+    result.cabinet = held->cabinet;
     result.bypassed = held->bypassed;
     result.switched_off = held->switched_off;
     result.room_arrangement = rooms_.stored(slot);
@@ -348,7 +437,8 @@ SlotGraph::SlotId SlotGraph::restore(const SlotSnapshot& snapshot, bool publish_
     {
         slot.parameters[param_id] = value;
     }
-    slot.cabinet_path = snapshot.cabinet_path;
+    slot.gear = snapshot.gear;
+    slot.cabinet = snapshot.cabinet;
     slot.bypassed = snapshot.bypassed;
     slot.switched_off = snapshot.switched_off;
     rooms_.store(id, snapshot.room_arrangement);
@@ -488,7 +578,6 @@ void SlotGraph::publish()
             continue;
         }
         apply_parameters(*graph, id, slot_nodes_.at(id));
-        cabinets_.node_built(id, *node);
         cabinets_.restore(id, *store_.find(id), *node);
         rooms_.node_built(id, *node);
         rooms_.restore(id, *node);
@@ -510,7 +599,7 @@ void SlotGraph::set_input_channel(SlotId slot, std::uint32_t channel, bool publi
     }
 }
 
-void SlotGraph::set_flag(SlotId slot, bool SlotStore::Slot::*flag, bool value, bool publish_now)
+void SlotGraph::set_flag(SlotId slot, bool SlotStore::Slot::* flag, bool value, bool publish_now)
 {
     SlotStore::Slot* const held = store_.find(slot);
     if (held == nullptr || held->*flag == value)

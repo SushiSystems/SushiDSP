@@ -34,6 +34,7 @@
 
 #include "applications/host_gui/rig_products.hpp"
 #include "effects_loop_ports.hpp"
+#include "gear_maker.hpp"
 #include "rig_graph_builder.hpp"
 
 namespace
@@ -45,7 +46,9 @@ namespace
     class Small_RigGraphBuilder : public TestSupport::RigProducts
     {
         protected:
-            Small_RigGraphBuilder() : builder_({48000.0, 64, 1}, catalogue())
+            Small_RigGraphBuilder()
+                : maker_({48000.0, 64, 1}, catalogue(), programs()),
+                  builder_({48000.0, 64, 1}, maker_)
             {
             }
 
@@ -56,6 +59,7 @@ namespace
             }
 
             SlotStore store_;
+            GearMaker maker_;
             RigGraphBuilder builder_;
             RigGraphBuilder::NodesBySlot nodes_;
     };

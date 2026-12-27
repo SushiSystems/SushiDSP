@@ -34,6 +34,8 @@
 
 #include <gtest/gtest.h>
 
+#include <SushiDSP/foundation/math/resampler_design.hpp>
+
 #include "channel_resampler.hpp"
 #include "tolerance.hpp"
 
@@ -106,12 +108,14 @@ namespace
     constexpr double K_TONE_HZ = 500.0;
     constexpr std::size_t K_TONE_FRAMES = 400;
 
-    /// The kernel's stopband level, 10^(-100.477 / 20) as K_RESAMPLER_STOPBAND_DECIBELS states it.
-    /// The tone sits at 0.0625 of the source rate, inside the 0.4 passband edge, and a Kaiser
+    /// The kernel's stopband level, 10^(K_RESAMPLER_STOPBAND_DECIBELS / 20).
+    /// The tone sits at 0.0625 of the source rate, inside K_RESAMPLER_PASSBAND_EDGE, and a Kaiser
     /// design of that stopband holds its passband ripple to the same level, so the interior of
     /// the output differs from the analytic sine by the ripple plus the image, two stopband
     /// levels, plus two float roundings of a sample of magnitude one.
-    const double K_INTERIOR_BOUND = 2.0 * std::pow(10.0, -100.477 / 20.0) + 2.0 * TestSupport::unit_roundoff<float>();
+    const double K_INTERIOR_BOUND =
+        2.0 * std::pow(10.0, SushiDSP::K_RESAMPLER_STOPBAND_DECIBELS / 20.0) +
+        2.0 * TestSupport::unit_roundoff<float>();
 
     /// The error at the first and last samples, where the filter has silence on one side. It is
     /// characterised from the converter as measured, 0.035, and no derivation backs it.

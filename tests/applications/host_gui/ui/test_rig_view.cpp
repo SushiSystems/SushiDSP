@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_rig_view.cpp
  * @brief Checks which page of a rig stands over its chain.
@@ -50,17 +49,23 @@ namespace
                 screen_.show();
             }
 
+            /// @brief Names what the view works on.
+            ui::RigView::Surroundings surroundings()
+            {
+                return {editor_, editor_, editor_, rig_,   rig_, rig_,
+                        shelf_,  notice_, tuner_,  muted_, page_};
+            }
+
             ui::RigView view_{"no such folder"};
+            ui::Notice notice_;
             Tuner tuner_;
             bool muted_ = false;
             ui::Page page_ = ui::Page::Gear;
-            TestSupport::InMemoryScreen screen_{
-                [this](const ui::Canvas& canvas)
-                {
-                    view_.draw(canvas, K_VIEW,
-                               {editor_, editor_, editor_, rig_, rig_, tuner_, muted_, page_});
-                },
-                K_VIEW};
+            TestSupport::InMemoryScreen screen_{[this](const ui::Canvas& canvas)
+                                                {
+                                                    view_.draw(canvas, K_VIEW, surroundings());
+                                                },
+                                                K_VIEW};
     };
 } // namespace
 
@@ -85,4 +90,35 @@ TEST_F(Small_RigView, GearAddedFromTheListTurnsThePageBackToTheGear)
 
     EXPECT_EQ(page_, ui::Page::Gear);
     EXPECT_EQ(rig_.descriptor_id(slot_in(StageKind::Amplifier)), "sushidsp.amp5051");
+}
+
+TEST_F(Small_RigView, GearTurnsToItsInsideAndBack)
+{
+    select(slot_in(StageKind::Amplifier));
+    screen_.click("Inside");
+    const bool turned = screen_.shows("Your code");
+
+    screen_.click("Front");
+
+    EXPECT_TRUE(turned);
+    EXPECT_FALSE(screen_.shows("Your code"));
+}
+
+TEST_F(Small_RigView, ADroppedPackageStandsOnTheShelf)
+{
+    SushiDSP::GearDesign gear;
+    gear.name = "Mine";
+    gear.base = "sushidsp.jmc80";
+    shelf_files_.add("downloads/one.sushidsp", SushiDSP::package_to_bytes(gear));
+
+    EXPECT_EQ(view_.take_file(surroundings(), "downloads/one.sushidsp"), "");
+
+    EXPECT_TRUE(shelf_files_.exists("addons/Mine.sushidsp"));
+}
+
+TEST_F(Small_RigView, ADroppedPackageThatCannotBeReadSaysWhy)
+{
+    shelf_files_.add("downloads/one.sushidsp", "no package");
+
+    EXPECT_NE(view_.take_file(surroundings(), "downloads/one.sushidsp").value(), "");
 }

@@ -36,10 +36,12 @@
 #include <SushiDSP/nodes/room/microphone_model.hpp>
 #include <SushiDSP/nodes/room/room_preset.hpp>
 
-#include "cabinet_responses.hpp"
+#include "cabinet_desk.hpp"
 #include "chain_edits.hpp"
+#include "package_shelf.hpp"
 #include "room_edits.hpp"
 #include "slot_settings.hpp"
+#include "ui/cabinet_page.hpp"
 #include "ui/canvas.hpp"
 #include "ui/page.hpp"
 #include "ui/room_inspector.hpp"
@@ -49,19 +51,20 @@
 
 namespace ui
 {
-    /// @brief Shows every room of the rig in 3D, side by side, or one of them alone. Cabinets,
-    /// microphones, the listener and the furniture are moved by hand; a cabinet dropped on another
-    /// room's floor moves there. A room is taken from the shipped ones or edited freely.
+    /// @brief Shows the selected cabinet from two sides: the rooms of the rig in 3D, where
+    /// cabinets, microphones, the listener and the furniture are moved by hand, and the impulse
+    /// responses the cabinet is made of. A room is taken from the shipped ones or edited freely.
     class StudioView
     {
         public:
             /// @brief Holds what the view shows and changes outside itself.
             struct Surroundings
             {
-                    ChainEdits& chain;           ///< Holds the chain with the cabinets.
-                    RoomEdits& rooms;            ///< Holds the rooms.
-                    SlotSettings& slots;         ///< Holds the settings of the slots.
-                    CabinetResponses& responses; ///< Holds the cabinets' impulse responses.
+                    ChainEdits& chain;     ///< Holds the chain with the cabinets.
+                    RoomEdits& rooms;      ///< Holds the rooms.
+                    SlotSettings& slots;   ///< Holds the settings of the slots.
+                    CabinetDesk& cabinets; ///< Holds the cabinets' recipes.
+                    PackageShelf& shelf;   ///< Holds the baked gear.
             };
 
             /// @brief Binds the view to the folder impulse responses are looked for in.
@@ -74,6 +77,11 @@ namespace ui
             /// @param size The view's size, the bar under it included.
             /// @param page The page on show; the bar's mixer button turns it.
             void draw(const Canvas& canvas, Vec2 size, const Surroundings& around, Page& page);
+
+            /// @brief Adds a dropped file to the cabinet whose responses are on show.
+            /// @return Why it was not added; nothing when no cabinet's responses are on show.
+            std::optional<std::string> take_file(const Surroundings& around,
+                                                 const std::string& path);
 
             /// @brief Moves everything in the room worked on into a shipped room.
             void move_into(RoomEdits& rooms, SushiDSP::room::RoomKind kind);
@@ -88,16 +96,22 @@ namespace ui
             /// @brief Draws the rooms and hands them the pointer.
             void draw_rooms(const Canvas& canvas, const Rect& view, const Surroundings& around);
 
-            /// @brief Draws the pane that edits the room by number.
-            void draw_inspector(const Canvas& canvas, const Rect& side,
-                                const Surroundings& around);
+            /// @brief Returns the cabinet whose responses are on show.
+            std::optional<SlotId> cabinet_on_show(const ChainEdits& chain) const;
 
-            std::string response_directory_;
+            /// @brief Draws the two buttons that turn from the room to the responses and back.
+            void draw_faces(const Canvas& canvas);
+
+            /// @brief Draws the pane that edits the room by number.
+            void draw_inspector(const Canvas& canvas, const Rect& side, const Surroundings& around);
+
+            CabinetPage page_;
             RoomInspector inspector_;
             StudioStage stage_;
             StudioHand hand_;
             StudioSelection selection_;
             std::optional<SlotId> followed_;
             bool inspector_open_ = true;
+            bool responses_open_ = false;
     };
 } // namespace ui

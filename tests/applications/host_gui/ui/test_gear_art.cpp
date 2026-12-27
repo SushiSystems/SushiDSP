@@ -28,6 +28,7 @@
  */
 
 #include <set>
+#include <set>
 #include <string>
 
 #include <gtest/gtest.h>
@@ -43,10 +44,20 @@ namespace
     using SushiDSP::room::CabinetKind;
 
     /// @brief Returns the catalogue entry of a product.
-    const GearItem& gear(const char* product,
-                         std::optional<CabinetKind> cabinet = std::nullopt)
+    const GearItem& gear(const char* product, std::optional<CabinetKind> cabinet = std::nullopt)
     {
         return gear_catalogue().at(find_gear(product, cabinet).value());
+    }
+
+    /// @brief Returns the parameters a panel has a control for.
+    std::set<std::string> parameters_on(const ui::PanelDescriptor& panel)
+    {
+        std::set<std::string> ids;
+        for (const ui::ControlPlacement& control : panel.controls)
+        {
+            ids.insert(control.param_id);
+        }
+        return ids;
     }
 } // namespace
 
@@ -68,7 +79,7 @@ TEST(Small_GearArt, APictureReadsEveryControlOfItsPanel)
             ui::draw_gear(canvas, {0.0f, 0.0f, 900.0f, 400.0f}, drawing);
         });
 
-    EXPECT_EQ(read.size(), ui::panel_of(item).controls.size());
+    EXPECT_EQ(read, parameters_on(ui::panel_of(item)));
 }
 
 TEST(Small_GearArt, TwoCabinetsAreDrawnToOneScale)

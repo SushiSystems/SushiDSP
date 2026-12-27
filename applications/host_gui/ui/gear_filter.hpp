@@ -35,6 +35,7 @@
 #include <vector>
 
 #include "gear_catalogue.hpp"
+#include "package_shelf.hpp"
 
 namespace ui
 {
@@ -53,8 +54,8 @@ namespace ui
     /// @brief Holds the gear of one heading, as places in the catalogue.
     struct GearGroup
     {
-            std::string name;                ///< Holds the heading.
-            std::vector<std::size_t> items;  ///< Holds the catalogue indices, in its order.
+            std::string name;               ///< Holds the heading.
+            std::vector<std::size_t> items; ///< Holds the catalogue indices, in its order.
     };
 
     /// @brief Names the tab that lists a kind of gear.
@@ -64,4 +65,12 @@ namespace ui
     /// @param search A part of the name in any case; an empty one matches everything.
     std::vector<GearGroup> filter_gear(const std::vector<GearItem>& items, GearTab tab,
                                        const std::string& search);
+
+    /// @brief Names the tab that lists a package: its product's, or the cabinets'.
+    GearTab tab_of(const ShelvedPackage& package);
+
+    /// @brief Lists the packages of a tab, as places in the shelf.
+    /// @param search A part of the name in any case; an empty one matches everything.
+    std::vector<std::size_t> filter_packages(const std::vector<ShelvedPackage>& packages,
+                                             GearTab tab, const std::string& search);
 } // namespace ui

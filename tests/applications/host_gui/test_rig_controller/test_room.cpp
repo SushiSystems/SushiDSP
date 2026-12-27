@@ -298,7 +298,11 @@ TEST_F(Small_RigControllerRoom, LoadsAPresetWithNoRoomAsTheStarterScene)
 TEST_F(Small_RigControllerRoom, CoalescesADragToThirtyPublishesPerSecond)
 {
     std::chrono::steady_clock::time_point clock{};
-    RigController controller = rig({48000.0, 64, 2}, [&clock] { return clock; });
+    RigController controller = rig({48000.0, 64, 2},
+                                   [&clock]
+                                   {
+                                       return clock;
+                                   });
     const RigController::SlotId room = TestSupport::append_slot(controller, "sushidsp.room");
     ASSERT_NE(controller.room_host(room), nullptr);
     ASSERT_EQ(controller.room_publishes(room), 0u);
@@ -319,7 +323,11 @@ TEST_F(Small_RigControllerRoom, CoalescesADragToThirtyPublishesPerSecond)
 TEST_F(Small_RigControllerRoom, ReclaimPublishesNothingWhenNoSceneIsPending)
 {
     std::chrono::steady_clock::time_point clock{};
-    RigController controller = rig({48000.0, 64, 2}, [&clock] { return clock; });
+    RigController controller = rig({48000.0, 64, 2},
+                                   [&clock]
+                                   {
+                                       return clock;
+                                   });
     const RigController::SlotId room = TestSupport::append_slot(controller, "sushidsp.room");
     ASSERT_TRUE(drag_cabinet(controller, room, clock, 3));
     clock += std::chrono::milliseconds(40);
@@ -398,8 +406,7 @@ TEST_F(Small_RigControllerRoomHrtf, ALoadedHrtfFallsBackWhenTheNextOneIsMissing)
     ASSERT_TRUE(controller.set_hrtf_path(measured_hrtf(), error)) << error;
     ASSERT_EQ(controller.room_host(room)->hrtf_source(), SushiDSP::room::HrtfSource::Measured);
 
-    EXPECT_FALSE(controller.set_hrtf_path(
-        "memory/no_such_set.hrtf", error));
+    EXPECT_FALSE(controller.set_hrtf_path("memory/no_such_set.hrtf", error));
 
     EXPECT_EQ(controller.room_host(room)->hrtf_source(), SushiDSP::room::HrtfSource::SphericalHead);
 }
@@ -410,8 +417,7 @@ TEST_F(Small_RigControllerRoomHrtf, ARebuildAfterAMissingHrtfLeavesTheFreshNodeO
     const RigController::SlotId room = TestSupport::append_slot(controller, "sushidsp.room");
     std::string error;
     ASSERT_TRUE(controller.set_hrtf_path(measured_hrtf(), error)) << error;
-    ASSERT_FALSE(controller.set_hrtf_path(
-        "memory/no_such_set.hrtf", error));
+    ASSERT_FALSE(controller.set_hrtf_path("memory/no_such_set.hrtf", error));
 
     TestSupport::append_slot(controller, "sushidsp.tubedreamer");
 
@@ -505,8 +511,8 @@ TEST_F(Small_RigControllerRoom, RefusesMoreFurnishingRowsThanARoomCarries)
 {
     RigController controller = rig({48000.0, 64, 2});
 
-    EXPECT_THROW(controller.load_rig_from_json(preset_with_furnishing_rows(
-                     SushiDSP::room::RoomScene::K_MAX_FURNISHINGS + 1)),
+    EXPECT_THROW(controller.load_rig_from_json(
+                     preset_with_furnishing_rows(SushiDSP::room::RoomScene::K_MAX_FURNISHINGS + 1)),
                  std::runtime_error);
 }
 
@@ -554,7 +560,7 @@ TEST_F(Small_RigControllerRoom, RefusesABuiltRoomLossThatIsNotABoolean)
     EXPECT_THROW(controller.load_rig_from_json(preset), std::runtime_error);
 }
 
-TEST_F(Small_RigControllerRoom, WritesFormatThreeWithItsEdgesAndTheirPorts)
+TEST_F(Small_RigControllerRoom, WritesTheCurrentFormatWithItsEdgesAndTheirPorts)
 {
     RigController controller = rig({48000.0, 64, 2});
     TestSupport::append_slot(controller, "sushidsp.tubedreamer");
@@ -564,7 +570,7 @@ TEST_F(Small_RigControllerRoom, WritesFormatThreeWithItsEdgesAndTheirPorts)
 
     const nlohmann::json parsed = nlohmann::json::parse(controller.save_rig_to_json());
 
-    EXPECT_EQ(parsed.at("format").get<int>(), 4);
+    EXPECT_EQ(parsed.at("format").get<int>(), 5);
     ASSERT_EQ(parsed.at("edges").size(), 2u);
     EXPECT_EQ(parsed.at("edges").at(1).at("port").get<int>(), 1);
     EXPECT_EQ(parsed.at("edges").at(1).at("to_port").get<int>(), 0);
@@ -662,8 +668,8 @@ TEST_F(Small_RigControllerRoom, RoundTripsARoomsArrangementThroughJson)
     EXPECT_FALSE(loaded.microphones()[0].proximity);
     EXPECT_EQ(loaded.microphones()[0].kind, SushiDSP::room::MicrophoneKind::FlatCondenser);
     EXPECT_NE(saved.find("flat_condenser"), std::string::npos);
-    EXPECT_TRUE(SushiDSP::room::same_geometry(loaded.sources()[0].cabinet,
-                                              SushiDSP::room::K_CABINET2X12));
+    EXPECT_TRUE(
+        SushiDSP::room::same_geometry(loaded.sources()[0].cabinet, SushiDSP::room::K_CABINET2X12));
     ASSERT_GE(loaded.shell().furnishing_count, 1u);
     EXPECT_TRUE(loaded.shell().furnishings[0].placed);
     EXPECT_EQ(loaded.shell().furnishings[0].x_m, 3.0);

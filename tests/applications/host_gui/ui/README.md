@@ -18,6 +18,15 @@ the view's interface was told. It compares no picture: whether a page looks righ
 
 ## `test_panel_library.cpp`
 
+### `K_FRONTS`
+
+`/// @brief The front panels in the owner's manuals of the amplifiers.`
+
+Each row lists the controls of one amplifier from left to right as the drawing in its maker's manual
+shows them: the JCM800 2203, the JCM900 4100, the 6505 head, the Mark IIC+, the Mark Five, the
+three-channel Dual Rectifier, the Triple Crown TC-100 and the VH4. The lists were read from those
+drawings, never from the panels under test.
+
 ### `AnAmplifierHasAHeadDrawnByHand`
 
 `// The registry says which products are amplifiers.`

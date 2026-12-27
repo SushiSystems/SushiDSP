@@ -33,6 +33,7 @@
 
 #include "applications/host_gui/ui/edited_rig.hpp"
 #include "applications/host_gui/ui/in_memory_screen.hpp"
+#include "ui/gear_fronts.hpp"
 #include "ui/gear_view.hpp"
 
 namespace
@@ -46,11 +47,12 @@ namespace
     class Small_GearView : public TestSupport::EditedRig
     {
         protected:
-            TestSupport::InMemoryScreen screen_{
-                [this](const ui::Canvas& canvas)
-                {
-                    ui::draw_gear_view(canvas, K_VIEW, rig_, editor_);
-                }};
+            ui::GearFronts fronts_;
+            TestSupport::InMemoryScreen screen_{[this](const ui::Canvas& canvas)
+                                                {
+                                                    ui::draw_gear_view(canvas, K_VIEW, rig_,
+                                                                       editor_, fronts_.on(rig_));
+                                                }};
     };
 } // namespace
 

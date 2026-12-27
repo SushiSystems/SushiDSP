@@ -55,8 +55,7 @@ namespace
 
 TEST(Small_GearFilter, ATabListsOnlyItsKindOfGear)
 {
-    const std::vector<ui::GearGroup> groups =
-        ui::filter_gear(gear(), ui::GearTab::Amplifiers, "");
+    const std::vector<ui::GearGroup> groups = ui::filter_gear(gear(), ui::GearTab::Amplifiers, "");
 
     ASSERT_EQ(groups.size(), 1u);
     EXPECT_EQ(groups[0].name, "Amp");
@@ -83,8 +82,7 @@ TEST(Small_GearFilter, HeadingsKeepTheOrderTheyAreFirstSeenIn)
 
 TEST(Small_GearFilter, ASearchIgnoresCaseAndDropsEmptyHeadings)
 {
-    const std::vector<ui::GearGroup> groups =
-        ui::filter_gear(gear(), ui::GearTab::Pedals, "dReAm");
+    const std::vector<ui::GearGroup> groups = ui::filter_gear(gear(), ui::GearTab::Pedals, "dReAm");
 
     ASSERT_EQ(groups.size(), 1u);
     EXPECT_EQ(groups[0].items, (Items{0}));
@@ -93,4 +91,23 @@ TEST(Small_GearFilter, ASearchIgnoresCaseAndDropsEmptyHeadings)
 TEST(Small_GearFilter, ASearchStaysInsideItsTab)
 {
     EXPECT_TRUE(ui::filter_gear(gear(), ui::GearTab::Cabinets, "jmc").empty());
+}
+
+TEST(Small_GearFilter, APackageIsListedWithTheProductItWasMadeFrom)
+{
+    const std::vector<ShelvedPackage> packages = {{"a", "My amp", "", "sushidsp.jmc80"},
+                                                  {"b", "My drive", "", "sushidsp.tubedreamer"},
+                                                  {"c", "My cabinet", "", ""}};
+
+    EXPECT_EQ(ui::filter_packages(packages, ui::GearTab::Amplifiers, ""), (Items{0}));
+    EXPECT_EQ(ui::filter_packages(packages, ui::GearTab::Pedals, ""), (Items{1}));
+    EXPECT_EQ(ui::filter_packages(packages, ui::GearTab::Cabinets, ""), (Items{2}));
+}
+
+TEST(Small_GearFilter, ASearchOfThePackagesIgnoresCase)
+{
+    const std::vector<ShelvedPackage> packages = {{"a", "Loud", "", "sushidsp.jmc80"},
+                                                  {"b", "Quiet", "", "sushidsp.jmc80"}};
+
+    EXPECT_EQ(ui::filter_packages(packages, ui::GearTab::Amplifiers, "QUI"), (Items{1}));
 }

@@ -20,4 +20,4 @@ Record the source and its licence here when you add the file.
 
 A cabinet with no response passes the amplifier's sound on unfiltered, and the host prints nothing.
 A file that is present but fails to load is reported in the log. Any response can be chosen at run
-time in the cabinet's panel, and the preset keeps its path.
+time on the cabinet's page, and the preset keeps its path and the hash of its sound.

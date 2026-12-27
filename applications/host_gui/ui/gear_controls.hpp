@@ -38,14 +38,17 @@
 
 namespace ui
 {
+    struct GearFront;
+
     /// @brief Returns the canvas a piece of gear is drawn on when it is fitted into a rectangle,
     /// in the gear's own units.
-    Canvas gear_canvas(const Canvas& canvas, const Rect& box, const GearItem& item);
+    /// @param size The gear's size in those units.
+    Canvas gear_canvas(const Canvas& canvas, const Rect& box, Vec2 size);
 
     /// @brief Draws a slot's gear with controls that write the slot: its knobs, switches and
     /// faders, and the switch that turns it off.
     /// @param own The canvas gear_canvas() returned.
-    void draw_working_gear(const Canvas& own, const GearItem& item, SlotSettings& slots,
+    void draw_working_gear(const Canvas& own, const GearFront& front, SlotSettings& slots,
                            ChainEdits& chain, SlotId slot);
 
     /// @brief Draws the bar that names a slot's gear, turns it off and steps to the gear listed

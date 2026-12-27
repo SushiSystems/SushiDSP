@@ -89,22 +89,23 @@ namespace ui
         }
 
         /// @brief Draws one amplifier or rack unit as large as the view allows.
-        void draw_single(const Canvas& canvas, Vec2 size, const GearItem& item, SlotSettings& slots,
-                         ChainEdits& chain, SlotId slot)
+        void draw_single(const Canvas& canvas, Vec2 size, const GearFront& front,
+                         SlotSettings& slots, ChainEdits& chain, SlotId slot)
         {
             const float height = size.y - K_GEAR_BAR_HEIGHT;
             draw_stage(canvas, {size.x, height});
             const Rect box{40.0f, 14.0f, size.x - 80.0f, height - 28.0f};
-            const Vec2 gear = gear_size(item);
+            const Vec2 gear = front.panel.size;
             const float fit = std::min(box.w / gear.x, box.h / gear.y);
             const float bottom = box.centre().y + 0.5f * gear.y * fit;
             canvas.shade({box.centre().x - 0.5f * gear.x * fit, bottom - 6.0f, gear.x * fit, 20.0f},
                          rgba(0, 0, 0, 130), rgba(0, 0, 0, 0), 10.0f);
-            draw_working_gear(gear_canvas(canvas, box, item), item, slots, chain, slot);
+            draw_working_gear(gear_canvas(canvas, box, gear), front, slots, chain, slot);
             draw_bar_strip(canvas, size);
-            gear_bar(canvas, rect_around({0.5f * size.x, size.y - 0.5f * K_GEAR_BAR_HEIGHT},
-                                         {330.0f, 38.0f}),
-                     "", slots, chain, slot);
+            gear_bar(
+                canvas,
+                rect_around({0.5f * size.x, size.y - 0.5f * K_GEAR_BAR_HEIGHT}, {330.0f, 38.0f}),
+                "", slots, chain, slot);
         }
 
         /// @brief Draws the cables that come down to a pedal from behind.
@@ -151,7 +152,7 @@ namespace ui
 
         /// @brief Draws the selected pedal's stage as a row of places.
         void draw_row(const Canvas& canvas, Vec2 size, SlotSettings& slots, ChainEdits& chain,
-                      SlotId selected)
+                      const FrontOf& front_of, SlotId selected)
         {
             const float height = size.y - K_GEAR_BAR_HEIGHT;
             draw_boards(canvas, {size.x, height});
@@ -160,8 +161,7 @@ namespace ui
             const StageAddress address = *topology.find(selected);
             // A drop or a step below may change the stage, so the row is drawn from a copy.
             const std::vector<SlotId> pedals = topology.stage(address);
-            const std::size_t capacity =
-                RigTopology::capacity(topology.chain_type(), address.kind);
+            const std::size_t capacity = RigTopology::capacity(topology.chain_type(), address.kind);
             const std::size_t place = static_cast<std::size_t>(
                 std::find(pedals.begin(), pedals.end(), selected) - pedals.begin());
             const std::size_t first = place / K_ROW * K_ROW;
@@ -184,8 +184,9 @@ namespace ui
                 if (gear.has_value())
                 {
                     draw_pedal_cables(canvas, box);
-                    draw_working_gear(gear_canvas(canvas, box, gear_catalogue()[*gear]),
-                                      gear_catalogue()[*gear], slots, chain, pedals[index]);
+                    const GearFront& front = front_of(pedals[index], gear_catalogue()[*gear]);
+                    draw_working_gear(gear_canvas(canvas, box, front.panel.size), front, slots,
+                                      chain, pedals[index]);
                     const Press press = press_area(canvas, "pedal", box);
                     if (press.clicked)
                     {
@@ -231,13 +232,14 @@ namespace ui
             const Vec2 middle{0.5f * size.x, 0.45f * size.y};
             canvas.text(middle, "This gear is not in this build: " + slots.descriptor_id(slot),
                         {FontFace::Condensed, 23.0f, rgba(243, 234, 219), Align::Centre});
-            gear_bar(canvas, rect_around({middle.x, size.y - 0.5f * K_GEAR_BAR_HEIGHT},
-                                         {330.0f, 38.0f}),
+            gear_bar(canvas,
+                     rect_around({middle.x, size.y - 0.5f * K_GEAR_BAR_HEIGHT}, {330.0f, 38.0f}),
                      "", slots, chain, slot);
         }
     } // namespace
 
-    void draw_gear_view(const Canvas& canvas, Vec2 size, SlotSettings& slots, ChainEdits& chain)
+    void draw_gear_view(const Canvas& canvas, Vec2 size, SlotSettings& slots, ChainEdits& chain,
+                        const FrontOf& front_of)
     {
         const std::optional<SlotId> selected = chain.selected();
         if (!selected.has_value())
@@ -257,10 +259,10 @@ namespace ui
         const GearItem& item = gear_catalogue()[*gear];
         if (panel_of(item).shape == PanelShape::Pedal)
         {
-            draw_row(canvas, size, slots, chain, *selected);
+            draw_row(canvas, size, slots, chain, front_of, *selected);
             return;
         }
-        draw_single(canvas, size, item, slots, chain, *selected);
+        draw_single(canvas, size, front_of(*selected, item), slots, chain, *selected);
         const std::optional<GearDrag> drag = current_drag();
         const bool takes = drag.has_value() && drag->gear.has_value() &&
                            is_exchangeable(gear_catalogue()[*drag->gear].kind, item.kind);

@@ -27,6 +27,9 @@
  * @author Mustafa Garip & Sushi Systems
  */
 
+#include <memory>
+#include <string>
+
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
 
@@ -37,7 +40,8 @@ TEST(Small_SlotCodec, ASlotReadsBackAsItWasWritten)
     SlotSnapshot slot;
     slot.descriptor_id = "sushidsp.cabinet";
     slot.parameters = {{"level", 0.25f}, {"mix", 1.0f}};
-    slot.cabinet_path = "irs/one.wav";
+    slot.cabinet = SushiDSP::cabinet_of("irs/one.wav");
+    slot.cabinet.responses[0].delay_ms = 0.5f;
     slot.bypassed = true;
     slot.switched_off = true;
     nlohmann::json object;
@@ -47,9 +51,23 @@ TEST(Small_SlotCodec, ASlotReadsBackAsItWasWritten)
 
     EXPECT_EQ(back.descriptor_id, slot.descriptor_id);
     EXPECT_EQ(back.parameters, slot.parameters);
-    EXPECT_EQ(back.cabinet_path, slot.cabinet_path);
+    EXPECT_EQ(back.cabinet, slot.cabinet);
     EXPECT_TRUE(back.bypassed);
     EXPECT_TRUE(back.switched_off);
+}
+
+TEST(Small_SlotCodec, WhatAPersonChangedInTheGearReadsBack)
+{
+    SlotSnapshot slot;
+    slot.descriptor_id = "sushidsp.jmc80";
+    slot.gear.name = "Mine";
+    slot.gear.parts = {{"v1a.plate_resistor", 1.5f}};
+    slot.gear.programs["preamp"] = {"rack.wasm", std::make_shared<const std::string>("module")};
+    nlohmann::json object;
+
+    write_slot(slot, object);
+
+    EXPECT_EQ(slot_from_json(object).gear, slot.gear);
 }
 
 TEST(Small_SlotCodec, WhatIsNotSetIsNotWritten)
@@ -60,9 +78,20 @@ TEST(Small_SlotCodec, WhatIsNotSetIsNotWritten)
 
     write_slot(slot, object);
 
-    EXPECT_FALSE(object.contains("cabinet_ir"));
+    EXPECT_FALSE(object.contains("cabinet"));
+    EXPECT_FALSE(object.contains("gear"));
     EXPECT_FALSE(object.contains("bypassed"));
     EXPECT_FALSE(object.contains("switched_off"));
+}
+
+TEST(Small_SlotCodec, ThePathOfAnOldPresetBecomesACabinetOfOneResponse)
+{
+    const nlohmann::json object = {
+        {"type", "sushidsp.cabinet"}, {"params", {}}, {"cabinet_ir", "irs/one.wav"}};
+
+    const SlotSnapshot slot = slot_from_json(object);
+
+    EXPECT_EQ(slot.cabinet, SushiDSP::cabinet_of("irs/one.wav"));
 }
 
 TEST(Small_SlotCodec, AValueThatIsNoNumberIsLeftOut)

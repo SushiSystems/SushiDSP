@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* compile_cabinet_responses.cpp                                          */
+/* file_system_roots_linux.cpp                                            */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiDSP                                */
@@ -22,15 +22,17 @@
 /**************************************************************************/
 
 /**
- * @file compile_cabinet_responses.cpp
- * @brief Compiles cabinet_responses.hpp and checks that the interface can be implemented and owned.
- * @author Mustafa Garip & Sushi Systems
+ * @file file_system_roots_linux.cpp
+ * @brief Lists the one root of a Linux machine.
+ * @author Mustafa Garip
  */
 
-#include <type_traits>
+#include "ui/file_system_roots.hpp"
 
-#include "cabinet_responses.hpp"
-
-static_assert(std::is_abstract_v<CabinetResponses>, "the rig says how a response is installed");
-static_assert(std::has_virtual_destructor_v<CabinetResponses>,
-              "an implementation is deleted through its interface");
+namespace ui
+{
+    std::vector<std::string> file_system_roots()
+    {
+        return {"/"};
+    }
+} // namespace ui

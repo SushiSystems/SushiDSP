@@ -33,6 +33,7 @@
 #include <gtest/gtest.h>
 
 #include "applications/host_gui/ui/in_memory_screen.hpp"
+#include "ui/knob_math.hpp"
 #include "ui/widgets.hpp"
 
 namespace
@@ -45,12 +46,12 @@ namespace
     constexpr ui::Rect K_BOX{100.0f, 100.0f, 200.0f, 200.0f};
     constexpr const char* K_MODES[] = {"Digital", "Analog", "Tape"};
 
-    constexpr ParameterDescriptor K_DRIVE = {"drive", "Drive", 0.0f, 1.0f, 0.5f,
-                                             ParamKind::Linear, ""};
-    constexpr ParameterDescriptor K_LEVEL = {"level", "Level", -24.0f, 24.0f, 0.0f,
-                                             ParamKind::Decibel, "dB"};
-    constexpr ParameterDescriptor K_MODE = {"mode", "Mode", 0.0f, 2.0f, 0.0f,
-                                            ParamKind::Choice, "", K_MODES};
+    constexpr ParameterDescriptor K_DRIVE = {"drive", "Drive",           0.0f, 1.0f,
+                                             0.5f,    ParamKind::Linear, ""};
+    constexpr ParameterDescriptor K_LEVEL = {
+        "level", "Level", -24.0f, 24.0f, 0.0f, ParamKind::Decibel, "dB"};
+    constexpr ParameterDescriptor K_MODE = {"mode", "Mode", 0.0f, 2.0f, 0.0f, ParamKind::Choice,
+                                            "",     K_MODES};
 
     /// @brief Holds one knob in the middle of a screen and the value it turns.
     class KnobOnScreen
@@ -60,8 +61,8 @@ namespace
                 : value(start), screen(
                                     [this, &param](const ui::Canvas& canvas)
                                     {
-                                        ui::knob(canvas, "knob", K_AT, 40.0f,
-                                                 ui::panel_knob_skin(), param, value);
+                                        ui::knob(canvas, "knob", K_AT, 40.0f, ui::panel_knob_skin(),
+                                                 param, value);
                                     })
             {
             }
@@ -98,22 +99,59 @@ TEST(Small_Widgets, ADoubleClickPutsAKnobBackToItsDefault)
     EXPECT_EQ(knob.value, K_DRIVE.default_value);
 }
 
-TEST(Small_Widgets, AClickMovesAChoiceOneStep)
+TEST(Small_Widgets, ADragOfOneStepsTravelMovesAChoiceOneStep)
 {
     KnobOnScreen knob(K_MODE, 0.0f);
+
+    knob.screen.drag(K_AT, {K_AT.x, K_AT.y - ui::step_travel(K_MODE, false)});
+
+    EXPECT_EQ(knob.value, 1.0f);
+}
+
+TEST(Small_Widgets, TheFramesOfASlowDragAddUpToAChoicesStep)
+{
+    // Each of the drag's two frames goes less than half a step.
+    KnobOnScreen knob(K_MODE, 0.0f);
+
+    knob.screen.drag(K_AT, {K_AT.x, K_AT.y - 0.8f * ui::step_travel(K_MODE, false)});
+
+    EXPECT_EQ(knob.value, 1.0f);
+}
+
+TEST(Small_Widgets, ADragPastTheLastChoiceStaysOnIt)
+{
+    KnobOnScreen knob(K_MODE, 1.0f);
+
+    knob.screen.drag(K_AT, {K_AT.x, K_AT.y - 150.0f});
+
+    EXPECT_EQ(knob.value, K_MODE.max);
+}
+
+TEST(Small_Widgets, AClickLeavesAChoiceWhereItStands)
+{
+    KnobOnScreen knob(K_MODE, 1.0f);
 
     knob.screen.click(K_AT);
 
     EXPECT_EQ(knob.value, 1.0f);
 }
 
-TEST(Small_Widgets, AClickOnTheLastChoiceReturnsToTheFirst)
+TEST(Small_Widgets, AWheelNotchMovesAChoiceOneStep)
+{
+    KnobOnScreen knob(K_MODE, 0.0f);
+
+    knob.screen.turn_wheel(K_AT, 1.0f);
+
+    EXPECT_EQ(knob.value, 1.0f);
+}
+
+TEST(Small_Widgets, ADoubleClickPutsAChoiceBackToItsDefault)
 {
     KnobOnScreen knob(K_MODE, 2.0f);
 
-    knob.screen.click(K_AT);
+    knob.screen.double_click(K_AT);
 
-    EXPECT_EQ(knob.value, 0.0f);
+    EXPECT_EQ(knob.value, K_MODE.default_value);
 }
 
 TEST(Small_Widgets, AKnobUnderThePointerNamesItsValue)

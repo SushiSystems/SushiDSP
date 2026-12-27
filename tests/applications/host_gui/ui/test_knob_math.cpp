@@ -47,6 +47,11 @@ namespace
     constexpr SushiDSP::ParameterDescriptor K_LOG_BAD_MIN{
         "freq", "Freq", 0.0f, 20000.0f, 1000.0f, SushiDSP::ParamKind::Logarithmic, "Hz"};
 
+    constexpr SushiDSP::ParameterDescriptor K_THREE_STEPS{
+        "mode", "Mode", 0.0f, 2.0f, 0.0f, SushiDSP::ParamKind::Choice, ""};
+    constexpr SushiDSP::ParameterDescriptor K_MANY_STEPS{
+        "interval", "Interval", 0.0f, 24.0f, 12.0f, SushiDSP::ParamKind::Choice, ""};
+
     /// @brief The decibel range's span, 12 dB - (-60 dB).
     constexpr double K_DECIBEL_SPAN = 72.0;
 
@@ -153,8 +158,8 @@ TEST_P(Small_KnobMathRoundTrip, KnobMathRoundTripsValueThroughNormalized)
     const double bound = static_cast<double>(K_DECIBEL_ROUND_TRIP_OPERATIONS) *
                          TestSupport::unit_roundoff<float>() * K_DECIBEL_SPAN;
 
-    EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_error(
-        ui::normalized_to_value(K_DECIBEL, normalized), value, bound)));
+    EXPECT_TRUE(TestSupport::is_within(
+        TestSupport::measure_error(ui::normalized_to_value(K_DECIBEL, normalized), value, bound)));
 }
 
 INSTANTIATE_TEST_SUITE_P(Rows, Small_KnobMathRoundTrip,
@@ -219,4 +224,31 @@ TEST(Small_KnobMath, KnobMathPointsStraightUpAtHalf)
 TEST(Small_KnobMath, KnobMathPointsDownRightAtOne)
 {
     EXPECT_TRUE(points_along(1.0f, K_DIAGONAL, K_DIAGONAL));
+}
+
+TEST(Small_KnobMath, KnobMathGivesAStepTheMostTravelOfAKnobWithFewSteps)
+{
+    EXPECT_FLOAT_EQ(ui::step_travel(K_THREE_STEPS, false), ui::K_MOST_STEP_PIXELS);
+}
+
+TEST(Small_KnobMath, KnobMathGivesAStepTheLeastTravelOfAKnobWithManySteps)
+{
+    EXPECT_FLOAT_EQ(ui::step_travel(K_MANY_STEPS, false), ui::K_LEAST_STEP_PIXELS);
+}
+
+TEST(Small_KnobMath, KnobMathFineStepTakesFourTimesTheTravel)
+{
+    EXPECT_FLOAT_EQ(ui::step_travel(K_MANY_STEPS, true), 4.0f * ui::K_LEAST_STEP_PIXELS);
+}
+
+TEST(Small_KnobMath, KnobMathStepDragStopsAtTheLastStep)
+{
+    EXPECT_FLOAT_EQ(ui::apply_step_drag(K_THREE_STEPS, 1.5f, -500.0f, false), 2.0f);
+    EXPECT_FLOAT_EQ(ui::apply_step_drag(K_THREE_STEPS, 0.5f, 500.0f, false), 0.0f);
+}
+
+TEST(Small_KnobMath, KnobMathMarksEachStepOfASteppedKnob)
+{
+    EXPECT_EQ(ui::knob_marks(K_THREE_STEPS), 3);
+    EXPECT_EQ(ui::knob_marks(K_LINEAR), 11);
 }

@@ -32,6 +32,7 @@
 #include "chain_edits.hpp"
 #include "slot_settings.hpp"
 #include "ui/canvas.hpp"
+#include "ui/gear_fronts.hpp"
 #include "ui/page.hpp"
 
 namespace ui
@@ -40,5 +41,5 @@ namespace ui
     /// moves or replaces it, the right button opens its menu.
     /// @param page The page on show; choosing gear, the tuner or the mixer turns it.
     void draw_chain_view(const Canvas& canvas, Vec2 size, SlotSettings& slots, ChainEdits& chain,
-                         Page& page);
+                         const FrontOf& front_of, Page& page);
 } // namespace ui

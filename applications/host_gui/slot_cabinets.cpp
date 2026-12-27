@@ -23,53 +23,57 @@
 
 /**
  * @file slot_cabinets.cpp
- * @brief Implements the loading and the installing of impulse responses.
- * @author Mustafa Garip & Sushi Systems
+ * @brief Implements the cabinets of a rig's slots.
+ * @author Mustafa Garip
  */
 
 #include "slot_cabinets.hpp"
 
-#include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <stdexcept>
 #include <utility>
-#include <vector>
 
 #include <SushiDSP/foundation/core/cabinet_host.hpp>
-#include <SushiDSP/foundation/io/ir_loader.hpp>
 #include <SushiDSP/foundation/log/log.hpp>
+#include <SushiDSP/nodes/cabinet/cabinet_alignment.hpp>
+#include <SushiDSP/nodes/cabinet/cabinet_render.hpp>
 
+#include "file_name.hpp"
 #include "host_gui_log_category.hpp"
 
+namespace
+{
+    using Source = std::shared_ptr<const SushiDSP::CabinetSource>;
+
+    /// @brief Lists sounds as the cabinet module reads them.
+    SushiDSP::CabinetSources pointers(const std::vector<Source>& sources)
+    {
+        SushiDSP::CabinetSources result;
+        for (const Source& source : sources)
+        {
+            result.push_back(source.get());
+        }
+        return result;
+    }
+} // namespace
+
 SlotCabinets::SlotCabinets(double sample_rate, SushiDSP::host::AudioFiles& files)
-    : sample_rate_(sample_rate), files_(files)
+    : sample_rate_(sample_rate), files_(files), library_(files)
 {
-
 }
 
-void SlotCabinets::node_built(SlotId slot, SushiDSP::AudioNode& node)
+void SlotCabinets::set_library(const std::string& folder)
 {
-    if (dynamic_cast<SushiDSP::CabinetHost*>(&node) != nullptr)
-    {
-        hosts_.insert(slot);
-    }
-    else
-    {
-        hosts_.erase(slot);
-    }
+    library_.set_folder(folder);
+    absent_.clear();
 }
 
-bool SlotCabinets::hosts(SlotId slot) const
-{
-    return hosts_.count(slot) != 0;
-}
-
-bool SlotCabinets::install(SlotId id, SlotStore::Slot& slot, const std::string& path,
-                           SushiDSP::AudioNode* node, std::string& reason_out) const
+bool SlotCabinets::install(SlotId id, SlotStore::Slot& slot, SushiDSP::CabinetDesign design,
+                           SushiDSP::AudioNode* node, std::string& reason_out)
 {
     reason_out.clear();
-    SushiDSP::Ir impulse_response = read(path);
+    design = within_limits(std::move(design));
+    std::vector<Source> sources = open(design);
     if (node != nullptr)
     {
         auto* const host = dynamic_cast<SushiDSP::CabinetHost*>(node);
@@ -77,61 +81,164 @@ bool SlotCabinets::install(SlotId id, SlotStore::Slot& slot, const std::string& 
         {
             reason_out = "the node of slot " + std::to_string(id) + " hosts no cabinet";
             SD_LOG_WARN(K_HOST_GUI_LOG_CATEGORY,
-                        "set_cabinet('{}') named slot {} ({}), whose node hosts no cabinet; "
-                        "nothing is installed",
-                        path, id, slot.descriptor_id);
+                        "a cabinet named slot {} ({}), whose node hosts none; nothing is installed",
+                        id, slot.descriptor_id);
             return false;
         }
-        const SushiDSP::CabinetStatus status = host->set_cabinet(std::move(impulse_response));
+        const SushiDSP::CabinetStatus status =
+            host->set_cabinet(SushiDSP::render_cabinet(design, pointers(sources), sample_rate_));
         if (status != SushiDSP::CabinetStatus::Installed)
         {
-            // The node wrote its own record of the cause; this names the slot and the file.
-            reason_out = std::string("the cabinet was refused: ") +
-                         SushiDSP::cabinet_status_text(status);
+            // The node wrote its own record of the cause; this names the slot.
+            reason_out =
+                std::string("the cabinet was refused: ") + SushiDSP::cabinet_status_text(status);
             SD_LOG_WARN(K_HOST_GUI_LOG_CATEGORY,
-                        "slot {} refused cabinet IR '{}' at {} Hz: {}; the slot keeps its "
-                        "cabinet",
-                        id, path, sample_rate_, SushiDSP::cabinet_status_text(status));
+                        "slot {} refused its cabinet at {} Hz: {}; the slot keeps the one it has",
+                        id, sample_rate_, SushiDSP::cabinet_status_text(status));
             return false;
         }
     }
 
-    // A bypassed slot has no live node to ask, so the path is kept for the one built next.
-    slot.cabinet_path = path;
+    // A bypassed slot has no live node to ask, so the recipe is kept for the one built next.
+    slot.cabinet = std::move(design);
+    used_[id] = std::move(sources);
     return true;
 }
 
-void SlotCabinets::restore(SlotId id, SlotStore::Slot& slot, SushiDSP::AudioNode& node) const
+void SlotCabinets::restore(SlotId id, SlotStore::Slot& slot, SushiDSP::AudioNode& node)
 {
-    if (slot.cabinet_path.empty())
-    {
-        return;
-    }
     auto* const host = dynamic_cast<SushiDSP::CabinetHost*>(&node);
-    if (host == nullptr)
+    if (host == nullptr || slot.cabinet.responses.empty())
     {
-        slot.cabinet_path.clear();
         return;
     }
+    std::vector<Source> sources = open(slot.cabinet);
+    const SushiDSP::CabinetStatus status =
+        host->set_cabinet(SushiDSP::render_cabinet(slot.cabinet, pointers(sources), sample_rate_));
+    if (status != SushiDSP::CabinetStatus::Installed)
+    {
+        SD_LOG_WARN(K_HOST_GUI_LOG_CATEGORY,
+                    "the node of slot {} refused its cabinet at {} Hz: {}; it plays the raw sound",
+                    id, sample_rate_, SushiDSP::cabinet_status_text(status));
+    }
+    used_[id] = std::move(sources);
+}
+
+std::optional<SushiDSP::CabinetResponse> SlotCabinets::read(const std::string& path,
+                                                            std::string& reason_out)
+{
+    reason_out.clear();
+    absent_.erase(path);
+    read_.erase(path);
+    SushiDSP::CabinetResponse response;
+    response.name = file_stem_of(path);
+    response.file = path;
     try
     {
-        if (host->set_cabinet(read(slot.cabinet_path)) != SushiDSP::CabinetStatus::Installed)
-        {
-            SD_LOG_WARN(K_HOST_GUI_LOG_CATEGORY,
-                        "the node of slot {} refused cabinet IR '{}' at {} Hz; the slot forgets "
-                        "the path",
-                        id, slot.cabinet_path, sample_rate_);
-            slot.cabinet_path.clear();
-        }
+        response.hash = library_.read(path, sample_rate_).hash;
+        return response;
     }
     catch (const std::exception& error)
     {
-        SD_LOG_WARN(K_HOST_GUI_LOG_CATEGORY,
-                    "loading cabinet IR '{}' for slot {} at {} Hz failed: {}; the slot forgets "
-                    "the path",
-                    slot.cabinet_path, id, sample_rate_, error.what());
-        slot.cabinet_path.clear();
+        reason_out = error.what();
+        return std::nullopt;
     }
+}
+
+std::vector<std::size_t> SlotCabinets::missing(SushiDSP::CabinetDesign design)
+{
+    std::vector<std::size_t> result;
+    for (std::size_t index = 0; index < design.responses.size(); ++index)
+    {
+        if (open(design.responses[index]) == nullptr)
+        {
+            result.push_back(index);
+        }
+    }
+    return result;
+}
+
+SushiDSP::Ir SlotCabinets::render(SushiDSP::CabinetDesign design)
+{
+    const std::vector<Source> sources = open(design);
+    return SushiDSP::render_cabinet(design, pointers(sources), sample_rate_);
+}
+
+SushiDSP::CabinetDesign SlotCabinets::align(SushiDSP::CabinetDesign design)
+{
+    const std::vector<Source> sources = open(design);
+    return SushiDSP::align_to_first(std::move(design), pointers(sources), sample_rate_);
+}
+
+bool SlotCabinets::write(SushiDSP::CabinetDesign design, const std::string& path,
+                         std::string& reason_out)
+{
+    const SushiDSP::Ir sound = render(std::move(design));
+    return write_wav(path, sound.samples, sound.sample_rate, reason_out);
+}
+
+bool SlotCabinets::write_wav(const std::string& path, const std::vector<float>& samples,
+                             double sample_rate, std::string& reason_out)
+{
+    reason_out.clear();
+    try
+    {
+        const std::unique_ptr<SushiDSP::AudioFileWriter> file =
+            files_.writer_opener()(path, sample_rate, 1u);
+        const float* const channels[1] = {samples.data()};
+        file->append(channels, static_cast<std::uint32_t>(samples.size()));
+        file->close();
+        return true;
+    }
+    catch (const std::exception& error)
+    {
+        reason_out = error.what();
+        return false;
+    }
+}
+
+std::optional<SushiDSP::PackagedCabinet> SlotCabinets::pack(SushiDSP::CabinetDesign design,
+                                                            std::string& reason_out)
+{
+    reason_out.clear();
+    SushiDSP::PackagedCabinet cabinet;
+    for (SushiDSP::CabinetResponse& response : design.responses)
+    {
+        if (open(response) == nullptr)
+        {
+            reason_out = "The file of \"" + response.name + "\" is not there.";
+            return std::nullopt;
+        }
+        cabinet.sounds[response.hash] = library_.sound(response.file);
+        response.file = file_name_of(response.file);
+    }
+    cabinet.design = std::move(design);
+    return cabinet;
+}
+
+std::optional<SushiDSP::CabinetDesign>
+SlotCabinets::unpack(const SushiDSP::PackagedCabinet& cabinet, std::string& reason_out)
+{
+    reason_out.clear();
+    SushiDSP::CabinetDesign design = cabinet.design;
+    for (SushiDSP::CabinetResponse& response : design.responses)
+    {
+        // The package's own path means nothing here; only the sound says which file it is.
+        const std::string name = response.name.empty() ? design.name : response.name;
+        response.file = library_.place_for(name, response.hash);
+        const std::string found = library_.find(response);
+        const SushiDSP::PackagedSound& sound = cabinet.sounds.at(response.hash);
+        if (!found.empty())
+        {
+            response.file = found;
+        }
+        else if (!write_wav(response.file, sound.samples, sound.sample_rate, reason_out))
+        {
+            return std::nullopt;
+        }
+        absent_.erase(response.file);
+    }
+    return design;
 }
 
 void SlotCabinets::reclaim(SushiDSP::AudioNode& node)
@@ -144,33 +251,61 @@ void SlotCabinets::reclaim(SushiDSP::AudioNode& node)
 
 void SlotCabinets::forget(SlotId slot)
 {
-    hosts_.erase(slot);
+    used_.erase(slot);
 }
 
 void SlotCabinets::clear()
 {
-    hosts_.clear();
+    used_.clear();
+    absent_.clear();
 }
 
-SushiDSP::Ir SlotCabinets::read(const std::string& path) const
+std::vector<SlotCabinets::Source> SlotCabinets::open(SushiDSP::CabinetDesign& design)
 {
-    const SushiDSP::Take take = files_.read(path);
-    if (take.channels() == 0u)
+    std::vector<Source> sources;
+    for (SushiDSP::CabinetResponse& response : design.responses)
     {
-        throw std::runtime_error("impulse response '" + path + "' holds no channel");
+        sources.push_back(open(response));
     }
-    std::vector<float> mono(take.frames(), 0.0f);
-    for (std::uint32_t channel = 0; channel < take.channels(); ++channel)
+    return sources;
+}
+
+SlotCabinets::Source SlotCabinets::open(SushiDSP::CabinetResponse& response)
+{
+    const auto known = read_.find(response.file);
+    if (known != read_.end())
     {
-        const float* samples = take.channel(channel);
-        for (std::size_t frame = 0; frame < mono.size(); ++frame)
+        const Source held = known->second.lock();
+        if (held != nullptr && (response.hash.empty() || response.hash == held->hash))
         {
-            mono[frame] += samples[frame];
+            response.hash = held->hash;
+            return held;
         }
     }
-    for (float& sample : mono)
+    if (absent_.count(response.file) != 0)
     {
-        sample /= static_cast<float>(take.channels());
+        return nullptr;
     }
-    return SushiDSP::IrLoader::prepare(std::move(mono), take.sample_rate(), sample_rate_);
+    const std::string path = library_.find(response);
+    if (!path.empty())
+    {
+        try
+        {
+            auto source =
+                std::make_shared<const SushiDSP::CabinetSource>(library_.read(path, sample_rate_));
+            response.file = path;
+            response.hash = source->hash;
+            read_[path] = source;
+            return source;
+        }
+        catch (const std::exception& error)
+        {
+            SD_LOG_WARN(K_HOST_GUI_LOG_CATEGORY, "reading impulse response '{}' failed: {}", path,
+                        error.what());
+        }
+    }
+    SD_LOG_WARN(K_HOST_GUI_LOG_CATEGORY,
+                "impulse response '{}' is not there; the cabinet plays without it", response.file);
+    absent_.insert(response.file);
+    return nullptr;
 }

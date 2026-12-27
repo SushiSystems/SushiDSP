@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* response_field.hpp                                                     */
+/* package_list.hpp                                                       */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiDSP                                */
@@ -22,38 +22,44 @@
 /**************************************************************************/
 
 /**
- * @file response_field.hpp
- * @brief Declares the field that names a cabinet's impulse response and the browser behind it.
- * @author Mustafa Garip & Sushi Systems
+ * @file package_list.hpp
+ * @brief Declares the list of baked gear under the shipped one.
+ * @author Mustafa Garip
  */
 
 #pragma once
 
+#include <cstddef>
 #include <optional>
 #include <string>
+#include <vector>
 
-#include "cabinet_responses.hpp"
-#include "ui/geometry.hpp"
+#include "package_shelf.hpp"
+#include "ui/canvas.hpp"
 
 namespace ui
 {
-    /// @brief Shows which impulse response a cabinet plays through and lets a person choose
-    /// another file.
-    class ResponseField
+    /// @brief Holds what was chosen in the list this frame, as paths; at most one is set.
+    struct PackageChoice
+    {
+            std::optional<std::string> placed;  ///< Holds a package to put into the chain.
+            std::optional<std::string> removed; ///< Holds a package to delete.
+    };
+
+    /// @brief Lists baked gear with its name, its maker and what it was made from. A double click
+    /// puts one into the chain; the cross deletes it when it is clicked twice.
+    class PackageList
     {
         public:
-            /// @brief Draws the field at the cursor, over the window's width.
-            /// @param default_directory The folder the browser opens the first time.
-            void draw(CabinetResponses& responses, SlotId cabinet,
-                      const std::string& default_directory);
+            /// @brief Draws the list from the canvas's origin.
+            /// @param shown The packages to list, as places in @p packages.
+            /// @return The height it took.
+            float draw(const Canvas& canvas, float width,
+                       const std::vector<ShelvedPackage>& packages,
+                       const std::vector<std::size_t>& shown, PackageChoice& choice);
 
         private:
-            /// @brief Draws the browser's window while it is open.
-            void draw_browser(CabinetResponses& responses, SlotId cabinet);
-
-            std::optional<SlotId> cabinet_;
-            std::string directory_;
-            std::string refusal_;
-            bool open_ = false;
+            /// @brief Holds the package whose cross was clicked once.
+            std::string asked_;
     };
 } // namespace ui

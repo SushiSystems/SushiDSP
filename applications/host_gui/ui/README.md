@@ -2,7 +2,7 @@
 
 Everything the host draws. The units that only do arithmetic (`chain_layout.hpp`,
 `clip_boxes.hpp`, `clip_gesture.hpp`, `furniture_model.hpp`, `gear_filter.hpp`,
-`knob_math.hpp`, `lane_editor.hpp`, `lane_layout.hpp`, `level_text.hpp`, `mixer_model.hpp`,
+`head_front.hpp`, `knob_math.hpp`, `lane_editor.hpp`, `lane_layout.hpp`, `level_text.hpp`, `mixer_model.hpp`,
 `musical_grid.hpp`, `room_model.hpp`, `scene_camera.hpp`, `scene_interaction.hpp`,
 `scene_solids.hpp`, `studio_plan.hpp`, `surface_layout.hpp`, `timeline_scale.hpp`, `tap_tempo.hpp`)
 include no ImGui, so they can be tested without a window. [`../README.md`](../README.md) describes
@@ -19,13 +19,15 @@ design is
 | --- | --- |
 | The bar on top: preset name, step, save, open, tracks, settings | `TopBar`, `SettingsPanel`, `SettingsWindow` |
 | The middle, the chain and the selector while a rig is worked on | `RigView` |
-| The selected amplifier, rack unit or row of pedals | `draw_gear_view`, `gear_controls`, `gear_art`, `panel_library` |
+| The selected amplifier, rack unit or row of pedals | `draw_gear_view`, `gear_controls`, `gear_art`, `panel_library`, `GearFronts` |
+| The inside of a piece of gear | `WorkbenchPage`, `part_tile`, `BakeWindow` |
 | The rooms, when a cabinet is selected | `StudioView` and its parts, `RoomInspector` |
+| The responses of a cabinet | `CabinetPage`, `response_row`, `CabinetCurves` |
 | The mixer | `mixer_groups`, `mixer_view` |
 | The tuner | `tuner_view` |
 | The recorder's tracks, over the whole middle | `TracksView` and the units under "The tracks page" |
 | The chain | `lay_out_chain`, `chain_view` |
-| The list of gear, rooms and microphones | `GearSelector`, `gear_filter.hpp` |
+| The list of gear, rooms and microphones | `GearSelector`, `gear_filter.hpp`, `PackageList` |
 | The bar below: levels, tuner, transport, tempo | `BottomBar` |
 
 `Page` names which of the middle views is on show. A view reports the page it wants through the
@@ -85,7 +87,9 @@ lane. A click on a take's name has it heard throughout, and a drag along its row
 **Files.** `ProjectFiles` asks before unsaved work is lost: on New, on Open and when the window closes.
 Each question is a popup that keeps what it stands in the way of and goes on with it after the answer.
 `FileDialog` draws the list of `FileBrowser`, adds a missing extension to a new name and asks before it
-replaces a file.
+replaces a file. Above a drive the browser lists every drive. `file_system_roots()` names them, in
+`file_system_roots_windows.cpp` or `file_system_roots_linux.cpp`: `SUSHIDSP_PLATFORM` picks the file, so
+another platform adds one.
 
 A dropped file goes to the lane and the grid line under it. `TracksView` resolves a drop from Explorer
 against the lanes the frame before drew, since it arrives outside the ImGui frame. A file only a decoder reads
@@ -131,10 +135,65 @@ drawing the chain and the large view use. A double click places an entry where `
 decides, and a drag carries a `GearDrag` to the chain. A rack unit is listed in the Racks tab and goes
 wherever a pedal goes. `gear_filter.hpp` groups the entries of a tab and narrows them by the search text.
 
-## `panel_library.cpp`
+`PackageList` lists the packages of the shelf in front of the shipped gear, in the tab of the product each was
+made from. Its cross deletes the file on the second click. It changes nothing itself: `RigView` reads the
+`PackageChoice` and places or removes the package.
 
-The Mark IIK front panel has the knobs on the left and the graphic equalizer's faders on the
-right. The knobs sit in two rows because eight knobs across half of a 1000x430 panel crowd.
+## `workbench_page.hpp`
+
+`WorkbenchPage` shows the parts and the sockets of a `ModifiableGear` and edits a copy of the slot's
+`GearDesign`. Every change goes through `GearDesk::set_gear_design()`; while a knob is held the edit waits for
+the pointer, so one turn is one step of undo. The page keeps the path of each `.wasm` file only while the
+window is open, for the button **Again**. `part_tile()` draws one part: a knob over the ratio to the drawing's
+value, or a menu for a choice, with the value it comes to in words.
+
+`BakeWindow` asks for the name, the author, the licence and the notes, and shows a line about the result. The
+workbench and the cabinet page each own one and do the baking.
+
+## `cabinet_page.hpp`
+
+`CabinetPage` edits a cabinet's `CabinetDesign` through `CabinetDesk`: a row per response, the settings of the
+whole, and the curves over them. `CabinetCurves` computes the curves through `CabinetSound` when the recipe changes and
+not every frame.
+
+## `gear_fronts.hpp` and `blank_panels.hpp`
+
+`GearFronts` remembers what each slot looks like and what is inside it, until `GearDesk::gear_revision()`
+moves. A front has the name a person gave the gear. Blank gear gets its panel from `blank_panel()`, with a
+knob for each knob of its code: a pedal grows from two knobs to sixteen, and an amplifier is a head with one or
+two rows.
+
+## `panel_library.cpp`, `amplifier_panels.cpp`, `effect_panels.cpp`
+
+`panel_table()` joins the fronts `amplifier_panels()` and `effect_panels()` draw by hand; a new product's
+front is a function in one of the two. `control_extent()` says how much of the panel a control takes,
+which the drawing, the pointer and the tests share.
+
+`HeadFront` (`head_front.hpp`) builds an amplifier. A front places its controls from the upper edge of
+the plate, and the builder derives the head's height, the captions and the band under the plate.
+`place_rear()` puts a control of the amplifier's rear panel on that band. `place_row()`
+(`panel_rows.hpp`) puts controls at equal steps along a line, for the pedals, the rack units and the
+panels laid out from a product's parameters.
+
+One parameter may have more than one control: the JMC 80's two jacks both set `input`, and each
+channel's lamp sets `channel`. `ControlPlacement::step` is the step such a control stands for.
+
+## `control_faces.hpp` and `panel_switches.hpp`
+
+`face_of()` returns the `ControlFace` of a `ControlKind`: `draw` paints it on any scale, and `work`
+lets the pointer change it. A new kind of control is a new face. `gear_art` and `gear_controls` ask
+the face and know no kinds.
+
+| Kind | A press |
+| --- | --- |
+| Knob, Selector, Fader | Drags; a parameter of steps moves one step at a time |
+| Toggle | Goes over with two positions; goes to the position pressed, or follows the drag, with more |
+| Rocker, Pull | Goes over |
+| Button | Puts the switch on its step; pressed in and pressed again, one of two positions springs out |
+| Jack, Lamp | Puts the switch on its step |
+
+`panel_switches.hpp` paints the levers, buttons, jacks, lamps and collars, and holds the geometry of a
+lever: `lever_tip()` places its tip at a step and `step_beside()` is the inverse.
 
 ## `chain_layout.hpp`
 

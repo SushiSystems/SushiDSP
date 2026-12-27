@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file session_caretaker.cpp
  * @brief Implements what looks after the session on show.
@@ -38,12 +37,12 @@
 SessionCaretaker::SessionCaretaker(const HostFolders& folders, SushiDSP::host::TextFiles& files)
     : folders_(folders), files_(files), keeper_(folders.recovery, files)
 {
-
 }
 
 void SessionCaretaker::take_over(Session& session, std::uint32_t count_in_bars)
 {
     session_ = &session;
+    session.set_response_library(folders_.responses);
     std::string refusal;
     if (!session.set_hrtf_path(folders_.hrtf, refusal))
     {

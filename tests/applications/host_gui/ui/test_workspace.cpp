@@ -83,7 +83,6 @@ namespace
             explicit HostRun(SushiDSP::host::TextFiles& files)
                 : workspace(no_folders(), engine, {"First Driver"}, files)
             {
-
             }
 
             AudioEngine engine{open_in_memory, make_session};
@@ -159,7 +158,7 @@ TEST_F(Medium_Workspace, GearChosenInTheListReplacesTheAmplifier)
     HostRun run(files_);
     run.screen.click("Connect");
 
-    run.screen.double_click(run.screen.place_of("HV-4 Ch3"));
+    run.screen.double_click(run.screen.place_of("HV-4"));
 
     EXPECT_NE(run.engine.session()->selected_rig().save_rig_to_json().find("sushidsp.hv4"),
               std::string::npos);

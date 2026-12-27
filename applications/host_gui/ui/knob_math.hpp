@@ -45,6 +45,9 @@ namespace ui
     /// @brief Pointer travel, in pixels, that sweeps a knob end to end while Shift is held.
     inline constexpr float K_KNOB_FINE_DRAG_PIXELS = 800.0f;
 
+    /// @brief The least and the most pointer travel, in pixels, one step of a stepped knob takes.
+    inline constexpr float K_LEAST_STEP_PIXELS = 10.0f, K_MOST_STEP_PIXELS = 24.0f;
+
     /// @brief Converts a parameter value to its position along the knob's sweep.
     /// @param param The parameter, whose kind selects the taper.
     /// @param value The value; clamped into the parameter's range first.
@@ -69,4 +72,21 @@ namespace ui
     /// @param fine True while Shift is held.
     /// @return The new position, clamped into [0, 1].
     float apply_drag(float normalized, float pixels_dy, bool fine);
+
+    /// @brief Returns the pointer travel, in pixels, that turns a stepped knob by one step.
+    /// @param fine True while Shift is held.
+    /// @pre The parameter is a Choice.
+    float step_travel(const SushiDSP::ParameterDescriptor& param, bool fine);
+
+    /// @brief Applies one frame of pointer travel to a stepped knob, whose position runs between
+    /// its steps while it is held.
+    /// @param position The current position, in steps from 0.
+    /// @param pixels_dy The frame's vertical pointer travel, positive downward.
+    /// @param fine True while Shift is held.
+    /// @return The new position, held between the parameter's first and last step.
+    float apply_step_drag(const SushiDSP::ParameterDescriptor& param, float position,
+                          float pixels_dy, bool fine);
+
+    /// @brief Returns how many marks stand round a knob: one a step, or eleven round a sweep.
+    int knob_marks(const SushiDSP::ParameterDescriptor& param);
 } // namespace ui

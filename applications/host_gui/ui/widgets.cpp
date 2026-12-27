@@ -41,9 +41,6 @@ namespace ui
 {
     namespace
     {
-        /// @brief Holds the marks drawn round a knob.
-        constexpr int K_KNOB_TICKS = 11;
-
         /// @brief Holds the marks drawn beside a fader.
         constexpr int K_FADER_TICKS = 5;
 
@@ -67,14 +64,24 @@ namespace ui
             return press.hovered ? mix(rest, colors.ink, press.held ? 0.22f : 0.12f) : rest;
         }
 
-        /// @brief Moves a choice one step a click and one step a wheel notch, round its ends.
-        void step_choice(const Press& press, const SushiDSP::ParameterDescriptor& param,
-                         float& value)
+        /// @brief Moves a choice to the step a drag has reached, one step a wheel notch, and to
+        /// its default on a double click.
+        /// @param pixels_down How far the pointer went down this frame.
+        void turn_choice(const Press& press, const SushiDSP::ParameterDescriptor& param,
+                         float& value, float pixels_down)
         {
-            const float wheel = press.hovered ? ImGui::GetIO().MouseWheel : 0.0f;
-            const float step = press.clicked || wheel > 0.0f ? 1.0f : wheel < 0.0f ? -1.0f : 0.0f;
-            const float next = std::round(value + step);
-            value = next > param.max ? param.min : next < param.min ? param.max : next;
+            // The place between two steps outlives the frame, so a slow drag adds up to a step.
+            float& place = *ImGui::GetStateStorage()->GetFloatRef(ImGui::GetItemID(), value);
+            if (press.pressed || !press.held)
+            {
+                const float from = press.doubled ? param.default_value : value;
+                place = std::clamp(from + wheel_step(press), param.min, param.max);
+            }
+            else
+            {
+                place = apply_step_drag(param, place, pixels_down, ImGui::GetIO().KeyShift);
+            }
+            value = std::round(place);
         }
 
         /// @brief Applies a frame of the pointer to a parameter and shows its value on hover.
@@ -87,7 +94,7 @@ namespace ui
             const float before = value;
             if (param.kind == SushiDSP::ParamKind::Choice)
             {
-                step_choice(press, param, value);
+                turn_choice(press, param, value, pixels_down);
             }
             else if (press.doubled)
             {
@@ -103,10 +110,7 @@ namespace ui
                         param, apply_drag(value_to_normalized(param, value), travel, io.KeyShift));
                 }
             }
-            if (press.hovered || press.held)
-            {
-                ImGui::SetTooltip("%s  %s", param.label, value_text(param, value).c_str());
-            }
+            value_tip(press, param, value);
             return value != before;
         }
     } // namespace
@@ -115,14 +119,28 @@ namespace ui
     {
         ImGui::SetCursorScreenPos(canvas.at({rect.x, rect.y}));
         Press press;
-        press.clicked = ImGui::InvisibleButton(
-            id, ImVec2(std::max(1.0f, rect.w * canvas.scale()),
-                       std::max(1.0f, rect.h * canvas.scale())));
+        press.clicked = ImGui::InvisibleButton(id, ImVec2(std::max(1.0f, rect.w * canvas.scale()),
+                                                          std::max(1.0f, rect.h * canvas.scale())));
         press.hovered = ImGui::IsItemHovered();
+        press.pressed = ImGui::IsItemActivated();
         press.held = ImGui::IsItemActive();
         press.doubled = press.hovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
         press.menu = press.hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Right);
         return press;
+    }
+
+    void value_tip(const Press& press, const SushiDSP::ParameterDescriptor& param, float value)
+    {
+        if (press.hovered || press.held)
+        {
+            ImGui::SetTooltip("%s  %s", param.label, value_text(param, value).c_str());
+        }
+    }
+
+    float wheel_step(const Press& press)
+    {
+        const float wheel = press.hovered ? ImGui::GetIO().MouseWheel : 0.0f;
+        return wheel > 0.0f ? 1.0f : wheel < 0.0f ? -1.0f : 0.0f;
     }
 
     void tip(const std::string& text)
@@ -191,8 +209,7 @@ namespace ui
                     const TextStyle& style)
     {
         const float width = canvas.text_width(text, style) + 16.0f;
-        canvas.fill(rect_around(centre, {width, style.size + 8.0f}), rgba(20, 13, 11, 176),
-                    4.0f);
+        canvas.fill(rect_around(centre, {width, style.size + 8.0f}), rgba(20, 13, 11, 176), 4.0f);
         canvas.text(centre, text, style);
     }
 
@@ -224,7 +241,7 @@ namespace ui
     }
 
     void draw_knob(const Canvas& canvas, Vec2 centre, float radius, float normalized,
-                   const KnobSkin& skin)
+                   const KnobSkin& skin, int marks)
     {
         const auto on_circle = [centre](float angle, float reach)
         {
@@ -233,10 +250,10 @@ namespace ui
         // A knob of a thumbnail is too small for its marks to be told apart.
         if (radius * canvas.scale() > 9.0f)
         {
-            for (int tick = 0; tick < K_KNOB_TICKS; ++tick)
+            for (int mark = 0; mark < marks; ++mark)
             {
-                const float angle = normalized_to_angle(static_cast<float>(tick) /
-                                                        static_cast<float>(K_KNOB_TICKS - 1));
+                const float angle =
+                    normalized_to_angle(static_cast<float>(mark) / static_cast<float>(marks - 1));
                 canvas.line(on_circle(angle, radius * 1.16f), on_circle(angle, radius * 1.33f),
                             skin.ticks, radius * 0.055f);
             }
@@ -251,13 +268,14 @@ namespace ui
                     skin.pointer, std::max(radius * 0.12f, 1.0f));
     }
 
-    bool knob(const Canvas& canvas, const char* id, Vec2 centre, float radius,
-              const KnobSkin& skin, const SushiDSP::ParameterDescriptor& param, float& value)
+    bool knob(const Canvas& canvas, const char* id, Vec2 centre, float radius, const KnobSkin& skin,
+              const SushiDSP::ParameterDescriptor& param, float& value)
     {
         const float reach = 2.3f * radius;
         const Press press = press_area(canvas, id, rect_around(centre, {reach, reach}));
         const bool changed = turn(press, param, value, ImGui::GetIO().MouseDelta.y);
-        draw_knob(canvas, centre, radius, value_to_normalized(param, value), skin);
+        draw_knob(canvas, centre, radius, value_to_normalized(param, value), skin,
+                  knob_marks(param));
         if (press.hovered || press.held)
         {
             canvas.arc(centre, radius * 1.08f, K_KNOB_START_RADIANS,
@@ -280,8 +298,8 @@ namespace ui
         const float cap_height = fader_cap_height(rect);
         for (int tick = 0; tick < K_FADER_TICKS; ++tick)
         {
-            const float y = fader_y(rect, static_cast<float>(tick) /
-                                              static_cast<float>(K_FADER_TICKS - 1));
+            const float y =
+                fader_y(rect, static_cast<float>(tick) / static_cast<float>(K_FADER_TICKS - 1));
             canvas.line({rect.x, y}, {rect.x + rect.w, y}, with_opacity(ticks, 0.55f), 1.0f);
         }
         canvas.fill({middle - 2.5f, rect.y, 5.0f, rect.h}, rgba(8, 6, 5), 2.5f);

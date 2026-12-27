@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file file_name.cpp
  * @brief Implements how a file is named on the screen.
@@ -30,6 +29,8 @@
 
 #include "file_name.hpp"
 
+#include <algorithm>
+#include <cctype>
 #include <cstddef>
 
 std::string file_name_of(const std::string& path)
@@ -44,6 +45,41 @@ std::string file_stem_of(const std::string& path)
     const std::size_t dot = name.rfind('.');
     // A name that begins with its only dot has no extension.
     return dot == std::string::npos || dot == 0 ? name : name.substr(0, dot);
+}
+
+std::string safe_file_name(const std::string& text)
+{
+    constexpr std::size_t K_LONGEST = 80;
+    std::size_t length = std::min(text.size(), K_LONGEST);
+    // A byte of the form 10xxxxxx continues a UTF-8 letter, so the cut moves in front of it.
+    while (length < text.size() && length > 0 && (text[length] & 0xC0) == 0x80)
+    {
+        --length;
+    }
+    std::string name = text.substr(0, length);
+    std::replace_if(
+        name.begin(), name.end(),
+        [](char letter)
+        {
+            return static_cast<unsigned char>(letter) < 0x20 ||
+                   std::string("\\/:*?\"<>|").find(letter) != std::string::npos;
+        },
+        '-');
+    while (!name.empty() && (name.back() == '.' || name.back() == ' '))
+    {
+        name.pop_back();
+    }
+    return name.empty() ? "unnamed" : name;
+}
+
+bool has_extension(const std::string& path, const std::string& extension)
+{
+    return path.size() > extension.size() &&
+           std::equal(extension.rbegin(), extension.rend(), path.rbegin(),
+                      [](unsigned char wanted, unsigned char letter)
+                      {
+                          return std::tolower(wanted) == std::tolower(letter);
+                      });
 }
 
 std::string path_in(const std::string& folder, const std::string& name)

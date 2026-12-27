@@ -37,8 +37,8 @@ namespace ui
 {
     /// @brief Draws a directory listing the user can walk, and reports the file they picked.
     /// @param id The ImGui id, unique within the window.
-    /// @param directory In/out: the directory on show. The browser rewrites it when the user
-    /// opens a subdirectory or goes up, so the caller can remember where they were.
+    /// @param directory In/out: the directory on show, "" for the list of the drives. The browser
+    /// rewrites it when the user opens a subdirectory or goes up, so the caller can remember it.
     /// @param extension The extension to offer, e.g. ".wav".
     /// @return The picked file's full path, or std::nullopt on every frame the user picks
     /// nothing.

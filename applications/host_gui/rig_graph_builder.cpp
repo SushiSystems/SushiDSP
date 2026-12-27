@@ -38,20 +38,17 @@
 #include <vector>
 
 #include <SushiDSP/foundation/core/looped_amplifier.hpp>
-#include <SushiDSP/foundation/core/node_descriptor.hpp>
 
 #include "node_edges.hpp"
 #include "silent_node.hpp"
 
-RigGraphBuilder::RigGraphBuilder(const SushiDSP::PrepareInfo& info,
-                                 const SushiDSP::NodeCatalogue& catalogue)
-    : info_(info), catalogue_(catalogue)
+RigGraphBuilder::RigGraphBuilder(const SushiDSP::PrepareInfo& info, const GearMaker& maker)
+    : info_(info), maker_(maker)
 {
-
 }
 
-std::unique_ptr<SushiDSP::RigGraph>
-RigGraphBuilder::build(const SlotStore& store, bool as_played, NodesBySlot& nodes_out) const
+std::unique_ptr<SushiDSP::RigGraph> RigGraphBuilder::build(const SlotStore& store, bool as_played,
+                                                           NodesBySlot& nodes_out) const
 {
     nodes_out.clear();
 
@@ -60,8 +57,8 @@ RigGraphBuilder::build(const SlotStore& store, bool as_played, NodesBySlot& node
     const std::set<NodeKey> idle =
         as_played ? idle_nodes(store, looped, edges) : std::set<NodeKey>();
     const std::size_t node_count = store.order().size() + looped.size();
-    auto graph = std::make_unique<SushiDSP::RigGraph>(
-        info_.max_block, static_cast<std::uint32_t>(node_count + 1));
+    auto graph = std::make_unique<SushiDSP::RigGraph>(info_.max_block,
+                                                      static_cast<std::uint32_t>(node_count + 1));
 
     std::map<NodeKey, SushiDSP::NodeHandle> live;
     for (const SlotStore::SlotId id : store.order())
@@ -121,11 +118,10 @@ RigGraphBuilder::build(const SlotStore& store, bool as_played, NodesBySlot& node
             ++fan_in[edge.to] > SushiDSP::RigGraph::K_MAX_FAN_IN_OUT)
         {
             throw std::runtime_error(
-                as_played
-                    ? "RigController::build_graph: bridging a bypassed slot would exceed the "
-                      "graph's fan-in/fan-out limit"
-                    : "RigController::build_graph: the rig's own edges exceed the graph's "
-                      "fan-in/fan-out limit");
+                as_played ? "RigController::build_graph: bridging a bypassed slot would exceed the "
+                            "graph's fan-in/fan-out limit"
+                          : "RigController::build_graph: the rig's own edges exceed the graph's "
+                            "fan-in/fan-out limit");
         }
     }
 
@@ -150,9 +146,8 @@ RigGraphBuilder::build(const SlotStore& store, bool as_played, NodesBySlot& node
 std::optional<SlotNodes> RigGraphBuilder::add_nodes(SushiDSP::RigGraph& graph,
                                                     const SlotStore::Slot& slot, bool looped) const
 {
-    const SushiDSP::NodeDescriptor* descriptor = catalogue_.find(slot.descriptor_id.c_str());
-    std::unique_ptr<SushiDSP::AudioNode> node =
-        descriptor != nullptr ? descriptor->make(info_) : nullptr;
+    const SushiDSP::GearDesign gear = slot.plays_stock ? SushiDSP::GearDesign() : slot.gear;
+    std::unique_ptr<SushiDSP::AudioNode> node = maker_.make(slot.descriptor_id, gear);
     if (node == nullptr)
     {
         return std::nullopt;
@@ -161,7 +156,7 @@ std::optional<SlotNodes> RigGraphBuilder::add_nodes(SushiDSP::RigGraph& graph,
     // A product with no loop of its own keeps its one node, and the loop's effects follow it.
     auto* preamp = looped ? dynamic_cast<SushiDSP::LoopedAmplifier*>(node.get()) : nullptr;
     std::unique_ptr<SushiDSP::AudioNode> second =
-        preamp != nullptr ? descriptor->make(info_) : nullptr;
+        preamp != nullptr ? maker_.make(slot.descriptor_id, gear) : nullptr;
     auto* power_amp = dynamic_cast<SushiDSP::LoopedAmplifier*>(second.get());
     SlotNodes nodes;
     if (power_amp != nullptr)

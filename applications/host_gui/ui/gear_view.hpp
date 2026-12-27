@@ -32,6 +32,7 @@
 #include "chain_edits.hpp"
 #include "slot_settings.hpp"
 #include "ui/canvas.hpp"
+#include "ui/gear_fronts.hpp"
 
 namespace ui
 {
@@ -42,5 +43,6 @@ namespace ui
     /// pedal beside the other pedals of its stage.
     /// @param size The view's size, the bar included.
     /// @pre The selected slot, when there is one, holds no cabinet; the studio shows those.
-    void draw_gear_view(const Canvas& canvas, Vec2 size, SlotSettings& slots, ChainEdits& chain);
+    void draw_gear_view(const Canvas& canvas, Vec2 size, SlotSettings& slots, ChainEdits& chain,
+                        const FrontOf& front_of);
 } // namespace ui

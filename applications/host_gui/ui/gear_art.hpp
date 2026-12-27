@@ -40,16 +40,21 @@
 
 namespace ui
 {
+    struct GearFront;
+
     /// @brief Reads a parameter's value for the drawing of its control.
     using ValueReader = std::function<float(const SushiDSP::ParameterDescriptor& param)>;
 
     /// @brief Holds one piece of gear as a view draws it.
     struct GearDrawing
     {
-            const GearItem* item = nullptr;  ///< Holds the catalogue entry.
-            bool on = true;                  ///< False draws it bypassed.
+            const GearItem* item = nullptr;   ///< Holds the catalogue entry.
+            bool on = true;                   ///< False draws it bypassed.
             const PanelSkin* dress = nullptr; ///< Holds the amplifier a cabinet is dressed like.
-            ValueReader value;               ///< Reads the controls; empty shows the defaults.
+            ValueReader value;                ///< Reads the controls; empty shows the defaults.
+
+            /// @brief Holds the front of gear a person changed; without one the product's is drawn.
+            const GearFront* front = nullptr;
     };
 
     /// @brief Returns the node type a catalogue entry places.

@@ -327,6 +327,7 @@ add_executable(sushidsp_tests
     applications/host_gui/test_rig_controller/test_bypass.cpp
     applications/host_gui/test_rig_controller/test_switched_off.cpp
     applications/host_gui/test_rig_controller/test_effects_loop.cpp
+    applications/host_gui/test_rig_controller/test_gear.cpp
     applications/host_gui/test_rig_controller/test_preset.cpp
     applications/host_gui/test_rig_controller/test_cabinet.cpp
     applications/host_gui/test_rig_controller/test_room.cpp
@@ -351,7 +352,8 @@ add_executable(sushidsp_tests
     applications/host_gui/compile_arrangement_desk.cpp
     applications/host_gui/compile_audio_devices.cpp
     applications/host_gui/compile_audio_levels.cpp
-    applications/host_gui/compile_cabinet_responses.cpp
+    applications/host_gui/compile_cabinet_desk.cpp
+    applications/host_gui/compile_cabinet_sound.cpp
     applications/host_gui/compile_chain_edits.cpp
     applications/host_gui/compile_clip_lanes.cpp
     applications/host_gui/compile_effects_loop_ports.cpp
@@ -385,6 +387,8 @@ add_executable(sushidsp_tests
     applications/host_gui/test_room_codec.cpp
     applications/host_gui/test_session_presets.cpp
     applications/host_gui/test_session_project.cpp
+    applications/host_gui/test_response_curve.cpp
+    applications/host_gui/test_response_library.cpp
     applications/host_gui/test_slot_cabinets.cpp
     applications/host_gui/test_slot_codec.cpp
     applications/host_gui/test_slot_graph.cpp
@@ -438,6 +442,8 @@ add_executable(sushidsp_tests
     ${CMAKE_SOURCE_DIR}/applications/host_gui/rig_graph_builder.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/node_edges.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/silent_node.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/response_curve.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/response_library.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/slot_cabinets.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/slot_rooms.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/session_timeline.cpp
@@ -480,10 +486,17 @@ add_executable(sushidsp_tests
     applications/host_gui/test_audio_engine.cpp
     applications/host_gui/test_gain_ramp.cpp
     applications/host_gui/test_gear_kind.cpp
+    applications/host_gui/compile_gear_desk.cpp
+    applications/host_gui/test_gear_maker.cpp
+    applications/host_gui/test_package_placing.cpp
+    applications/host_gui/test_package_shelf.cpp
     applications/host_gui/test_host_folders.cpp
     applications/host_gui/test_tuner.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/host_folders.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/gear_kind.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/gear_maker.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/package_placing.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/package_shelf.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/gear_catalogue.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/rig_shape_codec.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/rig_wiring.cpp
@@ -511,10 +524,20 @@ add_executable(sushidsp_tests
     # Only the ImGui-free units are compiled here: sushidsp_tests does not link imgui, and
     # the imgui target only exists when SUSHIDSP_BUILD_GUI is ON.
     applications/host_gui/ui/test_knob_math.cpp
+    applications/host_gui/ui/compile_amplifier_panels.cpp
+    applications/host_gui/ui/compile_effect_panels.cpp
+    applications/host_gui/ui/test_blank_panels.cpp
+    applications/host_gui/ui/test_head_front.cpp
     applications/host_gui/ui/test_panel_library.cpp
+    applications/host_gui/ui/test_panel_rows.cpp
     applications/host_gui/ui/test_directory_listing/test_behaviour.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/knob_math.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/amplifier_panels.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/effect_panels.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/blank_panels.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/head_front.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/panel_library.cpp
+    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/panel_rows.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/directory_listing.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/timeline_scale.cpp
     ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/clip_boxes.cpp
@@ -788,18 +811,22 @@ if(TARGET imgui)
         applications/host_gui/compile_host_window.cpp
         applications/host_gui/ui/compile_tracks_desks.cpp
         applications/host_gui/ui/test_arrangement_view.cpp
+        applications/host_gui/ui/test_bake_window.cpp
         applications/host_gui/ui/test_bottom_bar.cpp
         applications/host_gui/ui/test_canvas.cpp
         applications/host_gui/ui/test_chain_view.cpp
         applications/host_gui/ui/test_clip_painter.cpp
         applications/host_gui/ui/test_command.cpp
+        applications/host_gui/ui/test_control_faces.cpp
         applications/host_gui/ui/test_field_frame.cpp
         applications/host_gui/ui/test_file_browser.cpp
         applications/host_gui/ui/test_file_dialog.cpp
+        applications/host_gui/ui/test_file_system_roots.cpp
         applications/host_gui/ui/test_fonts.cpp
         applications/host_gui/ui/test_gear_art.cpp
         applications/host_gui/ui/test_gear_controls.cpp
         applications/host_gui/ui/test_gear_drag.cpp
+        applications/host_gui/ui/test_gear_fronts.cpp
         applications/host_gui/ui/test_gear_selector.cpp
         applications/host_gui/ui/test_gear_view.cpp
         applications/host_gui/ui/test_icons.cpp
@@ -807,10 +834,15 @@ if(TARGET imgui)
         applications/host_gui/ui/test_master_panel.cpp
         applications/host_gui/ui/test_mixer_view.cpp
         applications/host_gui/ui/test_notice.cpp
+        applications/host_gui/ui/test_package_list.cpp
+        applications/host_gui/ui/test_panel_switches.cpp
+        applications/host_gui/ui/test_part_tile.cpp
         applications/host_gui/ui/test_project_bar.cpp
         applications/host_gui/ui/test_project_files.cpp
         applications/host_gui/ui/test_region.cpp
-        applications/host_gui/ui/test_response_field.cpp
+        applications/host_gui/ui/test_cabinet_curves.cpp
+        applications/host_gui/ui/test_cabinet_page.cpp
+        applications/host_gui/ui/test_response_row.cpp
         applications/host_gui/ui/test_rig_view.cpp
         applications/host_gui/ui/test_room_inspector.cpp
         applications/host_gui/ui/test_room_picture.cpp
@@ -834,20 +866,25 @@ if(TARGET imgui)
         applications/host_gui/ui/test_tracks_view.cpp
         applications/host_gui/ui/test_tuner_view.cpp
         applications/host_gui/ui/test_widgets.cpp
+        applications/host_gui/ui/test_workbench_page.cpp
         applications/host_gui/ui/test_workspace.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/arrangement_view.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/bake_window.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/bottom_bar.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/canvas.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/chain_view.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/clip_painter.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/command.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/control_faces.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/field_frame.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/file_browser.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/file_dialog.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/file_system_roots_${SUSHIDSP_PLATFORM}.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/fonts.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/gear_art.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/gear_controls.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/gear_drag.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/gear_fronts.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/gear_selector.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/gear_view.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/icons.cpp
@@ -855,10 +892,15 @@ if(TARGET imgui)
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/master_panel.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/mixer_view.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/notice.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/package_list.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/panel_switches.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/part_tile.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/project_bar.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/project_files.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/region.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/response_field.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/response_row.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/cabinet_curves.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/cabinet_page.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/rig_view.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/room_inspector.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/room_picture.cpp
@@ -881,6 +923,7 @@ if(TARGET imgui)
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/tracks_view.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/tuner_view.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/widgets.cpp
+        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/workbench_page.cpp
         ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/workspace.cpp)
     target_link_libraries(sushidsp_tests PRIVATE imgui)
     set_source_files_properties(applications/host_gui/ui/test_fonts.cpp PROPERTIES COMPILE_DEFINITIONS

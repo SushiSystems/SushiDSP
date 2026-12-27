@@ -61,9 +61,11 @@ namespace ui
         constexpr float K_TOP_SPACE = 58.0f;
         constexpr float K_BOTTOM_SPACE = 34.0f;
 
+        /// @brief Holds the width of the buttons that turn the view, in front of the room's own.
+        constexpr float K_FACES_WIDTH = 168.0f;
+
         /// @brief Returns how a cabinet is dressed: like the amplifier of its path.
-        CabinetLook look_of(const SlotSettings& slots, const RigTopology& topology,
-                            SlotId cabinet)
+        CabinetLook look_of(const SlotSettings& slots, const RigTopology& topology, SlotId cabinet)
         {
             CabinetLook look;
             look.id = cabinet;
@@ -122,10 +124,8 @@ namespace ui
         }
     } // namespace
 
-    StudioView::StudioView(std::string response_directory)
-        : response_directory_(std::move(response_directory))
+    StudioView::StudioView(std::string response_directory) : page_(std::move(response_directory))
     {
-
     }
 
     void StudioView::reset()
@@ -134,11 +134,52 @@ namespace ui
         hand_ = StudioHand();
         selection_ = StudioSelection();
         followed_.reset();
+        page_.reset();
+        responses_open_ = false;
     }
 
     const StudioSelection& StudioView::selection() const noexcept
     {
         return selection_;
+    }
+
+    std::optional<SlotId> StudioView::cabinet_on_show(const ChainEdits& chain) const
+    {
+        const std::optional<SlotId> selected = chain.selected();
+        const std::optional<StageAddress> address =
+            selected.has_value() ? chain.topology().find(*selected) : std::nullopt;
+        const bool shown =
+            responses_open_ && address.has_value() && address->kind == StageKind::Cabinet;
+        return shown ? selected : std::nullopt;
+    }
+
+    std::optional<std::string> StudioView::take_file(const Surroundings& around,
+                                                     const std::string& path)
+    {
+        const std::optional<SlotId> cabinet = cabinet_on_show(around.chain);
+        if (!cabinet.has_value())
+        {
+            return std::nullopt;
+        }
+        return page_.add_file(around.cabinets, *cabinet, path);
+    }
+
+    void StudioView::draw_faces(const Canvas& canvas)
+    {
+        const auto lit = [](bool on)
+        {
+            return on ? std::optional<Color>(palette().accent) : std::nullopt;
+        };
+        if (text_button(canvas, "face_room", {14.0f, 12.0f, 62.0f, 32.0f}, "Room",
+                        lit(!responses_open_), "The room the cabinet stands in"))
+        {
+            responses_open_ = false;
+        }
+        if (text_button(canvas, "face_responses", {80.0f, 12.0f, 92.0f, 32.0f}, "Responses",
+                        lit(responses_open_), "The impulse responses the cabinet is made of"))
+        {
+            responses_open_ = true;
+        }
     }
 
     void StudioView::move_into(RoomEdits& rooms, SushiDSP::room::RoomKind kind)
@@ -181,12 +222,15 @@ namespace ui
             looks.emplace_back();
             for (const SushiDSP::Room::SourcePlacement& source : room.sources())
             {
-                looks.back().push_back(look_of(around.slots, around.chain.topology(),
-                                               static_cast<SlotId>(source.id)));
+                looks.back().push_back(
+                    look_of(around.slots, around.chain.topology(), static_cast<SlotId>(source.id)));
             }
         }
         draw_studio(canvas, view, stage_, {selection_, hand_.hovered(), hand_.landing()}, looks);
-        draw_studio_tools(canvas, view.w, stage_, selection_, around.rooms, inspector_open_);
+        draw_studio_tools(canvas.moved({K_FACES_WIDTH, 0.0f}), view.w - K_FACES_WIDTH, stage_,
+                          selection_, around.rooms, inspector_open_);
+        draw_faces(canvas);
+        // The rooms are the last item, so a button over them takes the pointer first.
         hand_.work(read_pointer(canvas, view), {stage_, selection_, around.rooms, around.chain});
         text_plate(canvas, {0.5f * view.w, view.h - 17.0f},
                    "Drag to move, Shift: height, Alt: turn. Drag the floor to look round, the "
@@ -202,9 +246,8 @@ namespace ui
         ImGui::SetCursorScreenPos(canvas.at({side.x + 12.0f, side.y + 6.0f}));
         ImGui::BeginChild("inspector", ImVec2((side.w - 16.0f) * canvas.scale(),
                                               (side.h - 12.0f) * canvas.scale()));
-        inspector_.draw({around.rooms, around.slots, around.responses},
-                        std::min(selection_.room, around.rooms.room_count() - 1), selection_.item,
-                        response_directory_);
+        inspector_.draw({around.rooms, around.slots},
+                        std::min(selection_.room, around.rooms.room_count() - 1), selection_.item);
         ImGui::EndChild();
     }
 
@@ -225,9 +268,16 @@ namespace ui
             selection_.only.reset();
         }
         stage_.show(std::move(rooms), selection_.only);
-        if (count == 0)
+        const std::optional<SlotId> cabinet = cabinet_on_show(around.chain);
+        if (cabinet.has_value())
+        {
+            page_.draw(canvas, {size.x, height}, around.cabinets, around.shelf, *cabinet);
+            draw_faces(canvas);
+        }
+        else if (count == 0)
         {
             canvas.fill({0.0f, 0.0f, size.x, height}, palette().stage_dark);
+            draw_faces(canvas);
         }
         else
         {

@@ -12,7 +12,9 @@ code in this directory does.
 | --- | --- |
 | The rig's slots and edges as plain data, and the edits on them | `SlotStore` |
 | Turning slots and edges into a graph the audio thread runs, without what is switched off | `RigGraphBuilder`, `node_edges.hpp`, `SilentNode` |
-| The impulse responses of a rig's cabinets | `SlotCabinets` |
+| The recipes of a rig's cabinets, their files and the response each comes to | `SlotCabinets`, `ResponseLibrary` |
+| Building a product with a person's parts and code, looking into it and checking it | `GearMaker` |
+| The folder of packages, and putting one into the chain | `PackageShelf`, `place_package()` |
 | The arrangements of a rig's rooms and the pace they reach their nodes at | `SlotRooms` |
 | One rig's edits and the publishing of what they make, over the four above | `SlotGraph` |
 | The lanes, the transport, the tempo and the player the audio callback drives | `SessionTimeline` |
@@ -63,7 +65,9 @@ A view of `ui/` takes the narrowest interface that serves it and never the class
 | Interface | What it reaches | Implemented by |
 | --- | --- | --- |
 | `SlotSettings` | The values, the bypass and the level of a slot | `RigController` |
-| `CabinetResponses` | The impulse response of a cabinet | `RigController` |
+| `CabinetSound` | What a cabinet's recipe sounds like | `RigController` |
+| `CabinetDesk` | A cabinet's recipe, its files, its sound and its export | `RigController` |
+| `GearDesk` | The parts and the code of a slot, its stock sound and its check | `RigController` |
 | `ChainEdits` | The chain, its selection and the edits of its gear | `RigEditor` |
 | `RoomEdits` | The rooms of the rig and what stands in them | `RigEditor` |
 | `MixerDesk` | The strips, their powers, the edits of their wiring and their peaks | `RigEditor` |
@@ -237,9 +241,11 @@ rendering the previous one. Parameter edits do not go that way: a knob writes th
 
 A node's front panel comes from `ui/panel_library.hpp`. `ui::panel_for()` returns a hand-authored layout
 for a node type when one exists: the panel's shape and colors, and a list of controls, each with its
-kind, centre and caption line in the panel's own units. A product without one gets a panel laid out
+kind, centre and caption line in the panel's own units, placed as on the gear it is drawn after. A
+product without one gets a panel laid out
 from its parameters. A product that registers in `node_registry()` therefore draws something the day
-it registers, and gains a designed panel later by adding one entry there. `ui/gear_art.cpp` draws
+it registers, and gains a designed panel later by adding one function to `ui/amplifier_panels.cpp` or
+`ui/effect_panels.cpp`. `ui/gear_art.cpp` draws
 whichever of the two it is handed; it knows no node types.
 
 ## Node catalogue
@@ -262,13 +268,13 @@ is decoded first. `FileDropQueue` carries GLFW's paths
 into the frame, `AudioImportQueue` runs the decode on a worker, `decode_mp3()` and
 `resample_channels()` turn the file into the rig's own rate and channel count, and
 `AudioImportCache` keeps the result as a WAV beside the executable so the same drop decodes once.
-The frame loop collects finished imports and places them as clips.
+The frame loop collects finished imports and places them as clips. A `.sushidsp` file is copied onto the shelf.
 
 ## Assets
 
 `host_folders()` names the folders beside the executable: `assets/ir/default_4x12.wav`,
 `assets/hrtf/`, `assets/fonts/`, the presets, the recordings, the projects, the import cache, the frozen
-tracks and the copy of unsaved work. `CMakeLists.txt`
+tracks, the packages in `addons` and the copy of unsaved work. `CMakeLists.txt`
 copies the three asset folders next to the binary after a build, and `cmake/SushiDSPPackage.cmake`
 installs them beside it in a package. Without an impulse response a
 cabinet passes the amplifier's raw sound on to its microphones, without an HRTF set the room keeps
@@ -279,7 +285,7 @@ belongs in it.
 
 Links `SushiDSP::sushi_dsp`, `SushiDSP::node_registry`, the product libraries it draws panels for
 (`tubedreamer`, `jmc80`, `program_eq`, `fet_limiter`, `microphone`, `capture`, `master`, `room`),
-`SushiDSP::rig_preset`, `SushiDSP::sushi_dsp_sdl2`, `SushiDSP::sushi_dsp_asio`, Dear ImGui, `nlohmann_json` and
+`SushiDSP::rig_preset`, `SushiDSP::gear_package`, `SushiDSP::gear_runtime`, `SushiDSP::sushi_dsp_sdl2`, `SushiDSP::sushi_dsp_asio`, Dear ImGui, `nlohmann_json` and
 `OpenGL::GL`. A build without an ASIO backend lists no ASIO driver and offers the system's output
 alone; [the device module](../../modules/foundation/device/README.md) says which backends a build has.
 
@@ -357,8 +363,8 @@ it through `BounceRequest::files`; each defaults to `DiskAudioFiles`, which wrap
 `WavWriter` and the filesystem. `InMemoryAudioFiles` keeps the files in memory, writes the 16-bit
 value a WAV file of that encoding stores, and is what a test gives a session so that
 `place_clip`, the recorders and the export touch no file. `SlotGraph` takes the port in its
-constructor too, and `RigController` passes it on; `set_cabinet` reads its impulse response
-through it, downmixes it to mono and conditions it with `IrLoader::prepare`.
+constructor too, and `RigController` passes it on; `SlotCabinets` reads the
+responses through it and writes the exported ones.
 
 `TextFiles` is the port to the project file and a track's preset file. `read_text_file`,
 `write_text_file`, `load_track_rig` and `save_track_rig` take it as a last argument that defaults to
@@ -445,14 +451,18 @@ pass the guitar through. Switching a slot publishes a new graph, as a bypass doe
 
 ### `slot_cabinets.cpp` and `slot_rooms.cpp`
 
-A bypassed slot has no live node to ask whether a cabinet file is acceptable. `set_cabinet()`
-keeps the path, and the node decides on the publish that brings the slot back; `SlotCabinets` drops
-the path if the node refuses it. A stored room scene the
-fresh node refuses is dropped for the node's own scene in the same way.
+A bypassed slot has no live node. `install()` keeps the recipe, and the node built next is given its sound. A
+recipe stays whatever can be read of it: a file that is not there is looked for in the library by the hash of
+its sound, and is left out when it is not there either, with one `WARN` naming it. A file is read once for as
+long as a slot uses it. A stored room scene the fresh node refuses is dropped for the node's own scene.
 
-`SlotCabinets` logs one `WARN` when the impulse response cannot be loaded and
-one when the node refuses it, each with the slot, the path and the sample rate, before it drops
-the path.
+### `gear_maker.cpp`
+
+`GearMaker` makes every node of a rig, from the catalogue and the slot's `GearDesign`. A program its
+`ProgramLoader` refuses leaves the socket stock, with one `WARN`. `open()` builds a node beside the rig and
+prepares it, since the lists of parts and sockets exist only on a built node; the window asks for them when
+`gear_revision()` changes. A design that cannot be built is refused with the reason and the slot keeps what it
+has.
 
 ### `slot_graph.cpp`
 
@@ -595,11 +605,12 @@ not; the window offers to bring it back or to throw it away, and writes no other
 ## Preset format
 
 A preset is the `"nodes"` document `SushiDSP::rig_preset` writes, with the host's own keys beside
-it. `"format"` names the host's format. This build writes 4.
+it. `"format"` names the host's format. This build writes 5.
 
 | Format | What a reader does | How it differs |
 | --- | --- | --- |
-| 4 | Reads and writes it | The current one, below |
+| 5 | Reads and writes it | The current one, below |
+| 4 | Reads it, `"cabinet_ir"` as a recipe of that one file at rest | `"cabinet_ir"` in place of `"cabinet"`, and no `"gear"` |
 | 3 | Reads it with every slot on | No `"switched_off"` |
 | 2 | Reads it. Each path's slots go to the stage their kind belongs in, the slots after the join to the Master stage, and the one room becomes room 1. A direct path that joined behind the master effects joins in front of them, and the log says so | `"shape"` holds `"branches"`, `"post"`, `"di"`, where the direct path joins, and one flat `"hidden"`; an edge has no `"to_port"` |
 | 1, or no `"format"` | Reads it as one path, slot by slot | No `"edges"` and no `"shape"`; a room is a slot of the chain |
@@ -609,8 +620,10 @@ A slot of an older preset that finds no free place in its stage is dropped, and 
 
 | Key | Holds |
 | --- | --- |
-| `"format"` | 4 |
-| A node | `"id"`, `"type"`, `"params"` and `"inputs"`, then `"cabinet_ir"`, `"bypassed"` and `"switched_off"` where they are set |
+| `"format"` | 5 |
+| A node | `"id"`, `"type"`, `"params"` and `"inputs"`, then `"gear"`, `"cabinet"`, `"bypassed"` and `"switched_off"` where they are set |
+| A node's `"gear"` | What a person changed inside it, as [`gear_package`](../../modules/session/gear_package/README.md) writes it, the code included |
+| A node's `"cabinet"` | The cabinet's recipe, as the same module writes it: `"responses"`, each with its `"file"` and `"hash"`, and the settings of the whole |
 | `"edges"` | Every edge as `{"from", "to", "port", "to_port"}`, because a node's own `"inputs"` carries no port. `"to_port"` 1 on an amplifier is its loop's return. |
 | `"shape"."chain_type"` | `"single"`, `"two_way"`, `"three_way"` or `"parallel"` |
 | `"shape"."di_tap"` | `"input"` or `"effects"` |
@@ -618,15 +631,15 @@ A slot of an older preset that finds no free place in its stage is dropped, and 
 | `"shape"."stages"` | One row per stage that holds gear: `"stage"`, `"lane"` and `"slots"`, as node ids. The stages are `"input"`, `"shared"`, `"preamp"`, `"amplifier"`, `"loop"`, `"cabinet"`, `"cabinet_effects"`, `"direct_input"` and `"master"`. |
 | `"shape"."mixer"` | `"cabinet_strips"`, `"cabinet_bus"`, `"di_strip"`, `"amp_bus"`, `"master_strip"` and the two buses' `"..._feeders"` |
 | `"shape"."rooms"` | One row per room: `"room"`, `"listener_strip"`, `"bus"`, `"room_sum"`, `"room_strip"`, their feeders, and `"microphones"` as `{"microphone", "strip"}` |
-| `"shape"."resting"` | One row per stage of a path the chain type does not open, absent when none rests: `"stage"`, `"lane"`, `"gear"`, and for a cabinet stage `"cabinet"`. A row of `"gear"` holds `"type"`, `"params"`, `"cabinet_ir"`, `"bypassed"` and `"switched_off"`, as a node does. |
+| `"shape"."resting"` | One row per stage of a path the chain type does not open, absent when none rests: `"stage"`, `"lane"`, `"gear"`, and for a cabinet stage `"cabinet"`. A row of `"gear"` holds `"type"`, `"params"`, `"gear"`, `"cabinet"`, `"bypassed"` and `"switched_off"`, as a node does. |
 | A resting stage's `"cabinet"` | Where the cabinet stood: its `"id"`, the `"room"` it stood in, `"stood_alone"` when that room closed with it, its mixer `"strip"`, and the room's `"microphones"` as `{"id", "microphone", "strip"}` |
 | A room node's `"room"` | The arrangement: the shell and the listener as a scene writes them, then `"sources"` and `"microphones"`, each row a pose with the `"node"` it stands for. A source row adds `"cabinet"`, one of `"1x12"`, `"2x12"` and `"4x12"`, and without it is the shell's cabinet. A microphone row adds `"pattern"`, `"proximity"` and `"model"`, the key of a shipped microphone, which is the flat reference when left out. A furnishing row that has a place adds `"position"`, its x and y in metres, and `"yaw"`. |
 
 The nodes of a preset from format 2 on are read alone and its edges come from `"edges"`, so the
 rig's own publish is what checks the graph. An amplifier whose loop is in use is written once. A node
 whose `"type"` the catalogue does not list is set aside before the read and restored as an
-unavailable slot, in the file's order, with its `"params"`, `"cabinet_ir"`, `"bypassed"` and
-`"switched_off"`; a save writes it back with those keys. A format 1 preset is read whole and compiled first.
+unavailable slot, in the file's order, with its `"params"`, `"gear"`, `"cabinet"`,
+`"bypassed"` and `"switched_off"`; a save writes it back with those keys. A format 1 preset is read whole and compiled first.
 
 A format 1 room was a slot of the chain with `listener`, `level` and `mix` parameters. Loading
 one takes the room out of the chain, bridges what fed it to what it fed, and keeps it as a

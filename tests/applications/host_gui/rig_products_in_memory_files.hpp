@@ -93,7 +93,8 @@ namespace TestSupport
             RigController rig(const SushiDSP::PrepareInfo& info,
                               RigController::ClockSource clock = {})
             {
-                return RigController(info, std::move(clock), catalogue(), files_, hrtf_files_);
+                return RigController(info, std::move(clock), catalogue(), files_, hrtf_files_,
+                                     programs());
             }
 
             /// @brief Returns the files the rigs of this fixture read and write.

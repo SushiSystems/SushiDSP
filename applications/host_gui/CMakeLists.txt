@@ -17,6 +17,7 @@ add_executable(sushidsp_host_gui
     file_name.cpp
     gear_catalogue.cpp
     gear_kind.cpp
+    gear_maker.cpp
     host_folders.cpp
     host_window.cpp
     input_capture.cpp
@@ -25,6 +26,8 @@ add_executable(sushidsp_host_gui
     mp3_decoder.cpp
     pitch_tracker.cpp
     preset_library.cpp
+    package_placing.cpp
+    package_shelf.cpp
     project_format.cpp
     project_keeper.cpp
     recorded_takes.cpp
@@ -59,6 +62,8 @@ add_executable(sushidsp_host_gui
     rig_graph_builder.cpp
     node_edges.cpp
     silent_node.cpp
+    response_curve.cpp
+    response_library.cpp
     slot_cabinets.cpp
     slot_rooms.cpp
     topology_applier.cpp
@@ -70,8 +75,13 @@ add_executable(sushidsp_host_gui
     legacy_room_migration.cpp
     tuner.cpp
     wave_peaks.cpp
+    ui/amplifier_panels.cpp
     ui/arrangement_view.cpp
     ui/bottom_bar.cpp
+    ui/bake_window.cpp
+    ui/blank_panels.cpp
+    ui/cabinet_curves.cpp
+    ui/cabinet_page.cpp
     ui/canvas.cpp
     ui/chain_layout.cpp
     ui/chain_view.cpp
@@ -79,10 +89,13 @@ add_executable(sushidsp_host_gui
     ui/clip_gesture.cpp
     ui/clip_painter.cpp
     ui/command.cpp
+    ui/control_faces.cpp
     ui/directory_listing.cpp
     ui/field_frame.cpp
     ui/file_browser.cpp
+    ui/effect_panels.cpp
     ui/file_dialog.cpp
+    ui/file_system_roots_${SUSHIDSP_PLATFORM}.cpp
     ui/fonts.cpp
     ui/furnishing_list.cpp
     ui/furniture_model.cpp
@@ -90,8 +103,10 @@ add_executable(sushidsp_host_gui
     ui/gear_controls.cpp
     ui/gear_drag.cpp
     ui/gear_filter.cpp
+    ui/gear_fronts.cpp
     ui/gear_selector.cpp
     ui/gear_view.cpp
+    ui/head_front.cpp
     ui/icons.cpp
     ui/knob_math.cpp
     ui/lane_canvas.cpp
@@ -104,12 +119,16 @@ add_executable(sushidsp_host_gui
     ui/musical_grid.cpp
     ui/musical_time_text.cpp
     ui/notice.cpp
+    ui/package_list.cpp
     ui/panel_library.cpp
+    ui/panel_rows.cpp
+    ui/panel_switches.cpp
+    ui/part_tile.cpp
     ui/patch_list.cpp
     ui/project_bar.cpp
     ui/project_files.cpp
     ui/region.cpp
-    ui/response_field.cpp
+    ui/response_row.cpp
     ui/rig_view.cpp
     ui/room_inspector.cpp
     ui/room_model.cpp
@@ -144,6 +163,7 @@ add_executable(sushidsp_host_gui
     ui/tracks_view.cpp
     ui/tuner_view.cpp
     ui/widgets.cpp
+    ui/workbench_page.cpp
     ui/workspace.cpp
 )
 # ui/*.cpp include their own headers as "ui/<Name>.hpp" and reach rig_controller.hpp beside them,
@@ -157,6 +177,8 @@ target_link_libraries(sushidsp_host_gui PRIVATE
     SushiDSP::jmc80
     SushiDSP::sushi_dsp_sdl2
     SushiDSP::sushi_dsp_asio
+    SushiDSP::gear_package
+    SushiDSP::gear_runtime
     SushiDSP::rig_preset
     SushiDSP::capture
     SushiDSP::program_eq

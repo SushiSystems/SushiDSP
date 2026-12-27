@@ -5,7 +5,12 @@
 - 2026-12-27 — tubedreamer: Removed `AdaaDiodePairPort` and `RecordingDiodePairPort`, which no pedal used, and renamed the header of `StiffDiodePairPort` (breaking) (`stiff_diode_pair_port.hpp`).
 - 2026-12-27 — math: Removed the `currents_for_update` hook of `DkCircuit` and the antiderivative functions of `SiliconDiode`, which only that port used (breaking) (`dk_circuit.hpp`).
 - 2026-12-27 — gear_runtime: Added the engine that runs people's programs, Wasmtime 52.0.1, with limits on their reach, time and memory (`modules/session/gear_runtime/source`).
+- 2026-12-26 — host_gui: Fixed the file windows, which could not leave the drive they opened on, by listing the drives above it (`ui/file_browser.cpp`).
 - 2026-12-26 — tests: Fixed nine test files of `device`, `golden_compare` and `core` that no build named, so their cases never ran (`tests/CMakeLists.txt`).
+- 2026-12-26 — host_gui: Added the Inside page, where the parts of an amplifier or a pedal are changed and code is loaded into it, and the bake into a `.sushidsp` file (`ui/workbench_page.cpp`, `ui/bake_window.cpp`).
+- 2026-12-26 — host_gui: Added the shelf of packages in the gear list, filled from the folder `addons` and by dropping a file (`package_shelf.cpp`, `ui/package_list.cpp`).
+- 2026-12-26 — host_gui: Added the Responses page of a cabinet with up to eight responses, their curves, Align and a WAV export (`ui/cabinet_page.cpp`).
+- 2026-12-26 — host_gui: Changed the preset to format 5, which holds a cabinet's recipe and what was changed in a slot's gear; format 4 is read (`slot_codec.cpp`).
 - 2026-12-26 — gear_runtime: Added the headers a program is written against, two examples and `program_runtime()`, the loader every rig shares (`modules/session/gear_runtime`).
 - 2026-12-26 — gear_package: Added `.sushidsp` files, the JSON of changed gear and cabinets, and the check before a bake (`modules/session/gear_package`).
 - 2026-12-26 — nodes: Added a blank pedal and a blank amplifier, whose circuit is a person's own code (`modules/nodes/blank_gear`).
@@ -20,6 +25,8 @@
 - 2026-12-26 — math: Removed the WDF one-ports (breaking), which no circuit used (`wdf.hpp`).
 - 2026-12-26 — circuits: Removed `GraphicEqualizer` (breaking); `SliderBusEqualizer` took its place (`graphic_equalizer.hpp`).
 - 2026-12-26 — circuits: Removed `PowerAmpFeedback` (breaking); `SpeakerFeedbackLoop` took its place (`power_amp_feedback.hpp`).
+- 2026-12-26 — host_gui: Rebuilt every amplifier's, pedal's and rack unit's front with its controls placed as on the gear, with levers, buttons, jacks, lamps and pull collars (`ui/amplifier_panels.cpp`, `ui/control_faces.cpp`).
+- 2026-12-26 — host_gui: Changed every selector knob to a drag that stops at each choice, in place of a click per choice (`ui/widgets.cpp`).
 - 2026-12-26 — math: Fixed the `newton_iteration_cap` warnings of hard-driven tubes: `solve_joint` takes a `settled_step`, and the plate-feedback stage brackets its root (`newton_raphson_solver.hpp`, `plate_feedback_triode_stage.cpp`).
 - 2026-12-26 — circuits: Cut the time of the tube stages by reading softplus from a table: the HV-4 from 4.19 to 2.82 us a sample, the JMC 80 from 2.64 to 2.01 (`models/tabulated_soft_transition.hpp`).
 - 2026-12-26 — math: Cut the state update of `DkCircuit` by holding its matrices by columns: the Mark IIK from 5.85 to 5.28 us a sample (`dk_circuit.hpp`).

@@ -67,7 +67,7 @@ TEST_F(Small_RigControllerLogging, ACabinetOnAnUnknownSlotIsRefusedWithAReason)
     RigController controller = rig({48000.0, 256, 1});
     std::string reason;
 
-    EXPECT_FALSE(controller.set_cabinet(999u, "no_such_file.wav", reason));
+    EXPECT_FALSE(controller.set_cabinet_design(999u, {}, reason));
 
     EXPECT_NE(reason.find("no slot 999"), std::string::npos) << reason;
 }
@@ -78,7 +78,7 @@ TEST_F(Small_RigControllerLogging, ACabinetOnAnUnknownSlotWritesOneWarnNamingThe
     std::string reason;
 
     SushiDSP::LogCapture capture;
-    EXPECT_FALSE(controller.set_cabinet(999u, "no_such_file.wav", reason));
+    EXPECT_FALSE(controller.set_cabinet_design(999u, {}, reason));
 
     const std::vector<SushiDSP::CapturedLogLine> lines = capture.lines();
     ASSERT_EQ(lines.size(), 1u);
@@ -124,7 +124,10 @@ INSTANTIATE_TEST_SUITE_P(
     Rows, Small_RigControllerUnknownWrite,
     ::testing::Values(UnknownWriteRow{"UnknownParameter", true, "no_such_knob", "no_such_knob"},
                       UnknownWriteRow{"UnknownSlot", false, "drive", "slot 777"}),
-    [](const ::testing::TestParamInfo<UnknownWriteRow>& info) { return std::string(info.param.name); });
+    [](const ::testing::TestParamInfo<UnknownWriteRow>& info)
+    {
+        return std::string(info.param.name);
+    });
 
 TEST_F(Small_RigControllerLogging, AnUnknownParameterRearmsItsRecordOnAGoodWrite)
 {

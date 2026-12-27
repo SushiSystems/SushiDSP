@@ -71,9 +71,8 @@ namespace
     };
 
     /// @brief Holds the rigs the folder-key rows build, on the catalogue of the fixture.
-    class Small_RigControllerIrFolderKey
-        : public TestSupport::RigProducts,
-          public ::testing::WithParamInterface<IrFolderRow>
+    class Small_RigControllerIrFolderKey : public TestSupport::RigProducts,
+                                           public ::testing::WithParamInterface<IrFolderRow>
     {
     };
 
@@ -188,11 +187,13 @@ TEST_P(Small_RigControllerIrFolderKey, SaveToJsonWritesTheIrFolderOnlyWhenOneIsS
     EXPECT_EQ(parsed.value("ir_folder", std::string()), GetParam().folder);
 }
 
-INSTANTIATE_TEST_SUITE_P(
-    Rows, Small_RigControllerIrFolderKey,
-    ::testing::Values(IrFolderRow{"FolderSet", K_IR_FOLDER, true},
-                      IrFolderRow{"NoFolder", "", false}),
-    [](const ::testing::TestParamInfo<IrFolderRow>& info) { return std::string(info.param.name); });
+INSTANTIATE_TEST_SUITE_P(Rows, Small_RigControllerIrFolderKey,
+                         ::testing::Values(IrFolderRow{"FolderSet", K_IR_FOLDER, true},
+                                           IrFolderRow{"NoFolder", "", false}),
+                         [](const ::testing::TestParamInfo<IrFolderRow>& info)
+                         {
+                             return std::string(info.param.name);
+                         });
 
 TEST_F(Small_RigControllerPreset, LoadFromJsonRestoresTheIrFolder)
 {
@@ -221,7 +222,7 @@ TEST_F(Small_RigControllerPreset, RefusesAPresetOfANewerFormatBeforeTouchingTheR
     RigController controller = rig({48000.0, 64, 2});
     TestSupport::append_slot(controller, "sushidsp.tubedreamer");
 
-    EXPECT_THROW(controller.load_rig_from_json(R"({"format":5,"nodes":[]})"), std::runtime_error);
+    EXPECT_THROW(controller.load_rig_from_json(R"({"format":6,"nodes":[]})"), std::runtime_error);
 
     EXPECT_EQ(controller.slot_order().size(), 1u);
 }
@@ -286,8 +287,8 @@ TEST_F(Small_RigControllerPreset, AnUnknownSlotIsWrittenBackUnchanged)
     target.load_rig_from_json(source.save_rig_to_json());
     const nlohmann::json second = nlohmann::json::parse(target.save_rig_to_json());
 
-    const std::vector<std::string> expected_types{"sushidsp.tubedreamer",
-                                                  "sushidsp.does_not_exist", "sushidsp.jmc80"};
+    const std::vector<std::string> expected_types{"sushidsp.tubedreamer", "sushidsp.does_not_exist",
+                                                  "sushidsp.jmc80"};
     EXPECT_EQ(node_types(first), expected_types);
     EXPECT_EQ(node_types(second), expected_types);
     EXPECT_FLOAT_EQ(second.at("nodes").at(1).at("params").at("depth").get<float>(), 0.75f);

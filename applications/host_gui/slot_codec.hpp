@@ -34,11 +34,12 @@
 
 #include "slot_snapshot.hpp"
 
-/// @brief Writes a slot's settings into an object: "type", "params", and "cabinet_ir", "bypassed"
-/// and "switched_off" when they are set. The slot's room is written by room_codec.hpp.
+/// @brief Writes a slot's settings into an object: "type", "params", and "gear", "cabinet",
+/// "bypassed" and "switched_off" when they are set. The slot's room is written by room_codec.hpp.
 void write_slot(const SlotSnapshot& slot, nlohmann::json& object);
 
-/// @brief Reads what write_slot() wrote, with every numeric parameter the object holds, whether or
-/// not this build lists the product.
+/// @brief Reads what write_slot() wrote, and the one file a format before 5 names a cabinet by
+/// under "cabinet_ir", with every numeric parameter the object holds, whether or not this build
+/// lists the product.
 /// @throws nlohmann::json::exception for an object without a "type".
 SlotSnapshot slot_from_json(const nlohmann::json& object);

@@ -45,12 +45,12 @@ class RigPersistence
         /// @param graph The rig graph to write from and rebuild into.
         /// @param catalogue Resolves each node's type string; it outlives the codec. The default is
         /// the node registry.
-        RigPersistence(const SushiDSP::PrepareInfo& info, SlotGraph& graph,
-                       const SushiDSP::NodeCatalogue& catalogue =
-                           SushiDSP::registry_node_catalogue());
+        RigPersistence(
+            const SushiDSP::PrepareInfo& info, SlotGraph& graph,
+            const SushiDSP::NodeCatalogue& catalogue = SushiDSP::registry_node_catalogue());
 
         /// @brief Serializes the current rig to JSON via SushiDSP::serialize_rig_to_json(), as
-        /// format 4. Cabinet IR is included via the `"cabinet_ir"` JSON field and a room's
+        /// format 5. A cabinet is included via the `"cabinet"` JSON field and a room's
         /// arrangement via `"room"`. Every slot is written; a bypassed one carries
         /// `"bypassed": true` and one that is off `"switched_off": true`. Beside `"nodes"` sit
         /// `"format"`, the `"edges"` with their ports, the rig's `"shape"` when one was recorded, and

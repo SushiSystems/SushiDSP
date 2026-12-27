@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file rig_view.cpp
  * @brief Implements the pages that show one rig.
@@ -33,12 +32,16 @@
 #include <algorithm>
 #include <utility>
 
+#include "file_name.hpp"
 #include "gear_catalogue.hpp"
+#include "package_placing.hpp"
 #include "ui/chain_view.hpp"
 #include "ui/gear_view.hpp"
 #include "ui/region.hpp"
 #include "ui/studio_edits.hpp"
+#include "ui/theme.hpp"
 #include "ui/tuner_view.hpp"
+#include "ui/widgets.hpp"
 
 namespace ui
 {
@@ -69,13 +72,78 @@ namespace ui
 
     RigView::RigView(std::string response_directory) : studio_(std::move(response_directory))
     {
-
     }
 
     void RigView::reset()
     {
         studio_.reset();
+        fronts_.reset();
+        workbench_.reset();
         shown_.reset();
+    }
+
+    std::optional<std::string> RigView::take_file(const Surroundings& around,
+                                                  const std::string& path)
+    {
+        if (has_extension(path, SushiDSP::K_PACKAGE_EXTENSION))
+        {
+            std::string reason;
+            const std::optional<SushiDSP::GearPackage> package = around.shelf.open(path, reason);
+            if (package.has_value() && around.shelf.put(*package, reason))
+            {
+                around.notice.say("It is on your shelf now, under Baked.", Notice::Tone::Done);
+            }
+            return reason;
+        }
+        if (around.page != Page::Gear)
+        {
+            return std::nullopt;
+        }
+        return studio_.take_file(
+            {around.chain, around.rooms, around.slots, around.cabinets, around.shelf}, path);
+    }
+
+    void RigView::draw_faces(const Canvas& canvas)
+    {
+        const auto lit = [](bool on)
+        {
+            return on ? std::optional<Color>(palette().accent) : std::nullopt;
+        };
+        if (text_button(canvas, "face_front", {14.0f, 12.0f, 62.0f, 32.0f}, "Front", lit(!is_open_),
+                        "The knobs and the switches"))
+        {
+            is_open_ = false;
+        }
+        if (text_button(canvas, "face_inside", {80.0f, 12.0f, 92.0f, 32.0f}, "Inside",
+                        lit(is_open_), "The parts, and the places your own code can stand in"))
+        {
+            is_open_ = true;
+        }
+    }
+
+    void RigView::draw_gear(const Canvas& canvas, Vec2 size, const Surroundings& around)
+    {
+        const std::optional<SlotId> selected = around.chain.selected();
+        const std::optional<std::size_t> gear =
+            selected.has_value() ? around.chain.gear_of(*selected) : std::nullopt;
+        const GearItem* const item = gear.has_value() ? &gear_catalogue()[*gear] : nullptr;
+        const GearInside* const inside =
+            item != nullptr ? &fronts_.inside(*selected, *item, around.gears) : nullptr;
+        const bool opens = inside != nullptr && !(inside->parts.empty() && inside->sockets.empty());
+        const FrontOf front_of = fronts_.on(around.gears);
+        if (opens && is_open_)
+        {
+            workbench_.draw(canvas, size, {*selected, front_of(*selected, *item).name, *inside},
+                            around.gears, around.shelf);
+        }
+        else
+        {
+            draw_gear_view(canvas, size, around.slots, around.chain, front_of);
+        }
+        if (opens)
+        {
+            draw_faces(canvas);
+        }
     }
 
     void RigView::draw_stage(const Canvas& canvas, Vec2 size, const Surroundings& around)
@@ -94,11 +162,33 @@ namespace ui
         }
         if (cabinet_selected(around.chain))
         {
-            studio_.draw(canvas, size, {around.chain, around.rooms, around.slots, around.responses},
+            studio_.draw(canvas, size,
+                         {around.chain, around.rooms, around.slots, around.cabinets, around.shelf},
                          around.page);
             return;
         }
-        draw_gear_view(canvas, size, around.slots, around.chain);
+        draw_gear(canvas, size, around);
+    }
+
+    void RigView::take_choice(const PackageChoice& choice, const Surroundings& around)
+    {
+        std::string reason;
+        if (choice.placed.has_value())
+        {
+            const std::optional<SushiDSP::GearPackage> package =
+                around.shelf.open(*choice.placed, reason);
+            if (package.has_value())
+            {
+                reason = place_package(*package,
+                                       {around.chain, around.slots, around.gears, around.cabinets});
+                around.page = Page::Gear;
+            }
+        }
+        if (choice.removed.has_value())
+        {
+            reason = around.shelf.remove(*choice.removed);
+        }
+        around.notice.say(reason, Notice::Tone::Refused);
     }
 
     void RigView::draw_selector(const Canvas& canvas, Vec2 size, const Surroundings& around)
@@ -111,12 +201,13 @@ namespace ui
         }
         if (selected != shown_ && marks.gear.has_value())
         {
-            selector_.show(gear_catalogue()[*marks.gear].kind);
+            selector_.show(tab_of(gear_catalogue()[*marks.gear].kind));
         }
         shown_ = selected;
         marks.room = selected_room_kind(around.rooms, studio_.selection());
         marks.microphone = selected_microphone_kind(around.rooms, studio_.selection());
-        const SelectorChoice choice = selector_.draw(canvas, size, marks);
+        const SelectorChoice choice = selector_.draw(canvas, size, marks, around.shelf.packages());
+        take_choice(choice.package, around);
         if (choice.gear.has_value())
         {
             around.chain.add(gear_catalogue()[*choice.gear]);
@@ -143,7 +234,7 @@ namespace ui
         {
             const Region region(canvas, "chain", {0.0f, size.y - chain, wide, chain});
             draw_chain_view(region.canvas(), {wide, chain}, around.slots, around.chain,
-                            around.page);
+                            fronts_.on(around.gears), around.page);
         }
         {
             const Region list(canvas, "selector", {wide, 0.0f, K_SELECTOR, size.y});

@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* test_response_field.cpp                                                */
+/* test_bake_window.cpp                                                   */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiDSP                                */
@@ -22,9 +22,9 @@
 /**************************************************************************/
 
 /**
- * @file test_response_field.cpp
- * @brief Checks what the field says about a cabinet's impulse response.
- * @author Mustafa Garip & Sushi Systems
+ * @file test_bake_window.cpp
+ * @brief Tests the window a person signs gear in before it is baked.
+ * @author Mustafa Garip
  */
 
 #include <string>
@@ -32,74 +32,67 @@
 #include <gtest/gtest.h>
 
 #include "applications/host_gui/ui/in_memory_screen.hpp"
-#include "ui/response_field.hpp"
+#include "ui/bake_window.hpp"
 
 namespace
 {
-    /// @brief Keeps one cabinet's response and the folder it was chosen in.
-    class OneResponse final : public CabinetResponses
-    {
-        public:
-            std::string cabinet_path(ui::SlotId) const override
-            {
-                return path;
-            }
-
-            bool set_cabinet(ui::SlotId, const std::string& chosen, std::string&) override
-            {
-                path = chosen;
-                return true;
-            }
-
-            std::string ir_folder() const override
-            {
-                return folder;
-            }
-
-            void set_ir_folder(const std::string& chosen) override
-            {
-                folder = chosen;
-            }
-
-            std::string path;   ///< Holds the response's file.
-            std::string folder; ///< Holds the folder.
-    };
-
-    /// @brief Holds the field of cabinet 3.
-    class Small_ResponseField : public ::testing::Test
+    /// @brief Holds the open window over four texts.
+    class Small_BakeWindow : public ::testing::Test
     {
         protected:
-            OneResponse responses_;
-            ui::ResponseField field_;
+            /// @brief Opens the window over a name.
+            void open(const std::string& name)
+            {
+                name_ = name;
+                window_.open();
+                screen_.show();
+            }
+
+            std::string name_, author_, licence_, notes_;
+            int bakes_ = 0;
+            ui::BakeWindow window_;
             TestSupport::InMemoryScreen screen_{
                 [this](const ui::Canvas&)
                 {
-                    field_.draw(responses_, 3, "no such folder");
+                    bakes_ += window_.draw({name_, author_, licence_, notes_}).bakes ? 1 : 0;
                 }};
     };
 } // namespace
 
-TEST_F(Small_ResponseField, ACabinetWithoutAResponseIsSaidToPlayRaw)
+TEST_F(Small_BakeWindow, ATypedNameReachesItsOwner)
 {
-    EXPECT_TRUE(screen_.shows("Raw: the amplifier plays straight through."));
+    open("");
+    screen_.click("What it is called");
+
+    screen_.type("Mine");
+
+    EXPECT_EQ(name_, "Mine");
 }
 
-TEST_F(Small_ResponseField, AResponseIsNamedByItsFile)
+TEST_F(Small_BakeWindow, TheButtonAsksForABakeOnce)
 {
-    responses_.path = "somewhere/else/open_back.wav";
+    open("Mine");
 
+    screen_.click("Bake");
+
+    EXPECT_EQ(bakes_, 1);
+}
+
+TEST_F(Small_BakeWindow, GearWithoutANameIsNotBaked)
+{
+    open("");
+
+    screen_.click("Bake");
+
+    EXPECT_EQ(bakes_, 0);
+}
+
+TEST_F(Small_BakeWindow, WhatCameOfTheBakeIsShown)
+{
+    open("Mine");
+
+    window_.report("It is silent.", false);
     screen_.show();
 
-    EXPECT_TRUE(screen_.shows("open_back.wav"));
-    EXPECT_FALSE(screen_.shows("somewhere"));
-}
-
-TEST_F(Small_ResponseField, AClickOpensTheFolderTheResponsesAreIn)
-{
-    responses_.folder = "my responses";
-
-    screen_.click("Choose a response...");
-
-    EXPECT_TRUE(screen_.shows("Impulse response"));
-    EXPECT_TRUE(screen_.shows("my responses"));
+    EXPECT_TRUE(screen_.shows("It is silent."));
 }

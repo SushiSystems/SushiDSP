@@ -38,7 +38,7 @@
 
 /// @brief Writes a rig as a preset document: "format", every slot under "nodes", the "edges" with
 /// their ports, the "shape" when one was recorded and a non-empty "ir_folder". A bypassed slot
-/// carries "bypassed", a cabinet its "cabinet_ir" and a room its "room".
+/// carries "bypassed", a cabinet its "cabinet" and a room its "room".
 /// @param catalogue Resolves each slot's product; a slot of an unlisted one keeps its values.
 /// @throws std::runtime_error if the unbypassed graph, which is what a preset records, does not
 /// compile.

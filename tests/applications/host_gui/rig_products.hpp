@@ -36,6 +36,8 @@
 
 #include <gtest/gtest.h>
 
+#include <SushiDSP/nodes/blank_gear/blank_amplifier.hpp>
+#include <SushiDSP/nodes/blank_gear/blank_pedal.hpp>
 #include <SushiDSP/nodes/cabinet/cabinet_node.hpp>
 #include <SushiDSP/nodes/dt3/dt3_delay.hpp>
 #include <SushiDSP/nodes/jmc80/jmc80.hpp>
@@ -52,6 +54,7 @@
 
 #include "rig_controller.hpp"
 #include "applications/host_gui/in_memory_room.hpp"
+#include "support/in_memory_program_loader.hpp"
 
 namespace TestSupport
 {
@@ -69,6 +72,8 @@ namespace TestSupport
             /// adapter for a test that wires a rig and asks nothing of the acoustics.
             explicit RigProducts(const SushiDSP::NodeDescriptor& room)
             {
+                catalogue_.add(SushiDSP::blank_pedal_descriptor());
+                catalogue_.add(SushiDSP::blank_amplifier_descriptor());
                 catalogue_.add(SushiDSP::tube_dreamer_descriptor());
                 catalogue_.add(SushiDSP::jmc80_descriptor());
                 catalogue_.add(SushiDSP::amp5051_descriptor());
@@ -89,15 +94,23 @@ namespace TestSupport
                 return catalogue_;
             }
 
+            /// @brief Returns the code the rigs of this fixture can run.
+            InMemoryProgramLoader& programs() noexcept
+            {
+                return programs_;
+            }
+
             /// @brief Builds a rig on the catalogue.
             /// @param info The sample rate, block size and channel count.
             /// @param clock Returns the present time for the room publish interval; empty reads the
             /// steady clock.
             /// @return The rig; it must not outlive the fixture.
             RigController rig(const SushiDSP::PrepareInfo& info,
-                              RigController::ClockSource clock = {}) const
+                              RigController::ClockSource clock = {})
             {
-                return RigController(info, std::move(clock), catalogue_);
+                return RigController(info, std::move(clock), catalogue_,
+                                     SushiDSP::host::disk_audio_files(),
+                                     SushiDSP::host::disk_hrtf_files(), programs_);
             }
 
             /// @brief Reads the default a product declares for one of its parameters.
@@ -123,6 +136,7 @@ namespace TestSupport
 
         private:
             SushiDSP::InMemoryNodeCatalogue catalogue_;
+            InMemoryProgramLoader programs_;
     };
 
     /// @brief RigProducts with the room swapped for its in-memory adapter of the RoomHost port: the

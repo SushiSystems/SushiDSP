@@ -107,9 +107,9 @@ namespace ui
         }
     } // namespace
 
-    void GearSelector::show(GearKind kind)
+    void GearSelector::show(GearTab tab)
     {
-        tab_ = tab_of(kind);
+        tab_ = tab;
         cabinet_list_ = CabinetList::Speakers;
     }
 
@@ -179,16 +179,15 @@ namespace ui
         return 172.0f;
     }
 
-    bool GearSelector::draw_heading(const Canvas& canvas, const Rect& rect,
-                                    const std::string& name)
+    bool GearSelector::draw_heading(const Canvas& canvas, const Rect& rect, const std::string& name)
     {
         const bool open = closed_.count(name) == 0;
         const Press press = press_area(canvas, name.c_str(), rect);
         canvas.fill(rect, press.hovered ? palette().button : palette().bar, 4.0f);
         canvas.text({rect.x + 12.0f, rect.centre().y}, name,
                     {FontFace::Condensed, 16.0f, palette().ink});
-        draw_icon(canvas, open ? Icon::Up : Icon::Down,
-                  {rect.x + rect.w - 16.0f, rect.centre().y}, palette().dim);
+        draw_icon(canvas, open ? Icon::Up : Icon::Down, {rect.x + rect.w - 16.0f, rect.centre().y},
+                  palette().dim);
         if (press.clicked)
         {
             open ? static_cast<void>(closed_.insert(name)) : static_cast<void>(closed_.erase(name));
@@ -196,57 +195,73 @@ namespace ui
         return open;
     }
 
-    void GearSelector::draw_gear_list(const Canvas& canvas, const Rect& rect,
-                                      const SelectorMarks& marks, SelectorChoice& choice)
+    float GearSelector::draw_group(const Canvas& list, float width, const GearGroup& group,
+                                   const SelectorMarks& marks, SelectorChoice& choice)
     {
-        const std::vector<GearItem>& items = gear_catalogue();
-        const std::vector<GearGroup> groups = filter_gear(items, tab_, search_.data());
+        const float column = 0.5f * (width + K_TILE_GAP);
+        float y = 0.0f;
+        for (std::size_t place = 0; place < group.items.size(); ++place)
+        {
+            const std::size_t index = group.items[place];
+            const GearItem& item = gear_catalogue()[index];
+            const Vec2 picture = picture_size(item.kind);
+            const float row_height = picture.y + 46.0f;
+            const Rect box{column * static_cast<float>(place % 2), y, column - K_TILE_GAP,
+                           row_height};
+            const bool marked = marks.gear == index;
+            ImGui::PushID(static_cast<int>(index));
+            const Press press = draw_entry(list, box, marked);
+            offer_gear(list, index);
+            tip("Drag to the chain, or double-click to add");
+            GearDrawing drawing;
+            drawing.item = &item;
+            draw_gear(list,
+                      rect_around({box.centre().x, box.y + 10.0f + 0.5f * picture.y}, picture),
+                      drawing);
+            draw_name(list, box, item.name, marked);
+            if (press.doubled)
+            {
+                choice.gear = index;
+            }
+            ImGui::PopID();
+            if (place % 2 == 1 || place + 1 == group.items.size())
+            {
+                y += row_height + 8.0f;
+            }
+        }
+        return y;
+    }
+
+    void GearSelector::draw_gear_list(const Canvas& canvas, const Rect& rect,
+                                      const SelectorMarks& marks,
+                                      const std::vector<ShelvedPackage>& packages,
+                                      SelectorChoice& choice)
+    {
+        const std::vector<GearGroup> groups = filter_gear(gear_catalogue(), tab_, search_.data());
+        const std::vector<std::size_t> baked = filter_packages(packages, tab_, search_.data());
         const Region region(canvas, "gear", rect, {0.0f, std::max(list_height_, 1.0f)});
         const Canvas& list = region.canvas();
-        const float column = 0.5f * (rect.w - K_SCROLL_SPACE + K_TILE_GAP);
+        const float width = rect.w - K_SCROLL_SPACE;
         float y = 0.0f;
         for (const GearGroup& group : groups)
         {
-            const bool open =
-                draw_heading(list, {0.0f, y, rect.w - K_SCROLL_SPACE, 30.0f}, group.name);
+            const bool open = draw_heading(list, {0.0f, y, width, 30.0f}, group.name);
             y += 40.0f;
-            if (!open)
+            if (open)
             {
-                continue;
+                y += draw_group(list.moved({0.0f, y}), width, group, marks, choice) + 6.0f;
             }
-            float row_height = 0.0f;
-            for (std::size_t place = 0; place < group.items.size(); ++place)
-            {
-                const std::size_t index = group.items[place];
-                const GearItem& item = items[index];
-                const Vec2 picture = picture_size(item.kind);
-                row_height = picture.y + 46.0f;
-                const Rect box{column * static_cast<float>(place % 2), y, column - K_TILE_GAP,
-                               row_height};
-                const bool marked = marks.gear == index;
-                ImGui::PushID(static_cast<int>(index));
-                const Press press = draw_entry(list, box, marked);
-                offer_gear(list, index);
-                tip("Drag to the chain, or double-click to add");
-                GearDrawing drawing;
-                drawing.item = &item;
-                draw_gear(list,
-                          rect_around({box.centre().x, box.y + 10.0f + 0.5f * picture.y}, picture),
-                          drawing);
-                draw_name(list, box, item.name, marked);
-                if (press.doubled)
-                {
-                    choice.gear = index;
-                }
-                ImGui::PopID();
-                if (place % 2 == 1 || place + 1 == group.items.size())
-                {
-                    y += row_height + 8.0f;
-                }
-            }
-            y += 6.0f;
         }
-        if (groups.empty())
+        if (!baked.empty())
+        {
+            const bool open = draw_heading(list, {0.0f, y, width, 30.0f}, "Baked");
+            y += 40.0f;
+            if (open)
+            {
+                y += baked_.draw(list.moved({0.0f, y}), width, packages, baked, choice.package);
+            }
+        }
+        if (groups.empty() && baked.empty())
         {
             list.text({0.5f * rect.w, 40.0f}, "Nothing by that name here.",
                       {FontFace::Regular, 15.0f, palette().dim, Align::Centre});
@@ -273,9 +288,9 @@ namespace ui
             const Press press = draw_entry(list, box, marked);
             tip(std::string("On-axis curve: ") + preset.citation);
             draw_icon(list, Icon::Microphone, {box.x + 32.0f, box.centre().y}, palette().ink);
-            list.text_within({box.x + 62.0f, box.y + 24.0f}, box.w - 74.0f, preset.name,
-                             {FontFace::Condensed, 17.0f,
-                              marked ? palette().accent : palette().ink});
+            list.text_within(
+                {box.x + 62.0f, box.y + 24.0f}, box.w - 74.0f, preset.name,
+                {FontFace::Condensed, 17.0f, marked ? palette().accent : palette().ink});
             list.text_within({box.x + 62.0f, box.y + 45.0f}, box.w - 74.0f, preset.transducer,
                              {FontFace::Regular, 13.0f, palette().dim});
             ImGui::PopID();
@@ -305,7 +320,8 @@ namespace ui
             const auto kind = static_cast<RoomKind>(index);
             const RoomPreset& preset = room_preset(kind);
             const Rect box{column * static_cast<float>(index % 2),
-                           K_ROW * static_cast<float>(index / 2), column - K_TILE_GAP, K_ROW - 8.0f};
+                           K_ROW * static_cast<float>(index / 2), column - K_TILE_GAP,
+                           K_ROW - 8.0f};
             const bool marked = marks.room == kind;
             ImGui::PushID(static_cast<int>(index));
             const Press press = draw_entry(list, box, marked);
@@ -321,7 +337,8 @@ namespace ui
         }
     }
 
-    SelectorChoice GearSelector::draw(const Canvas& canvas, Vec2 size, const SelectorMarks& marks)
+    SelectorChoice GearSelector::draw(const Canvas& canvas, Vec2 size, const SelectorMarks& marks,
+                                      const std::vector<ShelvedPackage>& packages)
     {
         canvas.fill({0.0f, 0.0f, size.x, size.y}, palette().panel);
         canvas.fill({0.0f, 0.0f, 1.0f, size.y}, palette().edge);
@@ -340,7 +357,7 @@ namespace ui
         }
         else
         {
-            draw_gear_list(canvas, list, marks, choice);
+            draw_gear_list(canvas, list, marks, packages, choice);
         }
         ImGui::PopID();
         return choice;

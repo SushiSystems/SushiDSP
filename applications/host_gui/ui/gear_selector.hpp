@@ -35,12 +35,14 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <vector>
 
 #include <SushiDSP/nodes/room/microphone_model.hpp>
 #include <SushiDSP/nodes/room/room_preset.hpp>
 
 #include "ui/canvas.hpp"
 #include "ui/gear_filter.hpp"
+#include "ui/package_list.hpp"
 
 namespace ui
 {
@@ -48,7 +50,7 @@ namespace ui
     struct SelectorMarks
     {
             std::optional<std::size_t> gear; ///< Holds the selected gear's catalogue index.
-            std::optional<SushiDSP::room::RoomKind> room; ///< Holds the room on show.
+            std::optional<SushiDSP::room::RoomKind> room;             ///< Holds the room on show.
             std::optional<SushiDSP::room::MicrophoneKind> microphone; ///< Holds the selected one.
     };
 
@@ -58,19 +60,23 @@ namespace ui
             std::optional<std::size_t> gear; ///< Holds gear to add, as a catalogue index.
             std::optional<SushiDSP::room::RoomKind> room; ///< Holds a room to move into.
             std::optional<SushiDSP::room::MicrophoneKind> microphone; ///< Holds a microphone.
+            PackageChoice package; ///< Holds a package to add or to delete.
     };
 
-    /// @brief Lists the gear under four tabs with a search field. Gear is dragged to the chain or
-    /// added with a double click; the cabinets' tab lists microphones and rooms as well.
+    /// @brief Lists the gear under four tabs with a search field, what people baked under what is
+    /// shipped. Gear is dragged to the chain or added with a double click; the cabinets' tab lists
+    /// microphones and rooms as well.
     class GearSelector
     {
         public:
-            /// @brief Turns to the tab that lists a kind of gear.
-            void show(GearKind kind);
+            /// @brief Turns to a tab, and to the speakers on the cabinets' one.
+            void show(GearTab tab);
 
             /// @brief Draws the column.
+            /// @param packages The baked gear.
             /// @return What was chosen this frame.
-            SelectorChoice draw(const Canvas& canvas, Vec2 size, const SelectorMarks& marks);
+            SelectorChoice draw(const Canvas& canvas, Vec2 size, const SelectorMarks& marks,
+                                const std::vector<ShelvedPackage>& packages);
 
         private:
             /// @brief Names the lists of the cabinets' tab.
@@ -92,9 +98,15 @@ namespace ui
             /// @return True while the group is open.
             bool draw_heading(const Canvas& canvas, const Rect& rect, const std::string& name);
 
-            /// @brief Draws the gear of the tab on show.
+            /// @brief Draws the gear of the tab on show, then the packages.
             void draw_gear_list(const Canvas& canvas, const Rect& rect, const SelectorMarks& marks,
+                                const std::vector<ShelvedPackage>& packages,
                                 SelectorChoice& choice);
+
+            /// @brief Draws the shipped gear of one heading, two in a row.
+            /// @return The height it took.
+            float draw_group(const Canvas& list, float width, const GearGroup& group,
+                             const SelectorMarks& marks, SelectorChoice& choice);
 
             /// @brief Draws the shipped microphones.
             void draw_microphones(const Canvas& canvas, const Rect& rect,
@@ -108,6 +120,7 @@ namespace ui
             CabinetList cabinet_list_ = CabinetList::Speakers;
             std::array<char, 64> search_{};
             std::set<std::string> closed_;
+            PackageList baked_;
             float list_height_ = 0.0f;
     };
 } // namespace ui

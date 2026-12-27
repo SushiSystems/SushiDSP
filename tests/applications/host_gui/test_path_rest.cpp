@@ -94,7 +94,7 @@ TEST_F(Small_PathRest, AWokenStageHoldsItsGearWithItsSettings)
     PathRig built(catalogue());
     RestingStage resting;
     resting.address = {StageKind::Loop, 0};
-    resting.gear.push_back({K_PEDAL, {{"drive", 0.62f}}, "", true, {}});
+    resting.gear.push_back({K_PEDAL, {{"drive", 0.62f}}, {}, {}, true, false, {}});
     HiddenSlots hidden = built.applier.hidden();
     RoomMemory memory;
     RigTransaction edit(built.rig);

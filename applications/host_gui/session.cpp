@@ -181,6 +181,15 @@ void Session::set_preset_path(std::size_t index, const std::string& path)
     }
 }
 
+void Session::set_response_library(const std::string& folder)
+{
+    response_library_ = folder;
+    for (const Track& track : tracks_)
+    {
+        track.rig->set_response_library(folder);
+    }
+}
+
 bool Session::set_hrtf_path(const std::string& path, std::string& error_out)
 {
     hrtf_path_ = path;
@@ -301,6 +310,7 @@ void Session::push_track()
 {
     Track track;
     track.rig = std::make_unique<RigController>(info_, RigController::ClockSource{}, catalogue_);
+    track.rig->set_response_library(response_library_);
     if (!hrtf_path_.empty())
     {
         std::string ignored;
@@ -313,7 +323,7 @@ void Session::retire(std::size_t index)
 {
     // The table drops the rig first, so no block that starts after this reads it.
     audio_.tracks[index].rig.store(nullptr, std::memory_order_release);
-    retired_.push_back(Retired{std::move(tracks_[index].rig),
-                               audio_.blocks.load(std::memory_order_acquire)});
+    retired_.push_back(
+        Retired{std::move(tracks_[index].rig), audio_.blocks.load(std::memory_order_acquire)});
     tracks_.erase(tracks_.begin() + static_cast<std::ptrdiff_t>(index));
 }

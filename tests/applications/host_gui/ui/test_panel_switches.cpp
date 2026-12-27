@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* cabinet_responses.hpp                                                  */
+/* test_panel_switches.cpp                                                */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiDSP                                */
@@ -22,36 +22,48 @@
 /**************************************************************************/
 
 /**
- * @file cabinet_responses.hpp
- * @brief Declares the interface that gives cabinets their impulse responses.
+ * @file test_panel_switches.cpp
+ * @brief Tests where a lever's tip stands at each step and which step a point is beside.
  * @author Mustafa Garip & Sushi Systems
  */
 
-#pragma once
+#include <gtest/gtest.h>
 
-#include <string>
+#include "ui/panel_switches.hpp"
 
-#include "ui/geometry.hpp"
-
-/// @brief Gives cabinets their impulse responses. GUI thread only.
-class CabinetResponses
+namespace
 {
-    public:
-        virtual ~CabinetResponses() = default;
+    constexpr ui::Rect K_UPRIGHT{100.0f, 100.0f, 16.0f, 40.0f};
+    constexpr ui::Rect K_LYING{100.0f, 100.0f, 40.0f, 16.0f};
+} // namespace
 
-        /// @brief Reads a cabinet's impulse response file, or "" when it passes the raw sound.
-        virtual std::string cabinet_path(ui::SlotId cabinet) const = 0;
+TEST(Small_PanelSwitches, AnUpLeversFirstStepIsAtTheBottom)
+{
+    EXPECT_FLOAT_EQ(ui::lever_tip(K_UPRIGHT, ui::StepWay::Up, 3, 0).y, 140.0f);
+    EXPECT_FLOAT_EQ(ui::lever_tip(K_UPRIGHT, ui::StepWay::Up, 3, 2).y, 100.0f);
+}
 
-        /// @brief Gives a cabinet an impulse response.
-        /// @param reason_out Receives why it was refused.
-        /// @return True when the cabinet took the file.
-        /// @throws std::runtime_error when the file cannot be opened or read.
-        virtual bool set_cabinet(ui::SlotId cabinet, const std::string& path,
-                                 std::string& reason_out) = 0;
+TEST(Small_PanelSwitches, ADownLeversFirstStepIsAtTheTop)
+{
+    EXPECT_FLOAT_EQ(ui::lever_tip(K_UPRIGHT, ui::StepWay::Down, 3, 0).y, 100.0f);
+    EXPECT_FLOAT_EQ(ui::lever_tip(K_UPRIGHT, ui::StepWay::Down, 3, 1).y, 120.0f);
+}
 
-        /// @brief Reads the folder the files were last chosen from, or "" for none.
-        virtual std::string ir_folder() const = 0;
+TEST(Small_PanelSwitches, ALeftLeversFirstStepIsAtTheRight)
+{
+    EXPECT_FLOAT_EQ(ui::lever_tip(K_LYING, ui::StepWay::Left, 3, 0).x, 140.0f);
+    EXPECT_FLOAT_EQ(ui::lever_tip(K_LYING, ui::StepWay::Left, 3, 2).x, 100.0f);
+}
 
-        /// @brief Remembers the folder the files are chosen from.
-        virtual void set_ir_folder(const std::string& path) = 0;
-};
+TEST(Small_PanelSwitches, APointIsBesideTheNearestStep)
+{
+    EXPECT_EQ(ui::step_beside(K_UPRIGHT, ui::StepWay::Down, 3, {108.0f, 104.0f}), 0);
+    EXPECT_EQ(ui::step_beside(K_UPRIGHT, ui::StepWay::Down, 3, {108.0f, 117.0f}), 1);
+    EXPECT_EQ(ui::step_beside(K_UPRIGHT, ui::StepWay::Up, 3, {108.0f, 104.0f}), 2);
+    EXPECT_EQ(ui::step_beside(K_LYING, ui::StepWay::Left, 3, {103.0f, 108.0f}), 2);
+}
+
+TEST(Small_PanelSwitches, APointPastALeversEndIsBesideItsLastStep)
+{
+    EXPECT_EQ(ui::step_beside(K_UPRIGHT, ui::StepWay::Down, 3, {108.0f, 900.0f}), 2);
+}

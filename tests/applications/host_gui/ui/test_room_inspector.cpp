@@ -48,7 +48,7 @@ namespace
                 [this](const ui::Canvas&)
                 {
                     ImGui::BeginChild("pane", ImVec2(300.0f, 880.0f));
-                    inspector_.draw({editor_, rig_, rig_}, 0, selection_.item, "no such folder");
+                    inspector_.draw({editor_, rig_}, 0, selection_.item);
                     ImGui::EndChild();
                 }};
     };

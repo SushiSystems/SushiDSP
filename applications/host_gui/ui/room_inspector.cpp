@@ -94,14 +94,13 @@ namespace ui
         /// @copydoc surface_names
         const std::string& material_names()
         {
-            static const std::string K_NAMES =
-                joined(SushiDSP::room::K_MATERIAL_COUNT,
-                       [](std::size_t index)
-                       {
-                           return SushiDSP::room::material(
-                                      static_cast<SushiDSP::room::MaterialId>(index))
-                               .name;
-                       });
+            static const std::string K_NAMES = joined(
+                SushiDSP::room::K_MATERIAL_COUNT,
+                [](std::size_t index)
+                {
+                    return SushiDSP::room::material(static_cast<SushiDSP::room::MaterialId>(index))
+                        .name;
+                });
             return K_NAMES;
         }
 
@@ -136,8 +135,7 @@ namespace ui
         }
 
         /// @brief Draws a combo over an enumeration.
-        template <typename Value>
-        bool choose(const char* label, Value& value, const char* items)
+        template <typename Value> bool choose(const char* label, Value& value, const char* items)
         {
             int index = static_cast<int>(value);
             ImGui::SetNextItemWidth(-1.0f);
@@ -154,8 +152,8 @@ namespace ui
         bool number(const char* label, double& value, float speed, double low, double high,
                     const char* format)
         {
-            return ImGui::DragScalar(name_field(label).c_str(), ImGuiDataType_Double, &value,
-                                     speed, &low, &high, format, ImGuiSliderFlags_AlwaysClamp);
+            return ImGui::DragScalar(name_field(label).c_str(), ImGuiDataType_Double, &value, speed,
+                                     &low, &high, format, ImGuiSliderFlags_AlwaysClamp);
         }
 
         /// @brief Draws a line of secondary text, wrapped.
@@ -255,10 +253,10 @@ namespace ui
             RoomScene::Furnishing& entry = shell.furnishings[index];
             ImGui::SeparatorText("Furnishing");
             bool changed = choose("##item", entry.item, furniture_names().c_str());
-            changed = number("Across", entry.x_m, 0.01f, 0.0, shell.dimensions.x, "%.2f m") ||
-                      changed;
-            changed = number("Deep", entry.y_m, 0.01f, 0.0, shell.dimensions.y, "%.2f m") ||
-                      changed;
+            changed =
+                number("Across", entry.x_m, 0.01f, 0.0, shell.dimensions.x, "%.2f m") || changed;
+            changed =
+                number("Deep", entry.y_m, 0.01f, 0.0, shell.dimensions.y, "%.2f m") || changed;
             changed = turn(entry.yaw_rad) || changed;
             note("It absorbs sound around the place it stands on.");
             if (ImGui::Button("Take it out of the room", ImVec2(-1.0f, 0.0f)))
@@ -314,10 +312,10 @@ namespace ui
                 const auto surface = static_cast<SushiDSP::room::Surface>(added_surface);
                 const double area =
                     std::min(default_patch_area(surface), 0.5 * shell.face_area_m2(surface));
-                changed = add_patch(shell, surface,
-                                    static_cast<SushiDSP::room::MaterialId>(added_material),
-                                    area) ||
-                          changed;
+                changed =
+                    add_patch(shell, surface,
+                              static_cast<SushiDSP::room::MaterialId>(added_material), area) ||
+                    changed;
             }
             ImGui::EndDisabled();
             return changed;
@@ -429,8 +427,7 @@ namespace ui
     }
 
     bool RoomInspector::draw_item(const Surroundings& around, Arrangement& arrangement,
-                                  std::optional<SceneItem>& selected,
-                                  const std::string& response_directory)
+                                  std::optional<SceneItem>& selected)
     {
         const SushiDSP::room::Vec3 size = arrangement.shell().dimensions;
         switch (selected->kind)
@@ -443,7 +440,6 @@ namespace ui
                 break;
             }
             ImGui::SeparatorText("Cabinet");
-            response_.draw(around.responses, static_cast<SlotId>(selected->id), response_directory);
             SushiDSP::Room::Pose pose = held->pose;
             return pose_fields(pose, size) && arrangement.move_source(selected->id, pose);
         }
@@ -511,8 +507,7 @@ namespace ui
     }
 
     void RoomInspector::draw(const Surroundings& around, std::size_t room,
-                             std::optional<SceneItem>& selected,
-                             const std::string& response_directory)
+                             std::optional<SceneItem>& selected)
     {
         const SlotId slot = around.rooms.room_slot(room);
         Arrangement arrangement = around.rooms.room(room);
@@ -520,7 +515,7 @@ namespace ui
         ImGui::PushItemWidth(0.62f * ImGui::GetContentRegionAvail().x);
         if (selected.has_value())
         {
-            changed = draw_item(around, arrangement, selected, response_directory);
+            changed = draw_item(around, arrangement, selected);
         }
         else
         {

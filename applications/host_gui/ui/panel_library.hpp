@@ -45,7 +45,20 @@ namespace ui
         Knob,     /**< A knob; its size is the radius. */
         Selector, /**< A knob that snaps from step to step; its size is the radius. */
         Rocker,   /**< A two-way switch; its size is the height. */
-        Fader     /**< A vertical fader; its size is the height. */
+        Fader,    /**< A vertical fader; its size is the height. */
+        Toggle,   /**< A lever with a position a step; its size is the length of its way. */
+        Button,   /**< A push button that stays in; its size is the side. */
+        Jack,     /**< An input that takes the cable; its size is the radius. */
+        Lamp,     /**< A lamp that is a button; its size is the radius. */
+        Pull      /**< The collar a knob is pulled out by; its size is the height. */
+    };
+
+    /// @brief Names the side the steps of a lever go towards, from its first to its last.
+    enum class StepWay : std::uint8_t
+    {
+        Up,   /**< Its first step is at the bottom, as a switch's off is. */
+        Down, /**< Its first step is at the top. */
+        Left  /**< Its first step is at the right. */
     };
 
     /// @brief Holds one control's place on a panel, in the panel's own units.
@@ -57,6 +70,31 @@ namespace ui
             float size = 0.0f;                    ///< Holds its size, as its kind reads it.
             std::string caption;                  ///< Holds the word under it.
             float caption_y = 0.0f;               ///< Holds the height of that word.
+            StepWay way = StepWay::Up;            ///< Holds where a lever's steps go.
+            /// @brief Holds the step a button, a jack or a lamp puts a Choice parameter on.
+            float step = 1.0f;
+            /// @brief Holds the words beside a lever, one a step from the first; empty for none.
+            std::vector<const char*> legend{};
+    };
+
+    /// @brief Returns the width and the height a control takes on its panel, without its words.
+    Vec2 control_extent(const ControlPlacement& control) noexcept;
+
+    /// @brief Names what a mark on a plate is drawn as.
+    enum class MarkKind : std::uint8_t
+    {
+        Frame, /**< A line round a group, its word on the upper edge. */
+        Bar,   /**< A dark bar with its word in it. */
+        Band,  /**< A band set into the plate, its word at the left. */
+        Word   /**< The word alone, on the area's centre. */
+    };
+
+    /// @brief Holds a mark that groups controls on a plate.
+    struct PanelMark
+    {
+            MarkKind kind = MarkKind::Frame;   ///< Holds what it is drawn as.
+            Rect area{0.0f, 0.0f, 0.0f, 0.0f}; ///< Holds where it stands.
+            std::string word;                  ///< Holds its word; empty for none.
     };
 
     /// @brief Names what a product is built as.
@@ -87,6 +125,10 @@ namespace ui
             float plate_y = 0.0f;                   ///< Holds a head's plate's upper edge.
             PanelSkin skin{};                       ///< Holds the colors.
             std::vector<ControlPlacement> controls; ///< Holds the controls, left to right.
+            std::vector<PanelMark> marks{};         ///< Holds the marks under the controls.
+            float caption_size = 18.0f;             ///< Holds the height of the captions.
+            /// @brief Holds a head's power switch, a rocker or a lever; its parameter is empty.
+            ControlPlacement power{};
     };
 
     /// @brief Lists every panel drawn by hand.

@@ -151,8 +151,7 @@ namespace ui
                 canvas.fill(box, with_opacity(colors.ink, landing ? 0.18f : 0.0f), 6.0f);
                 canvas.dashes(box, landing ? colors.accent : colors.ink, 1.8f);
             }
-            for (std::size_t index = 0; is_effect(kind) && index < layout.gaps.size();
-                 ++index)
+            for (std::size_t index = 0; is_effect(kind) && index < layout.gaps.size(); ++index)
             {
                 if (layout.gaps[index].open)
                 {
@@ -214,8 +213,7 @@ namespace ui
             {
                 chain.copy_settings(slot);
             }
-            if (ImGui::MenuItem("Paste settings", nullptr, false,
-                                chain.can_paste_settings(slot)))
+            if (ImGui::MenuItem("Paste settings", nullptr, false, chain.can_paste_settings(slot)))
             {
                 chain.paste_settings(slot);
             }
@@ -230,7 +228,7 @@ namespace ui
 
         /// @brief Draws one place of the chain and handles its clicks.
         void draw_node(const Canvas& canvas, const ChainNode& node, SlotSettings& slots,
-                       ChainEdits& chain, Page& page)
+                       ChainEdits& chain, const FrontOf& front_of, Page& page)
         {
             const Palette& colors = palette();
             const Rect box = rect_around(node.centre, node.size);
@@ -267,6 +265,8 @@ namespace ui
             {
                 GearDrawing drawing;
                 drawing.item = &gear_catalogue()[*gear];
+                drawing.front =
+                    drawing.item->cabinet.has_value() ? nullptr : &front_of(slot, *drawing.item);
                 drawing.on = !slots.is_bypassed(slot);
                 drawing.value = [&slots, slot](const SushiDSP::ParameterDescriptor& param)
                 {
@@ -275,13 +275,13 @@ namespace ui
                 // Gear that is off is drawn faint, and the cable must not shine through it.
                 canvas.fill(box.inset(1.0f), colors.background, 5.0f);
                 draw_gear(canvas, box, drawing);
-                tip(drawing.item->name);
+                tip(drawing.front != nullptr ? drawing.front->name : drawing.item->name);
             }
             else
             {
                 canvas.fill(box, colors.button, 5.0f);
-                canvas.text(node.centre, "?", {FontFace::Condensed, 23.0f, colors.dim,
-                                               Align::Centre});
+                canvas.text(node.centre, "?",
+                            {FontFace::Condensed, 23.0f, colors.dim, Align::Centre});
                 tip("Not in this build: " + slots.descriptor_id(slot));
             }
             if (press.menu)
@@ -345,8 +345,7 @@ namespace ui
                 tip("Mixer");
                 break;
             case ChainBoxKind::Direct:
-                canvas.text(box.centre, "DI",
-                            {FontFace::Condensed, 17.0f, line, Align::Centre});
+                canvas.text(box.centre, "DI", {FontFace::Condensed, 17.0f, line, Align::Centre});
                 tip("Direct path. Click to hear it or to mute it. Right button: where it leaves "
                     "the chain");
                 break;
@@ -386,8 +385,8 @@ namespace ui
             const Palette& colors = palette();
             for (const ChainBadge& badge : layout.badges)
             {
-                canvas.disc(badge.centre, 10.0f, badge.lane == 0 ? colors.first_cable
-                                                                 : colors.other_cable);
+                canvas.disc(badge.centre, 10.0f,
+                            badge.lane == 0 ? colors.first_cable : colors.other_cable);
                 canvas.text(badge.centre, std::to_string(badge.lane + 1),
                             {FontFace::Condensed, 14.0f, rgba(24, 15, 12), Align::Centre});
             }
@@ -444,13 +443,13 @@ namespace ui
     } // namespace
 
     void draw_chain_view(const Canvas& canvas, Vec2 size, SlotSettings& slots, ChainEdits& chain,
-                         Page& page)
+                         const FrontOf& front_of, Page& page)
     {
         canvas.fill({0.0f, 0.0f, size.x, size.y}, palette().background);
         const ChainLayout layout = lay_out_chain(chain.topology());
         const Vec2 room{size.x - K_TYPES_WIDTH, size.y};
-        const float fit = std::clamp(std::min(room.x / layout.width, room.y / K_CHAIN_HEIGHT),
-                                     K_SMALLEST, 1.25f);
+        const float fit =
+            std::clamp(std::min(room.x / layout.width, room.y / K_CHAIN_HEIGHT), K_SMALLEST, 1.25f);
         const float drawn = layout.width * fit;
         {
             const Region region(canvas, "chain", {K_TYPES_WIDTH, 0.0f, room.x, room.y},
@@ -475,7 +474,7 @@ namespace ui
             for (std::size_t index = 0; index < layout.nodes.size(); ++index)
             {
                 ImGui::PushID(static_cast<int>(index));
-                draw_node(drawing, layout.nodes[index], slots, chain, page);
+                draw_node(drawing, layout.nodes[index], slots, chain, front_of, page);
                 ImGui::PopID();
             }
             draw_marks(drawing, layout);

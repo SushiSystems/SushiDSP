@@ -45,6 +45,7 @@ namespace ui
     struct Press
     {
             bool hovered = false; ///< True while the pointer is over it.
+            bool pressed = false; ///< True on the frame the button went down on it.
             bool held = false;    ///< True while the button that went down on it is down.
             bool clicked = false; ///< True on the frame it was clicked.
             bool doubled = false; ///< True on the frame it was double clicked.
@@ -54,6 +55,12 @@ namespace ui
     /// @brief Makes a rectangle of a canvas an item that takes the pointer.
     /// @param id The ImGui id, unique within the window.
     Press press_area(const Canvas& canvas, const char* id, const Rect& rect);
+
+    /// @brief Shows a parameter's name and value while the pointer is on its control.
+    void value_tip(const Press& press, const SushiDSP::ParameterDescriptor& param, float value);
+
+    /// @brief Returns how many steps the wheel turned over a control this frame: -1, 0 or 1.
+    float wheel_step(const Press& press);
 
     /// @brief Shows a line of help while the last item is hovered.
     void tip(const std::string& text);
@@ -112,14 +119,16 @@ namespace ui
 
     /// @brief Draws a knob without taking the pointer.
     /// @param normalized The position along the sweep, from 0 to 1.
+    /// @param marks The marks round it, two or more.
     void draw_knob(const Canvas& canvas, Vec2 centre, float radius, float normalized,
-                   const KnobSkin& skin);
+                   const KnobSkin& skin, int marks);
 
     /// @brief Draws a knob for a parameter and lets the pointer turn it: a vertical drag or the
-    /// wheel, Shift for fine steps, a double click for the default. A Choice parameter snaps.
+    /// wheel, Shift for fine steps, a double click for the default. A Choice parameter turns the
+    /// same way and snaps from step to step, one a wheel notch.
     /// @return True on the frames the value changed.
-    bool knob(const Canvas& canvas, const char* id, Vec2 centre, float radius,
-              const KnobSkin& skin, const SushiDSP::ParameterDescriptor& param, float& value);
+    bool knob(const Canvas& canvas, const char* id, Vec2 centre, float radius, const KnobSkin& skin,
+              const SushiDSP::ParameterDescriptor& param, float& value);
 
     /// @brief Returns where the middle of a fader's cap is at a position of its travel, to set
     /// marks beside it.

@@ -35,8 +35,8 @@
 
 #include <SushiDSP/foundation/core/audio_node.hpp>
 #include <SushiDSP/foundation/core/rig_graph.hpp>
-#include <SushiDSP/session/rig_preset/node_catalogue.hpp>
 
+#include "gear_maker.hpp"
 #include "slot_store.hpp"
 
 /// @brief Names the nodes one slot runs as in a built graph.
@@ -56,8 +56,8 @@ class RigGraphBuilder
         using NodesBySlot = std::unordered_map<SlotStore::SlotId, SlotNodes>;
 
         /// @brief Binds the builder to the rate and block its nodes are prepared at.
-        /// @param catalogue Resolves each slot's product; it outlives the builder.
-        RigGraphBuilder(const SushiDSP::PrepareInfo& info, const SushiDSP::NodeCatalogue& catalogue);
+        /// @param maker Builds each slot's node as a person changed it; it outlives the builder.
+        RigGraphBuilder(const SushiDSP::PrepareInfo& info, const GearMaker& maker);
 
         /// @brief Builds a graph, skipping any slot whose product the catalogue does not list.
         /// @param as_played True bridges around the bypassed slots and leaves out what the slots
@@ -76,5 +76,5 @@ class RigGraphBuilder
                                            bool looped) const;
 
         SushiDSP::PrepareInfo info_;
-        const SushiDSP::NodeCatalogue& catalogue_;
+        const GearMaker& maker_;
 };

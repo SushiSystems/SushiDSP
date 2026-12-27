@@ -52,17 +52,17 @@ namespace
     /// input through the second.
     struct TwoChannelRig
     {
-            RigController rig;  ///< Holds the rig.
-            SlotId pedal = 0;   ///< Holds the pedal only the first channel hears.
-            SlotId first = 0;   ///< Holds the first channel's strip.
-            SlotId second = 0;  ///< Holds the second channel's strip.
-            SlotId bus = 0;     ///< Holds the bus, the first channel on input 0.
+            RigController rig; ///< Holds the rig.
+            SlotId pedal = 0;  ///< Holds the pedal only the first channel hears.
+            SlotId first = 0;  ///< Holds the first channel's strip.
+            SlotId second = 0; ///< Holds the second channel's strip.
+            SlotId bus = 0;    ///< Holds the bus, the first channel on input 0.
 
             /// @param catalogue The catalogue the rig is built on.
             explicit TwoChannelRig(const SushiDSP::NodeCatalogue& catalogue)
                 : rig(K_INFO, {}, catalogue)
             {
-                pedal = rig.add_node("sushidsp.tubedreamer", false);
+                pedal = rig.add_node("sushidsp.blank_pedal", false);
                 first = rig.add_node("sushidsp.channel_strip", false);
                 second = rig.add_node("sushidsp.channel_strip", false);
                 bus = rig.add_node("sushidsp.bus", false);

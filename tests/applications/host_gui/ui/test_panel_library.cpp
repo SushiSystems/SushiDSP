@@ -29,6 +29,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <cstddef>
@@ -171,18 +172,108 @@ namespace
     /// @brief Returns half the width a control takes on its panel.
     float half_width(const ui::ControlPlacement& control)
     {
-        const bool round = control.kind == ui::ControlKind::Knob ||
-                           control.kind == ui::ControlKind::Selector;
-        return round ? control.size : 10.0f;
+        return 0.5f * ui::control_extent(control).x;
     }
 
     /// @brief Returns half the height a control takes on its panel.
     float half_height(const ui::ControlPlacement& control)
     {
-        const bool round = control.kind == ui::ControlKind::Knob ||
-                           control.kind == ui::ControlKind::Selector;
-        return round ? control.size : 0.5f * control.size;
+        return 0.5f * ui::control_extent(control).y;
     }
+
+    /// @brief Lists the levers of a panel whose words are not one a step of their parameter.
+    std::vector<std::string> levers_with_stray_words(const ui::PanelDescriptor& panel,
+                                                     const SushiDSP::NodeDescriptor& node)
+    {
+        std::vector<std::string> stray;
+        for (const ui::ControlPlacement& control : panel.controls)
+        {
+            for (std::uint16_t index = 0; index < node.parameter_count; ++index)
+            {
+                const SushiDSP::ParameterDescriptor& param = node.parameters[index];
+                const std::size_t steps = static_cast<std::size_t>(param.max - param.min) + 1;
+                if (std::strcmp(param.id, control.param_id) == 0 && !control.legend.empty() &&
+                    control.legend.size() != steps)
+                {
+                    stray.push_back(param.id);
+                }
+            }
+        }
+        return stray;
+    }
+
+    /// @brief Returns where the first control of a parameter stands across its panel, or -1.
+    float across(const ui::PanelDescriptor& panel, const std::string& param_id)
+    {
+        for (const ui::ControlPlacement& control : panel.controls)
+        {
+            if (param_id == control.param_id)
+            {
+                return control.centre.x;
+            }
+        }
+        return -1.0f;
+    }
+
+    /// @brief Returns the parameter ids sorted by where their controls stand, from the left.
+    std::vector<std::string> from_the_left(const ui::PanelDescriptor& panel,
+                                           std::vector<std::string> param_ids)
+    {
+        std::stable_sort(param_ids.begin(), param_ids.end(),
+                         [&panel](const std::string& a, const std::string& b)
+                         {
+                             return across(panel, a) < across(panel, b);
+                         });
+        return param_ids;
+    }
+
+    /// @brief One product and its controls as they stand on the real front, from the left.
+    struct FrontRow
+    {
+            std::string name;
+            std::string id;
+            std::vector<std::string> controls;
+    };
+
+    /// @brief Returns the row's name, for the parameterised test names.
+    std::string front_name(const ::testing::TestParamInfo<FrontRow>& info)
+    {
+        return info.param.name;
+    }
+
+    /// @brief The front panels in the owner's manuals of the amplifiers.
+    /// @see tests/applications/host_gui/ui/README.md
+    const std::vector<FrontRow> K_FRONTS{
+        {"JCM800",
+         "sushidsp.jmc80",
+         {"presence", "bass", "middle", "treble", "master", "preamp", "input"}},
+        {"JCM900",
+         "sushidsp.jmc90",
+         {"channel", "master_b", "master_a", "presence", "bass", "middle", "treble", "gain",
+          "preamp_volume"}},
+        {"6505",
+         "sushidsp.amp5051",
+         {"channel", "rhythm_pre_gain", "bright", "pre_gain", "low", "mid", "high",
+          "rhythm_post_gain", "post_gain", "resonance", "presence"}},
+        {"MarkIIC",
+         "sushidsp.mark2k",
+         {"volume_1", "treble", "bass", "middle", "master_1", "lead_drive", "lead_master", "eq_80",
+          "eq_6600", "eq_mode"}},
+        {"MarkV",
+         "sushidsp.mark5k",
+         {"ch1_mode", "ch1_gain", "ch1_master", "ch1_presence", "ch2_mode", "ch2_gain", "ch3_mode",
+          "ch3_gain", "eq_80", "eq_6600"}},
+        {"Rectifier",
+         "sushidsp.dual_rektifier",
+         {"ch3_presence", "ch3_master", "ch3_gain", "ch3_mode", "ch2_presence", "ch2_master",
+          "ch2_gain", "ch2_mode", "ch1_presence", "ch1_master", "ch1_gain", "ch1_mode"}},
+        {"TripleCrown",
+         "sushidsp.triple_krown",
+         {"amp_output", "ch3_bass", "ch3_tight", "ch3_middle", "ch3_treble", "ch2_bass",
+          "ch2_middle", "ch2_treble", "ch1_bass", "ch1_middle", "ch1_treble"}},
+        {"VH4",
+         "sushidsp.hv4",
+         {"ch1_bass", "ch1_gain", "ch2_gain", "gain", "ch4_gain", "deep", "presence", "master"}}};
 
     /// @brief Counts the pairs of a panel's controls that cover each other.
     std::size_t overlaps(const ui::PanelDescriptor& panel)
@@ -194,11 +285,10 @@ namespace
             {
                 const ui::ControlPlacement& left = panel.controls[a];
                 const ui::ControlPlacement& right = panel.controls[b];
-                const bool apart =
-                    std::fabs(left.centre.x - right.centre.x) >=
-                        half_width(left) + half_width(right) ||
-                    std::fabs(left.centre.y - right.centre.y) >=
-                        half_height(left) + half_height(right);
+                const bool apart = std::fabs(left.centre.x - right.centre.x) >=
+                                       half_width(left) + half_width(right) ||
+                                   std::fabs(left.centre.y - right.centre.y) >=
+                                       half_height(left) + half_height(right);
                 count += apart ? 0u : 1u;
             }
         }
@@ -277,6 +367,20 @@ TEST(Small_PanelLibrary, TheMarkIIKsEqualizerBandsAreFadersFromLowToHigh)
     EXPECT_EQ(fader_ids(*panel), expected);
 }
 
+class Small_PanelLibraryFront : public ::testing::TestWithParam<FrontRow>
+{
+};
+
+TEST_P(Small_PanelLibraryFront, AFrontHasItsControlsInTheAmplifiersOrder)
+{
+    const ui::PanelDescriptor* panel = ui::panel_for(GetParam().id);
+    ASSERT_NE(panel, nullptr);
+
+    EXPECT_EQ(from_the_left(*panel, GetParam().controls), GetParam().controls);
+}
+
+INSTANTIATE_TEST_SUITE_P(Rows, Small_PanelLibraryFront, ::testing::ValuesIn(K_FRONTS), front_name);
+
 TEST(Small_PanelLibrary, AProductWithNoDrawnPanelIsNotFound)
 {
     EXPECT_EQ(ui::panel_for("sushidsp.not_a_real_node"), nullptr);
@@ -294,6 +398,16 @@ TEST_P(Small_PanelLibraryTableEntry, ADrawnPanelNamesOnlyParametersItsProductDec
     ASSERT_NE(panel, nullptr);
 
     EXPECT_EQ(controls_without_parameter(*panel, *node), std::vector<std::string>{});
+}
+
+TEST_P(Small_PanelLibraryTableEntry, ALeverHasOneWordAStep)
+{
+    const SushiDSP::NodeDescriptor* node = registered_descriptor(GetParam().id);
+    const ui::PanelDescriptor* panel = ui::panel_for(GetParam().id);
+    ASSERT_NE(node, nullptr);
+    ASSERT_NE(panel, nullptr);
+
+    EXPECT_EQ(levers_with_stray_words(*panel, *node), std::vector<std::string>{});
 }
 
 INSTANTIATE_TEST_SUITE_P(Rows, Small_PanelLibraryTableEntry, ::testing::ValuesIn(panel_rows()),

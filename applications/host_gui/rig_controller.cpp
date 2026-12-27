@@ -33,11 +33,11 @@
 RigController::RigController(const SushiDSP::PrepareInfo& info, ClockSource clock,
                              const SushiDSP::NodeCatalogue& catalogue,
                              SushiDSP::host::AudioFiles& files,
-                             SushiDSP::host::HrtfFiles& hrtf_files)
-    : graph_(info, std::move(clock), catalogue, files, hrtf_files),
+                             SushiDSP::host::HrtfFiles& hrtf_files,
+                             SushiDSP::ProgramLoader& programs)
+    : graph_(info, std::move(clock), catalogue, files, hrtf_files, programs),
       persistence_(info, graph_, catalogue)
 {
-
 }
 
 RigController::SlotId RigController::add_node(const std::string& descriptor_id, bool publish_now)
@@ -96,14 +96,120 @@ float RigController::get_parameter(SlotId slot, const char* param_id) const
     return graph_.get_parameter(slot, param_id);
 }
 
-bool RigController::set_cabinet(SlotId slot, const std::string& path)
+SushiDSP::GearDesign RigController::gear_design(SlotId slot) const
 {
-    return graph_.set_cabinet(slot, path);
+    return graph_.gear_design(slot);
 }
 
-bool RigController::set_cabinet(SlotId slot, const std::string& path, std::string& reason_out)
+bool RigController::set_gear_design(SlotId slot, const SushiDSP::GearDesign& design,
+                                    std::string& reason_out)
 {
-    return graph_.set_cabinet(slot, path, reason_out);
+    return graph_.set_gear_design(slot, design, reason_out);
+}
+
+std::uint64_t RigController::gear_revision(SlotId slot) const
+{
+    return graph_.gear_revision(slot);
+}
+
+std::string RigController::refusal_of(const SushiDSP::GearDesign& design) const
+{
+    std::string refusal;
+    static_cast<void>(graph_.maker().open(design.base, design, refusal));
+    return refusal;
+}
+
+std::optional<GearInside> RigController::gear_inside(SlotId slot) const
+{
+    SushiDSP::GearDesign design = graph_.gear_design(slot);
+    if (design.base.empty())
+    {
+        return std::nullopt;
+    }
+    std::string ignored;
+    std::optional<GearInside> inside = graph_.maker().open(design.base, design, ignored);
+    if (!inside.has_value() && !design.programs.empty())
+    {
+        design.programs.clear();
+        inside = graph_.maker().open(design.base, design, ignored);
+    }
+    return inside;
+}
+
+bool RigController::has_stopped_program(SlotId slot)
+{
+    return graph_.has_stopped_program(slot);
+}
+
+bool RigController::plays_stock(SlotId slot) const
+{
+    return graph_.plays_stock(slot);
+}
+
+void RigController::set_plays_stock(SlotId slot, bool stock)
+{
+    graph_.set_plays_stock(slot, stock);
+}
+
+std::optional<SushiDSP::BakeReport> RigController::check_gear(SlotId slot,
+                                                              std::string& reason_out) const
+{
+    const SushiDSP::GearDesign design = graph_.gear_design(slot);
+    if (!graph_.maker().open(design.base, design, reason_out).has_value())
+    {
+        return std::nullopt;
+    }
+    return graph_.maker().check(design.base, design);
+}
+
+bool RigController::set_cabinet_design(SlotId slot, const SushiDSP::CabinetDesign& design,
+                                       std::string& reason_out)
+{
+    return graph_.set_cabinet_design(slot, design, reason_out);
+}
+
+std::optional<SushiDSP::CabinetResponse> RigController::read_response(const std::string& path,
+                                                                      std::string& reason_out)
+{
+    return graph_.cabinets().read(path, reason_out);
+}
+
+std::vector<std::size_t> RigController::missing_responses(const SushiDSP::CabinetDesign& design)
+{
+    return graph_.cabinets().missing(design);
+}
+
+SushiDSP::Ir RigController::render_design(const SushiDSP::CabinetDesign& design)
+{
+    return graph_.cabinets().render(design);
+}
+
+SushiDSP::CabinetDesign RigController::align_design(const SushiDSP::CabinetDesign& design)
+{
+    return graph_.cabinets().align(design);
+}
+
+bool RigController::export_design(const SushiDSP::CabinetDesign& design, const std::string& path,
+                                  std::string& reason_out)
+{
+    return graph_.cabinets().write(design, path, reason_out);
+}
+
+std::optional<SushiDSP::PackagedCabinet>
+RigController::pack_design(const SushiDSP::CabinetDesign& design, std::string& reason_out)
+{
+    return graph_.cabinets().pack(design, reason_out);
+}
+
+std::optional<SushiDSP::CabinetDesign>
+RigController::unpack_design(const SushiDSP::PackagedCabinet& cabinet, std::string& reason_out)
+{
+    return graph_.cabinets().unpack(cabinet, reason_out);
+}
+
+void RigController::set_response_library(const std::string& folder)
+{
+    graph_.cabinets().set_library(folder);
 }
 
 void RigController::reclaim()
@@ -131,9 +237,9 @@ std::string RigController::descriptor_id(SlotId slot) const
     return graph_.descriptor_id(slot);
 }
 
-std::string RigController::cabinet_path(SlotId slot) const
+SushiDSP::CabinetDesign RigController::cabinet_design(SlotId slot) const
 {
-    return graph_.cabinet_path(slot);
+    return graph_.cabinet_design(slot);
 }
 
 bool RigController::hosts_room(SlotId slot) const
@@ -156,7 +262,8 @@ SushiDSP::Room::Arrangement RigController::room_arrangement(SlotId slot) const
     return graph_.room_arrangement(slot);
 }
 
-bool RigController::set_room_arrangement(SlotId slot, const SushiDSP::Room::Arrangement& arrangement,
+bool RigController::set_room_arrangement(SlotId slot,
+                                         const SushiDSP::Room::Arrangement& arrangement,
                                          std::string& error_out)
 {
     return graph_.set_room_arrangement(slot, arrangement, error_out);

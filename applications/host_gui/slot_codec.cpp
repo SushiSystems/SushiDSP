@@ -29,7 +29,12 @@
 
 #include "slot_codec.hpp"
 
+#include <string>
+
 #include <nlohmann/json.hpp>
+
+#include <SushiDSP/session/gear_package/cabinet_codec.hpp>
+#include <SushiDSP/session/gear_package/gear_codec.hpp>
 
 void write_slot(const SlotSnapshot& slot, nlohmann::json& object)
 {
@@ -40,9 +45,13 @@ void write_slot(const SlotSnapshot& slot, nlohmann::json& object)
         params[param_id] = value;
     }
     object["params"] = params;
-    if (!slot.cabinet_path.empty())
+    if (!(slot.gear == SushiDSP::GearDesign()))
     {
-        object["cabinet_ir"] = slot.cabinet_path;
+        object["gear"] = SushiDSP::gear_to_json(slot.gear);
+    }
+    if (!(slot.cabinet == SushiDSP::CabinetDesign()))
+    {
+        object["cabinet"] = SushiDSP::cabinet_to_json(slot.cabinet);
     }
     if (slot.bypassed)
     {
@@ -68,7 +77,18 @@ SlotSnapshot slot_from_json(const nlohmann::json& object)
             }
         }
     }
-    slot.cabinet_path = object.value("cabinet_ir", std::string());
+    if (object.contains("gear"))
+    {
+        slot.gear = SushiDSP::gear_from_json(object.at("gear"));
+    }
+    if (object.contains("cabinet"))
+    {
+        slot.cabinet = SushiDSP::cabinet_from_json(object.at("cabinet"));
+    }
+    else if (const std::string file = object.value("cabinet_ir", std::string()); !file.empty())
+    {
+        slot.cabinet = SushiDSP::cabinet_of(file);
+    }
     slot.bypassed = object.value("bypassed", false);
     slot.switched_off = object.value("switched_off", false);
     return slot;

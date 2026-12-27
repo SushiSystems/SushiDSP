@@ -47,16 +47,18 @@ namespace
             /// @brief Draws the list and keeps what was chosen.
             void draw(const ui::Canvas& canvas)
             {
-                const ui::SelectorChoice choice = selector_.draw(canvas, {310.0f, 848.0f}, {});
+                const ui::SelectorChoice choice =
+                    selector_.draw(canvas, {310.0f, 848.0f}, {}, packages_);
                 gear_ = choice.gear.has_value() ? choice.gear : gear_;
                 room_ = choice.room.has_value() ? choice.room : room_;
                 microphone_ = choice.microphone.has_value() ? choice.microphone : microphone_;
+                placed_ = choice.package.placed.has_value() ? choice.package.placed : placed_;
             }
 
             /// @brief Turns to the list of one kind of gear.
             void show(GearKind kind)
             {
-                selector_.show(kind);
+                selector_.show(ui::tab_of(kind));
                 screen_.show();
             }
 
@@ -64,11 +66,12 @@ namespace
             std::optional<std::size_t> gear_;
             std::optional<RoomKind> room_;
             std::optional<MicrophoneKind> microphone_;
-            TestSupport::InMemoryScreen screen_{
-                [this](const ui::Canvas& canvas)
-                {
-                    draw(canvas);
-                }};
+            std::optional<std::string> placed_;
+            std::vector<ShelvedPackage> packages_;
+            TestSupport::InMemoryScreen screen_{[this](const ui::Canvas& canvas)
+                                                {
+                                                    draw(canvas);
+                                                }};
     };
 } // namespace
 
@@ -137,4 +140,26 @@ TEST_F(Small_GearSelector, AClickChoosesARoom)
     screen_.click("Bathroom");
 
     EXPECT_EQ(room_, RoomKind::Bathroom);
+}
+
+TEST_F(Small_GearSelector, BakedGearIsListedUnderTheShippedGearOfItsKind)
+{
+    packages_ = {{"addons/a.sushidsp", "My limiter", "Me", "sushidsp.fet_limiter"},
+                 {"addons/b.sushidsp", "My amp", "Me", "sushidsp.jmc80"}};
+    show(GearKind::Rack);
+
+    EXPECT_TRUE(screen_.shows("Baked"));
+    EXPECT_TRUE(screen_.shows("My limiter"));
+    EXPECT_FALSE(screen_.shows("My amp"));
+}
+
+TEST_F(Small_GearSelector, ADoubleClickChoosesAPackage)
+{
+    packages_ = {{"addons/a.sushidsp", "My limiter", "Me", "sushidsp.fet_limiter"}};
+    show(GearKind::Rack);
+
+    screen_.double_click(screen_.place_of("My limiter"));
+
+    EXPECT_EQ(placed_, "addons/a.sushidsp");
+    EXPECT_FALSE(gear_.has_value());
 }

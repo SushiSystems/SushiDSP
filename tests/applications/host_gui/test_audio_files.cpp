@@ -28,6 +28,7 @@
  */
 
 #include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -83,7 +84,7 @@ namespace
 
     // 0.5, -0.5 and 0.25 are 16384, -16384 and 8192 over 32768; 2.0 clamps to 32767 over 32768.
     void expect_a_pcm16_file_holds_the_sixteen_bit_value_of_each_sample(AudioFiles& files,
-                                                                         const std::string& path)
+                                                                        const std::string& path)
     {
         write_channels(files, path, Format::Pcm16, 48000.0, {{0.5f, -0.5f, 0.25f, 2.0f}});
 
@@ -106,6 +107,21 @@ namespace
     void expect_reading_a_missing_file_throws(AudioFiles& files, const std::string& path)
     {
         EXPECT_THROW(files.read(path), std::runtime_error);
+    }
+
+    void expect_a_folder_lists_its_files_by_path(AudioFiles& files, const std::string& folder)
+    {
+        write_channels(files, folder + "/b.wav", Format::Float32, 48000.0, {{0.5f}});
+        write_channels(files, folder + "/under/a.wav", Format::Float32, 48000.0, {{0.5f}});
+        write_channels(files, folder + "/notes.txt", Format::Float32, 48000.0, {{0.5f}});
+
+        const std::vector<std::string> paths = files.list(folder);
+
+        ASSERT_EQ(paths.size(), 2u);
+        EXPECT_NE(paths[0].find("b.wav"), std::string::npos);
+        EXPECT_NE(paths[1].find("a.wav"), std::string::npos);
+        EXPECT_EQ(files.read(paths[1]).frames(), 1u);
+        EXPECT_TRUE(files.list(folder + "/none").empty());
     }
 
     void expect_a_removed_file_can_no_longer_be_read(AudioFiles& files, const std::string& path)
@@ -186,6 +202,20 @@ TEST(Medium_AudioFilesContract, DiskReadingAMissingFileThrows)
     SushiDSP::host::DiskAudioFiles files;
     expect_reading_a_missing_file_throws(files,
                                          TestSupport::temp_fixture_path("contract_missing.wav"));
+}
+
+TEST(Small_AudioFilesContract, InMemoryAFolderListsItsFilesByPath)
+{
+    SushiDSP::host::InMemoryAudioFiles files;
+    expect_a_folder_lists_its_files_by_path(files, "memory");
+}
+
+TEST(Medium_AudioFilesContract, DiskAFolderListsItsFilesByPath)
+{
+    SushiDSP::host::DiskAudioFiles files;
+    const std::string folder = TestSupport::temp_fixture_path("contract_list");
+    expect_a_folder_lists_its_files_by_path(files, folder);
+    std::filesystem::remove_all(std::filesystem::u8path(folder));
 }
 
 TEST(Small_AudioFilesContract, InMemoryARemovedFileCanNoLongerBeRead)

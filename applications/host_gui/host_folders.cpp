@@ -42,6 +42,7 @@ HostFolders host_folders(const char* argv0)
     folders.hrtf = root + "assets/hrtf/sadie2_ku100_48k.hrtf";
     folders.fonts = root + "assets/fonts";
     folders.presets = root + "presets";
+    folders.addons = root + "addons";
     folders.imports = root + "cache/imported_audio";
     folders.takes = root + "takes";
     folders.projects = root + "projects";

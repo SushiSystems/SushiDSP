@@ -28,13 +28,13 @@
  */
 
 #include <stdexcept>
+#include <cstddef>
 #include <string>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include <SushiDSP/nodes/cabinet/cabinet_node.hpp>
-#include <SushiDSP/nodes/tubedreamer/tube_dreamer.hpp>
 
 #include "audio_files.hpp"
 #include "slot_cabinets.hpp"
@@ -53,7 +53,15 @@ namespace
                 samples[0] = 0.5f;
                 files_.add(K_FILE, 48000.0, {samples});
                 node_.prepare({48000.0, 64, 1});
-                cabinets_.node_built(5, node_);
+            }
+
+            /// @brief Tells whether the slot holds one response, of the file it was given and with
+            /// the sum of its sound.
+            bool holds_the_file() const
+            {
+                return slot_.cabinet.responses.size() == 1u &&
+                       slot_.cabinet.responses.front().file == K_FILE &&
+                       !slot_.cabinet.responses.front().hash.empty();
             }
 
             SushiDSP::host::InMemoryAudioFiles files_;
@@ -63,56 +71,104 @@ namespace
     };
 } // namespace
 
-TEST_F(Small_SlotCabinets, OnlyACabinetNodeMarksItsSlotAsOneThatHosts)
-{
-    SushiDSP::TubeDreamer pedal;
-    cabinets_.node_built(6, pedal);
-
-    EXPECT_TRUE(cabinets_.hosts(5));
-    EXPECT_FALSE(cabinets_.hosts(6));
-}
-
-TEST_F(Small_SlotCabinets, AnInstalledResponseIsStoredInTheSlot)
+TEST_F(Small_SlotCabinets, AnInstalledRecipeIsStoredInTheSlotAndSounds)
 {
     std::string reason;
 
-    EXPECT_TRUE(cabinets_.install(5, slot_, K_FILE, &node_, reason)) << reason;
+    EXPECT_TRUE(cabinets_.install(5, slot_, SushiDSP::cabinet_of(K_FILE), &node_, reason))
+        << reason;
 
-    EXPECT_EQ(slot_.cabinet_path, K_FILE);
+    EXPECT_TRUE(holds_the_file());
+    EXPECT_TRUE(node_.has_cabinet());
 }
 
-TEST_F(Small_SlotCabinets, WithoutALiveNodeThePathWaitsForTheNextOne)
+TEST_F(Small_SlotCabinets, WithoutALiveNodeTheRecipeWaitsForTheNextOne)
 {
     std::string reason;
 
-    EXPECT_TRUE(cabinets_.install(5, slot_, K_FILE, nullptr, reason)) << reason;
+    EXPECT_TRUE(cabinets_.install(5, slot_, SushiDSP::cabinet_of(K_FILE), nullptr, reason))
+        << reason;
 
-    EXPECT_EQ(slot_.cabinet_path, K_FILE);
+    EXPECT_TRUE(holds_the_file());
 }
 
-TEST_F(Small_SlotCabinets, AFileThatCannotBeReadIsReportedAndTheOldPathStays)
+TEST_F(Small_SlotCabinets, AReadFileBecomesAResponseNamedAfterIt)
 {
     std::string reason;
-    ASSERT_TRUE(cabinets_.install(5, slot_, K_FILE, &node_, reason));
 
-    EXPECT_THROW(cabinets_.install(5, slot_, "memory/none.wav", &node_, reason),
-                 std::runtime_error);
+    const auto response = cabinets_.read(K_FILE, reason);
 
-    EXPECT_EQ(slot_.cabinet_path, K_FILE);
+    ASSERT_TRUE(response.has_value()) << reason;
+    EXPECT_EQ(response->name, "impulse");
+    EXPECT_EQ(response->file, K_FILE);
+    EXPECT_EQ(response->hash.size(), 64u);
 }
 
-TEST_F(Small_SlotCabinets, ARebuiltSlotForgetsAResponseThatIsGone)
+TEST_F(Small_SlotCabinets, AFileThatCannotBeReadIsNoResponseAndTheReasonSaysWhy)
 {
-    slot_.cabinet_path = "memory/none.wav";
+    std::string reason;
+
+    EXPECT_FALSE(cabinets_.read("memory/none.wav", reason).has_value());
+
+    EXPECT_FALSE(reason.empty());
+}
+
+TEST_F(Small_SlotCabinets, ARebuiltSlotKeepsAResponseWhoseFileIsGone)
+{
+    slot_.cabinet = SushiDSP::cabinet_of("memory/none.wav");
 
     cabinets_.restore(5, slot_, node_);
 
-    EXPECT_EQ(slot_.cabinet_path, "");
+    EXPECT_EQ(slot_.cabinet, SushiDSP::cabinet_of("memory/none.wav"));
+    EXPECT_EQ(cabinets_.missing(slot_.cabinet), std::vector<std::size_t>{0});
 }
 
-TEST_F(Small_SlotCabinets, AForgottenSlotHostsNone)
+TEST_F(Small_SlotCabinets, AWrittenCabinetHoldsWhatItSoundsLike)
 {
-    cabinets_.forget(5);
+    SushiDSP::CabinetDesign design = SushiDSP::cabinet_of(K_FILE);
+    design.responses[0].inverted = true;
+    std::string reason;
 
-    EXPECT_FALSE(cabinets_.hosts(5));
+    ASSERT_TRUE(cabinets_.write(design, "memory/out.wav", reason)) << reason;
+
+    const SushiDSP::Take written = files_.read("memory/out.wav");
+    EXPECT_EQ(std::vector<float>(written.channel(0), written.channel(0) + written.frames()),
+              cabinets_.render(design).samples);
+}
+
+TEST_F(Small_SlotCabinets, APackageCarriesTheSoundsItsRecipeNames)
+{
+    std::string reason;
+
+    const auto packaged = cabinets_.pack(SushiDSP::cabinet_of(K_FILE), reason);
+
+    ASSERT_TRUE(packaged.has_value()) << reason;
+    const SushiDSP::CabinetResponse& response = packaged->design.responses[0];
+    EXPECT_EQ(response.file, "impulse.wav");
+    EXPECT_EQ(packaged->sounds.at(response.hash).samples.size(), 64u);
+}
+
+TEST_F(Small_SlotCabinets, ARecipeWithAMissingSoundIsNotPackaged)
+{
+    std::string reason;
+
+    EXPECT_FALSE(cabinets_.pack(SushiDSP::cabinet_of("memory/none.wav"), reason).has_value());
+
+    EXPECT_FALSE(reason.empty());
+}
+
+TEST_F(Small_SlotCabinets, AnUnpackedCabinetSoundsLikeTheOneThatWasPackaged)
+{
+    std::string reason;
+    const auto packaged = cabinets_.pack(SushiDSP::cabinet_of(K_FILE), reason);
+    ASSERT_TRUE(packaged.has_value()) << reason;
+    SushiDSP::host::InMemoryAudioFiles elsewhere;
+    SlotCabinets other(48000.0, elsewhere);
+
+    const auto design = other.unpack(*packaged, reason);
+
+    ASSERT_TRUE(design.has_value()) << reason;
+    EXPECT_TRUE(other.missing(*design).empty());
+    EXPECT_EQ(other.render(*design).samples,
+              cabinets_.render(SushiDSP::cabinet_of(K_FILE)).samples);
 }

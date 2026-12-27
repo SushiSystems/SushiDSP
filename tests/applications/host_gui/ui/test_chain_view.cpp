@@ -38,6 +38,7 @@
 #include "ui/chain_layout.hpp"
 #include "ui/chain_view.hpp"
 #include "ui/gear_drag.hpp"
+#include "ui/gear_fronts.hpp"
 #include "ui/widgets.hpp"
 
 namespace
@@ -83,12 +84,13 @@ namespace
             }
 
             ui::Page page_ = ui::Page::Tuner;
+            ui::GearFronts fronts_;
             TestSupport::InMemoryScreen screen_{
                 [this](const ui::Canvas& canvas)
                 {
                     const float width = ui::lay_out_chain(editor_.topology()).width;
                     ui::draw_chain_view(canvas, {K_TYPES + width, ui::K_CHAIN_HEIGHT}, rig_,
-                                        editor_, page_);
+                                        editor_, fronts_.on(rig_), page_);
                     ui::press_area(canvas, "offer", K_OFFER);
                     ui::offer_gear(canvas, find_gear("sushidsp.dt3", std::nullopt).value());
                 }};
@@ -188,8 +190,7 @@ TEST_F(Small_ChainView, ARefusalIsShownUntilItIsClickedAway)
     ASSERT_NE(editor_.error(), "");
     screen_.show();
 
-    screen_.click(ui::Vec2{0.5f * (K_TYPES + ui::lay_out_chain(editor_.topology()).width),
-                           24.0f});
+    screen_.click(ui::Vec2{0.5f * (K_TYPES + ui::lay_out_chain(editor_.topology()).width), 24.0f});
 
     EXPECT_EQ(editor_.error(), "");
 }

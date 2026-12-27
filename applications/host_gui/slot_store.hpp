@@ -35,6 +35,9 @@
 #include <unordered_map>
 #include <vector>
 
+#include <SushiDSP/nodes/cabinet/cabinet_design.hpp>
+#include <SushiDSP/session/gear_package/gear_design.hpp>
+
 #include "ui/geometry.hpp"
 
 /// @brief Holds a rig's slots, their order and the edges between them. It knows no node and
@@ -49,9 +52,12 @@ class SlotStore
         {
                 std::string descriptor_id;               ///< Holds the product's id.
                 std::map<std::string, float> parameters; ///< Holds each parameter's value.
-                std::string cabinet_path;                ///< Holds the impulse response's file.
-                bool bypassed = false;                   ///< Marks the slot passed by.
-                bool switched_off = false;               ///< Marks the signal cut at the slot.
+                SushiDSP::GearDesign gear; ///< Holds what a person changed, without the knobs.
+                bool plays_stock = false;  ///< Marks the gear heard without what was changed.
+                std::uint64_t gear_revision = 0; ///< Tells one state of the gear from another.
+                SushiDSP::CabinetDesign cabinet; ///< Holds the cabinet's recipe.
+                bool bypassed = false;           ///< Marks the slot passed by.
+                bool switched_off = false;       ///< Marks the signal cut at the slot.
                 std::uint32_t input_channel = 0; ///< Holds the host channel a root slot reads.
         };
 

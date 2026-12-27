@@ -82,4 +82,26 @@ namespace ui
         const float travel = fine ? K_KNOB_FINE_DRAG_PIXELS : K_KNOB_DRAG_PIXELS;
         return std::clamp(normalized - pixels_dy / travel, 0.0f, 1.0f);
     }
+
+    float step_travel(const SushiDSP::ParameterDescriptor& param, bool fine)
+    {
+        const float steps = std::max(1.0f, param.max - param.min);
+        const float coarse =
+            std::clamp(K_KNOB_DRAG_PIXELS / steps, K_LEAST_STEP_PIXELS, K_MOST_STEP_PIXELS);
+        return fine ? coarse * K_KNOB_FINE_DRAG_PIXELS / K_KNOB_DRAG_PIXELS : coarse;
+    }
+
+    float apply_step_drag(const SushiDSP::ParameterDescriptor& param, float position,
+                          float pixels_dy, bool fine)
+    {
+        return std::clamp(position - pixels_dy / step_travel(param, fine), param.min, param.max);
+    }
+
+    int knob_marks(const SushiDSP::ParameterDescriptor& param)
+    {
+        constexpr int K_SWEEP_MARKS = 11;
+        return param.kind == SushiDSP::ParamKind::Choice
+                   ? static_cast<int>(param.max - param.min + 0.5f) + 1
+                   : K_SWEEP_MARKS;
+    }
 } // namespace ui

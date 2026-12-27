@@ -236,8 +236,8 @@ namespace
                  catalogue.find(node_json.at("type").get<std::string>().c_str()) == nullptr);
     }
 
-    /// @brief Reads the slots of a format 2 to 4 preset in the file's order, a slot of an unlisted
-    /// product with the values it was written with.
+    /// @brief Reads the slots of a preset of format 2 or later in the file's order, a slot of an
+    /// unlisted product with the values it was written with.
     void read_slots(const nlohmann::json& document, const SushiDSP::PrepareInfo& info,
                     const SushiDSP::NodeCatalogue& catalogue, RigPlan& plan)
     {
@@ -266,8 +266,8 @@ namespace
         }
     }
 
-    /// @brief Reads the edges of a format 2 to 4 preset: "edges" with their ports, or the nodes'
-    /// "inputs" when the preset has none.
+    /// @brief Reads the edges of a preset of format 2 or later: "edges" with their ports, or the
+    /// nodes' "inputs" when the preset has none.
     std::vector<RigPlan::Edge> edges_from_json(const nlohmann::json& document)
     {
         std::vector<RigPlan::Edge> edges;
@@ -312,8 +312,7 @@ RigPlan read_rig_plan(const nlohmann::json& document, const SushiDSP::PrepareInf
     RigPlan plan;
     if (!document.contains("format"))
     {
-        SD_LOG_INFO(K_HOST_GUI_LOG_CATEGORY,
-                    "the preset names no format; it is read as format 1");
+        SD_LOG_INFO(K_HOST_GUI_LOG_CATEGORY, "the preset names no format; it is read as format 1");
     }
     plan.format = document.value("format", 1);
     if (plan.format > K_PRESET_FORMAT || plan.format < 1)

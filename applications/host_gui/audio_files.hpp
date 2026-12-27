@@ -31,6 +31,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -50,6 +51,17 @@
 
 namespace SushiDSP::host
 {
+    /// @brief Reports whether an extension, its dot included, is a WAV file's.
+    inline bool is_wav(std::string extension)
+    {
+        std::transform(extension.begin(), extension.end(), extension.begin(),
+                       [](unsigned char letter)
+                       {
+                           return static_cast<char>(std::tolower(letter));
+                       });
+        return extension == ".wav";
+    }
+
     /// @brief Port to the audio files of a session: a take is read from one, a recording is
     /// written into one and a deleted lane removes one. DiskAudioFiles is the adapter that touches
     /// the filesystem and InMemoryAudioFiles keeps the files in memory. Not real-time safe: call it
@@ -76,6 +88,10 @@ namespace SushiDSP::host
             /// @param path The file's path.
             virtual bool exists(const std::string& path) const = 0;
 
+            /// @brief Lists the WAV files in a folder and in the folders under it, by path.
+            /// @return The paths; none for a folder that is not there.
+            virtual std::vector<std::string> list(const std::string& folder) const = 0;
+
             /// @brief Deletes a file.
             /// @param path The file's path.
             /// @return Empty when the file is gone, which includes a file that was never there;
@@ -93,14 +109,14 @@ namespace SushiDSP::host
                 return SushiDSP::Take::load(path);
             }
 
-            SushiDSP::AudioFileWriterOpener writer_opener(
-                SushiDSP::WavWriter::Format format) override
+            SushiDSP::AudioFileWriterOpener
+            writer_opener(SushiDSP::WavWriter::Format format) override
             {
                 return [format](const std::string& path, double sample_rate, std::uint32_t channels)
                 {
                     std::error_code ignored;
-                    std::filesystem::create_directories(
-                        std::filesystem::u8path(path).parent_path(), ignored);
+                    std::filesystem::create_directories(std::filesystem::u8path(path).parent_path(),
+                                                        ignored);
                     return std::unique_ptr<SushiDSP::AudioFileWriter>(
                         new SushiDSP::WavWriter(path, sample_rate, channels, format));
                 };
@@ -110,6 +126,24 @@ namespace SushiDSP::host
             {
                 std::error_code code;
                 return std::filesystem::exists(std::filesystem::u8path(path), code);
+            }
+
+            std::vector<std::string> list(const std::string& folder) const override
+            {
+                std::vector<std::string> paths;
+                std::error_code code;
+                std::filesystem::recursive_directory_iterator entry(
+                    std::filesystem::u8path(folder),
+                    std::filesystem::directory_options::skip_permission_denied, code);
+                for (; !code && entry != std::filesystem::end(entry); entry.increment(code))
+                {
+                    if (is_wav(entry->path().extension().u8string()))
+                    {
+                        paths.push_back(entry->path().generic_u8string());
+                    }
+                }
+                std::sort(paths.begin(), paths.end());
+                return paths;
             }
 
             std::string remove(const std::string& path) override
@@ -175,6 +209,23 @@ namespace SushiDSP::host
                 return store_.recording(path) != nullptr || unreadable_.count(path) != 0u;
             }
 
+            std::vector<std::string> list(const std::string& folder) const override
+            {
+                std::vector<std::string> paths = store_.paths();
+                paths.insert(paths.end(), unreadable_.begin(), unreadable_.end());
+                const std::string inside = folder + "/";
+                paths.erase(std::remove_if(paths.begin(), paths.end(),
+                                           [&inside](const std::string& path)
+                                           {
+                                               return path.compare(0, inside.size(), inside) != 0 ||
+                                                      path.size() < 4 ||
+                                                      !is_wav(path.substr(path.size() - 4));
+                                           }),
+                            paths.end());
+                std::sort(paths.begin(), paths.end());
+                return paths;
+            }
+
             /// @brief Returns what a recorder or an add() put at a path.
             /// @param path The file's path.
             /// @return The recording, or nullptr when no file was written there.
@@ -204,8 +255,8 @@ namespace SushiDSP::host
                 return take;
             }
 
-            SushiDSP::AudioFileWriterOpener writer_opener(
-                SushiDSP::WavWriter::Format format) override
+            SushiDSP::AudioFileWriterOpener
+            writer_opener(SushiDSP::WavWriter::Format format) override
             {
                 const SushiDSP::AudioFileWriterOpener open_in_store = store_.opener();
                 return [this, format, open_in_store](const std::string& path, double sample_rate,

@@ -45,9 +45,9 @@ namespace ui
                          std::vector<std::string> drivers, SushiDSP::host::TextFiles& files)
         : engine_(engine), settings_(std::move(drivers), folders.settings, files),
           caretaker_(folders, files), editor_(folders.cabinet), library_(folders.presets, disk_),
-          rig_view_(folders.responses), tracks_(folders.imports), project_files_(folders.projects)
+          shelf_(folders.addons, files, disk_), rig_view_(folders.responses),
+          tracks_(folders.imports), project_files_(folders.projects)
     {
-
     }
 
     void Workspace::connect(const DeviceChoice& device)
@@ -117,12 +117,21 @@ namespace ui
                 page_};
     }
 
-    void Workspace::take_files(const TracksDesks& desks,
-                               const std::vector<SushiDSP::host::FileDrop>& drops)
+    RigView::Surroundings Workspace::surroundings_of(RigController& rig, bool& muted)
     {
+        return {editor_, editor_, editor_, rig, rig, rig, shelf_, notice_, tuner_, muted, page_};
+    }
+
+    void Workspace::take_files(Session& session, const std::vector<SushiDSP::host::FileDrop>& drops)
+    {
+        const TracksDesks desks = tracks_of(session);
+        bool muted = engine_.muted();
         for (const SushiDSP::host::FileDrop& drop : drops)
         {
-            notice_.say(tracks_.take_file(desks, drop, page_ == Page::Tracks),
+            const std::optional<std::string> answer =
+                rig_view_.take_file(surroundings_of(session.selected_rig(), muted), drop.path);
+            notice_.say(answer.has_value() ? *answer
+                                           : tracks_.take_file(desks, drop, page_ == Page::Tracks),
                         Notice::Tone::Refused);
         }
         notice_.say(tracks_.take_imports(desks.lanes), Notice::Tone::Refused);
@@ -142,7 +151,7 @@ namespace ui
     {
         follow_rig(session);
         notice_.say(caretaker_.poll(ImGui::GetTime()), Notice::Tone::Refused);
-        take_files(tracks_of(session), drops);
+        take_files(session, drops);
         work_keys(tracks_of(session));
         tuner_.update(
             [this](std::vector<float>& samples)
@@ -193,16 +202,15 @@ namespace ui
             RigController& rig = session.selected_rig();
             bool muted = engine_.muted();
             rig_view_.draw(canvas.moved({middle.x, middle.y}), {middle.w, middle.h},
-                           {editor_, editor_, editor_, rig, rig, tuner_, muted, page_});
+                           surroundings_of(rig, muted));
             engine_.set_muted(muted);
         }
-        bottom_bar_.draw(canvas.moved({0.0f, middle.y + middle.h}), middle.w,
-                         {engine_, desks.tracks, desks.tape, desks.takes, controls_, tuner_,
-                          notice_, page_});
+        bottom_bar_.draw(
+            canvas.moved({0.0f, middle.y + middle.h}), middle.w,
+            {engine_, desks.tracks, desks.tape, desks.takes, controls_, tuner_, notice_, page_});
     }
 
-    void Workspace::draw(Vec2 size, float scale,
-                         const std::vector<SushiDSP::host::FileDrop>& drops)
+    void Workspace::draw(Vec2 size, float scale, const std::vector<SushiDSP::host::FileDrop>& drops)
     {
         if (const std::optional<DeviceChoice> device = settings_.take_first_device())
         {

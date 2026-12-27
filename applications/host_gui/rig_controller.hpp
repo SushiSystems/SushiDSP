@@ -41,7 +41,8 @@
 #include <SushiDSP/nodes/room/room_arrangement.hpp>
 #include <SushiDSP/nodes/room/room_host.hpp>
 
-#include "cabinet_responses.hpp"
+#include "cabinet_desk.hpp"
+#include "gear_desk.hpp"
 #include "rig_persistence.hpp"
 #include "slot_graph.hpp"
 #include "slot_settings.hpp"
@@ -50,7 +51,7 @@
 /// forwards to whichever of the two owns the call. It knows no timeline. GUI thread only.
 /// A slot is named by a SlotId, stable across every edit, and unrelated to the SushiDSP::NodeHandle
 /// RigGraph::add_node() assigns fresh on each rebuild.
-class RigController : public SlotSettings, public CabinetResponses
+class RigController : public SlotSettings, public CabinetDesk, public GearDesk
 {
     public:
         /// @brief The slot identity type, owned by ui::Geometry so the layout layer can name it
@@ -64,17 +65,16 @@ class RigController : public SlotSettings, public CabinetResponses
         using ClockSource = SlotGraph::ClockSource;
 
         /// @brief Builds an empty rig.
-        /// @param info The sample rate, block size and channel count the rig is prepared at.
         /// @param clock Returns the present time for the room publish interval; empty reads the
         /// steady clock.
-        /// @param catalogue Resolves each slot's descriptor id and builds its node.
-        /// @param files Reads the cabinets' impulse responses.
-        /// @param hrtf_files Reads the HRTF asset; it, the files and the catalogue outlive the rig.
+        /// @param programs Loads the code people put into gear.
+        /// @pre The catalogue, the files and the loader outlive the rig.
         explicit RigController(
             const SushiDSP::PrepareInfo& info, ClockSource clock = {},
             const SushiDSP::NodeCatalogue& catalogue = SushiDSP::registry_node_catalogue(),
             SushiDSP::host::AudioFiles& files = SushiDSP::host::disk_audio_files(),
-            SushiDSP::host::HrtfFiles& hrtf_files = SushiDSP::host::disk_hrtf_files());
+            SushiDSP::host::HrtfFiles& hrtf_files = SushiDSP::host::disk_hrtf_files(),
+            SushiDSP::ProgramLoader& programs = SushiDSP::program_runtime());
 
         /// @brief Adds a new, unconnected slot and republishes.
         /// @param descriptor_id The NodeDescriptor id to construct.
@@ -110,7 +110,7 @@ class RigController : public SlotSettings, public CabinetResponses
         void publish();
 
         /// @brief Marks a slot bypassed or active and republishes. A bypassed slot keeps its
-        /// parameters, its cabinet path and its edges; the published graph simply leaves it out and
+        /// parameters, its cabinet and its edges; the published graph simply leaves it out and
         /// connects its upstream neighbours straight to its downstream neighbours.
         /// @param slot The slot; a slot that is not live is ignored.
         /// @param bypassed True to bypass.
@@ -151,20 +151,36 @@ class RigController : public SlotSettings, public CabinetResponses
         /// @brief Reads the stored value for a parameter on `slot`.
         float get_parameter(SlotId slot, const char* param_id) const override;
 
-        /// @brief Installs a cabinet impulse response on the amplifier at `slot`, loading it at the
-        /// prepared sample rate and remembering the path so a rebuild or a preset reproduces it. A
-        /// bypassed slot keeps the path and takes the cabinet on the publish that brings it back.
-        /// @param slot The slot to install the cabinet on.
-        /// @param path The impulse-response file.
-        /// @return True when the node took the impulse response, or the bypassed slot stored it.
-        /// @throws std::runtime_error if the file cannot be opened or parsed.
-        bool set_cabinet(SlotId slot, const std::string& path);
+        SushiDSP::GearDesign gear_design(SlotId slot) const override;
+        bool set_gear_design(SlotId slot, const SushiDSP::GearDesign& design,
+                             std::string& reason_out) override;
+        std::uint64_t gear_revision(SlotId slot) const override;
+        std::string refusal_of(const SushiDSP::GearDesign& design) const override;
+        std::optional<GearInside> gear_inside(SlotId slot) const override;
+        bool has_stopped_program(SlotId slot) override;
+        bool plays_stock(SlotId slot) const override;
+        void set_plays_stock(SlotId slot, bool stock) override;
+        std::optional<SushiDSP::BakeReport> check_gear(SlotId slot,
+                                                       std::string& reason_out) const override;
 
-        /// @brief Installs a cabinet as the two-argument form does and says why it did not.
-        /// @param reason_out Receives the reason when the result is false.
-        /// @return True when the node took the impulse response, or the bypassed slot stored it.
-        /// @throws std::runtime_error if the file cannot be opened or parsed.
-        bool set_cabinet(SlotId slot, const std::string& path, std::string& reason_out) override;
+        SushiDSP::CabinetDesign cabinet_design(SlotId slot) const override;
+        bool set_cabinet_design(SlotId slot, const SushiDSP::CabinetDesign& design,
+                                std::string& reason_out) override;
+        std::optional<SushiDSP::CabinetResponse> read_response(const std::string& path,
+                                                               std::string& reason_out) override;
+        std::vector<std::size_t> missing_responses(const SushiDSP::CabinetDesign& design) override;
+        SushiDSP::Ir render_design(const SushiDSP::CabinetDesign& design) override;
+        SushiDSP::CabinetDesign align_design(const SushiDSP::CabinetDesign& design) override;
+        bool export_design(const SushiDSP::CabinetDesign& design, const std::string& path,
+                           std::string& reason_out) override;
+        std::optional<SushiDSP::PackagedCabinet> pack_design(const SushiDSP::CabinetDesign& design,
+                                                             std::string& reason_out) override;
+        std::optional<SushiDSP::CabinetDesign>
+        unpack_design(const SushiDSP::PackagedCabinet& cabinet, std::string& reason_out) override;
+
+        /// @brief Names the folder an impulse response is looked for in, by what it holds, when its
+        /// file is not where a preset says.
+        void set_response_library(const std::string& folder);
 
         /// @brief Reclaims retired graphs and the retired cabinets of every live node that hosts
         /// one. Control thread only; call once per GUI frame.
@@ -185,9 +201,6 @@ class RigController : public SlotSettings, public CabinetResponses
         /// @brief A slot's NodeDescriptor id.
         /// @return The id, or "" if slot is not live.
         std::string descriptor_id(SlotId slot) const override;
-
-        /// @brief A slot's cabinet impulse response path, or "" if it has none or hosts no cabinet.
-        std::string cabinet_path(SlotId slot) const override;
 
         /// @brief Bounds how many scenes a second one slot's room takes; a drag inside 1 / K_ROOM_PUBLISH_HZ
         /// of the last publish keeps the newest scene for reclaim() to publish.
@@ -228,7 +241,7 @@ class RigController : public SlotSettings, public CabinetResponses
         std::size_t room_publishes(SlotId slot) const;
 
         /// @brief Reads an HRTF asset at the prepared sample rate and installs it into every room
-        /// the rig holds now or builds later; the way cabinet_path() survives a rebuild. A file that
+        /// the rig holds now or builds later; the way a cabinet survives a rebuild. A file that
         /// will not load leaves every room on its spherical-head fallback. Control thread.
         /// @param error_out Receives the loader's reason on failure; "" otherwise.
         /// @return True when the set is in place.
@@ -265,7 +278,7 @@ class RigController : public SlotSettings, public CabinetResponses
         std::optional<SlotSnapshot> snapshot(SlotId slot) const;
 
         /// @brief Re-adds a slot from a snapshot, unconnected, restoring its parameters over the
-        /// seeded defaults, its cabinet path, its bypass and off flags and its room scene, applying
+        /// seeded defaults, its cabinet, its bypass and off flags and its room scene, applying
         /// them on the publish that builds the node - the way load_rig_from_json() does.
         /// @param snapshot The captured slot state.
         /// @param publish_now Pass false to batch this with other structural edits; call publish()
