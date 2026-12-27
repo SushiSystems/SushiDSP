@@ -645,6 +645,8 @@ add_executable(sushidsp_tests
     nodes/mark5k/test_mark5k/test_profile.cpp
     nodes/rektifier/test_rektifier/test_behaviour.cpp
     nodes/rektifier/test_rektifier/test_profile.cpp
+    nodes/triple_krown/test_triple_krown/test_behaviour.cpp
+    nodes/triple_krown/test_triple_krown/test_profile.cpp
 
     # --- Regression ---
     nodes/dt3/test_dt3_delay/test_output.cpp
@@ -656,6 +658,7 @@ add_executable(sushidsp_tests
     nodes/jmc90/test_jmc90/test_output.cpp
     nodes/mark5k/test_mark5k/test_output.cpp
     nodes/rektifier/test_rektifier/test_output.cpp
+    nodes/triple_krown/test_triple_krown/test_output.cpp
     foundation/circuits/stages/test_triode_stage/test_output.cpp
     foundation/circuits/stages/test_pentode_stage/test_output.cpp
 )
@@ -682,6 +685,7 @@ target_link_libraries(sushidsp_tests PRIVATE
     SushiDSP::jmc90
     SushiDSP::mark5k
     SushiDSP::rektifier
+    SushiDSP::triple_krown
     SushiDSP::dt3
     SushiDSP::program_eq
     SushiDSP::fet_limiter
@@ -881,6 +885,8 @@ set_source_files_properties(nodes/mark5k/test_mark5k/test_output.cpp PROPERTIES 
     "SUSHIDSP_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/nodes/mark5k/goldens/mark5k\"")
 set_source_files_properties(nodes/rektifier/test_rektifier/test_output.cpp PROPERTIES COMPILE_DEFINITIONS
     "SUSHIDSP_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/nodes/rektifier/goldens/rektifier\"")
+set_source_files_properties(nodes/triple_krown/test_triple_krown/test_output.cpp PROPERTIES COMPILE_DEFINITIONS
+    "SUSHIDSP_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/nodes/triple_krown/goldens/triple_krown\"")
 set_source_files_properties(nodes/amp5051/test_amp5051/test_output.cpp PROPERTIES COMPILE_DEFINITIONS
     "SUSHIDSP_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/nodes/amp5051/goldens/amp5051\"")
 set_source_files_properties(nodes/tubedreamer/test_tube_dreamer/test_output.cpp PROPERTIES COMPILE_DEFINITIONS
@@ -954,6 +960,7 @@ add_executable(sushidsp_bench
     nodes/jmc90/benchmark_jmc90.cpp
     nodes/mark5k/benchmark_mark5k.cpp
     nodes/rektifier/benchmark_rektifier.cpp
+    nodes/triple_krown/benchmark_triple_krown.cpp
     nodes/room/benchmark_band_response_fit.cpp
     nodes/room/benchmark_binaural_decoder.cpp
     nodes/room/benchmark_early_reflection_renderer.cpp
@@ -975,6 +982,7 @@ target_link_libraries(sushidsp_bench PRIVATE
     SushiDSP::jmc90
     SushiDSP::mark5k
     SushiDSP::rektifier
+    SushiDSP::triple_krown
     SushiDSP::capture
     SushiDSP::dt3
     SushiDSP::room

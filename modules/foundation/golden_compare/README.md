@@ -53,6 +53,7 @@ rule: `golden_file.hpp`. Tolerance: RMS residual <= -80 dB.
 | amp5051_rhythm_48k, amp5051_rhythm_crunch_48k | SUSHIDSP phase 18, 2026-12-26 | first pin; the 5051's rhythm channel, and with Crunch and Bright on |
 | mark5k_clean_48k, mark5k_crunch_48k, mark5k_mark_two_48k/96k, mark5k_extreme_48k | SUSHIDSP phase 18, 2026-12-26 | first pin; one mode of each Mark VK channel and the third channel's Extreme |
 | dual_rektifier_clean_48k, dual_rektifier_vintage_48k, dual_rektifier_modern_48k/96k, triple_rektifier_modern_48k | SUSHIDSP phase 18, 2026-12-26 | first pin; the Dual Rektifier's channels and the Triple's third |
+| triple_krown_clean_48k, triple_krown_lo_48k, triple_krown_hi_48k/96k | SUSHIDSP phase 18, 2026-12-26 | first pin; the Triple Krown's channels |
 | jmc90_a_48k, jmc90_b_48k/96k | SUSHIDSP phase 18, 2026-12-26 | first pin; the JMC 90's channels |
 | hv4_ch1_48k, hv4_ch2_48k, hv4_ch4_48k | SUSHIDSP phase 18, 2026-12-26 | first pin; the HV-4's channels 1, 2 and 4 |
 

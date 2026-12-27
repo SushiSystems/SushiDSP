@@ -19,6 +19,7 @@
 - 2026-12-26 — circuits: Cut the time of the tube stages by reading softplus from a table: the HV-4 from 4.19 to 2.82 us a sample, the JMC 80 from 2.64 to 2.01 (`models/tabulated_soft_transition.hpp`).
 - 2026-12-26 — math: Cut the state update of `DkCircuit` by holding its matrices by columns: the Mark IIK from 5.85 to 5.28 us a sample (`dk_circuit.hpp`).
 - 2026-12-26 — tests: Fixed `sd bench` judging no checks file, as the build did not name the tests folder (`tests/CMakeLists.txt`).
+- 2026-12-26 — nodes: Added the Triple Krown with its three channels, an approximation (`modules/nodes/triple_krown`).
 - 2026-12-26 — nodes: Added the JMC 90 with its channels A and B (`modules/nodes/jmc90`).
 - 2026-12-26 — nodes: Added the Mark VK with its three channels and nine modes (`modules/nodes/mark5k`).
 - 2026-12-26 — nodes: Added the Dual Rektifier and the Triple Rektifier with their three channels and eight modes (`modules/nodes/rektifier`).

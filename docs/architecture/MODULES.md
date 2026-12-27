@@ -46,6 +46,7 @@ No product links a module marked for tests or benchmarks.
 | [`mark2k`](../../modules/nodes/mark2k/README.md) | `sushidsp.mark2k` | Mark IIK, Rhythm and Lead |
 | [`mark5k`](../../modules/nodes/mark5k/README.md) | `sushidsp.mark5k` | Mark VK, three channels of three modes |
 | [`rektifier`](../../modules/nodes/rektifier/README.md) | `sushidsp.dual_rektifier`, `sushidsp.triple_rektifier` | Dual and Triple Rektifier, three channels and eight modes |
+| [`triple_krown`](../../modules/nodes/triple_krown/README.md) | `sushidsp.triple_krown` | Triple Krown, three channels, an approximation |
 | [`amp5051`](../../modules/nodes/amp5051/README.md) | `sushidsp.amp5051` | 5051, Rhythm and Lead |
 | [`microphone`](../../modules/nodes/microphone/README.md) | `sushidsp.microphone` | A microphone as a rig element: pattern, proximity, polarity and the room flag |
 | [`room`](../../modules/nodes/room/README.md) | `sushidsp.room` | One room holding up to three cabinets, a listener and up to eight microphones |
