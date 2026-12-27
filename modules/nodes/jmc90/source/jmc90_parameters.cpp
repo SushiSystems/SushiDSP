@@ -1,0 +1,65 @@
+/**************************************************************************/
+/* jmc90_parameters.cpp                                                   */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiDSP                                */
+/*                https://github.com/SushiSystems/SushiDSP                */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file jmc90_parameters.cpp
+ * @brief Implements the JMC 90's descriptor rows.
+ * @author Mustafa Garip & Sushi Systems
+ */
+
+#include "jmc90_parameters.hpp"
+
+namespace SushiDSP::Jmc90Parts
+{
+    namespace
+    {
+        constexpr const char* K_CHANNEL_NAMES[] = {"A", "B"};
+        constexpr const char* K_POWER_NAMES[] = {"High", "Low"};
+
+        /// @brief Returns the row of one rotary control.
+        constexpr ParameterDescriptor knob(const char* id, const char* label)
+        {
+            return {id, label, 0.0f, 1.0f, 0.5f, ParamKind::Linear, ""};
+        }
+    } // namespace
+
+    const std::array<ParameterDescriptor, Control::K_COUNT>& descriptors()
+    {
+        // Row order is a contract; rows are only appended.
+        static constexpr std::array<ParameterDescriptor, Control::K_COUNT> K_ROWS{{
+            {"channel", "Channel", 0.0f, 1.0f, 1.0f, ParamKind::Choice, "", K_CHANNEL_NAMES},
+            knob("preamp_volume", "Preamp Volume"),
+            knob("gain", "Gain"),
+            knob("treble", "Treble"),
+            knob("middle", "Middle"),
+            knob("bass", "Bass"),
+            knob("presence", "Presence"),
+            knob("master_a", "Master A"),
+            knob("master_b", "Master B"),
+            {"power", "Power", 0.0f, 1.0f, 0.0f, ParamKind::Choice, "", K_POWER_NAMES},
+            {"input_trim", "Input Trim", -24.0f, 24.0f, 0.0f, ParamKind::Decibel, "dB"},
+            {"output", "Output", -60.0f, 12.0f, 0.0f, ParamKind::Decibel, "dB"},
+        }};
+        return K_ROWS;
+    }
+} // namespace SushiDSP::Jmc90Parts

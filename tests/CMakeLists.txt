@@ -639,6 +639,8 @@ add_executable(sushidsp_tests
     foundation/core/test_chained_amplifier_node.cpp
     nodes/hv4/test_hv4/test_channels.cpp
     nodes/jmc80/test_jmc80/test_inputs.cpp
+    nodes/jmc90/test_jmc90/test_behaviour.cpp
+    nodes/jmc90/test_jmc90/test_profile.cpp
 
     # --- Regression ---
     nodes/dt3/test_dt3_delay/test_output.cpp
@@ -647,6 +649,7 @@ add_executable(sushidsp_tests
     nodes/amp5051/test_amp5051/test_output.cpp
     nodes/hv4/test_hv4/test_output.cpp
     nodes/mark2k/test_mark2k/test_output.cpp
+    nodes/jmc90/test_jmc90/test_output.cpp
     foundation/circuits/stages/test_triode_stage/test_output.cpp
     foundation/circuits/stages/test_pentode_stage/test_output.cpp
 )
@@ -670,6 +673,7 @@ target_link_libraries(sushidsp_tests PRIVATE
     SushiDSP::amp5051
     SushiDSP::hv4
     SushiDSP::mark2k
+    SushiDSP::jmc90
     SushiDSP::dt3
     SushiDSP::program_eq
     SushiDSP::fet_limiter
@@ -863,6 +867,8 @@ set_source_files_properties(nodes/jmc80/test_jmc80/test_output.cpp PROPERTIES CO
     "SUSHIDSP_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/nodes/jmc80/goldens/jmc80\"")
 set_source_files_properties(nodes/mark2k/test_mark2k/test_output.cpp PROPERTIES COMPILE_DEFINITIONS
     "SUSHIDSP_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/nodes/mark2k/goldens/mark2k\"")
+set_source_files_properties(nodes/jmc90/test_jmc90/test_output.cpp PROPERTIES COMPILE_DEFINITIONS
+    "SUSHIDSP_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/nodes/jmc90/goldens/jmc90\"")
 set_source_files_properties(nodes/amp5051/test_amp5051/test_output.cpp PROPERTIES COMPILE_DEFINITIONS
     "SUSHIDSP_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/nodes/amp5051/goldens/amp5051\"")
 set_source_files_properties(nodes/tubedreamer/test_tube_dreamer/test_output.cpp PROPERTIES COMPILE_DEFINITIONS
@@ -933,6 +939,7 @@ add_executable(sushidsp_bench
     nodes/jmc80/benchmark_jmc80.cpp
     nodes/mark2k/benchmark_mark2k.cpp
     nodes/amp5051/benchmark_amp5051.cpp
+    nodes/jmc90/benchmark_jmc90.cpp
     nodes/room/benchmark_band_response_fit.cpp
     nodes/room/benchmark_binaural_decoder.cpp
     nodes/room/benchmark_early_reflection_renderer.cpp
@@ -951,6 +958,7 @@ target_link_libraries(sushidsp_bench PRIVATE
     SushiDSP::mark2k
     SushiDSP::amp5051
     SushiDSP::hv4
+    SushiDSP::jmc90
     SushiDSP::capture
     SushiDSP::dt3
     SushiDSP::room
