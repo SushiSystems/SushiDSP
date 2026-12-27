@@ -43,7 +43,7 @@
 #include <SushiDSP/foundation/core/calibration.hpp>
 #include <SushiDSP/foundation/core/audio_node.hpp>
 #include <SushiDSP/foundation/math/resampler.hpp>
-#include <SushiDSP/nodes/tubedreamer/diode_pair_port_adapters.hpp>
+#include <SushiDSP/nodes/tubedreamer/stiff_diode_pair_port.hpp>
 #include <SushiDSP/nodes/tubedreamer/tube_dreamer_circuits.hpp>
 
 #include <SushiDSP/foundation/circuit_blocks/dk_block_node.hpp>
@@ -76,34 +76,23 @@ namespace
     /// Specified: docs/design/SUSHIDSP/DSP_MATH_LIBRARY.md, 0.01 %.
     constexpr double K_MAX_NON_CONVERGED_PERCENT = 0.01;
 
-    /// @brief The same share for the antialiased port. Characterized: 0.0105 % measured against
-    /// 0.0054 % for the plain port (README), so about twice the plain bound.
-    constexpr double K_ADAA_MAX_NON_CONVERGED_PERCENT = 0.02;
-
-    /// @brief The null residual, in dB, the plain port must reach against the LTspice transient.
+    /// @brief The null residual, in dB, the block must reach against the LTspice transient.
     /// Characterized: a regression floor at the measured figure.
-    constexpr double K_PLAIN_TRANSIENT_NULL_BOUND_DB = -60.0;
+    constexpr double K_TRANSIENT_NULL_BOUND_DB = -60.0;
 
-    /// @brief The null residual, in dB, the antialiased port must reach against the LTspice transient.
-    /// Characterized: a regression floor, not an acceptance (README).
-    constexpr double K_ADAA_TRANSIENT_NULL_BOUND_DB = -28.0;
-
-    /// @brief The null residual, in dB, either port must reach against the reference decimated to
+    /// @brief The null residual, in dB, the block must reach against the reference decimated to
     /// the shipping run rate. Characterized: a regression floor (README).
     constexpr double K_RUN_RATE_NULL_BOUND_DB = -20.0;
 
-    /// @brief The null residual, in dB, the plain port reached against the block's own model
+    /// @brief The null residual, in dB, the block reached against its own model
     /// stepped at 1.92 MHz. Characterized: a regression floor, measured before the reference
     /// became the independent solve (README); it is the base of the bound the test derives.
-    constexpr double K_CONVERGED_PLAIN_NULL_FLOOR_DB = -15.0;
-
-    /// @brief The same floor for the antialiased port. Characterized (README).
-    constexpr double K_CONVERGED_ADAA_NULL_FLOOR_DB = -4.0;
+    constexpr double K_CONVERGED_NULL_FLOOR_DB = -15.0;
 
     /// @brief Solver steps per frame of the 1.92 MHz grid in the independent solve.
     constexpr std::size_t K_REFERENCE_SUBSTEPS = 8;
 
-    /// @brief How far, relative to the signal, the converged-model floors may move when the
+    /// @brief How far, relative to the signal, the converged-model floor may move when the
     /// reference is the independent solve. Derived, not measured: the block's trapezoidal rule at
     /// 1.92 MHz stands (w*h)^2 / 12 = 0.0329 from the true solution at the 192 kHz band edge, the
     /// BDF2 solve at eight substeps (w*h)^2 / 3 = 0.0021, and the triangle inequality adds them to
@@ -115,31 +104,6 @@ namespace
     /// 6e-6, and the bin has no leakage over whole cycles; 3.6e-5 is 3.1e-4 dB, and the bound is
     /// three times that (README).
     constexpr double K_REFERENCE_CLOSED_FORM_TOLERANCE_DB = 0.001;
-
-    /// @brief The relative bound on the second branch being the first reversed, in the diode pair
-    /// port's voltage. Characterized: the last-bit difference the solver leaves.
-    constexpr double K_VOLTAGE_ASYMMETRY_BOUND = 1.0e-12;
-
-    /// @brief The relative and absolute bounds on the antiderivative quotient against the pair
-    /// current. Characterized: the central difference with a 1e-6 V step.
-    constexpr double K_ANTIDERIVATIVE_RELATIVE_BOUND = 1.0e-6;
-    constexpr double K_ANTIDERIVATIVE_ABSOLUTE_BOUND = 1.0e-15;
-
-    /// @brief How far below the plain port, in dB, the antialiased port must sink the folded harmonic.
-    /// Characterized (README).
-    constexpr double K_ADAA_FOLD_IMPROVEMENT_DB = 15.0;
-
-    /// @brief The level, in dB below the fundamental, the antialiased port must sink the folded
-    /// harmonic to. Characterized (README).
-    constexpr double K_ADAA_FOLD_FLOOR_DB = -50.0;
-
-    /// @brief The relative bound on a port with no history stamping the endpoint current.
-    /// Characterized: double rounding of the pair current.
-    constexpr double K_ENDPOINT_RELATIVE_BOUND = 1.0e-12;
-
-    /// @brief The relative shift the interval average must move the current by once there is history.
-    /// Characterized (README).
-    constexpr double K_HISTORY_SHIFT_RELATIVE_BOUND = 1.0e-6;
 
     /// @brief The closed-form small-signal response of the clip stage (phase 7 step 3 plan).
     ///
@@ -197,7 +161,7 @@ namespace
         return run;
     }
 
-    /// @brief Measures the small-signal gain of the plain port at one drive and frequency, in dB.
+    /// @brief Measures the small-signal gain of the clip block at one drive and frequency, in dB.
     ///
     /// Driven at 1e-4 V the diodes stay on their zero-bias conductance, the regime the closed form
     /// describes.
@@ -270,14 +234,9 @@ namespace
             std::uint64_t nan_fallbacks = 0;
     };
 
-    /// @brief Drives the convergence stimulus through one port and reports the miss share.
-    ///
-    /// Templated because the plain and the antialiased port have to be held to the same number:
-    /// antialiasing leaves the Newton residual alone by construction, so a port that changed the
-    /// convergence behaviour would be a port that changed the physics.
-    /// @tparam Port The nonlinear port type.
+    /// @brief Drives the convergence stimulus through the clip block and reports the miss share.
     /// @return The run: the percentage of samples whose Newton iteration did not converge.
-    template <typename Port> ConvergenceRun measure_clip_convergence()
+    ConvergenceRun measure_clip_convergence()
     {
         constexpr double K_RUN_RATE = 384000.0;
 
@@ -286,7 +245,7 @@ namespace
         const std::size_t pot = build_clip_block(netlist);
 
         ClipCircuit circuit;
-        Port port;
+        DiodePairPort port;
         run.prepared = circuit.prepare(netlist, K_RUN_RATE);
         circuit.set_potentiometer(pot, drive_to_position(1.0));
         circuit.update_matrices_if_dirty();
@@ -349,14 +308,12 @@ namespace
         return rows;
     }
 
-    /// @brief Nulls the clip block against td_clip's LTspice transient through one port.
-    /// @tparam Port The nonlinear port type.
+    /// @brief Nulls the clip block against td_clip's LTspice transient.
     /// @param reference The stepped transient reference.
     /// @param setting The setting index.
     /// @return The better, in dB, of the residual against the reference and against the
     /// half-sample-delayed reference; 0 dB when the block does not prepare or the setting has no rows.
     /// @see tests/nodes/tubedreamer/test_tube_dreamer_circuits/README.md
-    template <typename Port>
     double clip_transient_null_residual_db(const SushiDSP::measure::Transient& reference, std::size_t setting)
     {
         const SettingRows rows = extract_setting_rows(reference, setting);
@@ -368,7 +325,7 @@ namespace
         ClipNetlist netlist;
         const std::size_t pot = build_clip_block(netlist);
         ClipCircuit circuit;
-        Port port;
+        DiodePairPort port;
         if (!circuit.prepare(netlist, reference.sample_rate))
         {
             return 0.0;
@@ -426,122 +383,6 @@ namespace
         }
         return 2.0 * std::sqrt(real * real + imaginary * imaginary) /
                static_cast<double>(signal.size());
-    }
-
-    /// @brief Renders a bin-exact sine through the clip block at the shipping run rate.
-    /// @tparam Port The nonlinear port type.
-    /// @param tone_hz Stimulus frequency in hertz.
-    /// @param amplitude_volts Stimulus peak in volts.
-    /// @param output Receives the analysis frame; its size is the transform length.
-    /// @return Whether the block prepared.
-    template <typename Port>
-    bool render_clip_tone(double tone_hz, double amplitude_volts, std::vector<double>& output)
-    {
-        constexpr double K_RUN_RATE = 192000.0;
-
-        ClipNetlist netlist;
-        const std::size_t pot = build_clip_block(netlist);
-        ClipCircuit circuit;
-        Port port;
-        if (!circuit.prepare(netlist, K_RUN_RATE))
-        {
-            return false;
-        }
-        circuit.set_potentiometer(pot, drive_to_position(1.0));
-        circuit.update_matrices_if_dirty();
-
-        const double omega = 2.0 * K_PI * tone_hz / K_RUN_RATE;
-        const std::size_t settle = 65536;
-        std::array<double, 1> solved{};
-        for (std::size_t index = 0; index < settle; ++index)
-        {
-            const double ramp = static_cast<double>(index) / static_cast<double>(settle);
-            circuit.process_sample(
-                port, {amplitude_volts * ramp * std::sin(omega * static_cast<double>(index))},
-                solved);
-        }
-        for (std::size_t index = 0; index < output.size(); ++index)
-        {
-            circuit.process_sample(
-                port, {amplitude_volts * std::sin(omega * static_cast<double>(index + settle))},
-                solved);
-            output[index] = solved[0];
-        }
-        return true;
-    }
-
-    /// @brief Returns how far below its fundamental the folded harmonic sits in a rendered tone, in dB.
-    double folded_harmonic_db(const std::vector<double>& tone)
-    {
-        constexpr std::size_t K_FUNDAMENTAL_BIN = 1280; // 15 kHz
-        constexpr std::size_t K_FOLD_BIN = 256;         // 3 kHz
-        return 20.0 * std::log10(magnitude_at_bin(tone, K_FOLD_BIN) / magnitude_at_bin(tone, K_FUNDAMENTAL_BIN));
-    }
-
-    /// @brief Runs the recording port through a 1 kHz, 0.5 V sine at the shipping run rate.
-    RecordingDiodePairPort run_recording_port()
-    {
-        constexpr double K_RUN_RATE = 192000.0;
-
-        ClipNetlist netlist;
-        const std::size_t pot = build_clip_block(netlist);
-        ClipCircuit circuit;
-        RecordingDiodePairPort port;
-        static_cast<void>(circuit.prepare(netlist, K_RUN_RATE));
-        circuit.set_potentiometer(pot, drive_to_position(1.0));
-        circuit.update_matrices_if_dirty();
-
-        std::array<double, 1> solved{};
-        for (std::size_t index = 0; index < 4096; ++index)
-        {
-            const double seconds = static_cast<double>(index) / K_RUN_RATE;
-            circuit.process_sample(port, {0.5 * std::sin(2.0 * K_PI * 1000.0 * seconds)}, solved);
-        }
-        return port;
-    }
-
-    /// @brief Returns the port impedance the recording port sees at a 0.5 V input.
-    double probe_port_impedance()
-    {
-        ClipNetlist netlist;
-        const std::size_t pot = build_clip_block(netlist);
-        ClipCircuit circuit;
-        RecordingDiodePairPort probe;
-        static_cast<void>(circuit.prepare(netlist, 192000.0));
-        circuit.set_potentiometer(pot, drive_to_position(1.0));
-        circuit.update_matrices_if_dirty();
-        std::array<double, 1> solved{};
-        circuit.process_sample(probe, {0.5}, solved);
-        return probe.last_impedance;
-    }
-
-    /// @brief Returns the worst miss of the antiderivative quotient against the pair current,
-    /// over -1.2 V to 1.2 V in 0.01 V steps, as a multiple of the allowed miss.
-    ///
-    /// d/dp of H(v) - F00*h(v)^2/2 comes back as h(v), checked by a central difference.
-    double worst_antiderivative_miss(double impedance)
-    {
-        const SushiDSP::SiliconDiode diode;
-        auto pair_current = [&](double v) { return diode.current(v) - diode.current(-v); };
-        auto open_circuit = [&](double v) { return v - impedance * pair_current(v); };
-        auto antiderivative = [&](double v)
-        {
-            const double current = pair_current(v);
-            return diode.current_antiderivative(v) + diode.current_antiderivative(-v) - 0.5 * impedance * current * current;
-        };
-
-        constexpr double K_DELTA = 1.0e-6;
-        double worst = 0.0;
-        for (int step = 0; step <= 240; ++step)
-        {
-            const double voltage = -1.2 + 0.01 * static_cast<double>(step);
-            const double divided = (antiderivative(voltage + K_DELTA) - antiderivative(voltage - K_DELTA)) /
-                                   (open_circuit(voltage + K_DELTA) - open_circuit(voltage - K_DELTA));
-            const double expected = pair_current(voltage);
-            const double allowed = K_ANTIDERIVATIVE_RELATIVE_BOUND * std::fabs(expected) + K_ANTIDERIVATIVE_ABSOLUTE_BOUND;
-            worst = std::max(worst, std::fabs(divided - expected) / allowed);
-        }
-        return worst;
     }
 
     /// @brief What the stiff port left behind after each failed solve.
@@ -605,15 +446,14 @@ namespace
         }
     }
 
-    /// @brief The shipping run rate of the phase 7 step 3 chain: 48 kHz at the 4x oversampling factor.
+    /// @brief The run rate of the pedal in a 96 kHz rig, at its oversampling factor of four.
     constexpr double K_SHIPPING_RUN_RATE = 384000.0;
 
     /// @brief Samples dropped from the head of each decimated signal before nulling.
     ///
     /// The resampler's kernel reaches about 34 output samples either side, so its first outputs
-    /// read a history that is still zero. 256 samples at 192 kHz is 1.3 cycles of the 1 kHz
-    /// stimulus and seven times that reach, and it is dropped from the reference and the circuit
-    /// output alike, so it cannot favour either port.
+    /// read a history that is still zero. 256 samples is seven times that reach, and it is dropped
+    /// from the reference and the circuit output alike.
     constexpr std::size_t K_DECIMATION_SETTLE = 256;
 
     /// @brief Converts one signal from the LTspice grid to the shipping run rate.
@@ -636,20 +476,18 @@ namespace
         return output;
     }
 
-    /// @brief Runs one port at the shipping rate against the decimated reference.
-    /// @tparam Port The nonlinear port type.
+    /// @brief Runs the clip block at the shipping rate against the decimated reference.
     /// @param stimulus The decimated stimulus in volts.
     /// @param reference The decimated reference output, already head-trimmed.
     /// @param drive The drive pot's position.
     /// @return Null residual in dB; 0 dB when the block does not prepare.
-    template <typename Port>
     double clip_run_rate_residual(const std::vector<float>& stimulus,
                                   const std::vector<float>& reference, double drive)
     {
         ClipNetlist netlist;
         const std::size_t pot = build_clip_block(netlist);
         ClipCircuit circuit;
-        Port port;
+        DiodePairPort port;
         if (!circuit.prepare(netlist, K_SHIPPING_RUN_RATE))
         {
             return 0.0;
@@ -678,9 +516,8 @@ namespace
         return SushiDSP::measure::null_test(trimmed_reference, circuit_output, 64);
     }
 
-    /// @brief Returns the null residual of one port against the reference decimated to the shipping
+    /// @brief Returns the block's null residual against the reference decimated to the shipping
     /// run rate at one setting; 0 dB when the decimated reference is too short to trim.
-    template <typename Port>
     double run_rate_null_residual_db(const SushiDSP::measure::Transient& reference, std::size_t setting)
     {
         const SettingRows rows = extract_setting_rows(reference, setting);
@@ -692,7 +529,7 @@ namespace
         }
         const std::vector<float> trimmed(decimated_reference.begin() + static_cast<std::ptrdiff_t>(K_DECIMATION_SETTLE),
                                          decimated_reference.end());
-        return clip_run_rate_residual<Port>(decimated_stimulus, trimmed, K_STEPPED_DRIVE[setting]);
+        return clip_run_rate_residual(decimated_stimulus, trimmed, K_STEPPED_DRIVE[setting]);
     }
 
     /// @brief Rate the converged reference grid uses: five times the shipping run rate.
@@ -703,20 +540,18 @@ namespace
     constexpr double K_CONVERGED_RUN_RATE = 1920000.0;
 
     /// @brief Renders a bin-exact sine through the clip block at an arbitrary rate.
-    /// @tparam Port The nonlinear port type.
     /// @param run_rate Rate to step the block at, in hertz.
     /// @param tone_hz Stimulus frequency in hertz.
     /// @param amplitude_volts Stimulus peak in volts.
     /// @param frames Analysis frames to keep after settling.
     /// @return The analysis window; empty when the block does not prepare.
-    template <typename Port>
     std::vector<float> render_clip_at_rate(double run_rate, double tone_hz, double amplitude_volts,
                                            std::size_t frames)
     {
         ClipNetlist netlist;
         const std::size_t pot = build_clip_block(netlist);
         ClipCircuit circuit;
-        Port port;
+        DiodePairPort port;
         if (!circuit.prepare(netlist, run_rate))
         {
             return {};
@@ -884,20 +719,10 @@ INSTANTIATE_TEST_SUITE_P(Rows, Small_TubeDreamerCircuitsClipPeak,
 TEST(Medium_TubeDreamerCircuits, DkTdClipBlockNewtonConvergesOnNinetyNinePointNineNinePercentOfSamples)
 {
     // The stimulus is a sweep and three bursts at 384 kHz. See tests/nodes/tubedreamer/test_tube_dreamer_circuits/README.md.
-    const ConvergenceRun run = measure_clip_convergence<DiodePairPort>();
+    const ConvergenceRun run = measure_clip_convergence();
 
     ASSERT_TRUE(run.prepared);
     EXPECT_LE(run.non_converged_percent, K_MAX_NON_CONVERGED_PERCENT);
-    EXPECT_EQ(run.nan_fallbacks, 0u);
-}
-
-TEST(Medium_TubeDreamerCircuits, DkTdClipBlockAdaaPortKeepsTheNewtonMissShareUnderTwiceThePlainBound)
-{
-    // The ADAA port measures 0.0105 % against 0.0054 %. See tests/nodes/tubedreamer/test_tube_dreamer_circuits/README.md.
-    const ConvergenceRun run = measure_clip_convergence<AdaaDiodePairPort>();
-
-    ASSERT_TRUE(run.prepared);
-    EXPECT_LE(run.non_converged_percent, K_ADAA_MAX_NON_CONVERGED_PERCENT);
     EXPECT_EQ(run.nan_fallbacks, 0u);
 }
 
@@ -925,30 +750,15 @@ TEST_P(Small_TubeDreamerCircuitsClipReference, DkTdClipBlockNullsAgainstTheLtspi
 {
     ASSERT_GT(reference_.sample_rate, 0.0);
 
-    EXPECT_LE(clip_transient_null_residual_db<DiodePairPort>(reference_, GetParam().setting), K_PLAIN_TRANSIENT_NULL_BOUND_DB);
+    EXPECT_LE(clip_transient_null_residual_db(reference_, GetParam().setting), K_TRANSIENT_NULL_BOUND_DB);
 }
 
-TEST_P(Small_TubeDreamerCircuitsClipReference, DkTdClipBlockAdaaPortFallsShortOfTheLtspiceTransientReferenceByItsOwnBandLimiting)
+TEST_P(Small_TubeDreamerCircuitsClipReference, DkTdClipBlockNullsAgainstTheReferenceDecimatedToTheShippingRunRate)
 {
-    // The bound is a regression floor, not an acceptance. See tests/nodes/tubedreamer/test_tube_dreamer_circuits/README.md.
+    // The reference is LTspice's 1 MHz transient. See tests/nodes/tubedreamer/test_tube_dreamer_circuits/README.md.
     ASSERT_GT(reference_.sample_rate, 0.0);
 
-    EXPECT_LE(clip_transient_null_residual_db<AdaaDiodePairPort>(reference_, GetParam().setting), K_ADAA_TRANSIENT_NULL_BOUND_DB);
-}
-
-TEST_P(Small_TubeDreamerCircuitsClipReference, DkTdClipBlockPlainPortNullsAgainstTheReferenceDecimatedToTheShippingRunRate)
-{
-    // Which port wins is not asserted. See tests/nodes/tubedreamer/test_tube_dreamer_circuits/README.md.
-    ASSERT_GT(reference_.sample_rate, 0.0);
-
-    EXPECT_LE(run_rate_null_residual_db<DiodePairPort>(reference_, GetParam().setting), K_RUN_RATE_NULL_BOUND_DB);
-}
-
-TEST_P(Small_TubeDreamerCircuitsClipReference, DkTdClipBlockAdaaPortNullsAgainstTheReferenceDecimatedToTheShippingRunRate)
-{
-    ASSERT_GT(reference_.sample_rate, 0.0);
-
-    EXPECT_LE(run_rate_null_residual_db<AdaaDiodePairPort>(reference_, GetParam().setting), K_RUN_RATE_NULL_BOUND_DB);
+    EXPECT_LE(run_rate_null_residual_db(reference_, GetParam().setting), K_RUN_RATE_NULL_BOUND_DB);
 }
 
 INSTANTIATE_TEST_SUITE_P(Rows, Small_TubeDreamerCircuitsClipReference,
@@ -965,73 +775,6 @@ TEST(Small_TubeDreamerCircuits, DkTdClipBlockLeavesItsCurrentsInStepWithItsVolta
     ASSERT_GT(trail.discriminating, 0u) << "every failed solve returned the iterate the models were "
                                            "last evaluated at, so the assertion below is vacuous";
     expect_currents_in_step_with_voltages(trail);
-}
-
-TEST(Small_TubeDreamerCircuits, DkTdClipBlockDiodePairPortIsOneScalarPortInDisguise)
-{
-    // Branch 1 is branch 0 reversed, to the last bit. See tests/nodes/tubedreamer/test_tube_dreamer_circuits/README.md.
-    const RecordingDiodePairPort port = run_recording_port();
-
-    EXPECT_EQ(port.worst_open_circuit_asymmetry, 0.0);
-    EXPECT_EQ(port.worst_impedance_asymmetry, 0.0);
-    EXPECT_LT(port.worst_voltage_asymmetry, K_VOLTAGE_ASYMMETRY_BOUND);
-    EXPECT_LT(port.last_impedance, 0.0);
-}
-
-TEST(Small_TubeDreamerCircuits, AdaaDiodePairPortAntiderivativeDividesBackToThePairCurrent)
-{
-    // d/dp of H(v) - F00*h(v)^2/2 comes back as h(v). See tests/nodes/tubedreamer/test_tube_dreamer_circuits/README.md.
-    const double impedance = probe_port_impedance();
-
-    ASSERT_LT(impedance, 0.0);
-    EXPECT_LE(worst_antiderivative_miss(impedance), 1.0);
-}
-
-TEST(Medium_TubeDreamerCircuits, AdaaDiodePairPortSinksTheFoldedHarmonicThatSetsTheAliasFloor)
-{
-    // The 13th harmonic of 15 kHz folds to 3 kHz at 192 kHz. See tests/nodes/tubedreamer/test_tube_dreamer_circuits/README.md.
-    constexpr std::size_t K_FRAMES = 16384;
-    std::vector<double> plain(K_FRAMES, 0.0);
-    std::vector<double> antialiased(K_FRAMES, 0.0);
-    ASSERT_TRUE(render_clip_tone<DiodePairPort>(15000.0, 0.5, plain));
-    ASSERT_TRUE(render_clip_tone<AdaaDiodePairPort>(15000.0, 0.5, antialiased));
-
-    const double plain_db = folded_harmonic_db(plain);
-    const double antialiased_db = folded_harmonic_db(antialiased);
-
-    EXPECT_LE(antialiased_db, plain_db - K_ADAA_FOLD_IMPROVEMENT_DB);
-    EXPECT_LE(antialiased_db, K_ADAA_FOLD_FLOOR_DB);
-}
-
-TEST(Small_TubeDreamerCircuits, AdaaDiodePairPortResetDropsItsSampleIntervalHistory)
-{
-    // A port with no history stamps the plain pair current. See tests/nodes/tubedreamer/test_tube_dreamer_circuits/README.md.
-    const SushiDSP::SiliconDiode diode;
-    AdaaDiodePairPort port;
-
-    const std::array<double, 2> voltage{0.6, -0.6};
-    const std::array<double, 2> open_circuit{1.4, -1.4};
-    const std::array<std::array<double, 2>, 2> impedance{
-        {{-40000.0, 40000.0}, {40000.0, -40000.0}}};
-    std::array<double, 2> currents{};
-
-    port.currents_for_update(open_circuit, voltage, impedance, currents);
-    const double endpoint_at_six = diode.current(0.6) - diode.current(-0.6);
-    EXPECT_NEAR(currents[0] - currents[1], endpoint_at_six, K_ENDPOINT_RELATIVE_BOUND * std::fabs(endpoint_at_six));
-    EXPECT_DOUBLE_EQ(currents[1], -currents[0]);
-
-    const std::array<double, 2> moved_voltage{0.5, -0.5};
-    const std::array<double, 2> moved_open_circuit{0.9, -0.9};
-    const double endpoint_at_five = diode.current(0.5) - diode.current(-0.5);
-
-    // A second sample has an interval to average over, so it no longer sits on the endpoint.
-    port.currents_for_update(moved_open_circuit, moved_voltage, impedance, currents);
-    EXPECT_GT(std::fabs(currents[0] - currents[1] - endpoint_at_five),
-              K_HISTORY_SHIFT_RELATIVE_BOUND * std::fabs(endpoint_at_five));
-
-    port.reset();
-    port.currents_for_update(moved_open_circuit, moved_voltage, impedance, currents);
-    EXPECT_NEAR(currents[0] - currents[1], endpoint_at_five, K_ENDPOINT_RELATIVE_BOUND * std::fabs(endpoint_at_five));
 }
 
 TEST(Medium_TubeDreamerCircuits, DkTdClipBlockSmallSignalResponseOfTheIndependentSolveMatchesItsClosedForm)
@@ -1053,7 +796,7 @@ TEST(Medium_TubeDreamerCircuits, DkTdClipBlockSmallSignalResponseOfTheIndependen
     EXPECT_NEAR(gain_db, clip_closed_form_db(K_TONE, 1.0), K_REFERENCE_CLOSED_FORM_TOLERANCE_DB);
 }
 
-TEST(Medium_TubeDreamerCircuits, DkTdClipBlockBothPortsNullAgainstAnIndependentSolveOnTheToneThatAliases)
+TEST(Medium_TubeDreamerCircuits, DkTdClipBlockNullsAgainstAnIndependentSolveOnTheToneThatAliases)
 {
     // The reference is tests/nodes/tubedreamer/clip_stage_reference.hpp, not the block. See tests/nodes/tubedreamer/test_tube_dreamer_circuits/README.md.
     constexpr double K_TONE = 15000.0;
@@ -1067,23 +810,17 @@ TEST(Medium_TubeDreamerCircuits, DkTdClipBlockBothPortsNullAgainstAnIndependentS
     const std::vector<float> reference = decimate_to_run_rate(converged, K_CONVERGED_RUN_RATE);
     ASSERT_GT(reference.size(), K_DECIMATION_SETTLE * 2u);
 
-    const std::vector<float> plain = render_clip_at_rate<DiodePairPort>(K_SHIPPING_RUN_RATE, K_TONE, K_AMPLITUDE_VOLTS, K_FRAMES);
-    const std::vector<float> antialiased = render_clip_at_rate<AdaaDiodePairPort>(K_SHIPPING_RUN_RATE, K_TONE, K_AMPLITUDE_VOLTS, K_FRAMES);
-    ASSERT_FALSE(plain.empty());
-    ASSERT_FALSE(antialiased.empty());
+    const std::vector<float> rendered = render_clip_at_rate(K_SHIPPING_RUN_RATE, K_TONE, K_AMPLITUDE_VOLTS, K_FRAMES);
+    ASSERT_FALSE(rendered.empty());
 
-    // Both candidates are trimmed by the same amount. See tests/nodes/tubedreamer/test_tube_dreamer_circuits/README.md.
+    // Both signals are trimmed by the same amount. See tests/nodes/tubedreamer/test_tube_dreamer_circuits/README.md.
     std::vector<float> reference_window = trim_decimation_settle(reference);
-    std::vector<float> plain_window = trim_decimation_settle(plain);
-    std::vector<float> antialiased_window = trim_decimation_settle(antialiased);
-    const std::size_t length = std::min({reference_window.size(), plain_window.size(), antialiased_window.size()});
+    std::vector<float> rendered_window = trim_decimation_settle(rendered);
+    const std::size_t length = std::min(reference_window.size(), rendered_window.size());
     reference_window.resize(length);
-    plain_window.resize(length);
-    antialiased_window.resize(length);
+    rendered_window.resize(length);
 
-    // The floors are widened by the derived miss of the reference. See tests/nodes/tubedreamer/test_tube_dreamer_circuits/README.md.
-    EXPECT_LE(SushiDSP::measure::null_test(reference_window, plain_window, 64),
-              independent_reference_bound_db(K_CONVERGED_PLAIN_NULL_FLOOR_DB));
-    EXPECT_LE(SushiDSP::measure::null_test(reference_window, antialiased_window, 64),
-              independent_reference_bound_db(K_CONVERGED_ADAA_NULL_FLOOR_DB));
+    // The floor is widened by the derived miss of the reference. See tests/nodes/tubedreamer/test_tube_dreamer_circuits/README.md.
+    EXPECT_LE(SushiDSP::measure::null_test(reference_window, rendered_window, 64),
+              independent_reference_bound_db(K_CONVERGED_NULL_FLOOR_DB));
 }

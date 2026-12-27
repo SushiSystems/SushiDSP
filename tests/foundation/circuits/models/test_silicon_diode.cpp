@@ -131,18 +131,6 @@ namespace
     };
     constexpr int K_PAIR_DIGITS = 10;
 
-    const Voltage kAntiderivativeVoltages[] = {
-        {"MinusTwoPointTwo", -2.2}, {"MinusOne", -1.0}, {"MinusThreeTenths", -0.3}, {"Zero", 0.0},
-        {"ThreeTenths", 0.3},       {"EightTenths", 0.8}, {"OnePointSeven", 1.7},    {"TwoPointTwo", 2.2},
-    };
-
-    const Voltage kAntiderivativeJointVoltages[] = {
-        {"MinusTwoPointFive", -2.5}, {"MinusSevenTenths", -0.7}, {"MinusFiveHundredths", -0.05}, {"Zero", 0.0},
-        {"FiveHundredths", 0.05},    {"SevenTenths", 0.7},       {"TwoPointFive", 2.5},
-    };
-
-    const Voltage kKnees[] = {{"UpperKnee", K_KNEE}, {"LowerKnee", -K_KNEE}};
-
     /// @brief Holds one reverse-bias row: the current there and the bound it is held to.
     struct ReverseRow
     {
@@ -180,18 +168,6 @@ namespace
         const double magnitude =
             std::fabs(diode.current(voltage + step)) + std::fabs(diode.current(voltage - step)) + 2.0 * K_SATURATION;
         return step * step / 6.0 * third + magnitude * kU * (3.0 * argument + 2.0) / (2.0 * step);
-    }
-
-    /// @brief Returns the bound on a centred difference of the antiderivative: the same two terms, the rounding scaled by the antiderivative.
-    double antiderivative_difference_bound(const SushiDSP::SiliconDiode& diode, double voltage, double step)
-    {
-        const bool exponential = std::fabs(voltage) < K_KNEE;
-        const double second =
-            exponential ? (std::fabs(diode.current(voltage)) + K_SATURATION) / K_SCALED_THERMAL_VOLTAGE : 0.0;
-        const double argument = std::min(std::fabs(voltage), K_KNEE) / K_SCALED_THERMAL_VOLTAGE;
-        const double magnitude = std::fabs(diode.current_antiderivative(voltage + step)) +
-                                 std::fabs(diode.current_antiderivative(voltage - step)) + K_SATURATION * K_KNEE;
-        return step * step / 6.0 * second + magnitude * kU * (3.0 * argument + 4.0) / (2.0 * step);
     }
 
     std::string row_name(const ::testing::TestParamInfo<Voltage>& info)
@@ -369,62 +345,3 @@ TEST(Small_SiliconDiode, SiliconDiodeHonoursANonDefaultIdealityFactor)
     const SushiDSP::SiliconDiode part;
     EXPECT_GT(ideal.current(0.6), 100.0 * part.current(0.6));
 }
-
-class Small_SiliconDiodeAntiderivative : public ::testing::TestWithParam<Voltage>
-{
-};
-
-TEST_P(Small_SiliconDiodeAntiderivative, DifferentiatesBackToTheDiodeCurrent)
-{
-    const SushiDSP::SiliconDiode diode;
-    constexpr double delta = 1.0e-7;
-    const double voltage = GetParam().volts;
-    const double slope =
-        (diode.current_antiderivative(voltage + delta) - diode.current_antiderivative(voltage - delta)) / (2.0 * delta);
-
-    EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_error(
-        slope, diode.current(voltage), antiderivative_difference_bound(diode, voltage, delta))));
-}
-
-INSTANTIATE_TEST_SUITE_P(Points, Small_SiliconDiodeAntiderivative, ::testing::ValuesIn(kAntiderivativeVoltages),
-                         row_name);
-
-class Small_SiliconDiodeKnee : public ::testing::TestWithParam<Voltage>
-{
-};
-
-// By the mean value theorem the step across [a, b] is at most (b - a) times the steepest current, where a and b are the edge plus and minus delta as stored: at 1.8 V they are 2.2e-7 of 2 delta off it, so the width is read from the stored points. Each antiderivative adds the rounding of the exponential side, (3 n + 4) u of itself at the exponent argument n = 40, and the other side is counted the same.
-TEST_P(Small_SiliconDiodeKnee, AntiderivativeHasNoStepAcrossIt)
-{
-    const SushiDSP::SiliconDiode diode;
-    constexpr double delta = 1.0e-9;
-    const double edge = GetParam().volts;
-    const double lower = edge - delta;
-    const double upper = edge + delta;
-    const double below = diode.current_antiderivative(lower);
-    const double above = diode.current_antiderivative(upper);
-    const double steepest = std::max(std::fabs(diode.current(lower)), std::fabs(diode.current(upper)));
-    const double bound =
-        (upper - lower) * steepest + (3.0 * 40.0 + 4.0) * kU * (std::fabs(below) + std::fabs(above));
-
-    EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_error(above - below, 0.0, bound, 1.0)));
-}
-
-INSTANTIATE_TEST_SUITE_P(Edges, Small_SiliconDiodeKnee, ::testing::ValuesIn(kKnees), row_name);
-
-class Small_SiliconDiodeJointAntiderivative : public ::testing::TestWithParam<Voltage>
-{
-};
-
-TEST_P(Small_SiliconDiodeJointAntiderivative, AgreesWithTheSeparateEntryPoints)
-{
-    const SushiDSP::SiliconDiode diode;
-    double current = 0.0;
-    double antiderivative = 0.0;
-    diode.current_and_antiderivative(GetParam().volts, current, antiderivative);
-    EXPECT_EQ(current, diode.current(GetParam().volts));
-    EXPECT_EQ(antiderivative, diode.current_antiderivative(GetParam().volts));
-}
-
-INSTANTIATE_TEST_SUITE_P(Points, Small_SiliconDiodeJointAntiderivative, ::testing::ValuesIn(kAntiderivativeJointVoltages),
-                         row_name);

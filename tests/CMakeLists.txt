@@ -220,7 +220,7 @@ add_executable(sushidsp_tests
     foundation/math/dk/test_dk_circuit/test_behaviour.cpp
     foundation/circuits/stages/test_triode_stage/test_dk_netlist.cpp
     foundation/math/dk/test_dk_circuit/test_op_amp.cpp
-    nodes/tubedreamer/test_diode_pair_port_adapters.cpp
+    nodes/tubedreamer/test_stiff_diode_pair_port.cpp
     nodes/tubedreamer/test_tube_dreamer_circuits/test_clip_stage.cpp
     nodes/tubedreamer/test_tube_dreamer_circuits/test_tone_stage.cpp
 

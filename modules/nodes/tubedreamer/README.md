@@ -19,7 +19,7 @@ meaningless.
 | --- | --- | --- |
 | Clip stage | `tube_dreamer_circuits::ClipCircuit` + `DiodePairPort` | Op-amp clipper with a diode feedback pair; `kClipNodeFeedbackMiddle` splits the feedback resistor into its fixed 51 kΩ part and the 500 kΩ Drive-pot part, since `DkNetlist::potentiometer` is three-terminal and the real feedback element is a two-terminal variable resistor |
 | Tone stage | `tube_dreamer_circuits::ToneCircuit` + `LinearPort` | Passive tone/output network |
-| Port adapters | `tube_dreamer_circuits::StiffDiodePairPort`, `RecordingDiodePairPort` | In-memory adapters of the diode-pair port (`diode_pair_port_adapters.hpp`): a diode nine times stiffer than a 1N914 that records its evaluation trail, and a recorder of what the update hook is handed; tests drive the clip block through them |
+| Port adapter | `tube_dreamer_circuits::StiffDiodePairPort` | The clip stage's port with a diode nine times stiffer than a 1N914 (`stiff_diode_pair_port.hpp`), which records where it was evaluated; tests use it to make a solve fail |
 
 Both blocks run inside one 4x-oversampled region (`Oversampler4x`), built once in `prepare()`
 and cleared, along with both DK blocks, in `reset()`.
@@ -37,50 +37,11 @@ and cleared, along with both DK blocks, in `reset()`.
 own group delay is frequency- and tone-dependent, so it is left out deliberately, tone, not
 latency.
 
-## Known deviation: `DiodePairPort` not wired in
-
-`clip_port_` is declared as `DiodePairPort`, but the node still wires up the plain
-`LinearPort`-style port. At the shipping 4x rate, `AdaaDiodePairPort` nulls further from the
-reference circuit than the plain port does, so the smaller alias floor it would buy costs more
-total error than it saves, see
-the aaa audio quality design spec in the version history,
-"Model corrections phase 7 step 3 C2, The verdict". Wiring it in would need one more line in `reset()`
-(`clip_port_.reset()`) beyond the declaration already present. The measured gap is 14 dB. The
-reset line is needed because the ADAA port keeps a sample interval of history, and `DkCircuit`
-is handed the port per sample and does not own it, so `DkCircuit::reset()` cannot clear it.
-
 ## Dependencies
 
 Links `circuits`, `core`, `log`, `math` and `profile` of the foundation tier, and no other product.
 
 ## Implementation notes
-
-### The ADAA diode pair port
-
-`AdaaDiodePairPort` models the diode pair as two branches that are each other's reverse, so the
-port's second row is the negative of its first throughout: `v[1] = -v[0]`, `p[1] = -p[0]` and `F`
-is antisymmetric with `F[0][1] = F[1][0] = -F[0][0]`. The two-branch port is therefore one scalar
-port carrying the pair current `h(v) = i(v) - i(-v)`, and `DkCircuit`'s residual row reads
-`v = p + F[0][0] h(v)`: a memoryless map from the open-circuit voltage `p` to the current the
-linear part is stamped with. That is exactly the shape Holters' stateful ADAA needs, and the
-substitution `dp = (1 - F[0][0] h'(v)) dv` integrates it in closed form, so no lookup table is
-required. The derivation, the deliberate omission of Holters' delay compensation and what that
-costs are in spec `2026-08-26-aaa-audio-quality-design.md`, Model corrections (phase 7 step 3 C2).
-
-The port has a cadence contract: the owning node calls `reset()` whenever it resets its circuit,
-because the history in the port is the circuit's state as much as `DkCircuit`'s own.
-
-`currents_for_update` replaces the stamped pair current with its average over the sample
-interval. The average is the divided difference of the composed map's antiderivative, and near a
-stationary open-circuit voltage the midpoint of the two port voltages stands in for it. A moved
-potentiometer changes `F[0][0]` between samples and so changes which curve the stored point sits
-on. Re-anchoring the previous port voltage onto the new curve puts it back on one exactly, which
-is why the history keeps `v` and not `p` alone. Its `currents` argument receives the branch
-currents that the state update and the output stamp use.
-
-`pair_current_and_antiderivative` computes `h(v) = i(v) - i(-v)` and, with `H` the sum of the two
-diode antiderivatives, `Q(v) = H(v) - F[0][0] h(v)^2 / 2`, whose derivative with respect to `p`
-is `h` by the substitution above.
 
 ### The oversampling factor and the smoothing time
 

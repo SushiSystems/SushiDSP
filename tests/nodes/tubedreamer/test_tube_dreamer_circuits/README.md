@@ -47,28 +47,12 @@ measured. One run before the session was interrupted saw the eight-iteration bud
 57 of 1 056 000 samples, 0.0054 %, inside the spec's 0.01 % but past the plan's "4 worst case".
 That figure is unverified since; the deferred sd test run confirms or corrects it.
 
-### `DkTdClipBlockAdaaPortKeepsTheNewtonMissShareUnderTwiceThePlainBound`
-
-`// The ADAA port measures 0.0105 % against 0.0054 %.`
-
-AdaaDiodePairPort's currents_and_jacobian() is DiodePairPort's character for character, so the
-residual Newton solves is the same function and the extra misses are not a harder solve: they
-are a different state trajectory arriving at harder open-circuit voltages. The measured rate is
-0.0105 % against the plain port's 0.0054 %, which is past the spec's 0.01 % gate. That miss is
-recorded rather than accommodated - it is one of the two reasons the shipping node still holds a
-DiodePairPort (spec 2026-08-26-aaa-audio-quality-design.md, Model corrections phase 7 step 3 C2).
-
 ### `clip_transient_null_residual_db`
 
-`/// @brief Nulls the clip block against td_clip's LTspice transient through one port.`
+`/// @brief Nulls the clip block against td_clip's LTspice transient.`
 
-Nulls the clip block against td_clip's LTspice transient through one port.
-
-Templated so the antialiased port is held against the same reference at the same tolerance.
-Antiderivative antialiasing evaluates the pair current half a sample early inside the feedback
-loop, which is a real change to the modelled circuit; the honest place to see what it costs is
-this residual, not an argument (spec 2026-08-26-aaa-audio-quality-design.md, Model corrections
-Phase 7 step 3 C2).
+The residual is taken against the reference and against the reference delayed by half a sample,
+and the better of the two is returned.
 
 `// One pre-roll pass matches LTspice's own start.`
 
@@ -86,26 +70,6 @@ the band-limiting cannot flatter either one; the top octave is where LTspice's v
 integrator and our fixed-step trapezoidal rule are known to disagree (spec Risks). Computed
 while writing the phase 7 step 3 plan with exactly this procedure: -80.3 / -73.7 / -76.0 dB.
 
-### `DkTdClipBlockAdaaPortFallsShortOfTheLtspiceTransientReferenceByItsOwnBandLimiting`
-
-`// The bound is a regression floor, not an acceptance.`
-
-This case does NOT meet the spec's -60 dB null, and its name says so. The reference grid is 1
-MHz, where a clipped corner has next to no aliasing left to remove, so all that antialiasing can
-do there is spend its half-sample delay and its high-frequency attenuation: measured against the
-plain port through this same pipeline the two differ by -36.2 / -31.9 / -30.2 dB, which is the
-whole of the gap below. The departure is first order in the timestep - the same comparison reads
--48.6 dB at 1 MHz and -64.6 dB at 4 MHz - so it is the method's known cost and not an error in
-it, and the reference is also offered delayed by half a sample to show that realigning does not
-recover it either.
-
-Recovering the null needs Holters' delay compensation, which discretises the block at two thirds
-of the run rate and would move every corner of the linear part by 1.5x, breaking
-DkTdClipBlockSmallSignalResponseMatchesItsClosedForm. That is the open decision recorded in spec
-2026-08-26-aaa-audio-quality-design.md, Model corrections (phase 7 step 3 C2), and it is why TubeDreamer
-still holds a DiodePairPort. The bound here is a regression floor on the measured numbers, not
-an acceptance.
-
 ### `DkTdClipBlockLeavesItsCurrentsInStepWithItsVoltagesAfterAFailedSolve`
 
 `// A stiff diode and a flipping input exhaust the budget.`
@@ -119,42 +83,6 @@ flips sign every sample, which throws the warm start to the far side of the root
 rather than in test_dk_circuit.cpp because Task 5 does not touch that file and this is the block
 whose port makes the failure reachable.
 
-### `DkTdClipBlockDiodePairPortIsOneScalarPortInDisguise`
-
-`// Branch 1 is branch 0 reversed, to the last bit.`
-
-AdaaDiodePairPort's derivation rests on the pair's second branch being the negative of its
-first, which makes the two-branch port one scalar port carrying i(v) - i(-v). The netlist wires
-branch 1 as branch 0 reversed, so the claim holds to the last bit in p and in F rather than
-approximately, and this is where that is checked.
-
-### `AdaaDiodePairPortAntiderivativeDividesBackToThePairCurrent`
-
-`// d/dp of H(v) - F00*h(v)^2/2 comes back as h(v).`
-
-The identity the method stands on. With v = p + F00\*h(v), the substitution dp = (1 -
-F00\*h'(v)) dv turns the integral of h dp into H(v) - F00\*h(v)^2/2, so the derivative of that
-with respect to p has to come back as h(v) at every port voltage. A divided difference over a
-narrow interval in p is the direct way to say so.
-
-### `AdaaDiodePairPortSinksTheFoldedHarmonicThatSetsTheAliasFloor`
-
-`// The 13th harmonic of 15 kHz folds to 3 kHz at 192 kHz.`
-
-The mechanism task 9 diagnosed, isolated: at the shipping 4x run rate of 192 kHz the 13th
-harmonic of a 15 kHz tone lands on 195 kHz and folds to 3 kHz, already in band before any filter
-can act. 16384 samples at 192 kHz put both 15 kHz and 3 kHz on exact bins, so the two lines are
-read without a window and without leakage between them.
-
-### `AdaaDiodePairPortResetDropsItsSampleIntervalHistory`
-
-`// A port with no history stamps the plain pair current.`
-
-A port with no history has no interval to average over, so it stamps the plain pair current; the
-node's reset() leans on that to restart click-free. The pair current is i(v) - i(-v) and the
-port splits it evenly across the two branches, so the difference of the two stamped currents is
-what has to come back.
-
 ### `decimate_to_run_rate`
 
 `/// @brief Converts one signal from the LTspice grid to the shipping run rate.`
@@ -162,40 +90,27 @@ what has to come back.
 Converts one signal from the LTspice grid to the shipping run rate.
 
 `Resampler` is the tree's committed arbitrary-ratio converter (phase 15 step 1), which matters here because
-1 MHz to 192 kHz is 24/125 and no halfband cascade reaches it. It is zero phase, so output time
+1 MHz to 384 kHz is 48/125 and no halfband cascade reaches it. It is zero phase, so output time
 t carries input time t and nothing has to be shifted back afterwards, and its kernel time-scales
-with the ratio, so decimating moves its cutoff to 96 kHz and the reference arrives band-limited
-to what a 4x model could represent in the first place.
+with the ratio, so decimating moves its cutoff to 192 kHz and the reference arrives band-limited
+to what the model could represent in the first place.
 
-The converter touches the reference and the stimulus, never a circuit output: both ports are
-then driven by the same decimated stimulus and nulled against the same decimated reference, so
-whatever colour it leaves below 10 kHz is common to both and cancels in the comparison the case
-exists to make.
+The converter touches the reference and the stimulus, never a circuit output: the block is driven
+by the decimated stimulus and nulled against the decimated reference.
 
 `// The block is compared on the replay of the stimulus.`
 
 The reference window is the second half of LTspice's 40 ms run, so the block is walked through
 the stimulus once and compared on the replay, exactly as the reference-rate case argues.
 
-### `DkTdClipBlockPlainPortNullsAgainstTheReferenceDecimatedToTheShippingRunRate` and `DkTdClipBlockAdaaPortNullsAgainstTheReferenceDecimatedToTheShippingRunRate`
+### `DkTdClipBlockNullsAgainstTheReferenceDecimatedToTheShippingRunRate`
 
-`// Both ports null against LTspice decimated to 192 kHz.`
+`// The reference is LTspice's 1 MHz transient.`
 
-The decision measurement for phase 7 step 3 C2. The reference-rate case nulls at 1 MHz, where a clipped
-corner carries almost no aliasing and antialiasing can only spend its half-sample delay and its
-corner attenuation; it therefore says nothing about whether antialiasing helps at the rate the
-pedal actually runs. This case asks the question that decides: decimate LTspice's 1 MHz
-transient to the shipping 192 kHz, so the reference is the analogue circuit band-limited to what
-a 4x model can represent, then null both ports against it there.
-
-Whichever port comes back closer is the one that models the circuit better at the rate it ships
-at. The verdict and its numbers are in spec 2026-08-26-aaa-audio-quality-design.md, Model
-corrections (phase 7 step 3 C2).
-
-`// Which port wins is printed, not asserted.`
-
-Both ports must stay recognisably the same circuit; which one wins is what the printout reports
-and the spec records, and it is not asserted here in either direction.
+The reference-rate case nulls at 1 MHz, where a clipped corner carries almost no aliasing. This
+case takes the null at the rate the pedal's model runs at: LTspice's transient is decimated to the
+run rate, so the reference is the analogue circuit band-limited to what the model can represent
+there. The bound is a regression floor on the measured residual, not an acceptance.
 
 ### `DkTdClipBlockSmallSignalResponseOfTheIndependentSolveMatchesItsClosedForm`
 
@@ -210,49 +125,30 @@ cycles of the window, so the solve is held to a result it does not compute. The 
 tolerance is derived in the comment of `K_REFERENCE_CLOSED_FORM_TOLERANCE_DB`: 3.6e-5 of the
 amplitude from the diode pair's cubic term and the solver's order, 3.1e-4 dB, times three.
 
-### `DkTdClipBlockBothPortsNullAgainstAnIndependentSolveOnTheToneThatAliases`
+### `DkTdClipBlockNullsAgainstAnIndependentSolveOnTheToneThatAliases`
 
 `// The reference is tests/nodes/tubedreamer/clip_stage_reference.hpp, not the block.`
 
-The companion to the decimated-LTspice case, and the reason that one cannot decide alone:
-td_clip's stimulus is a 1 kHz sine, and 192000 / 1000 is an integer, so at the shipping rate
-every folded harmonic of that tone lands exactly on a harmonic of it. The stimulus is blind to
-the aliasing antialiasing exists to remove, and can only charge it for its cost.
+td_clip's stimulus is a 1 kHz sine, and the run rate is a whole multiple of 1 kHz, so every folded
+harmonic of that tone lands exactly on a harmonic of it and the decimated-LTspice case cannot see
+aliasing. This case nulls on a tone that does alias. The reference is the independent host solve
+above, stepped at eight substeps per frame of a 1.92 MHz grid, where the 13th harmonic of 15 kHz is
+nowhere near Nyquist, then decimated to the shipping run rate by the same converter. It shares no
+code with `DkCircuit`, so a fault there cannot be in the reference and the candidate alike.
 
-This case puts the question on the tone that does alias. The reference is the independent host
-solve above, stepped at eight substeps per frame of a 1.92 MHz grid, where the 13th harmonic of
-15 kHz is nowhere near Nyquist, then decimated to the shipping run rate by the same converter.
-It converges to the stage's own equations, not to the circuit, which is the right reference for
-asking which discretisation is closer to the answer it is trying to compute. Until 2026-11-10 the
-reference was the block itself at 1.92 MHz, so a fault in `DkCircuit` would have been in the
-reference and the candidates alike.
+`// Both signals are trimmed by the same amount.`
 
-`// Both candidates are trimmed by the same amount.`
+The head of the decimated reference carries the converter's start-up, and the block's render is
+trimmed by the same amount.
 
-The head of the decimated reference carries the converter's start-up, and both candidates are
-trimmed by the same amount, so neither is favoured.
+`// The floor is widened by the derived miss of the reference.`
 
-`// The two-tap mean is a delay and a low-pass.`
-
-null_test aligns an integer lag and a gain, so antialiasing's half sample survives it, and the
-antialiased port is also offered the reference delayed by half a sample. Read that third number
-carefully: the two-tap mean below is a delay AND a low-pass, cos(pi\*f/fs), which is -0.26 dB at
-15 kHz but -2.6 dB at 45 kHz. Antialiasing's error is corner attenuation, so this filter
-attenuates the reference's corner too and the confound runs in antialiasing's favour. It is
-printed because it still loses under a handicap that helps it, which strengthens the verdict; it
-does not separate delay from attenuation, and nothing here should be read as doing so. That
-separation would want a Thiran allpass or a linear-phase term in the frequency domain.
-
-`// The floors are widened by the derived miss of the reference.`
-
-The bounds are the old regression floors (-15 dB plain, -4 dB antialiased, measured against the
-block at 1.92 MHz) widened by `K_INDEPENDENT_REFERENCE_MISS_RELATIVE`, 0.035 of the signal, by
-the triangle inequality: the block's trapezoidal rule at 1.92 MHz stands (w\*h)^2 / 12 = 0.033
-from the true solution at the 192 kHz band edge and the BDF2 solve (w\*h)^2 / 3 = 0.002, so the
-bounds come to about -13.5 dB and -3.5 dB. The widening is derived, not measured, and it
-over-states the miss because it puts all of the signal at the band edge. The bounds are still
-regression floors, not acceptances. Which port is closer is the decision this case exists to
-make, and it is recorded in the spec rather than asserted here.
+The bound is a regression floor of -15 dB, measured against the block at 1.92 MHz, widened by
+`K_INDEPENDENT_REFERENCE_MISS_RELATIVE`, 0.035 of the signal, by the triangle inequality: the
+block's trapezoidal rule at 1.92 MHz stands (w\*h)^2 / 12 = 0.033 from the true solution at the
+192 kHz band edge and the BDF2 solve (w\*h)^2 / 3 = 0.002, so the bound comes to about -13.5 dB. The
+widening is derived, not measured, and it over-states the miss because it puts all of the signal at
+the band edge.
 
 ## `test_tone_stage.cpp`
 
@@ -348,9 +244,8 @@ the -60 dB gate means a component value or a node index is wrong, not that a sol
 
 ## Sizes of the clip cases, 2026-11-10
 
-`DkTdClipBlockAdaaPortKeepsTheNewtonMissShareUnderTwiceThePlainBound` (0.96 s),
 `DkTdClipBlockNewtonConvergesOnNinetyNinePointNineNinePercentOfSamples` (0.92 s),
-`DkTdClipBlockBothPortsNullAgainstAnIndependentSolveOnTheToneThatAliases` (0.29 s before the reference
+`DkTdClipBlockNullsAgainstAnIndependentSolveOnTheToneThatAliases` (0.29 s before the reference
 became the independent solve; not timed since) and the two
 `DkTdClipBlockSmallSignalResponseMatchesItsClosedForm` rows (0.12 s) are `Medium_TubeDreamerCircuits` and
 `Medium_TubeDreamerCircuitsClipSmallSignal`.

@@ -164,30 +164,6 @@ w = 0.5  : i = 1.561297429e-4 A,  di/dw = 3.445528538e-3 S
 n = 1 makes n\*Vt = 0.025864; at v = 0.6 the exponent is 23.1983..., exp = 1.19426e10, so the
 current is far larger than the 1N914's at the same voltage.
 
-### `Small_SiliconDiodeAntiderivative.DifferentiatesBackToTheDiodeCurrent`
-
-`// The antiderivative's slope is the diode current.`
-
-The whole point of the antiderivative is that its slope is the current, so a centred difference
-of it has to return the current the model itself reports. The sweep crosses both knees (+-1.8125
-V for the defaults), so it covers the Shockley branch and both quadratic extrapolations rather
-than only the range a Tube Dreamer visits.
-
-### `Small_SiliconDiodeKnee.AntiderivativeHasNoStepAcrossIt`
-
-`// The bound is the largest slope times the width.`
-
-A step in the antiderivative would put a spike straight into the divided difference
-antiderivative antialiasing takes, so neither knee may leave one. The bound is the largest slope
-on the interval times its width, which is what differentiability across the knee means.
-
-### `Small_SiliconDiodeJointAntiderivative.AgreesWithTheSeparateEntryPoints`
-
-`// The joint form must match the two entry points.`
-
-current_and_antiderivative() exists to share one exponential; it must not drift from the two
-entry points that forward to it.
-
 ### `Small_SiliconDiodeFarReverse.ConductanceVanishes`
 
 `// Below the lower knee the current stays at -Is.`

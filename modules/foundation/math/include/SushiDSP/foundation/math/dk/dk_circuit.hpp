@@ -33,7 +33,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <type_traits>
 
 #include <SushiDSP/foundation/math/dk/damped_newton_solver.hpp>
 #include <SushiDSP/foundation/math/dk/dense_lu.hpp>
@@ -48,29 +47,6 @@ namespace SushiDSP::dk
     /// magnitude below any real pot's wiper contact resistance, so the floor is inaudible while
     /// it keeps the derivation well posed.
     inline constexpr double K_MINIMUM_POT_OHMS = 1.0;
-
-    /// @brief Detects a nonlinear port that restates the branch currents the update stamps.
-    ///
-    /// True when the port declares `currents_for_update(p, v, F, i)`, which DkCircuit calls once
-    /// per sample after the solve has converged; a port without it stamps the currents Newton
-    /// left (modules/foundation/math/README.md).
-    /// @tparam System The caller's model glue.
-    /// @tparam N Nonlinear branch count.
-    template <typename System, std::size_t N, typename = void>
-    struct HasCurrentsForUpdate : std::false_type
-    {
-    };
-
-    /// @brief The specialisation that matches when the port declares the hook.
-    template <typename System, std::size_t N>
-    struct HasCurrentsForUpdate<System, N,
-                                std::void_t<decltype(std::declval<System&>().currents_for_update(
-                                    std::declval<const std::array<double, N>&>(),
-                                    std::declval<const std::array<double, N>&>(),
-                                    std::declval<const std::array<std::array<double, N>, N>&>(),
-                                    std::declval<std::array<double, N>&>()))>> : std::true_type
-    {
-    };
 
     /// @brief Solves one discretised nonlinear circuit block by damped Newton per sample, on the
     /// nodal DK method with the trapezoidal rule (modules/foundation/math/README.md).
@@ -287,12 +263,6 @@ namespace SushiDSP::dk
                         ++non_converged_samples_;
                         adapter.residual_and_jacobian(nonlinear_voltage_, residual_scratch_,
                                                       jacobian_scratch_);
-                    }
-
-                    if constexpr (HasCurrentsForUpdate<NonlinearSystem, N>::value)
-                    {
-                        nonlinear.currents_for_update(open_circuit_voltage_, nonlinear_voltage_,
-                                                      matrix_f_, nonlinear_current_);
                     }
                 }
 

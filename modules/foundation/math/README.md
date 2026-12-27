@@ -152,13 +152,6 @@ sample restores the previous state, so the block cannot emit a non-finite output
 to it (phase 7 step 2 plan, ruling 10). Warm-starting Newton from the previous sample's port voltages keeps
 it at one to three iterations on an oversampled path.
 
-`HasCurrentsForUpdate` exists so that a port can stamp something other than f(v) at the converged
-operating point without `DkCircuit` knowing what. The port is handed the open-circuit voltage p,
-the solved port voltage v and the port impedance matrix F, which together are the whole of the
-memoryless map from p to i that the block's linear part sees. Antiderivative antialiasing is the
-reason the hook exists
-(`2026-08-26-aaa-audio-quality-design.md`,
-Model corrections phase 7 step 3 C2).
 A, B and C are held by columns. The state update adds each column times its factor, which is the same sum in
 the same order as a row by row product and fills a vector register on the way.
 
