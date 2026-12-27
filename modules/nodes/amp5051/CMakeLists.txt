@@ -4,8 +4,14 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 
 add_library(amp5051 STATIC
-    source/amp5051_tone_stack.cpp
     source/amp5051.cpp
+    source/amp5051_cascade.cpp
+    source/amp5051_lead_voice.cpp
+    source/amp5051_loop_return.cpp
+    source/amp5051_parameters.cpp
+    source/amp5051_power.cpp
+    source/amp5051_rhythm_gain.cpp
+    source/amp5051_rhythm_voice.cpp
 )
 add_library(SushiDSP::amp5051 ALIAS amp5051)
 target_link_libraries(amp5051 PUBLIC SushiDSP::sushi_dsp_circuits SushiDSP::sushi_dsp_core SushiDSP::sushi_dsp_math SushiDSP::sushi_dsp_profile)

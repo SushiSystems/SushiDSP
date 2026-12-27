@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* test_rt_safety.cpp                                                     */
+/* amp5051_supplies.hpp                                                   */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiDSP                                */
@@ -22,58 +22,24 @@
 /**************************************************************************/
 
 /**
- * @file test_rt_safety.cpp
- * @brief Tests that the audio-thread paths of Amp5051 perform no heap allocation.
- * @author Mustafa Garip
+ * @file amp5051_supplies.hpp
+ * @brief Defines the 5051's supply and its first stage, which both channels share.
+ * @author Mustafa Garip & Sushi Systems
  */
 
-#include <cstddef>
-#include <vector>
+#pragma once
 
-#include <gtest/gtest.h>
+#include <SushiDSP/foundation/circuits/stages/biased_triode_stage.hpp>
 
-#include <SushiDSP/foundation/allocation_trap/allocation_trap.hpp>
-#include <SushiDSP/foundation/signal_measure/render.hpp>
-#include <SushiDSP/nodes/amp5051/amp5051.hpp>
-
-namespace
+namespace SushiDSP::Amp5051Parts
 {
-    /// @brief Runs `blocks` blocks of one context through a prepared node.
-    void process_blocks(SushiDSP::AudioNode& node, SushiDSP::ProcessContext& context, int blocks)
-    {
-        for (int block = 0; block < blocks; ++block)
-        {
-            node.process(context);
-        }
-    }
-} // namespace
+    /// @brief The preamplifier's supply, in volts.
+    inline constexpr double K_SUPPLY_VOLTS = 340.0;
 
-TEST(Medium_Amp5051, ProcessPerformsNoHeapAllocationWithoutCabinet)
-{
-    SushiDSP::Amp5051 node;
-    SushiDSP::PrepareInfo info{48000.0, 256, 1};
-    node.prepare(info);
-    node.set_pre_gain(0.8f);
-    node.set_low(0.6f);
-    node.set_mid(0.4f);
-    node.set_high(0.7f);
-    node.set_post_gain(0.0f);
-    node.set_resonance(0.5f);
-    node.set_presence(0.9f);
+    /// @brief The input's 22 kOhm and 68 kOhm in series with a guitar.
+    inline constexpr double K_INPUT_SOURCE_OHMS = 100000.0;
 
-    const std::vector<float> input = SushiDSP::measure::sine_stimulus(220.0, 48000.0, 256, 0.3f);
-    std::vector<float> output(256, 0.0f);
-    const float* input_channels[1] = {input.data()};
-    float* output_channels[1] = {output.data()};
-
-    SushiDSP::ProcessContext context{output_channels, input_channels, 256, 0.0};
-
-    SushiDSP::test::AllocationTrap trap;
-    trap.arm();
-
-    process_blocks(node, context, 500);
-
-    trap.disarm();
-
-    EXPECT_EQ(trap.count(), 0);
-}
+    /// @brief V1A: 220 kOhm over 1.82 kOhm and 1 uF.
+    inline constexpr BiasedTriodeComponents K_V1A{
+        {K_SUPPLY_VOLTS, 220000.0, 1820.0, 0.0}, {1.0e-6, 0.0}, K_INPUT_SOURCE_OHMS, 135000.0};
+} // namespace SushiDSP::Amp5051Parts

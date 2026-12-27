@@ -23,71 +23,18 @@
 
 /**
  * @file test_profile.cpp
- * @brief Tests that Amp5051 writes its region zones and its per-block counters.
- * @author Mustafa Garip
+ * @brief Tests that the 5051 node writes its region zones and its per-block counters.
+ * @author Mustafa Garip & Sushi Systems
  */
 
 #include <gtest/gtest.h>
 
-#include <SushiDSP/foundation/benchmark_harness/profiled_node.hpp>
-#include <SushiDSP/foundation/profile/sushidsp_profile_names.hpp>
 #include <SushiDSP/nodes/amp5051/amp5051.hpp>
 
-#include <cstdint>
-#include <optional>
-#include <vector>
+#include "support/amplifier_profile.hpp"
 
-namespace
+TEST(Medium_Amp5051Profile, ProcessWritesEachRegionZoneOncePerBlockAndItsCounters)
 {
-    /// @brief Holds the warm-up periods of the run below.
-    constexpr std::uint32_t K_WARMUP = 2;
-
-    /// @brief Holds the active periods of the run below.
-    constexpr std::uint32_t K_ACTIVE = 4;
-
-    /// @brief Fails for every count that is not above zero.
-    void expect_all_positive(const std::vector<double>& counts)
-    {
-        for (const double count : counts)
-        {
-            EXPECT_GT(count, 0.0);
-        }
-    }
-} // namespace
-
-/// @brief Runs the profiled node once for a test and skips the test in a build that records nothing.
-class Medium_Amp5051Profile : public ::testing::Test
-{
-    protected:
-        void SetUp() override
-        {
-            run_ = SushiDSP::bench::profile_node<SushiDSP::Amp5051>(K_WARMUP, K_ACTIVE);
-            if (!run_->start.started())
-            {
-                GTEST_SKIP() << "this build records nothing";
-            }
-        }
-
-        std::optional<SushiDSP::profile::ProfiledRun> run_;
-};
-
-TEST_F(Medium_Amp5051Profile, ProcessWritesEachRegionZoneOncePerBlockAndItsCounters)
-{
-    namespace regions = SushiDSP::profile::names::amp5051;
-    const SushiDSP::profile::ProfiledRun& run = *run_;
-
-    EXPECT_EQ(run.record.active_periods(), K_ACTIVE);
-    EXPECT_EQ(run.record.zone_calls(regions::K_INPUT_ZONE), K_ACTIVE);
-    EXPECT_EQ(run.record.zone_calls(regions::K_UPSAMPLE_ZONE), K_ACTIVE);
-    EXPECT_EQ(run.record.zone_calls(regions::K_LOOP_ZONE), K_ACTIVE);
-    EXPECT_EQ(run.record.zone_calls(regions::K_DOWNSAMPLE_ZONE), K_ACTIVE);
-    EXPECT_EQ(run.record.zone_calls(regions::K_CLAMP_ZONE), K_ACTIVE);
-    const SushiDSP::profile::ProfileSubject* const clamped =
-        run.record.find("counter:output.clamped");
-    ASSERT_NE(clamped, nullptr);
-    EXPECT_EQ(clamped->samples.size(), K_ACTIVE);
-    const SushiDSP::profile::ProfileSubject* const solves =
-        run.record.find("counter:newton.solves");
-    ASSERT_NE(solves, nullptr);
-    expect_all_positive(solves->samples);
+    TestSupport::expect_a_zone_per_region_and_block<SushiDSP::Amp5051,
+                                                    SushiDSP::Amp5051Circuit::Regions>();
 }

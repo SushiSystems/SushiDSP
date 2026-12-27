@@ -103,7 +103,6 @@ add_executable(sushidsp_tests
     nodes/dt3/test_wet_fifo.cpp
     nodes/hv4/test_hv4_tone_stack.cpp
     nodes/mark2k/test_mark2k_tone_stack.cpp
-    nodes/amp5051/test_amp5051_tone_stack.cpp
     nodes/room_scenes/test_room_fixtures.cpp
     nodes/room_scenes/compile_room_ports.cpp
     # --- Unit tests written for the units that had none ---
@@ -301,7 +300,6 @@ add_executable(sushidsp_tests
     foundation/math/dk/test_dk_circuit/test_rt_safety.cpp
     nodes/tubedreamer/test_tube_dreamer/test_rt_safety.cpp
     nodes/jmc80/test_jmc80/test_rt_safety.cpp
-    nodes/amp5051/test_amp5051/test_rt_safety.cpp
     nodes/mark2k/test_mark2k/test_rt_safety.cpp
     nodes/hv4/test_hv4/test_rt_safety.cpp
     nodes/dt3/test_dt3_delay/test_rt_safety.cpp

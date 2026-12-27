@@ -171,9 +171,6 @@ namespace SushiDSP::profile::names
         /// @brief The zone around the decimator.
         inline constexpr const char* K_DOWNSAMPLE_ZONE = "amp5051.downsample";
 
-        /// @brief The zone around the linear stages after the decimator.
-        inline constexpr const char* K_POST_ZONE = "amp5051.post";
-
         /// @brief The zone around the output clamp.
         inline constexpr const char* K_CLAMP_ZONE = "amp5051.clamp";
     } // namespace amp5051

@@ -43,7 +43,7 @@ No product links a module marked for tests or benchmarks.
 | [`hv4`](../../modules/nodes/hv4/README.md) | `sushidsp.hv4` | HV-4, channel 3 |
 | [`jmc80`](../../modules/nodes/jmc80/README.md) | `sushidsp.jmc80` | JMC 80 |
 | [`mark2k`](../../modules/nodes/mark2k/README.md) | `sushidsp.mark2k` | Mark IIK, lead mode |
-| [`amp5051`](../../modules/nodes/amp5051/README.md) | `sushidsp.amp5051` | 5051, lead channel |
+| [`amp5051`](../../modules/nodes/amp5051/README.md) | `sushidsp.amp5051` | 5051, Rhythm and Lead |
 | [`microphone`](../../modules/nodes/microphone/README.md) | `sushidsp.microphone` | A microphone as a rig element: pattern, proximity, polarity and the room flag |
 | [`room`](../../modules/nodes/room/README.md) | `sushidsp.room` | One room holding up to three cabinets, a listener and up to eight microphones |
 | [`room_scenes`](../../modules/nodes/room_scenes/README.md) | none | For tests and the benchmark: the reference rooms |

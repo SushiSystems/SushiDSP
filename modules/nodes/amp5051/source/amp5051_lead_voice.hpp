@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* test_amp5051_tone_stack.cpp                                            */
+/* amp5051_lead_voice.hpp                                                 */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiDSP                                */
@@ -22,33 +22,46 @@
 /**************************************************************************/
 
 /**
- * @file test_amp5051_tone_stack.cpp
- * @brief Tests that the 5051 tone stack is silent from silence and finite across its controls.
+ * @file amp5051_lead_voice.hpp
+ * @brief Declares the 5051's lead channel, from its input to the effects loop's send.
  * @author Mustafa Garip & Sushi Systems
  */
 
-#include <gtest/gtest.h>
+#pragma once
 
-#include <SushiDSP/nodes/amp5051/amp5051_tone_stack.hpp>
+#include <cstdint>
 
-#include "support/tone_stack_contract.hpp"
+#include <SushiDSP/foundation/circuits/amplifier/amplifier_bench.hpp>
+#include <SushiDSP/foundation/circuits/amplifier/panel_stage.hpp>
+#include <SushiDSP/foundation/circuits/networks/gain_control.hpp>
 
-namespace
+#include "amp5051_cascade.hpp"
+#include "amp5051_input_stage.hpp"
+
+namespace SushiDSP::Amp5051Parts
 {
-    constexpr double K_SAMPLE_RATE = 48000.0;
-} // namespace
+    /// @brief The lead channel: V1A, the lead gain pot and the shared cascade.
+    class LeadVoice final : public PanelStage
+    {
+        public:
+            /// @param bench Hands out the parts and the rate the stages run at.
+            explicit LeadVoice(AmplifierBench& bench);
 
-TEST(Small_Amp5051ToneStack, SilenceGivesSilence)
-{
-    SushiDSP::Amp5051ToneStack stack(K_SAMPLE_RATE);
-    TestSupport::expect_silence_gives_silence(stack);
-}
+            [[nodiscard]] std::uint32_t switch_positions(const PanelValues& panel) const override;
+            void apply_switches(const PanelValues& panel) override;
+            void apply_knobs(const PanelValues& panel) override;
+            void process(const float* input, float* output, std::uint32_t samples) override;
+            void reset() override;
+            void take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept override;
 
-TEST(Small_Amp5051ToneStack, ToneStaysFiniteAcrossTheControls)
-{
-    SushiDSP::Amp5051ToneStack stack(K_SAMPLE_RATE);
-    stack.set_low(0.7f);
-    stack.set_mid(0.3f);
-    stack.set_high(0.5f);
-    TestSupport::expect_finite_on_a_sine(stack, 500.0, K_SAMPLE_RATE, 4800u, 0.1f);
-}
+        private:
+            /// @brief The input network and V1A.
+            InputStage input_;
+
+            /// @brief The stages behind the gain pot.
+            Cascade cascade_;
+
+            /// @brief The gain pot with its treble peaker.
+            GainControl gain_;
+    };
+} // namespace SushiDSP::Amp5051Parts
