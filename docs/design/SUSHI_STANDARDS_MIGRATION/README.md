@@ -92,9 +92,16 @@ docs/
 - State the tier order once in `cmake/SushiDSPLayers.cmake`, with the checker's copy, `K_TIER_ORDER`, in
   `tools/settings.py`.
 
+### Decisions of 2026-10-12
+
+- The core areas are modules of the lowest tier, `foundation`. An edge between two modules of one tier
+  is declared in `cmake/SushiDSPLayers.cmake`.
+- File names are `snake_case` and constants `K_UPPER_SNAKE`; an interface has no `I` prefix.
+- CI builds and tests through `sd`.
+
 ### Code style and comment compliance
 
-- Audit and refactor class and interface names (for example remove the `I` prefix).
+- Audit and refactor class and interface names.
 - Ensure Allman braces and 100-character line width across all C++ translation units.
 - Populate license and `@file` blocks matching `source-comments`.
 
@@ -106,7 +113,7 @@ The work folder of phase 1 is in the version history.
 | --- | --- | --- |
 | 1 | Foundational tooling and documentation layout | built |
 | 2 | Module tier restructuring | verified |
-| 3 | Code style and comment compliance | planned |
+| 3 | Code style and comment compliance. The names, the comments and the braces follow it. Missing: about 1,900 lines over 100 columns, and the tree has not been through `clang-format` | building |
 
 ### Work
 
@@ -116,4 +123,5 @@ The work folder of phase 1 is in the version history.
 
 ## Open questions
 
-None.
+- Whether every function that can fail moves to one status shape. Exceptions, `bool` and status enums
+  stand side by side today, and the change touches public signatures.

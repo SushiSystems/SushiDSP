@@ -82,6 +82,20 @@ The strips, the buses, the rooms and the microphones are slots no stage shows (`
 applier owns them and creates them with the first piece of gear. An empty rig is a cable, and a rig whose
 every channel is off is silent.
 
+## The mixer
+
+How the strips and buses are wired is in `applications/host_gui/README.md`. The decisions behind it, of
+2026-10-13:
+
+- A microphone is a slot of its own and no part of a cabinet, so it can stand anywhere in a room.
+- Mute and solo live on the bus. Only a bus sees every input, so only it can silence the neighbours of a
+  soloed strip.
+- A cabinet has a strip beside its microphones, because its impulse response is already a close
+  microphone's capture. A new rig therefore sounds before a person has placed anything.
+- A microphone marked far leaves its room's bus for the room sum, so a bus never has more than its eight
+  inputs.
+- The direct path takes no amplifier and no cabinet.
+
 ## Presets
 
 A preset writes the stages and the hidden slots under `"shape"` and names every slot that is off. A build that

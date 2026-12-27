@@ -11,7 +11,7 @@ furniture, so the room a musician plays in, with a bed, a desk and a wardrobe, c
 described, and the default scene decays about three times longer than the furnished rooms it
 stands for. This document records the design that closes the gap. The physics of the module as
 built is in [`modules/nodes/room/README.md`](../../../modules/nodes/room/README.md), and the room node
-as it stands, one cabinet in one room, is [the room path](PATH.md). The rooms a person can take
+as it stands, with its cabinets, listener and microphones, is [the room path](PATH.md). The rooms a person can take
 ready-made are [the shipped rooms](SHIPPED_ROOMS.md).
 
 A user builds a garage, a bathroom, a living room or a bedroom in three layers, and the module
@@ -269,6 +269,8 @@ No open work.
 
 ## Open questions
 
+- Whether the bound of 2.67 ms for three JMC 80s into a full room holds or moves. The last
+  measurement is 3.562 ms, see [the room path](PATH.md).
 - Below 500 Hz the two measured rooms disagree: the model reads 0.75 of Motus and 2.1 of CR2
   there. CR2's large windows, radiators and ribbed ceiling are the likely low-frequency
   absorbers, but that is not measured. Closing it wants a third room, or a low-frequency term
