@@ -56,7 +56,7 @@ side of them.
   `room_scenes`, which only tests and the benchmark link, is the one exception.
   `sushicore.tools.layering.check_layering` checks the order of the four tiers under `modules/`.
 - A decision that narrows scope is written down in the design document or the work folder's
-  plan. The WDF adaptor tree, deferred until a circuit needs it, is the pattern.
+  plan.
 
 ## 4. Code conventions
 

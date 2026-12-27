@@ -34,7 +34,7 @@
 #include <stdexcept>
 #include <utility>
 
-#include <SushiDSP/foundation/math/streaming_convolution.hpp>
+#include <SushiDSP/foundation/math/partitioned_convolution.hpp>
 
 namespace SushiDSP::room
 {
@@ -67,7 +67,8 @@ namespace SushiDSP::room
             throw std::runtime_error("BinauralDecoder: the set carries no third-order decoder");
         }
 
-        const std::uint32_t partition_size = StreamingConvolution::partition_size_for(sample_rate);
+        const std::uint32_t partition_size =
+            PartitionedConvolution::partition_size_for(sample_rate);
         std::vector<PartitionedConvolution> convolvers;
         convolvers.reserve(static_cast<std::size_t>(K_EARS) * K_CHANNELS);
         for (std::uint32_t filter = 0; filter < K_EARS * K_CHANNELS; ++filter)

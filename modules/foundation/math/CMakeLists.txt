@@ -14,8 +14,6 @@ add_library(sushi_dsp_math STATIC
     source/resampler.cpp
     source/sinc_resampler.cpp
     source/smoothed_parameter.cpp
-    source/streaming_convolution.cpp
-    source/wdf.cpp
 )
 add_library(SushiDSP::sushi_dsp_math ALIAS sushi_dsp_math)
 sushidsp_apply_optimization_flags(sushi_dsp_math)

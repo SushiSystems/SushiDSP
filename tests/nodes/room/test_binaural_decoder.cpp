@@ -39,7 +39,7 @@
 #include <vector>
 
 #include <SushiDSP/foundation/allocation_trap/allocation_trap.hpp>
-#include <SushiDSP/foundation/math/streaming_convolution.hpp>
+#include <SushiDSP/foundation/math/partitioned_convolution.hpp>
 #include <SushiDSP/nodes/room/ambisonic_encoder.hpp>
 #include <SushiDSP/nodes/room/binaural_decoder.hpp>
 #include <SushiDSP/nodes/room/hrtf_set.hpp>
@@ -199,8 +199,8 @@ namespace
                     channels[channel].assign(256, 0.0f);
                     for (std::size_t i = 0; i < channels[channel].size(); ++i)
                     {
-                        channels[channel][i] =
-                            0.3f * std::sin(2.0f * K_PI * 220.0f * static_cast<float>(i) / 48000.0f);
+                        channels[channel][i] = 0.3f * std::sin(2.0f * K_PI * 220.0f *
+                                                               static_cast<float>(i) / 48000.0f);
                     }
                     inputs[channel] = channels[channel].data();
                 }
@@ -222,7 +222,8 @@ namespace
     };
 } // namespace
 
-TEST(Small_BinauralDecoder, BinauralDecoderWithDeltaFiltersPassesChannelZeroThroughAndLeavesTheRightEarSilent)
+TEST(Small_BinauralDecoder,
+     BinauralDecoderWithDeltaFiltersPassesChannelZeroThroughAndLeavesTheRightEarSilent)
 {
     std::vector<float> left;
     std::vector<float> right;
@@ -238,7 +239,7 @@ TEST(Small_BinauralDecoder, BinauralDecoderReportsOnePartitionOfLatency)
     SushiDSP::room::BinauralDecoder decoder;
     decoder.prepare(delta_set({0}), K_SAMPLE_RATE, K_BLOCK);
     EXPECT_EQ(decoder.latency_frames(),
-              SushiDSP::StreamingConvolution::partition_size_for(K_SAMPLE_RATE));
+              SushiDSP::PartitionedConvolution::partition_size_for(K_SAMPLE_RATE));
     EXPECT_EQ(decoder.latency_frames(), 128u);
 }
 
@@ -253,19 +254,17 @@ TEST_P(Small_BinauralDecoderChannel, BinauralDecoderSendsEachChannelIntoTheLeftE
     EXPECT_EQ(left[onset], 1.0f);
 }
 
-INSTANTIATE_TEST_SUITE_P(Channels, Small_BinauralDecoderChannel,
-                         ::testing::Values(ChannelRow{"Channel0", 0u}, ChannelRow{"Channel1", 1u},
-                                           ChannelRow{"Channel2", 2u}, ChannelRow{"Channel3", 3u},
-                                           ChannelRow{"Channel4", 4u}, ChannelRow{"Channel5", 5u},
-                                           ChannelRow{"Channel6", 6u}, ChannelRow{"Channel7", 7u},
-                                           ChannelRow{"Channel8", 8u}, ChannelRow{"Channel9", 9u},
-                                           ChannelRow{"Channel10", 10u},
-                                           ChannelRow{"Channel11", 11u},
-                                           ChannelRow{"Channel12", 12u},
-                                           ChannelRow{"Channel13", 13u},
-                                           ChannelRow{"Channel14", 14u},
-                                           ChannelRow{"Channel15", 15u}),
-                         channel_row_name);
+INSTANTIATE_TEST_SUITE_P(
+    Channels, Small_BinauralDecoderChannel,
+    ::testing::Values(ChannelRow{"Channel0", 0u}, ChannelRow{"Channel1", 1u},
+                      ChannelRow{"Channel2", 2u}, ChannelRow{"Channel3", 3u},
+                      ChannelRow{"Channel4", 4u}, ChannelRow{"Channel5", 5u},
+                      ChannelRow{"Channel6", 6u}, ChannelRow{"Channel7", 7u},
+                      ChannelRow{"Channel8", 8u}, ChannelRow{"Channel9", 9u},
+                      ChannelRow{"Channel10", 10u}, ChannelRow{"Channel11", 11u},
+                      ChannelRow{"Channel12", 12u}, ChannelRow{"Channel13", 13u},
+                      ChannelRow{"Channel14", 14u}, ChannelRow{"Channel15", 15u}),
+    channel_row_name);
 
 TEST(Small_BinauralDecoder, BinauralDecoderSumsSixteenChannelsIntoEachEar)
 {

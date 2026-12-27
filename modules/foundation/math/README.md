@@ -16,8 +16,6 @@ Filters, FFT, convolution, resampling, oversampling and the scalar and nodal sol
 - `modules/foundation/math/include/SushiDSP/foundation/math/resampler_design.hpp`
 - `modules/foundation/math/include/SushiDSP/foundation/math/sinc_resampler.hpp`
 - `modules/foundation/math/include/SushiDSP/foundation/math/smoothed_parameter.hpp`
-- `modules/foundation/math/include/SushiDSP/foundation/math/streaming_convolution.hpp`
-- `modules/foundation/math/include/SushiDSP/foundation/math/wdf.hpp`
 - `modules/foundation/math/include/SushiDSP/foundation/math/response_spectra.hpp`
 - `modules/foundation/math/include/SushiDSP/foundation/math/dk/conductance_port.hpp`
 - `modules/foundation/math/include/SushiDSP/foundation/math/dk/damped_newton_solver.hpp`
@@ -308,12 +306,8 @@ versions, the measurements and the half-width ruling are recorded once, in
 above. The same section records how the comments in the two committed files differ from what the
 generator writes.
 
-### `modules/foundation/math/source/streaming_convolution.cpp`
 ### `modules/foundation/math/source/fractional_delay.cpp`
 
-`output_fifo_[fifo_fill_ ..)` is the not-yet-emitted result of the previous partition, so reading
-one output sample and writing one input sample keep the same cursor. Starting from a zero
-`output_fifo_` is what makes the latency exactly one partition.
 A whole number of samples is a shift. The rest, between half a sample and three and a half, is a
 Thiran all-pass, whose magnitude is one at every frequency, so a delayed response keeps its tone.
 

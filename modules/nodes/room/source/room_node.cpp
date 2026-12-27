@@ -39,7 +39,7 @@
 
 #include <SushiDSP/foundation/core/denormal_guard.hpp>
 #include <SushiDSP/foundation/log/log.hpp>
-#include <SushiDSP/foundation/math/streaming_convolution.hpp>
+#include <SushiDSP/foundation/math/partitioned_convolution.hpp>
 #include <SushiDSP/foundation/profile/profile.hpp>
 #include <SushiDSP/foundation/profile/sushidsp_profile_names.hpp>
 #include <SushiDSP/nodes/room/eyring_decay.hpp>
@@ -124,7 +124,7 @@ namespace SushiDSP::room
     {
         sample_rate_ = info.sample_rate;
         max_block_ = std::max<std::uint32_t>(info.max_block, 1u);
-        alignment_frames_ = StreamingConvolution::partition_size_for(sample_rate_);
+        alignment_frames_ = PartitionedConvolution::partition_size_for(sample_rate_);
         scratch_.assign(max_block_, 0.0f);
 
         Stages& stages = *stages_;
@@ -201,7 +201,10 @@ namespace SushiDSP::room
                 context.inputs != nullptr ? context.inputs[K_SLOT_CHANNELS * source] : nullptr;
             stage.apply_pending_when_due(window);
             stage.write_input(input, frames);
-            const auto render_tail = [&stage, frames] { stage.render_tail(frames); };
+            const auto render_tail = [&stage, frames]
+            {
+                stage.render_tail(frames);
+            };
             if (sink != nullptr)
             {
                 run_in_sink_zone(*sink, profile::names::K_ROOM_TAIL_ZONE, render_tail);
@@ -211,7 +214,10 @@ namespace SushiDSP::room
                 SD_ZONE_GROUP(profile::names::K_ROOM_TAIL_ZONE, profile::names::K_ROOM_GROUP);
                 render_tail();
             }
-            const auto render_modal = [&stage, frames, &window] { stage.render_modal(frames, window); };
+            const auto render_modal = [&stage, frames, &window]
+            {
+                stage.render_modal(frames, window);
+            };
             if (sink != nullptr)
             {
                 run_in_sink_zone(*sink, profile::names::K_ROOM_MODAL_ZONE, render_modal);
@@ -312,7 +318,9 @@ namespace SushiDSP::room
             Room::SourceStage& stage = stages.sources[source];
             Room::PairStage& pair = stages.pairs[source][0];
             const auto render_pair = [&stage, &pair, frames, &window]
-            { pair.render(stage.ring(), stage.tail_ring(0), stage.tail_ring(1), frames, window); };
+            {
+                pair.render(stage.ring(), stage.tail_ring(0), stage.tail_ring(1), frames, window);
+            };
             if (sink != nullptr)
             {
                 run_in_sink_zone(*sink, profile::names::K_ROOM_PAIR_ZONE, render_pair);
@@ -325,7 +333,9 @@ namespace SushiDSP::room
             stages.ears.add(pair, stage.modal(0), stage.modal(1), frames);
         }
         const auto finish_ears = [&stages, decoder, ears, frames]
-        { stages.ears.finish(decoder, ears[0], ears[1], frames); };
+        {
+            stages.ears.finish(decoder, ears[0], ears[1], frames);
+        };
         if (sink != nullptr)
         {
             run_in_sink_zone(*sink, profile::names::K_ROOM_EARS_ZONE, finish_ears);
@@ -660,9 +670,8 @@ namespace SushiDSP::room
             // The report is the split the set renders at, or Eyring's figure with the layer off.
             const bool modal_runs = set->source_count > 0u && set->pairs[0][0].modal.count > 0u;
             schroeder_hz_ =
-                modal_runs
-                    ? static_cast<double>(set->pairs[0][0].crossover_hz)
-                    : EyringDecay::schroeder_frequency_hz(arrangement_.pair_scene(0, 0));
+                modal_runs ? static_cast<double>(set->pairs[0][0].crossover_hz)
+                           : EyringDecay::schroeder_frequency_hz(arrangement_.pair_scene(0, 0));
             const auto propagation =
                 set->source_count > 0u
                     ? static_cast<std::uint32_t>(std::lround(set->pairs[0][0].direct_delay_frames))
