@@ -7,7 +7,10 @@ sushidsp_require_same_tier_edge(io log)
 sushidsp_require_same_tier_edge(io math)
 
 add_library(sushi_dsp_io STATIC
+    source/base64.cpp
     source/ir_loader.cpp
+    source/response_conditioning.cpp
+    source/sha256.cpp
     source/wav_file.cpp
     source/wav_writer.cpp
 )

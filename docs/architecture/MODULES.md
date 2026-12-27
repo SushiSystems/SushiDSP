@@ -19,7 +19,7 @@ No product links a module marked for tests or benchmarks.
 | [`circuits`](../../modules/foundation/circuits/README.md) | Tone stacks, the equaliser, feedback, the clamp, the tube stages and the device models |
 | [`core`](../../modules/foundation/core/README.md) | The node and device interfaces, `RigGraph`, the real-time slots and the buffer pool |
 | [`device`](../../modules/foundation/device/README.md) | The ASIO and SDL2 audio devices |
-| [`io`](../../modules/foundation/io/README.md) | Impulse responses and WAV files |
+| [`io`](../../modules/foundation/io/README.md) | Impulse responses, WAV files, SHA-256 and Base64 |
 | [`log`](../../modules/foundation/log/README.md) | The front over SushiLog: the `SD_LOG` macros and the log project |
 | [`math`](../../modules/foundation/math/README.md) | Filters, FFT, convolution, resampling, oversampling and the scalar and nodal solvers |
 | [`profile`](../../modules/foundation/profile/README.md) | The front over SushiProfiler: the `SD_ZONE` macros and the profiling session |

@@ -45,16 +45,16 @@ namespace SushiDSP
     /// appended, one vector per channel.
     struct InMemoryRecording
     {
-        double sample_rate = 0.0;
-        std::uint32_t channels = 0;
-        std::vector<std::vector<float>> samples;
-        bool closed = false;
+            double sample_rate = 0.0;
+            std::uint32_t channels = 0;
+            std::vector<std::vector<float>> samples;
+            bool closed = false;
 
-        /// @brief Returns the frames held per channel.
-        std::uint64_t frames() const
-        {
-            return samples.empty() ? 0u : samples[0].size();
-        }
+            /// @brief Returns the frames held per channel.
+            std::uint64_t frames() const
+            {
+                return samples.empty() ? 0u : samples[0].size();
+            }
     };
 
     /// @brief Appends into an InMemoryRecording it does not own. The recording must outlive it.
@@ -75,7 +75,8 @@ namespace SushiDSP
                 for (std::uint32_t channel = 0; channel < recording_.channels; ++channel)
                 {
                     recording_.samples[channel].insert(recording_.samples[channel].end(),
-                                                       channels[channel], channels[channel] + frames);
+                                                       channels[channel],
+                                                       channels[channel] + frames);
                 }
             }
 
@@ -137,6 +138,17 @@ namespace SushiDSP
             {
                 const auto found = recordings_.find(path);
                 return found == recordings_.end() ? nullptr : &found->second;
+            }
+
+            /// @brief Lists the paths that hold a recording, in order.
+            std::vector<std::string> paths() const
+            {
+                std::vector<std::string> result;
+                for (const auto& [path, recording] : recordings_)
+                {
+                    result.push_back(path);
+                }
+                return result;
             }
 
         private:

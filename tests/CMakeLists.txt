@@ -270,7 +270,10 @@ add_executable(sushidsp_tests
 
     # --- IO ---
     foundation/audio_format/test_asio_sample_converter.cpp
+    foundation/io/test_base64.cpp
     foundation/io/test_ir_loader.cpp
+    foundation/io/test_response_conditioning.cpp
+    foundation/io/test_sha256.cpp
     foundation/io/test_wav_file.cpp
     foundation/io/test_wav_writer.cpp
     foundation/io/test_audio_file_writer.cpp
