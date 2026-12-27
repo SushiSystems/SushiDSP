@@ -44,7 +44,7 @@ beside a take.
 [`RECORDER`](../GUI_UX_REDESIGN/RECORDER.md) holds its design and the host's
 [README](../../../applications/host_gui/README.md) its units. A file reaches a
 lane by two routes: an ImGui drag from the takes browser
-(`ui::FileBrowser`, `ui::DirectoryListing`) and a Windows Explorer drop, queued by
+(`ui::FileBrowser` over a `ui::DirectorySource`) and a Windows Explorer drop, queued by
 `FileDropQueue` from the GLFW callback and drained on the next frame in framebuffer pixels.
 `SessionRecorder` places a take on the frames at which it was played, which closes spec §5's
 alignment: a take recorded at bar 5 drives its track's rig at bar 5.
@@ -54,7 +54,7 @@ lanes, and `session_file` writes both into one project. The plugin plays a rig a
 compiles no file of the timeline.
 
 **An mp3 becomes a WAV on the way in.** `dr_mp3` is vendored under `third_party/dr_libs` and
-named only inside `applications/host_gui`: `Mp3Decoder` decodes on a worker thread, `ChannelResampler`
+named only inside `applications/host_gui`: `Mp3Decoder` decodes on a worker thread, `resample_channels()`
 converts to the rig's rate through the tree's own `Resampler`, and `AudioImportCache` writes the
 result as a float32 WAV under the executable's `cache/imported_audio/` before the clip points at
 it. The session stores a clip as a path, so an in-memory decode would leave an empty clip on the

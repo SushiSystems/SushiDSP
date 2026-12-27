@@ -29,7 +29,7 @@ tempo grid, clips on lanes and a playback speed. "The timeline path" describes w
 | 1 | `Metronome`, a click on every beat on the monitor path only | built |
 | 2 | `TakeLibrary`, `TrackTimeline`, `VariRateReader`, `Transport`'s speed, and `TrackPlayer` mixing clips at that speed | built |
 | 3 | `ui::TimelineScale` and the arrangement view: the ruler, the lanes, the clips, the tap tempo | built |
-| 4 | `FileDropQueue` and the two drop routes, both through one `route_file_drop` | built |
+| 4 | `FileDropQueue` and the two ways a file is dropped on a lane | built |
 | 5 | The session: clip placement, the armed frame, the tempo and the playback speed | built |
 | 6 | mp3 import: `dr_mp3`, a worker thread, the rig's rate, a cached float32 WAV | built |
 
@@ -46,9 +46,9 @@ graph's stereo routing and nothing from the circuit core. "The room path" descri
 | 2 | `EyringDecay`, `LateReverbDesign`, `FdnDesign` and the 16-line Hadamard `LateReverb` | built |
 | 3 | `ModalSolver`, `ModalBank`, `CrossoverPair`, the seam at f_s and the level match across it, in both quality modes | built |
 | 4 | `CabinetDirectivity`, `MicrophoneModel` and the `listener` parameter; no close-up stage microphone is in it | built |
-| 5 | `HrtfSet`, `HrtfSetLoader`, `SphericalHeadHrtf`, `AmbisonicEncoder`, `BinauralDecoder`, `direct_delay` at `compensated`, `tools/dsp/convert_hrtf.py` and `assets/hrtf/README.md`; no measured asset ships | built |
+| 5 | `HrtfSet`, `HrtfSetLoader`, `SphericalHeadHrtf`, `AmbisonicEncoder`, `BinauralDecoder`, `direct_delay` at `compensated`, `tools/dsp/convert_hrtf.py`, and the measured head that ships in `assets/hrtf` | built |
 | 6 | The room panel, `RoomHost` from `RigController`, the scene in the preset, the 30 Hz publish pacing | built |
-| 7 | AVX2 lanes in `EarlyReflectionRenderer` behind `SUSHIDSP_ENABLE_AVX2`. Its gate is the step 1 benchmark passing 2.0 ms with an amplifier in the graph; the JMC 80 with a room measures 0.893 ms per 256-frame block | planned |
+| 7 | AVX lanes in `EarlyReflectionRenderer`; a build without `SUSHIDSP_ENABLE_AVX2` runs the scalar loop | built |
 | 8 | `max/RayTracer`, `max/LateIrSynthesizer` and the `quality` parameter; the spec's section 9a.3 designs it and no task builds it | planned |
 
 ## Phase 15: delay and reverb

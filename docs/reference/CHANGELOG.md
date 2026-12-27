@@ -4,6 +4,7 @@
 
 - 2026-12-27 — tubedreamer: Removed `AdaaDiodePairPort` and `RecordingDiodePairPort`, which no pedal used, and renamed the header of `StiffDiodePairPort` (breaking) (`stiff_diode_pair_port.hpp`).
 - 2026-12-27 — math: Removed the `currents_for_update` hook of `DkCircuit` and the antiderivative functions of `SiliconDiode`, which only that port used (breaking) (`dk_circuit.hpp`).
+- 2026-12-27 — docs: Corrected the design pages that described parts the code does not have, and the states of phases 7, 8 and 14 (`docs/design/SUSHIDSP`).
 - 2026-12-27 — gear_runtime: Added the engine that runs people's programs, Wasmtime 52.0.1, with limits on their reach, time and memory (`modules/session/gear_runtime/source`).
 - 2026-12-26 — host_gui: Fixed the file windows, which could not leave the drive they opened on, by listing the drives above it (`ui/file_browser.cpp`).
 - 2026-12-26 — tests: Fixed nine test files of `device`, `golden_compare` and `core` that no build named, so their cases never ran (`tests/CMakeLists.txt`).

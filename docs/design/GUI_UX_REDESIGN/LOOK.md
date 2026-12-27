@@ -49,8 +49,25 @@ gets one laid out from its parameters, in the plate of its kind.
 The drawings copy no maker's trade dress. The plates are SushiDSP's, in the two themes' materials,
 and the names on them are the light changes the owner chose.
 
+What a panel does copy is where its controls stand and what kind they are, so that a hand that knows
+the amplifier finds them. An amplifier's front follows the drawing in its owner's manual: a lever is
+a lever with its positions the same way up, a push-pull knob has its collar, and two input jacks are
+two jacks. Three rules hold on every head:
+
+- A control that does nothing in the model is not drawn. The place of a reverb knob stays empty.
+- What the amplifier has on its rear panel stands on a band under the front plate.
+- The host's own input trim and output level stand at the two ends of that band, in one place on
+  every head.
+
 ## Controls
 
 A knob turns with a vertical drag, finer with Shift, and returns to its default on a double click.
 The wheel turns it too. While the pointer is on it, a tip shows its name and its value with the unit.
-Faders and switches answer the same way, and a selector moves one choice per click or wheel notch.
+A fader answers the same way.
+
+A selector is dragged like every other knob and clicks from one choice to the next on the way. It
+stops at its first and last choice, and a wheel notch moves it one choice. A click alone does
+nothing, so a missed choice is never a whole turn away.
+
+A lever of two positions goes over on a click; one of three goes to the position pressed, or follows
+a drag. A button, a jack or a channel's lamp puts its switch on the step it stands for.

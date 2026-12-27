@@ -18,8 +18,8 @@ loop in use:  effects -> preamp half -> loop effects -> power half -> cabinet
 
 `SushiDSP::LoopedAmplifier` (`modules/foundation/core`) is the interface: `set_section()` chooses
 the whole amplifier, the preamp or the power amplifier before `prepare()`. Both halves take every
-parameter and each reads its own, so a host sends every change to both. All four amplifiers
-implement it. A product that does not runs as one node with the loop's effects behind it.
+parameter and each reads its own, so a host sends every change to both. Every amplifier
+implements it, the blank one too. A product that does not runs as one node with the loop's effects behind it.
 
 The rig keeps one slot for the amplifier. The loop is in the edges: the send is output port 1 of
 that slot and the return its input port 1 (`effects_loop_ports.hpp`). `SlotGraph` splits a slot when
@@ -30,10 +30,14 @@ restores the loop with the edges.
 
 | Amplifier | Send | Return |
 | --- | --- | --- |
-| 5051 | The V3B cathode follower, after the post gain | The coupling capacitor in front of V3A |
+| 5051 | The V3B cathode follower, after the post gain of either channel | The coupling capacitor in front of V3A |
 | HV-4 | The V4A send buffer | The phase inverter's grid |
-| Mark IIK | V2A's plate | The loop return's coupling capacitor in front of V2B |
+| Mark IIK | The divider behind V2A's plate | The loop return's coupling capacitor in front of V2B |
 | JMC 80 | V2A's plate, ahead of the phase inverter | The phase inverter's grid |
+| JMC 90 | The tone stack's output | The op-amp in front of V2A |
+| Dual and Triple Rektifier | The master's wiper | The phase inverter's grid |
+| Mark VK | The equalizer's output | The phase inverter's grid |
+| Triple Krown | The follower behind the master | V5B's grid |
 
 The original of the JMC 80 has no loop. The cut stands where technicians add one.
 

@@ -1,26 +1,28 @@
 # The Tube Dreamer overdrive
 
-One composite `AudioNode` (`TubeDreamer`) modeling the TD808/TD9 signal path: input buffer stage, an op-amp soft-clipping stage with a diode feedback pair, and a passive tone/output stage, all via WDF/DK-method on the same solver as JMC 80 (the circuit-solving core), at the same 8× oversampling. Exposes `tube_dreamer_descriptor()`.
+One `AudioNode` (`TubeDreamer`) that models the signal path of the TD808 and the TD9 by the DK method, at four
+times the rate. Phase 4 of [the SushiDSP design](README.md).
 
 ```
-DI in ─▶ input buffer (JFET/op-amp, unity gain) ─▶ high-pass (input cap)
-      ─▶ [op-amp clipping stage: gain network + diode-pair feedback loop, Drive-controlled]
-      ─▶ [passive tone stack: single Tone pot RC network]
-      ─▶ output level (Level control) ─▶ out
+in ─▶ input trim ─▶ │4×│ ─▶ clipping stage: op-amp with a diode pair in its feedback, Drive
+                        ─▶ tone stage: passive network with one pot, Tone ─▶ │1×│ ─▶ Level ─▶ out
 ```
 
-- **Op-amp clipping stage:** the core TS nonlinearity, an inverting op-amp with a parallel diode pair (2× silicon diodes, antiparallel) in the feedback path; modeled as a WDF sub-tree with the diode pair as the nonlinear root, solved by the shared Newton–Raphson solver (the circuit-solving core). `drive` sets the feedback resistance (a potentiometer), directly setting the clipping threshold and asymmetry.
-- **Tone stack:** single-pot passive RC tone network (the characteristic TS "tone" shaping, a fixed low-pass/high-pass blend) via DK-method, matching the real circuit's frequency-dependent interaction with the pot position.
-- **Input/output buffering:** unity-gain buffer stages modeled as linear WDF elements (no nonlinear cost).
+- **Clipping stage.** `ClipCircuit` is a `DkCircuit` whose nonlinear port is the antiparallel diode pair. Drive is
+  the rheostat in the feedback, 51 kΩ to 551 kΩ, so it sets the gain and with it the drive into the diodes.
+- **Tone stage.** `ToneCircuit` is the passive network of the drawing, solved with the pot in it.
+- **The input and output buffers** of the pedal are not modelled: they are linear and have a gain of one.
+- **The rate** is four times the rig's; the amplifiers use eight.
 
-**Parameters (`NodeDescriptor`):** Drive, Tone, Level. All smoothed, click-free. **Cost target:** one Newton–Raphson nonlinear stage × 8×, **< 0.2 ms per 256-block on one core** (far cheaper than JMC 80, one nonlinear stage vs. ~6).
+Both blocks null against the SPICE references `td_clip` and `td_tone` under `docs/reference/spice/`.
 
-## As built in phase 6 step 2
+Four parameters: Drive, Tone, Level and Input trim, the last two in decibels. Level is smoothed per sample, so its
+time does not depend on the host's block; the others move once per block. `latency_samples()` reports the
+oversampler alone, because the delay of the tone network is part of its tone.
 
-**Parameters** are four, not three: Drive, Tone, Level (dB), Input trim (dB), indexed via
-`TubeDreamer::set_parameter(std::uint16_t, float)`, each a `SmoothedParameter` stepped once per
-block. Level and Input trim are calibrated in decibels the same way as the JMC 80's Master/Input
-trim/Output; defaults land the pedal's output around −12 dBFS for a −12 dBFS input. `drive` still
-sets the clipper's feedback resistance directly. No cabinet stage; `latency_samples()` reports
-only the oversampler's latency. Level is the one knob applied per sample rather than once per
-block, so its smoothing time does not depend on the host's block size.
+The diode pair is solved without antiderivative antialiasing. That method averages the pair's current over a sample
+inside the feedback loop, which moves the circuit itself. Built and measured at 192 kHz on a 15 kHz tone, it lowered
+the folded 13th harmonic and still lay 14 dB further from the stage's converged solution than the plain pair: a
+residual of -5.35 dB against -19.18 dB.
+
+The sockets of the pedal are in [gear packages](GEAR_PACKAGES.md).

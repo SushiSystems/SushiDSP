@@ -1,6 +1,6 @@
 # SushiProfiler adoption and the logging gaps: plan
 
-**Status:** Open — planned 2026-10-26; every task is written and none is built; the first build, the ASIO sites and the owner's own runs close it.
+**Status:** Open — the code is built and its tests pass; the ASIO sites and the owner's own runs close it.
 **Implements:** SUSHIDSP 16
 
 **Goal:** Carry out what [`SPEC.md`](SPEC.md) finds. Section and question numbers below are that

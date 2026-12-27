@@ -184,17 +184,18 @@ lands.
   or `false`; a room object without that field loads with the loss off.
 - Each row carries a `key` string. Preset words come from the table, so adding a material or a
   furniture row is one edit and the codec does not change. Today a new material needs three.
-- `RoomPanel` groups its controls under Shell, Finishes and Furnishings. Furnishings is a list:
-  an item, a quantity, a remove button, and an add button. The shell layer carries a patch
-  editor for openings and coverings (door, window, curtain, rug): a face, a material and an area.
-  Without it a curtain cannot enter a scene from the panel.
+- `RoomInspector` groups the room's controls under Surfaces, "Doors, windows and coverings" and
+  "Furniture and people". The furniture is a list: an item, a quantity, a remove button, and an add
+  button. The coverings are a patch editor (door, window, curtain, rug): a face, a material and an
+  area. Without it a curtain cannot enter a scene from the pane.
 
 ### Validation against measured rooms
 
 Tier 1, in the unit suite: the Eyring figure with furnishings against hand arithmetic; a tap's
-gain against `exp(-m_f d / 2)`; the seam of `RoomNodeIsContinuousAcrossTheSchroederFrequency`
-repeated in a furnished room; a furnished 60 m3 room's mid-band decay inside the band the
-measurements under "What the measurements say" give.
+gain against `exp(-m_f d / 2)`; the level on both sides of the crossover, which
+`Medium_RoomNodeSeamOfRoom` holds in the three bare reference rooms, repeated in a furnished room; a
+furnished 60 m3 room's mid-band decay inside the band the measurements under "What the
+measurements say" give. The furnished repeat of the crossover test does not exist yet.
 
 Tier 2, a tool and a small table checked in: the Motus dataset (Zenodo 4923187, one 4.9 x 4.4 x
 2.9 m concrete room in 830 furniture configurations, ambisonic RIRs and 3D models). Its small
@@ -251,7 +252,7 @@ What this leaves out is under "What this does not do": a furnishing casts no sha
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | Furniture table, scene field, `MediumAbsorption`, the three consumers, tier 1 tests | built |
+| 1 | Furniture table, scene field, `MediumAbsorption`, the three consumers, tier 1 tests | building |
 | 2 | Preset keys and `furnishings` JSON, the layered panel with its furnishing and patch lists | built |
 | 3 | Coverings as materials, finish rows, `starter_scene()` as what a fresh slot loads | built |
 | 4 | Tier 2 comparison against Motus and BRAS CR2, the built room's loss, the module README and known issues. Done from 500 Hz up; below 500 Hz the two rooms disagree | building |

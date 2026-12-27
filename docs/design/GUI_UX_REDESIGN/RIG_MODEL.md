@@ -84,7 +84,7 @@ every channel is off is silent.
 
 ## Presets
 
-A preset writes the stages and the hidden slots under `"shape"`, in format 4, and names every slot that is
-off. A build that ignored that name would sound the channel, so the format moved with it. Format 2 is read:
+A preset writes the stages and the hidden slots under `"shape"` and names every slot that is off. A build that
+ignored that name would sound the channel, so format 4 came with it. Format 2 is read:
 its paths go into stages by the kind of each slot, its pre and post stages into Input and Master,
 its one room into room 0. `applications/host_gui/README.md` holds the schema.

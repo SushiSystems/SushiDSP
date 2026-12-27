@@ -1,6 +1,6 @@
 # SushiProfiler adoption and the logging gaps
 
-**Status:** Open — analysis written 2026-10-26; section 9 holds the decisions; the code is written and waits for the first build.
+**Status:** Open — the code is built and its tests pass; the ASIO sites wait for a run on a driver. Section 9 holds the decisions.
 **Implements:** SUSHIDSP 16
 
 ## 1. What this is

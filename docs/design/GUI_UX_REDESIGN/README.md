@@ -1,6 +1,6 @@
 # Host GUI/UX redesign
 
-**Status:** Open — phases 1, 3-12 to be verified
+**Status:** Open — phases 1, 3-14 to be verified
 **About:** The standalone host window: the device panel, the transport, the rig chain editor and the workspace.
 **Modules:** applications/host_gui, modules/nodes/master
 
@@ -32,7 +32,8 @@ The owner's four requests set the scope:
 | Rig and window | A chain of named stages, four chain types, one window laid out as the reference's | [RIG_MODEL](RIG_MODEL.md) |
 | Rooms | Each cabinet stands in a room; rooms are edited in 3D in the place of the gear view | [STUDIO](STUDIO.md) |
 | Effects loop | The amplifier runs as two nodes while its loop holds an effect | [EFFECTS_LOOP](EFFECTS_LOOP.md) |
-| Recorder | Eight lanes to record, correct, master and export on; planned | [RECORDER](RECORDER.md) |
+| Recorder | Eight lanes to record, correct, master and export on; a speed that keeps the pitch is planned | [RECORDER](RECORDER.md) |
+| Workshop | A cabinet mixed from its microphones, an amplifier opened, changed and baked into a file | [WORKSHOP](WORKSHOP.md) |
 
 Decisions of the owner that bind every page:
 
@@ -120,6 +121,8 @@ rooms and the mixer's groups among them, and the tests read those.
 | 10 | Recorder, master: equalizer, limiter, ceiling, loudness meter, in the project and the export | built |
 | 11 | Recorder, speed: files read off the window's thread, frozen tracks, measured frame and block times | built |
 | 12 | Recorder, practice: playback speed that keeps the pitch, and transpose | planned |
+| 13 | Workshop, cabinets: the microphones page, import and export; needs SUSHIDSP phase 19 | built |
+| 14 | Workshop, gear: the inside of an amplifier, the bake and the shelf of packages; needs SUSHIDSP phases 20 and 21 | built |
 
 ### Work
 
