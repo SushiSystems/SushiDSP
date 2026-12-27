@@ -36,6 +36,7 @@ No product links a module marked for tests or benchmarks.
 
 | Module | Registered as | What it is |
 | --- | --- | --- |
+| [`blank_gear`](../../modules/nodes/blank_gear/README.md) | `sushidsp.blank_pedal`, `sushidsp.blank_amplifier` | Gear with nothing inside but a person's own code |
 | [`cabinet`](../../modules/nodes/cabinet/README.md) | `sushidsp.cabinet` | Cabinet impulse-response convolution |
 | [`capture`](../../modules/nodes/capture/README.md) | none | Recording takes and playing them back |
 | [`master`](../../modules/nodes/master/README.md) | none | The end of a mix: a true-peak ceiling and a loudness meter |

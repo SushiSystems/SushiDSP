@@ -647,6 +647,9 @@ add_executable(sushidsp_tests
     nodes/rektifier/test_rektifier/test_profile.cpp
     nodes/triple_krown/test_triple_krown/test_behaviour.cpp
     nodes/triple_krown/test_triple_krown/test_profile.cpp
+    nodes/blank_gear/test_blank_amplifier.cpp
+    nodes/blank_gear/test_blank_gear.cpp
+    nodes/blank_gear/test_blank_pedal.cpp
     nodes/noise_gate/test_noise_gate.cpp
     nodes/pitch_shifter/test_pitch_shifter.cpp
 
@@ -688,6 +691,7 @@ target_link_libraries(sushidsp_tests PRIVATE
     SushiDSP::mark5k
     SushiDSP::rektifier
     SushiDSP::triple_krown
+    SushiDSP::blank_gear
     SushiDSP::noise_gate
     SushiDSP::pitch_shifter
     SushiDSP::dt3
