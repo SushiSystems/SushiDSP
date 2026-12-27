@@ -229,12 +229,10 @@ add_executable(sushidsp_tests
     foundation/circuits/stages/test_output_transformer_stage.cpp
     foundation/circuits/stages/test_power_supply_sag_stage.cpp
     foundation/circuits/stages/test_resonance_control.cpp
-    foundation/circuits/test_graphic_equalizer.cpp
     foundation/circuits/test_fmv_tone_stack.cpp
     foundation/circuits/stages/compile_grid_conduction_law.cpp
     foundation/circuits/compile_circuits_log_category.cpp
     foundation/circuits/stages/test_long_tailed_pair.cpp
-    foundation/circuits/test_power_amp_feedback.cpp
     foundation/circuits/stages/test_miller_input_capacitance.cpp
     foundation/circuits/stages/test_phase_inverter_presets.cpp
     foundation/circuits/test_output_safety_clamp.cpp

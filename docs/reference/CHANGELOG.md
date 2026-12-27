@@ -13,6 +13,8 @@
 - 2026-12-26 — io: Added SHA-256 and Base64, and one `response_conditioning` for the loader and the cabinet (`sha256.hpp`, `base64.hpp`).
 - 2026-12-26 — math: Removed `StreamingConvolution` (breaking); `CabinetConvolver` of the cabinet module streams a response (`streaming_convolution.hpp`).
 - 2026-12-26 — math: Removed the WDF one-ports (breaking), which no circuit used (`wdf.hpp`).
+- 2026-12-26 — circuits: Removed `GraphicEqualizer` (breaking); `SliderBusEqualizer` took its place (`graphic_equalizer.hpp`).
+- 2026-12-26 — circuits: Removed `PowerAmpFeedback` (breaking); `SpeakerFeedbackLoop` took its place (`power_amp_feedback.hpp`).
 - 2026-12-26 — math: Fixed the `newton_iteration_cap` warnings of hard-driven tubes: `solve_joint` takes a `settled_step`, and the plate-feedback stage brackets its root (`newton_raphson_solver.hpp`, `plate_feedback_triode_stage.cpp`).
 - 2026-12-26 — circuits: Cut the time of the tube stages by reading softplus from a table: the HV-4 from 4.19 to 2.82 us a sample, the JMC 80 from 2.64 to 2.01 (`models/tabulated_soft_transition.hpp`).
 - 2026-12-26 — math: Cut the state update of `DkCircuit` by holding its matrices by columns: the Mark IIK from 5.85 to 5.28 us a sample (`dk_circuit.hpp`).

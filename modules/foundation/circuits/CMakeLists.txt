@@ -19,8 +19,6 @@ add_library(sushi_dsp_circuits STATIC
     source/amplifier/program_knobs.cpp
     source/amplifier/program_stage.cpp
     source/fmv_tone_stack.cpp
-    source/graphic_equalizer.cpp
-    source/power_amp_feedback.cpp
     source/models/tabulated_soft_transition.cpp
     source/models/diode_kind.cpp
     source/models/power_tube_kind.cpp
