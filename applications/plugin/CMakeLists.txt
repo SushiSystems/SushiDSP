@@ -18,9 +18,12 @@ add_library(sushidsp_clap MODULE
     ${SUSHIDSP_PLUGIN_HOST_DIR}/rig_controller.cpp
     ${SUSHIDSP_PLUGIN_HOST_DIR}/slot_graph.cpp
     ${SUSHIDSP_PLUGIN_HOST_DIR}/slot_store.cpp
+    ${SUSHIDSP_PLUGIN_HOST_DIR}/file_name.cpp
+    ${SUSHIDSP_PLUGIN_HOST_DIR}/gear_maker.cpp
     ${SUSHIDSP_PLUGIN_HOST_DIR}/rig_graph_builder.cpp
     ${SUSHIDSP_PLUGIN_HOST_DIR}/node_edges.cpp
     ${SUSHIDSP_PLUGIN_HOST_DIR}/silent_node.cpp
+    ${SUSHIDSP_PLUGIN_HOST_DIR}/response_library.cpp
     ${SUSHIDSP_PLUGIN_HOST_DIR}/slot_cabinets.cpp
     ${SUSHIDSP_PLUGIN_HOST_DIR}/slot_rooms.cpp
     ${SUSHIDSP_PLUGIN_HOST_DIR}/rig_persistence.cpp
@@ -44,6 +47,8 @@ target_compile_definitions(sushidsp_clap PRIVATE
 target_link_libraries(sushidsp_clap PRIVATE
     SushiDSP::sushi_dsp
     SushiDSP::node_registry
+    SushiDSP::gear_package
+    SushiDSP::gear_runtime
     SushiDSP::rig_preset
     SushiDSP::capture
     SushiDSP::room

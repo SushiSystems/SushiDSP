@@ -122,14 +122,15 @@ lists; copy the file into one of them, or add the build folder to `CLAP_PATH`.
 
 ## Host sources
 
-The plugin compiles `rig_controller.cpp`, the slot graph with its parts, the preset codecs and
+The plugin compiles `rig_controller.cpp`, the slot graph with its parts, the gear maker, the preset codecs and
 `rig_topology.cpp` from `applications/host_gui` by source list, the way `tests/CMakeLists.txt` does. No
 file of the timeline or the recorder is among them.
 
 ## Dependencies
 
-Links `SushiDSP::sushi_dsp`, `SushiDSP::node_registry`, `SushiDSP::rig_preset`, `SushiDSP::capture`,
-`SushiDSP::room` and `nlohmann_json`. The products come through the registry. CLAP 1.2.2 is MIT and header-only;
+Links `SushiDSP::sushi_dsp`, `SushiDSP::node_registry`, `SushiDSP::rig_preset`, `SushiDSP::gear_package`,
+`SushiDSP::gear_runtime`, `SushiDSP::capture`, `SushiDSP::room` and `nlohmann_json`. The products come through the
+registry. `gear_runtime` brings its engine as a static library, so the plugin stays one file. CLAP 1.2.2 is MIT and header-only;
 `cmake/SushiDSPDependencies.cmake` fetches it by tag and the plugin links its `clap` target privately. No CLAP
 type appears outside `clap_plugin.hpp`, `clap_plugin.cpp`, `clap_extensions.cpp` and
 `clap_entry.cpp`.
@@ -141,7 +142,7 @@ type appears outside `clap_plugin.hpp`, `clap_plugin.cpp`, `clap_extensions.cpp`
 - It cannot add, remove, reorder, bypass or switch off a slot. The parameters of a slot that is not
   computed are listed and saved, and are not heard.
 - It does not load a cabinet impulse response or an HRTF set by itself. A cabinet comes from the
-  path the preset holds, so a preset moved to a machine without that file loses its cabinet. A
+  path the preset holds, so on a machine without that file it plays without that response. A
   room runs on its spherical-head response.
 - It reads and writes 32-bit float buffers only, on one stereo port each way.
 - It does not apply a parameter event at its sample offset inside the block.
