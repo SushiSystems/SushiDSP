@@ -20,6 +20,7 @@
 - 2026-12-26 — math: Cut the state update of `DkCircuit` by holding its matrices by columns: the Mark IIK from 5.85 to 5.28 us a sample (`dk_circuit.hpp`).
 - 2026-12-26 — tests: Fixed `sd bench` judging no checks file, as the build did not name the tests folder (`tests/CMakeLists.txt`).
 - 2026-12-26 — nodes: Added the JMC 90 with its channels A and B (`modules/nodes/jmc90`).
+- 2026-12-26 — nodes: Added the Mark VK with its three channels and nine modes (`modules/nodes/mark5k`).
 - 2026-12-26 — hv4: Added channels 1, 2 and 4 and the channel selector; `Hv4::parameters()` has 28 rows for 10 (`modules/nodes/hv4`).
 - 2026-12-26 — jmc80: Added the Low input; `Jmc80::parameters()` has 9 rows for 8 (`modules/nodes/jmc80`).
 - 2026-12-26 — amp5051: Fixed the 5051's lead channel playing 37 dB louder than its schematic and added the Rhythm channel; removed `Amp5051ToneStack` and the setters of `Amp5051` (`modules/nodes/amp5051`).

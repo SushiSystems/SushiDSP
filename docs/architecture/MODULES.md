@@ -44,6 +44,7 @@ No product links a module marked for tests or benchmarks.
 | [`jmc80`](../../modules/nodes/jmc80/README.md) | `sushidsp.jmc80` | JMC 80, High and Low inputs |
 | [`jmc90`](../../modules/nodes/jmc90/README.md) | `sushidsp.jmc90` | JMC 90, channels A and B |
 | [`mark2k`](../../modules/nodes/mark2k/README.md) | `sushidsp.mark2k` | Mark IIK, Rhythm and Lead |
+| [`mark5k`](../../modules/nodes/mark5k/README.md) | `sushidsp.mark5k` | Mark VK, three channels of three modes |
 | [`amp5051`](../../modules/nodes/amp5051/README.md) | `sushidsp.amp5051` | 5051, Rhythm and Lead |
 | [`microphone`](../../modules/nodes/microphone/README.md) | `sushidsp.microphone` | A microphone as a rig element: pattern, proximity, polarity and the room flag |
 | [`room`](../../modules/nodes/room/README.md) | `sushidsp.room` | One room holding up to three cabinets, a listener and up to eight microphones |
