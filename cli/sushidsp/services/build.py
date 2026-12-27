@@ -44,7 +44,7 @@ def _print_report(console: ServiceConsole, build_dir: Path, mark: NinjaLogMark) 
 
 def build(build_type: BuildType | None,
           defines: Sequence[str] | None = None, sanitizer: Sanitizer | None = None,
-          jobs: int | None = None, report: bool = False,
+          jobs: int | None = None, keep_going: bool = False, report: bool = False,
           workspace: Workspace | None = None, runs_on: Purpose | None = None) -> int:
     """Configures when the tree needs it or *defines* are given, then compiles every target.
 
@@ -55,6 +55,7 @@ def build(build_type: BuildType | None,
         defines: `VAR=VALUE` cache variables; any of them reconfigures a configured tree.
         sanitizer: Builds the tree that sanitizer owns.
         jobs: Compile jobs; none takes the build_jobs key, else the hardware threads.
+        keep_going: Goes on after an error with every step that does not need the failed one.
         report: Prints the edges this build compiled and saves the report in the tree.
         workspace: The checkout to build; none builds the one `sd` runs in.
         runs_on: What the tree is built for; none takes the settings, else this machine.
@@ -85,7 +86,8 @@ def build(build_type: BuildType | None,
     mark = mark_ninja_log(build_dir)
     rc = space.driver.compile(cfg, build_dir, cwd=root, env=space.build_env(build_dir),
                               config=K_CMAKE_BUILD_TYPE[build_type],
-                              jobs=resolve_jobs(jobs, cfg.build_jobs, space.hardware_threads))
+                              jobs=resolve_jobs(jobs, cfg.build_jobs, space.hardware_threads),
+                              keep_going=keep_going)
     if report:
         _print_report(console, build_dir, mark)
     return rc

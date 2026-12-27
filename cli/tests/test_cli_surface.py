@@ -334,3 +334,15 @@ def test_the_api_source_reads_the_xml_doxygen_writes_under_the_site_folder(
     monkeypatch.chdir(tmp_path)
     written = Path(_doxyfile_value("OUTPUT_DIRECTORY", "")) / _doxyfile_value("XML_OUTPUT", "xml")
     assert cli._api_source().xml_dir == tmp_path / written
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize(("flags", "keeps_going"), [((), False), (("--keep-going",), True)])
+def test_build_goes_on_after_an_error_only_when_asked(project, flags, keeps_going):
+    """sd build --keep-going hands the wish to the compile, and a plain build does not."""
+    project.configure_tree("Debug")
+
+    result = CliRunner().invoke(app, ["build", *flags], obj=project.workspace)
+
+    assert result.exit_code == 0, result.output
+    assert (project.commands[-1][-3:] == ["--", "-k", "0"]) is keeps_going

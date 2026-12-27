@@ -93,7 +93,7 @@ def test_the_host_help_offers_no_run():
     assert "--no-run" in _run("host", "--help")
 
 
-@pytest.mark.parametrize("option", ["--report", "--jobs"])
+@pytest.mark.parametrize("option", ["--report", "--jobs", "--keep-going"])
 def test_the_build_help_offers_the_option(option):
     assert option in _run("build", "--help")
 

@@ -20,7 +20,7 @@ from typing import Any, NoReturn, Optional, Protocol
 import typer
 from sushicore.build_purpose import Purpose, runs_on_option
 from sushicore.clean_command import register_clean_command
-from sushicore.command_surface import register_records_commands
+from sushicore.command_surface import K_KEEP_GOING_HELP, register_records_commands
 from sushicore.diag_commands import register_diagnostic_commands
 from sushicore.docs_bundle import ApiSource, register_docs_commands
 from sushicore.entry import run as run_app
@@ -109,6 +109,7 @@ def build(
         None, "--jobs", "-j", min=1,
         help="Compile jobs. Default: the build_jobs config key, else the hardware threads "
              "(CMAKE_BUILD_PARALLEL_LEVEL when it is set)."),
+    keep_going: bool = typer.Option(False, "--keep-going", help=K_KEEP_GOING_HELP),
     report: bool = typer.Option(
         False, "--report", help="Print the edges this build compiled by kind, with their time "
                                 "and peak memory, and save the report in the tree."),
@@ -119,8 +120,8 @@ def build(
     flag keeps it; pass VAR= to clear one, or remove the tree with `sd clean --yes` to start over.
     """
     raise typer.Exit(build_svc.build(type, defines=define, sanitizer=sanitize,
-                                     jobs=jobs, report=report, workspace=ctx.obj,
-                                     runs_on=runs_on))
+                                     jobs=jobs, keep_going=keep_going, report=report,
+                                     workspace=ctx.obj, runs_on=runs_on))
 
 
 def test(

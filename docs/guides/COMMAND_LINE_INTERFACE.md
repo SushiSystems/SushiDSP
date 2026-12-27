@@ -50,6 +50,8 @@ Configures the tree if it isn't already, then builds every CMake target.
   GCC only; MSVC ignores it.
 - `--jobs` / `-j <count>`, compile jobs. Without it the count is the `build_jobs` key of the
   config, else the hardware threads (`CMAKE_BUILD_PARALLEL_LEVEL` where it is set).
+- `--keep-going`, after an error, goes on with every step that does not need the failed one;
+  the build still fails.
 - `--report`, prints the edges this build compiled by kind, with their time and peak memory,
   and saves the report in the tree.
 
