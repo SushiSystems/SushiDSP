@@ -48,8 +48,9 @@ rule: `golden_file.hpp`. Tolerance: RMS residual <= -80 dB.
 | jmc80, amp5051, mark2k, hv4 (48k/96k) | phase 10, 2026-09-07 | plate-swing TriodeStage, level staging removed, LTP degeneration, power-grid scale, first-order couplings, corrected long-tailed pair with the shunt form, shared AC tail and local mu (spec the triode plate swing design spec in the version history); JMC 80 alias floor -43.4 -> -6.7 dB, known issue |
 | mark2k_48k/96k | v0.1.0 phase A3, 2026-09-20 | the IIK's tone stack is terminated by V1A's 44 k plate impedance and Volume 1's 1 M, which the model omitted; residual against the old pin -28.2 dB, default peak still inside the -7 to -5 dBFS window so K_MASTER_UNITY_GAIN is unchanged (plan `docs/agent/2026_09_20_V0_1_0_RELEASE/PLAN.md`) |
 
-Regenerate one node with `SUSHIDSP_REGENERATE_GOLDEN=1 sd test --filter '<Suite>\..*Golden'`, or
-every node with `--label medium`, and add a row here. That run fails every golden test it
+Regenerate one node with `SUSHIDSP_REGENERATE_GOLDEN=1 sd test --filter '*<Suite>*Golden*'`, or
+every node with `--label medium`, and add a row here. An amplifier with a case per file regenerates one with
+`--filter 'Files/Medium_<Suite>Golden.*/<file>'`. That run fails every golden test it
 regenerates; run the same command again without the variable to confirm the pins. Confirm with
 `git status` that only the intended files moved. On
 2026-09-20 the FmvToneStack netlist moved jmc80, amp5051 and hv4 by -149 to -156 dB,

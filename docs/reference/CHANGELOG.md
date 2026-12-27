@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 2026-12-26 — tests: Fixed nine test files of `device`, `golden_compare` and `core` that no build named, so their cases never ran (`tests/CMakeLists.txt`).
+- 2026-12-26 — tests: Fixed `sd bench` judging no checks file, as the build did not name the tests folder (`tests/CMakeLists.txt`).
+
 ## v0.4.2 — 2026-12-25
 
 - 2026-12-25 — cli: Fixed `sd build` taking an older cmake from `/usr/bin` on Linux: the folder of a compiler that `PATH` finds stays in its place (`cli/sushidsp/env.py`).

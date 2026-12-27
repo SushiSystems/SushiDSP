@@ -51,7 +51,12 @@ add_executable(sushidsp_tests
     foundation/core/test_parameter_report.cpp
     foundation/core/test_rt_counter.cpp
     foundation/core/test_rt_counter_report.cpp
+    foundation/device/compile_block_clock.cpp
     foundation/device/test_block_monitor.cpp
+    foundation/device/test_block_server.cpp
+    foundation/device/test_in_memory_block_clock.cpp
+    foundation/device/test_in_memory_block_device.cpp
+    foundation/device/test_steady_block_clock.cpp
     foundation/device/test_device_counter_report.cpp
     foundation/device/test_device_counters.cpp
     foundation/device/compile_device_log_category.cpp
@@ -130,7 +135,10 @@ add_executable(sushidsp_tests
     foundation/io/compile_ir.cpp
     foundation/regression_test/test_regression_test.cpp
     foundation/golden_compare/compile_golden_compare_log_category.cpp
+    foundation/golden_compare/compile_golden_store.cpp
+    foundation/golden_compare/test_file_golden_store.cpp
     foundation/golden_compare/test_golden_file.cpp
+    foundation/golden_compare/test_in_memory_golden_store.cpp
     # --- Unit tests written for the units that had none ---
     foundation/core/test_cabinet_host.cpp
     foundation/core/test_in_memory_cabinet_host.cpp
@@ -152,6 +160,7 @@ add_executable(sushidsp_tests
     # --- Core ---
     foundation/core/test_audio_device.cpp
     foundation/core/test_in_memory_audio_device.cpp
+    foundation/core/test_in_memory_minimal_node.cpp
     foundation/core/test_in_memory_node.cpp
     foundation/core/test_in_memory_poll_clock.cpp
     foundation/core/test_system_poll_clock.cpp
@@ -907,6 +916,8 @@ if(TARGET sushidsp_host_gui)
     target_include_directories(sushidsp_bench PRIVATE
         ${CMAKE_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/applications/host_gui)
 endif()
+# The folder benchmark_harness reads each case's checks file from.
+target_compile_definitions(sushidsp_bench PRIVATE SUSHIDSP_TESTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 sushidsp_apply_optimization_flags(sushidsp_bench)
 sushidsp_apply_lto(sushidsp_bench)
 sushidsp_apply_sanitizers(sushidsp_bench)
