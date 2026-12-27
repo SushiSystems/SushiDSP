@@ -25,14 +25,15 @@ None.
 
 ### Canonical verification tooling
 
-The canonical checkers of SushiSkills are vendored into `tools/`:
+The checkers come with the installed `sushicore` package. This repository holds their settings in
+`tools/settings.py` and the findings it accepts for now in `tools/known_findings.toml`:
 
 - `sushicore.tools.checking.checker`: shared checker framework and finding reporter.
 - `sushicore.tools.documentation.check_source_comments`: source comment and Doxygen block checker.
 - `sushicore.tools.documentation.check_docs_layout`: documentation tree and naming validator.
 - `sushicore.tools.documentation.check_changelog`: changelog entry formatting and line validator.
 - `sushicore.tools.layering.check_layering`: layer dependency validator.
-- `tools/README.md`: guide describing checker execution, options and contract.
+- `tools/README.md`: what the repository's side of the checkers holds.
 
 The `sd` developer CLI (`cli/sushidsp/cli.py`) has a `check` subcommand:
 
@@ -58,6 +59,7 @@ docs/
     README.md
     CONTRIBUTING.md
     DOCUMENTATION_STYLE_GUIDE.md
+    publish.toml
     getting_started/
     architecture/
         MODULES.md
@@ -66,22 +68,20 @@ docs/
         API_REFERENCE.md
         CHANGELOG.md
         GLOSSARY.md
-        KNOWN_ISSUES.md
+    backlog/
     design/
         README.md
-        REMAINING_WORK.md
-        SUSHIDSP/
-        GUI_UX_REDESIGN.md
-        SUSHI_STANDARDS_MIGRATION.md
+        <TOPIC>/
+            README.md
     agent/
     archive/
-        superpowers/
 ```
 
 - The module index is `docs/architecture/MODULES.md`; the Doxygen main page is
   `docs/reference/API_REFERENCE.md`.
-- Design documents are `UPPER_SNAKE_CASE.md` with a status line, and `docs/design/README.md`
-  maps each topic to its document.
+- A design topic is a folder in `UPPER_SNAKE_CASE` whose `README.md` opens with a status line, and
+  `docs/design/README.md` maps the topics.
+- Work to do and known defects are entries of `docs/backlog/`.
 - `docs/reference/CHANGELOG.md` complies with `check_changelog.py`: the heading reads
   `## Unreleased`, and each entry follows `- YYYY-MM-DD, scope: Past-tense verb description
   (`path`).` with fewer than 240 characters.
