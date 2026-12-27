@@ -5,6 +5,7 @@
 - 2026-12-27 — tubedreamer: Removed `AdaaDiodePairPort` and `RecordingDiodePairPort`, which no pedal used, and renamed the header of `StiffDiodePairPort` (breaking) (`stiff_diode_pair_port.hpp`).
 - 2026-12-27 — math: Removed the `currents_for_update` hook of `DkCircuit` and the antiderivative functions of `SiliconDiode`, which only that port used (breaking) (`dk_circuit.hpp`).
 - 2026-12-26 — tests: Fixed nine test files of `device`, `golden_compare` and `core` that no build named, so their cases never ran (`tests/CMakeLists.txt`).
+- 2026-12-26 — gear_package: Added `.sushidsp` files, the JSON of changed gear and cabinets, and the check before a bake (`modules/session/gear_package`).
 - 2026-12-26 — nodes: Added a blank pedal and a blank amplifier, whose circuit is a person's own code (`modules/nodes/blank_gear`).
 - 2026-12-26 — nodes: Added parts and sockets to every amplifier and the Tube Dreamer, which implement `ModifiableGear`; unchanged gear renders as before (`gear_bench.hpp`, `modifiable_gear.hpp`).
 - 2026-12-26 — core: Changed what a circuit owes `ChainedAmplifierNode` (breaking): a `Bench`, `K_LOOP_FULL_SCALE_VOLTS` and `make_chain(info, bench)` (`chained_amplifier_node.hpp`).

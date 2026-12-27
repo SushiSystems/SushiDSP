@@ -195,6 +195,12 @@ add_executable(sushidsp_tests
     nodes/master/test_ceiling_limiter.cpp
     nodes/master/test_loudness_meter.cpp
     applications/host_gui/ui/test_timeline_scale.cpp
+    session/gear_package/test_bake_check.cpp
+    session/gear_package/test_cabinet_codec.cpp
+    session/gear_package/test_gear_codec.cpp
+    session/gear_package/test_gear_design.cpp
+    session/gear_package/test_package_file.cpp
+    session/gear_package/test_program_loader.cpp
     session/rig_preset/test_rig_preset.cpp
     session/rig_preset/test_node_catalogue.cpp
     foundation/core/test_rt_graph_slot.cpp
@@ -705,6 +711,7 @@ target_link_libraries(sushidsp_tests PRIVATE
     SushiDSP::capture
     SushiDSP::room
     SushiDSP::microphone
+    SushiDSP::gear_package
     SushiDSP::rig_preset
     SushiDSP::sushi_dsp_signal_measure
     SushiDSP::sushi_dsp_spice_reference

@@ -64,6 +64,7 @@ sushidsp_add_devices_and_hosts()
 sushidsp_provide_json()
 sushidsp_add_gui()
 add_subdirectory(modules/session/rig_preset)
+add_subdirectory(modules/session/gear_package)
 sushidsp_add_plugin()
 sushidsp_add_package()
 

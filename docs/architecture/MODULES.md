@@ -69,4 +69,5 @@ No product links a module marked for tests or benchmarks.
 
 | Module | What it is |
 | --- | --- |
+| [`gear_package`](../../modules/session/gear_package/README.md) | Cabinets and changed gear as JSON and as `.sushidsp` files |
 | [`rig_preset`](../../modules/session/rig_preset/README.md) | Rig presets as JSON |
