@@ -1,7 +1,8 @@
 # `modules/nodes/jmc80`, JMC 80
 
-One `AudioNode`, mono in and mono out, registered as `sushidsp.jmc80` with eight parameters:
-preamp, master, bass, middle, treble, presence, input trim and output. Cabinet convolution is
+One `AudioNode`, mono in and mono out, registered as `sushidsp.jmc80` with nine parameters:
+preamp, master, bass, middle, treble, presence, input trim, output and input. The input is the jack the
+guitar is in, High or Low. Cabinet convolution is
 not part of this node; a rig that wants one places the standalone `sushidsp.cabinet` node
 after this one (see [`modules/nodes/cabinet/README.md`](../cabinet/README.md)).
 
@@ -20,6 +21,16 @@ clipper, the FMV tone stack, V2a, a phase inverter, an EL34 pair, output transfo
 sag, presence. There is no design dossier for it. Its facts are the six `jmc_*` SPICE decks and
 this module's own constants, so several blocks below are approximations rather than transcribed
 networks, and each one says so.
+
+## The two inputs
+
+The amplifier has one channel behind two jacks. High plays V1a into the preamp pot. Low goes past V1a:
+the signal enters behind its coupling capacitor and reaches the same pot through 470 kΩ beside 470 pF, so
+the pot, V1b and everything after them are the same and one gain stage is missing.
+
+`Jmc80Parts::HighInput` is the path the rest of this file describes, and its golden files hold it to the
+sample. `Jmc80Parts::LowInput` solves its network with the pot as a real divider, 1 nF from its top to its
+wiper. It does not carry the ceiling of 1/16, `K_PREAMP_POT_MAX_ATTENUATION`, of the High path.
 
 ## The stages and their plate swings
 
@@ -46,13 +57,9 @@ travel to B+, and the 147.4 V the phase 11 diagnosis printed for this point was 
 the 30 V cathode to it. The cathode bias each stage carries replaces the single −1.5 V the module
 used for all four before phase 10; that number matched no block's DC point.
 
-`triode_stage_count()` and `grid_excursion_peak_volts()` read each stage's peak grid excursion
-in that order. Both are test hooks, like `set_power_tube_grid_bias_mismatch_volts()`; neither is
-in the descriptor.
-
 ## Derived factors that are not stage constants
 
-- **`K_V1A_GAIN`, `K_V1B_GAIN`, `K_V2A_GAIN`: 55.432497, 7.774305, 67.001549.** Each is the Koren
+- **The gains of `K_V1A`, `K_V1B` and `K_V2A`: 55.432497, 7.774305, 67.001549.** Each is the Koren
   Jacobian at the stage's own idle point above: `µ·R_a/(r_a + R_a)` for the two bypassed
   cathodes (V1a gm 1.5025 mA/V, r_a 58.465 kΩ, µ 87.84; V2a gm 2.2682 mA/V, r_a 41.923 kΩ,
   µ 95.09), and `µ·R_a/(r_a + R_a + (µ + 1)·R_k)` for V1b's unbypassed 10 kΩ (gm 0.6812 mA/V,
@@ -60,7 +67,7 @@ in the descriptor.
   until phase 11 part 2; `jmc_v1b_cold`'s own AC sweep reads +16.89 dB at 1 kHz. The Miller pole on
   each driven grid reads its stage's gain, so V1b's corner moves from 13.8 kHz to 60.0 kHz
   and V2a's to 12.5 kHz, the inverter's from 31.0 to 13.4 kHz.
-- **`K_PHASE_INVERTER.input_degeneration`, 1.888775, divided into the inverter's input.** The inverter is
+- **The inverter's `input_degeneration`, 1.888775, divided into the inverter's input.** The inverter is
   a long-tailed pair, so its shared cathode follows the driven grid. The other triode's cathode
   presents `(r_a + R_a)/(µ + 1)` = 125055.615/95.443529 = 1310.2577 Ω in parallel with the tail,
   so the grid-to-cathode signal is the input over `1 + R_tail/(R_tail + that)` =
@@ -69,11 +76,11 @@ in the descriptor.
   share, `jmc_ltp`'s 470 Ω and 10 kΩ in series to ground, both in the tail, so neither goes in
   the shunt branch. The undriven grid's return to the same junction is not in the factor; it
   keeps the plain form the 5051's pair uses.
-- **`K_PHASE_INVERTER_GAIN`, 61.927402.** One triode's full load-line gain,
+- **`K_PHASE_INVERTER.gain`, 61.927402.** One triode's full load-line gain,
   `µ·R_a/(r_a + R_a)` = 94.443529 × 82000/125055.615. It is the whole single-triode gain: the
   pair's split already lives in the degeneration factor, and halving it here would count that
   split twice. It was 22.426327 on the deck's grounded grid leaks and 40 in phase 7 step 1.
-- **`K_V1B_TREBLE_PEAKER_DIVIDER`, 0.680272, with a 3.34635 dB shelf at 873.541 Hz.** The JMC 80 feeds
+- **`K_TREBLE_PEAKER_DIVIDER`, 0.680272, with a 3.34635 dB shelf at 873.541 Hz.** The JMC 80 feeds
   V1b's grid through a 470 kΩ resistor bypassed by 470 pF, into a 1 MΩ grid leak
   (`jmc_v1b_cold`). At mid frequencies that is 1 M/(470 k + 1 M); the 470 pF puts a zero at
   1/(2π·470k·470p) = 720.484 Hz and the network's pole at 1.47 times that, 1059.112 Hz, so the
@@ -116,14 +123,12 @@ in the descriptor.
 
 ## Level staging
 
-The module carries none of the three interstage scalars, `K_V1B_TO_V2A_ATTENUATION`,
-`kV2aToPhaseInverterAttenuation` and `K_PHASE_INVERTER_TO_POWER_TUBE_ATTENUATION`, at 1/50, 1/50 and
-1/32, that would keep each grid inside its solver bound: they are not circuit values. `K_PREAMP_POT_MAX_ATTENUATION` stays because it is the preamp pot,
+No scalar stands between the stages to keep a grid inside its solver bound. `K_PREAMP_POT_MAX_ATTENUATION` stays because it is the preamp pot,
 and `K_POWER_TUBE_TO_TRANSFORMER_ATTENUATION` stays as the output trim from the EL34 plates to the
 transformer's units: the pair's full swing, `K_EL34`'s two headrooms summed (305.778 V), lands at
 the 2.0 the transformer stage received at full clip before phase 11 part 2 (2 × 20 model volts × 0.05),
 so the transformer and the sag stage see the range they were calibrated for. What replaced the
-staging is not staging: `K_PHASE_INVERTER.input_degeneration` is the pair's own tail feedback, derived
+staging is not staging: the inverter's `input_degeneration` is the pair's own tail feedback, derived
 above.
 
 ## The EL34 pair
@@ -188,7 +193,7 @@ over the last 0.5 s are both exactly 0, at the default setting and at preamp 0.0
 Measured 2026-09-07, all at 48 kHz with a 256-frame block:
 
 - **A clean end exists.** Preamp 0.01 (the first position that passes signal;
-  `preamp_attenuation(0)` is exactly zero), −40 dBFS 1 kHz: THD 0.174 %.
+  at 0 the pot passes exactly nothing), −40 dBFS 1 kHz: THD 0.174 %.
 - **THD does not fall as the knob rises.** At a 0.2 input: 6.113 % at preamp 0.02, 19.754 % at
   0.1, then 33.207, 38.318, 40.526, 41.596, 42.162, 42.483, 42.677, 42.800 and 42.881 % at 1.0.
   On the deck-biased inverter and V1b at 60 the same sweep read 16.2 % at 0.02 and 42.7 % at
@@ -298,7 +303,7 @@ single number until phase 7 step 4 gives each block a real source impedance.
 ### The treble peaker and the grid capacitance
 
 V1b's grid sits behind the JMC 80's 470k/470p treble peaker, which this model carries as
-`K_V1B_TREBLE_PEAKER_DIVIDER` and its shelf: the network's own loss and its return to unity above the
+`K_TREBLE_PEAKER_DIVIDER` and its shelf: the network's own loss and its return to unity above the
 corner. What it does not carry is the peaker's interaction with the grid capacitance, where the
 470 pF puts itself in series with the ~115 pF grid and the source drives the two together. The
 Miller corner is computed from the plate load and the grid capacitance alone, so the real
@@ -320,7 +325,7 @@ travel is far finer than the ~1e-3 step a 7-bit MIDI controller can even express
 
 ### The preamp taper
 
-`preamp_attenuation()` exists because the JMC 80's preamp volume is a pot between V1a's plate and
+`audio_taper_pot()` scales the signal because the JMC 80's preamp volume is a pot between V1a's plate and
 V1b's grid, so the knob is an attenuator, not an input multiplier. Turning it up feeds V1b, and
 everything after it, harder, which is what produces the cascaded-gain-stage distortion and not
 just a louder clean signal. The knob follows the corpus audio taper. Its exponent is 1.5 and not
@@ -411,6 +416,14 @@ transformer stages that model it.
 `Jmc80::process` records its regions under the group `jmc80` and its solves and clamp as per-block
 counters; the names, the cost of a zone and why no stage inside the oversampled loop carries one are in
 [`modules/foundation/profile/README.md`](../../foundation/profile/README.md).
+
+## Parts and sockets
+
+The amplifier implements `ModifiableGear`: it is built on an `AmplifierBench` and has the sockets listed on
+[the circuits' page](../../foundation/circuits/README.md), but for the channels' and `loop_return`: its
+two inputs share one preamp. The master and Presence stay with the amplifier, also behind a program in
+`power_amp`. A changed part scales the measured stage by what the Koren law says of the change, so with no
+change the amplifier is the measured one.
 
 ## Designs
 

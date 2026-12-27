@@ -108,8 +108,7 @@ namespace
     constexpr double K_LINEAR_GAIN_ROUNDINGS = 16.0;
 
     // unity_master_db is derived from K_MASTER_UNITY_GAIN. See tests/nodes/jmc80/test_jmc80/README.md.
-    const float unity_master_db =
-        -SushiDSP::gain_to_decibels(SushiDSP::Jmc80::K_MASTER_UNITY_GAIN);
+    const float unity_master_db = -SushiDSP::gain_to_decibels(SushiDSP::Jmc80::K_MASTER_UNITY_GAIN);
 
     /// @brief A prepared node at the shared block size.
     void prepare_node(SushiDSP::Jmc80& node)
@@ -132,8 +131,8 @@ namespace
             for (std::size_t i = 0; i < K_BLOCK; ++i)
             {
                 const double n = static_cast<double>(block * K_BLOCK + i);
-                input[i] = static_cast<float>(amplitude *
-                                              std::sin(2.0 * M_PI * frequency_hz * n / K_SAMPLE_RATE));
+                input[i] = static_cast<float>(
+                    amplitude * std::sin(2.0 * M_PI * frequency_hz * n / K_SAMPLE_RATE));
             }
             const float* input_channels[1] = {input.data()};
             float* output_channels[1] = {output.data() + block * K_BLOCK};
@@ -237,7 +236,8 @@ namespace
         const std::vector<float> rendered = SushiDSP::measure::render(
             node,
             SushiDSP::measure::sine_stimulus(frequency, K_SAMPLE_RATE,
-                                             K_SETTLE_SAMPLES + SushiDSP::measure::K_FFT_SIZE, amplitude),
+                                             K_SETTLE_SAMPLES + SushiDSP::measure::K_FFT_SIZE,
+                                             amplitude),
             K_SAMPLE_RATE, K_BLOCK);
         return SushiDSP::measure::thd(rendered, frequency, K_SAMPLE_RATE).thd_percent;
     }
@@ -249,8 +249,8 @@ namespace
             220.0, K_SAMPLE_RATE, SushiDSP::measure::K_FFT_SIZE);
         const std::vector<float> rendered = SushiDSP::measure::render(
             node,
-            SushiDSP::measure::sine_stimulus(frequency, K_SAMPLE_RATE,
-                                             K_SETTLE_SAMPLES + SushiDSP::measure::K_FFT_SIZE, 0.2f),
+            SushiDSP::measure::sine_stimulus(
+                frequency, K_SAMPLE_RATE, K_SETTLE_SAMPLES + SushiDSP::measure::K_FFT_SIZE, 0.2f),
             K_SAMPLE_RATE, K_BLOCK);
         return SushiDSP::measure::thd(rendered, frequency, K_SAMPLE_RATE).per_harmonic_db[1];
     }
@@ -273,10 +273,10 @@ namespace
             float value;
     };
 
-    /// @brief The eight parameters in the order hosts and presets address them by.
-    const ParameterRow K_PARAMETERS[8] = {{"preamp", 0.2f},   {"master", -6.0f},     {"bass", 0.4f},
-                                          {"middle", 0.45f},  {"treble", 0.6f},      {"presence", 0.7f},
-                                          {"input_trim", 12.0f}, {"output", -3.0f}};
+    /// @brief The first eight parameters in the order hosts and presets address them by.
+    const ParameterRow K_PARAMETERS[8] = {
+        {"preamp", 0.2f}, {"master", -6.0f},  {"bass", 0.4f},        {"middle", 0.45f},
+        {"treble", 0.6f}, {"presence", 0.7f}, {"input_trim", 12.0f}, {"output", -3.0f}};
 
     /// @brief Names a decibel parameter: its descriptor index and range.
     struct DecibelRow
@@ -287,7 +287,8 @@ namespace
             float default_value;
     };
 
-    const DecibelRow K_DECIBEL_ROWS[3] = {{1, -60.0f, 12.0f, 0.0f}, {6, -24.0f, 24.0f, 0.0f}, {7, -60.0f, 12.0f, 0.0f}};
+    const DecibelRow K_DECIBEL_ROWS[3] = {
+        {1, -60.0f, 12.0f, 0.0f}, {6, -24.0f, 24.0f, 0.0f}, {7, -60.0f, 12.0f, 0.0f}};
 
     /// @brief Names one drive position for the full-scale rows: tone knobs and the output level.
     struct DriveRow
@@ -350,7 +351,9 @@ TEST_P(Medium_Jmc80FullScale, OutputStaysInsideFullScale)
 
 INSTANTIATE_TEST_SUITE_P(Drives, Medium_Jmc80FullScale, ::testing::ValuesIn(K_DRIVE_ROWS),
                          [](const ::testing::TestParamInfo<DriveRow>& info)
-                         { return std::string(info.param.name); });
+                         {
+                             return std::string(info.param.name);
+                         });
 
 TEST(Medium_Jmc80, Jmc80OutputReachesTheRailAtMaximumDrive)
 {
@@ -369,7 +372,8 @@ TEST(Medium_Jmc80, Jmc80MasterAtMinimumProducesSilenceAfterSettling)
     node.set_master(-60.0f);
     prepare_node(node);
 
-    EXPECT_LT(peak_from(stream_sine(node, 220.0, 0.3, 20), 15 * K_BLOCK), K_MASTER_MINIMUM_PEAK_BOUND);
+    EXPECT_LT(peak_from(stream_sine(node, 220.0, 0.3, 20), 15 * K_BLOCK),
+              K_MASTER_MINIMUM_PEAK_BOUND);
 }
 
 TEST(Medium_Jmc80, Jmc80PreampIncreasesOutputEnergy)
@@ -381,14 +385,15 @@ TEST(Medium_Jmc80, Jmc80PreampIncreasesOutputEnergy)
 TEST(Medium_Jmc80, Jmc80OutputTracksInputLevelRatherThanPinningToTheSolverClamp)
 {
     // The knob is read at 0.02; at zero there is no output. See tests/nodes/jmc80/test_jmc80/README.md.
-    EXPECT_GT(settled_peak_at_input(0.251), settled_peak_at_input(0.01) * K_LEVEL_TRACKING_RATIO_FLOOR);
+    EXPECT_GT(settled_peak_at_input(0.251),
+              settled_peak_at_input(0.01) * K_LEVEL_TRACKING_RATIO_FLOOR);
 }
 
 TEST(Small_Jmc80, Jmc80DescriptorListsTheParametersInContractOrder)
 {
     // The index order is the contract of hosts and presets. See tests/nodes/jmc80/test_jmc80/README.md.
     const SushiDSP::NodeDescriptor& descriptor = SushiDSP::jmc80_descriptor();
-    ASSERT_EQ(descriptor.parameter_count, 8u);
+    ASSERT_GE(descriptor.parameter_count, 8u);
     for (std::size_t i = 0; i < 8; ++i)
     {
         EXPECT_STREQ(descriptor.parameters[i].id, K_PARAMETERS[i].id) << i;
@@ -423,7 +428,8 @@ TEST(Medium_Jmc80, Jmc80ToneChangeReachesTheSameSettledLevelAsAFreshNode)
 
     const std::size_t settled = 160 * K_BLOCK;
     const double fresh_peak = peak_from(stream_sine(fresh, 220.0, 0.2, 200), settled);
-    const double changed_peak = peak_from(stream_sine(changed, 220.0, 0.2, 160), settled - 40 * K_BLOCK);
+    const double changed_peak =
+        peak_from(stream_sine(changed, 220.0, 0.2, 160), settled - 40 * K_BLOCK);
     EXPECT_NEAR(20.0 * std::log10(changed_peak / fresh_peak), 0.0, K_TONE_CHANGE_BAND_DB);
 }
 
@@ -529,7 +535,9 @@ TEST_P(Medium_Jmc80Thd, DoesNotFallAsPreampRises)
 
 INSTANTIATE_TEST_SUITE_P(Steps, Medium_Jmc80Thd, ::testing::ValuesIn(K_PREAMP_STEPS),
                          [](const ::testing::TestParamInfo<PreampStep>& info)
-                         { return std::string(info.param.name); });
+                         {
+                             return std::string(info.param.name);
+                         });
 
 TEST(Medium_Jmc80, Jmc80ThdAtMaximumPreampIsSaturated)
 {
@@ -547,7 +555,8 @@ TEST(Medium_Jmc80, Jmc80PowerTubeBiasMismatchLowersTheSecondHarmonic)
     set_mismatch_test_knobs(zeroed);
     zeroed.set_power_tube_grid_bias_mismatch_volts(0.0f);
 
-    EXPECT_LT(second_harmonic_db(shipped) - second_harmonic_db(zeroed), -K_MISMATCH_SECOND_HARMONIC_SHIFT_DB);
+    EXPECT_LT(second_harmonic_db(shipped) - second_harmonic_db(zeroed),
+              -K_MISMATCH_SECOND_HARMONIC_SHIFT_DB);
 }
 
 TEST(Medium_Jmc80, Jmc80DefaultSettingsPeakNearMinusSixDbfsForAMinusTwelveDbfsInput)
@@ -557,7 +566,8 @@ TEST(Medium_Jmc80, Jmc80DefaultSettingsPeakNearMinusSixDbfsForAMinusTwelveDbfsIn
     prepare_node(node);
     // The first blocks hold the startup transient. See tests/nodes/jmc80/test_jmc80/README.md.
     const std::vector<float> output = stream_sine(node, 82.0, 0.251, 188);
-    const double peak_decibels = 20.0 * std::log10(static_cast<double>(peak_from(output, 21 * K_BLOCK)));
+    const double peak_decibels =
+        20.0 * std::log10(static_cast<double>(peak_from(output, 21 * K_BLOCK)));
     EXPECT_NEAR(peak_decibels, K_CALIBRATION_PEAK_DBFS, K_CALIBRATION_BAND_DB);
 }
 
@@ -575,47 +585,4 @@ TEST(Medium_Jmc80, Jmc80HasACleanEndAtMinimumGain)
 {
     // The knob is read at 0.01 because 0.0 passes no signal. See tests/nodes/jmc80/test_jmc80/README.md.
     EXPECT_LT(thd_percent_at(0.01f, 0.01f, 1000.0), K_CLEAN_END_THD_CEILING_PERCENT); // -40 dBFS
-}
-
-TEST(Small_Jmc80, Jmc80GridProbesReadZeroAtRestForEveryStage)
-{
-    SushiDSP::Jmc80 node;
-    prepare_node(node);
-    ASSERT_EQ(node.triode_stage_count(), std::size_t{4});
-    for (std::size_t stage = 0; stage < node.triode_stage_count(); ++stage)
-    {
-        EXPECT_EQ(node.grid_excursion_peak_volts(stage), 0.0f) << stage;
-    }
-}
-
-TEST(Medium_Jmc80, Jmc80GridProbesMoveForEveryStageAfterAudio)
-{
-    // Every stage is in the signal path, so a signal that reaches V1a reaches all four.
-    SushiDSP::Jmc80 node;
-    prepare_node(node);
-    stream_sine(node, 220.0, 0.251, 40);
-    for (std::size_t stage = 0; stage < node.triode_stage_count(); ++stage)
-    {
-        EXPECT_GT(node.grid_excursion_peak_volts(stage), 0.0f) << stage;
-    }
-}
-
-TEST(Small_Jmc80, Jmc80GridProbeOutOfRangeReadsZero)
-{
-    SushiDSP::Jmc80 node;
-    prepare_node(node);
-    EXPECT_EQ(node.grid_excursion_peak_volts(node.triode_stage_count()), 0.0f);
-    EXPECT_EQ(node.grid_excursion_peak_volts(std::size_t{99}), 0.0f);
-}
-
-TEST(Medium_Jmc80, Jmc80ResetClearsTheGridProbes)
-{
-    SushiDSP::Jmc80 node;
-    prepare_node(node);
-    stream_sine(node, 220.0, 0.251, 40);
-    node.reset();
-    for (std::size_t stage = 0; stage < node.triode_stage_count(); ++stage)
-    {
-        EXPECT_EQ(node.grid_excursion_peak_volts(stage), 0.0f) << stage;
-    }
 }

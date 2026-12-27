@@ -638,6 +638,7 @@ add_executable(sushidsp_tests
     foundation/core/test_part_group.cpp
     foundation/core/test_chained_amplifier_node.cpp
     nodes/hv4/test_hv4/test_channels.cpp
+    nodes/jmc80/test_jmc80/test_inputs.cpp
 
     # --- Regression ---
     nodes/dt3/test_dt3_delay/test_output.cpp

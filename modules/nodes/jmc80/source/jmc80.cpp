@@ -29,19 +29,24 @@
 
 #include <SushiDSP/nodes/jmc80/jmc80.hpp>
 
-#include <SushiDSP/foundation/circuits/audio_taper_pot.hpp>
+#include <SushiDSP/foundation/circuits/amplifier/amplifier_bench.hpp>
+#include <SushiDSP/foundation/circuits/amplifier/drawn_triode.hpp>
+#include <SushiDSP/foundation/circuits/amplifier/fitted_parts.hpp>
 #include <SushiDSP/foundation/circuits/output_safety_clamp.hpp>
 #include <SushiDSP/foundation/core/node_counters.hpp>
 #include <SushiDSP/foundation/profile/profile.hpp>
 #include <SushiDSP/foundation/profile/sushidsp_profile_names.hpp>
-#include <SushiDSP/foundation/circuits/stages/miller_input_capacitance.hpp>
 #include <SushiDSP/foundation/circuits/stages/phase_inverter_presets.hpp>
 #include <SushiDSP/foundation/circuits/stages/power_tube_presets.hpp>
 
 #include <algorithm>
 #include <cmath>
-#include <cstring>
 #include <utility>
+
+#include "jmc80_first_stages.hpp"
+#include "jmc80_high_input.hpp"
+#include "jmc80_low_input.hpp"
+#include "jmc80_parameters.hpp"
 
 namespace SushiDSP
 {
@@ -49,6 +54,17 @@ namespace SushiDSP
 
     namespace
     {
+        using Jmc80Parts::Control;
+        using Jmc80Parts::K_PLATE_LOAD_OHMS;
+        using Jmc80Parts::K_SUPPLY_VOLTS;
+        using Jmc80Parts::K_TRIODE_GRID_LEAK;
+        using Jmc80Parts::K_TRIODE_SOURCE_RESISTANCE;
+        using Jmc80Parts::K_V1B;
+        using Jmc80Parts::miller_corner_hz;
+
+        static_assert(Jmc80::K_PARAMETER_COUNT == Control::K_COUNT,
+                      "the node and its panel must number the same controls");
+
         /// @brief EL34 as the JMC 80 runs it: the Philips EL34 datasheet's class B push-pull
         /// point at Vg1 -38 V, Raa 3.4 kOhm, 2 x 30 mA, 55 W (modules/nodes/jmc80/README.md, "The EL34
         /// pair"); source (82k || 43.056k) + 5.6k from the corrected inverter and jmc_pp_ot_nfb.
@@ -59,53 +75,25 @@ namespace SushiDSP
                                          K_PENTODE_EL34_GRID_CONDUCTION,
                                          PlateSwing{25.5f, 280.2777f}};
 
-        // Component values are approximations, not measured; see modules/nodes/jmc80/README.md.
-        constexpr float K_TRIODE_SOURCE_RESISTANCE = 10000.0f;
-        constexpr float K_TRIODE_GRID_LEAK = 1000000.0f;
+        /// @brief V2a: 100 kOhm over a bypassed 820 Ohm carrying 1.519346 mA; gm 2.2682 mA/V, ra
+        /// 41.923 kOhm, mu 95.0908, the plate at 208.065440 V and 119.960758 V at Vgk = 0
+        /// (jmc_cf's V2a half).
+        constexpr DrawnTriode K_V2A{{K_SUPPLY_VOLTS, K_PLATE_LOAD_OHMS, 820.0, 0.0},
+                                    0.0,
+                                    true,
+                                    K_TRIODE_SOURCE_RESISTANCE,
+                                    K_TRIODE_GRID_LEAK,
+                                    -1.245863f,
+                                    67.001549f,
+                                    PlateSwing{151.934560f, 88.104683f}};
 
-        /// @brief V1a's gain, mu*Ra/(ra + Ra) from the Koren Jacobian at its idle point below:
-        /// gm 1.5025 mA/V, ra 58.465 kOhm, mu 87.8412 on the 100 kOhm plate, the cathode bypassed.
-        constexpr float K_V1A_GAIN = 55.432497f;
-
-        /// @brief V1b's gain with its 10 kOhm cathode unbypassed, mu*Ra/(ra + Ra + (mu + 1)*Rk) at
-        /// its idle point: gm 0.6812 mA/V, ra 115.768 kOhm, mu 78.8604; jmc_v1b_cold's AC sweep
-        /// reads +16.89 dB (the grid knee antialiasing design spec in the version history
-        /// section 6).
-        constexpr float K_V1B_GAIN = 7.774305f;
-
-        /// @brief V2a's gain, mu*Ra/(ra + Ra) at its idle point below: gm 2.2682 mA/V, ra
-        /// 41.923 kOhm, mu 95.0908 on the 100 kOhm plate, the cathode bypassed.
-        constexpr float K_V2A_GAIN = 67.001549f;
-
-        /// @brief V1a's self-bias voltage: Rk 2.7 kOhm carrying the 0.855584 mA the Koren model
-        /// settles at against a 100 kOhm plate load on a 360 V supply (jmc_v1a).
-        constexpr float K_V1A_CATHODE_BIAS = -2.310076f;
-
-        /// @brief V1a's plate swing: 360 - 274.441625 toward the supply, 274.441625 - 120.747068
-        /// toward the plate bottom at Vgk = 0 on the same load line.
-        constexpr PlateSwing K_V1A_PLATE_SWING{85.558375f, 153.694557f};
-
-        /// @brief V1b's self-bias voltage: the cold clipper's unbypassed 10 kOhm cathode carrying
-        /// 0.340132 mA against a 100 kOhm plate load on 360 V (jmc_v1b_cold).
-        constexpr float K_V1B_CATHODE_BIAS = -3.401321f;
-
-        /// @brief V1b's plate swing: 360 - 325.986790 toward the supply, 325.986790 - 121.553151
-        /// toward the plate bottom at Vgk = 0, the cathode held at its idle voltage.
-        constexpr PlateSwing K_V1B_PLATE_SWING{34.013210f, 204.433638f};
-
-        /// @brief V2a's self-bias voltage: an 820 Ohm bypassed cathode carrying 1.519346 mA
-        /// against a 100 kOhm plate load on 360 V (jmc_cf's V2a half).
-        constexpr float K_V2A_CATHODE_BIAS = -1.245863f;
-
-        /// @brief V2a's plate swing: 360 - 208.065440 toward the supply, 208.065440 - 119.960758
-        /// toward the plate bottom at Vgk = 0 on the same load line.
-        constexpr PlateSwing K_V2A_PLATE_SWING{151.934560f, 88.104683f};
-
-        /// @brief The JMC 80's long-tailed pair, modelled as one triode on jmc_ltp's 82 kOhm plate
-        /// over the 470 Ohm and 10 kOhm tail both cathodes share, with both grid leaks returned to
-        /// the junction between them as the JMC 80 wires them; every figure is derived in
-        /// modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/phase_inverter_presets.hpp.
-        constexpr SingleTriodeInverter K_PHASE_INVERTER = K_TRIODE12_AX7_INVERTER82K_PLATE;
+        /// @brief Returns the JMC 80's long-tailed pair, modelled as one triode on jmc_ltp's 82
+        /// kOhm plate, with both grid leaks returned above the tail as the JMC 80 wires them.
+        DrawnInverter phase_inverter_parts()
+        {
+            return drawn_inverter(K_TRIODE12_AX7_INVERTER82K_PLATE, K_TRIODE_SOURCE_RESISTANCE,
+                                  K_TRIODE_GRID_LEAK);
+        }
 
         /// @brief The class-AB bias mismatch between the two output tubes, an input-referred grid
         /// offset on the B side in real volts: the 0.03 model volts the chain carried before
@@ -115,18 +103,11 @@ namespace SushiDSP
         /// set_power_tube_grid_bias_mismatch_volts() can zero it.
         constexpr float K_POWER_TUBE_GRID_BIAS_MISMATCH_VOLTS = 0.24f;
 
-        // One 100 kOhm plate load drives all three grids; see modules/nodes/jmc80/README.md.
-        constexpr float K_PLATE_LOAD_OHMS = 100000.0f;
+        /// @brief The output transformer's corners and its core's drive.
+        constexpr OutputTransformerComponents K_OUTPUT_TRANSFORMER{60.0f, 8000.0f, 0.3f};
 
-        constexpr float K_OUTPUT_TRANSFORMER_ROLLOFF_HZ = 60.0f;
-        constexpr float K_OUTPUT_TRANSFORMER_LEAKAGE_HZ = 8000.0f;
-        constexpr float K_OUTPUT_TRANSFORMER_SATURATION_DRIVE = 0.3f;
-
-        constexpr float K_SAG_AMOUNT = 0.3f;
-        constexpr float K_SAG_RECOVERY_TIME_SECONDS = 0.05f;
-
-        /// @brief The ceiling of the preamp pot's attenuation, reached with the knob full up.
-        constexpr float K_PREAMP_POT_MAX_ATTENUATION = 1.0f / 16.0f;
+        /// @brief The supply's sag and its recovery.
+        constexpr SupplySag K_SUPPLY{0.3f, 0.05f};
 
         /// @brief The level the output transformer stage receives at the pair's full clip: the
         /// 2 x 20 V x 0.05 the chain delivered before PentodeStage became volt-true.
@@ -139,18 +120,6 @@ namespace SushiDSP
             K_TRANSFORMER_FULL_CLIP_UNITS / (K_EL34.plate_swing.headroom_to_supply_volts +
                                              K_EL34.plate_swing.headroom_to_bottom_volts);
 
-        /// @brief The mid-band loss of the JMC 80's V1b input network: the 470 kOhm treble-peaker
-        /// resistor against V1b's 1 MOhm grid leak, 1e6/(470e3 + 1e6) (jmc_v1b_cold).
-        constexpr float K_V1B_TREBLE_PEAKER_DIVIDER = 0.680272f;
-
-        /// @brief The corner of the treble peaker's shelf, the geometric mean of the network's
-        /// zero at 1/(2*pi*470k*470p) = 720.484 Hz and its pole at 1.47 times that, 1059.112 Hz.
-        constexpr float K_V1B_TREBLE_PEAKER_HZ = 873.541f;
-
-        /// @brief The peaker's shelf height, which returns the divider above to unity over the
-        /// top end: -20*log10(0.680272).
-        constexpr float K_V1B_TREBLE_PEAKER_SHELF_DB = 3.34635f;
-
         /// @brief The flat insertion loss of the passive JMC 80 tone stack, measured on
         /// FmvToneStack(K_JMC80_TONE_STACK) at bass = middle = treble = 0.5 and 1 kHz: 0.4030488,
         /// -7.8928 dB, against the -7.84 dB jmc_fmv's own sweep reads (docs/reference/spice/
@@ -162,7 +131,6 @@ namespace SushiDSP
         constexpr float K_LOOP_FULL_SCALE_VOLTS = 100.0f;
 
         constexpr float K_BRIGHT_CAP_HZ = 60.0f;
-        constexpr float K_COUPLING_CAP_HZ = 120.0f;
         constexpr float K_PRESENCE_HZ = 3000.0f;
         constexpr float K_MAX_PRESENCE_DB = 9.0f;
         constexpr double K_FILTER_Q = 0.707;
@@ -172,107 +140,97 @@ namespace SushiDSP
         // Below this a coefficient rebuild is skipped; see modules/nodes/jmc80/README.md.
         constexpr float K_COEFFICIENT_EPSILON = 1e-4f;
 
-        constexpr float K_MIN_MASTER_DB = -60.0f;
-        constexpr float K_MAX_MASTER_DB = 12.0f;
-        constexpr float K_MIN_INPUT_TRIM_DB = -24.0f;
-        constexpr float K_MAX_INPUT_TRIM_DB = 24.0f;
-        constexpr float K_MIN_OUTPUT_DB = -60.0f;
-        constexpr float K_MAX_OUTPUT_DB = 12.0f;
-
         float presence_gain_db(float normalized)
         {
             return (normalized - 0.5f) * 2.0f * K_MAX_PRESENCE_DB;
         }
-
-        /// @brief Returns the corner of one grid's Miller input-capacitance pole.
-        /// @param stage_voltage_gain The driven stage's mid-band gain, which is what the
-        /// grid-plate capacitance is multiplied by.
-        /// @return The -3 dB corner of the grid's RC pole, in Hz.
-        double miller_corner_hz(double stage_voltage_gain)
-        {
-            return K_TRIODE12_AX7_MILLER_CAPACITANCE.corner_hz(stage_voltage_gain,
-                                                               K_PLATE_LOAD_OHMS);
-        }
-
-        // The knob is an attenuator on a 1.5 audio taper; see modules/nodes/jmc80/README.md.
-        float preamp_attenuation(float normalized)
-        {
-            return audio_taper_pot(normalized) * K_PREAMP_POT_MAX_ATTENUATION;
-        }
     } // namespace
 
     Jmc80::Jmc80()
-        : v1a_(K_TRIODE_SOURCE_RESISTANCE, K_TRIODE_GRID_LEAK, K_V1A_CATHODE_BIAS, K_V1A_GAIN,
-               K_TRIODE12_AX7_GRID_CONDUCTION, K_V1A_PLATE_SWING),
-          v1b_(K_TRIODE_SOURCE_RESISTANCE, K_TRIODE_GRID_LEAK, K_V1B_CATHODE_BIAS, K_V1B_GAIN,
-               K_TRIODE12_AX7_GRID_CONDUCTION, K_V1B_PLATE_SWING),
-          tone_stack_(48000.0 * K_OVERSAMPLING_FACTOR),
-          v2a_(K_TRIODE_SOURCE_RESISTANCE, K_TRIODE_GRID_LEAK, K_V2A_CATHODE_BIAS, K_V2A_GAIN,
-               K_TRIODE12_AX7_GRID_CONDUCTION, K_V2A_PLATE_SWING),
-          phase_inverter_(K_TRIODE_SOURCE_RESISTANCE, K_TRIODE_GRID_LEAK,
-                          K_PHASE_INVERTER.cathode_bias_volts, K_PHASE_INVERTER.gain,
-                          K_TRIODE12_AX7_GRID_CONDUCTION, K_PHASE_INVERTER.plate_swing),
-          el34_a_(K_EL34), el34_b_(K_EL34),
-          output_transformer_(48000.0 * K_OVERSAMPLING_FACTOR, K_OUTPUT_TRANSFORMER_ROLLOFF_HZ,
-                              K_OUTPUT_TRANSFORMER_LEAKAGE_HZ,
-                              K_OUTPUT_TRANSFORMER_SATURATION_DRIVE),
-          sag_(48000.0 * K_OVERSAMPLING_FACTOR, K_SAG_AMOUNT, K_SAG_RECOVERY_TIME_SECONDS)
+        : bank_(Jmc80Parts::descriptors()), v1b_(make_triode_stage(K_V1B)),
+          tone_stack_(48000.0 * K_OVERSAMPLING_FACTOR), v2a_(make_triode_stage(K_V2A)),
+          phase_inverter_(make_triode_stage(phase_inverter_parts().triode)), el34_a_(K_EL34),
+          el34_b_(K_EL34),
+          output_transformer_(48000.0 * K_OVERSAMPLING_FACTOR, K_OUTPUT_TRANSFORMER.low_rolloff_hz,
+                              K_OUTPUT_TRANSFORMER.leakage_hz,
+                              K_OUTPUT_TRANSFORMER.saturation_drive),
+          sag_(48000.0 * K_OVERSAMPLING_FACTOR, K_SUPPLY.amount, K_SUPPLY.recovery_seconds)
     {
         power_tube_grid_bias_mismatch_volts_ = K_POWER_TUBE_GRID_BIAS_MISMATCH_VOLTS;
+    }
 
-        const double initial_oversampled_rate_hz = 48000.0 * K_OVERSAMPLING_FACTOR;
-        v1b_grid_miller_.set_one_pole_low_pass(initial_oversampled_rate_hz,
-                                               miller_corner_hz(K_V1B_GAIN));
-        v2a_grid_miller_.set_one_pole_low_pass(initial_oversampled_rate_hz,
-                                               miller_corner_hz(K_V2A_GAIN));
-        phase_inverter_grid_miller_.set_one_pole_low_pass(initial_oversampled_rate_hz,
-                                                          miller_corner_hz(K_PHASE_INVERTER.gain));
+    void Jmc80::build_preamp(AmplifierBench& bench)
+    {
+        PartBench& parts = bench.parts();
+        written_preamp_.reset();
+        std::vector<std::unique_ptr<PanelStage>> written = bench.whole_preamp();
+        if (!written.empty())
+        {
+            written_preamp_ =
+                std::make_unique<PanelStageSelector>(bench.selector(std::move(written)));
+        }
+
+        // The jacks stand in the order of the input selector.
+        std::vector<std::unique_ptr<PanelStage>> inputs;
+        inputs.push_back(std::make_unique<Jmc80Parts::HighInput>(bench));
+        inputs.push_back(std::make_unique<Jmc80Parts::LowInput>(bench));
+        inputs_ = std::make_unique<PanelStageSelector>(bench.selector(std::move(inputs)));
+
+        const DrawnTriode v2a = fitted(parts, "V2A", K_V2A);
+        v1b_ = make_triode_stage(fitted(parts, "V1B", K_V1B));
+        v2a_ = make_triode_stage(v2a);
+
+        // The Miller poles are derived at the oversampled rate; see modules/nodes/jmc80/README.md.
+        v2a_grid_miller_.set_one_pole_low_pass(bench.sample_rate(), miller_corner_hz(v2a));
+
+        // The tone stack is built at the oversampled rate; see modules/nodes/jmc80/README.md.
+        tone_stack_ = JmcToneStack(bench.sample_rate());
+    }
+
+    void Jmc80::build_power_amp(AmplifierBench& bench)
+    {
+        PartBench& parts = bench.parts();
+        const DrawnInverter inverter = fitted(parts, phase_inverter_parts());
+        phase_inverter_ = make_triode_stage(inverter.triode);
+        inverter_degeneration_ = inverter.input_degeneration;
+        phase_inverter_grid_miller_.set_one_pole_low_pass(bench.sample_rate(),
+                                                          miller_corner_hz(inverter.triode));
+
+        const PowerTubePreset tubes = fitted(parts, "Power tubes", K_EL34, PowerTubeKind::EL34);
+        el34_a_ = PentodeStage(tubes);
+        el34_b_ = PentodeStage(tubes);
+
+        // Both stages are built at the oversampled rate; see modules/nodes/jmc80/README.md.
+        const OutputTransformerComponents transformer = fitted(parts, K_OUTPUT_TRANSFORMER);
+        output_transformer_ =
+            OutputTransformerStage(bench.sample_rate(), transformer.low_rolloff_hz,
+                                   transformer.leakage_hz, transformer.saturation_drive);
+        const SupplySag supply = fitted(parts, K_SUPPLY);
+        sag_ = PowerSupplySagStage(bench.sample_rate(), supply.amount, supply.recovery_seconds);
     }
 
     void Jmc80::prepare(const PrepareInfo& info)
     {
         sample_rate_ = info.sample_rate;
         bright_cap_.set_high_pass(sample_rate_, K_BRIGHT_CAP_HZ, K_FILTER_Q);
-        // The coupling cap is derived at the oversampled rate; see modules/nodes/jmc80/README.md.
-        coupling_cap_.set_first_order_high_pass(sample_rate_ * K_OVERSAMPLING_FACTOR,
-                                                K_COUPLING_CAP_HZ);
-        // The peaker sits inside the oversampled region with the coupling capacitor it follows.
-        v1b_treble_peaker_.set_high_shelf(sample_rate_ * K_OVERSAMPLING_FACTOR,
-                                          K_V1B_TREBLE_PEAKER_HZ, K_V1B_TREBLE_PEAKER_SHELF_DB,
-                                          K_FILTER_Q);
+        bank_.prepare(sample_rate_, K_SMOOTHING_MS);
         presence_shelf_.set_high_shelf(sample_rate_, K_PRESENCE_HZ,
-                                       presence_gain_db(presence_.target()), K_FILTER_Q);
+                                       presence_gain_db(bank_.target(Control::K_PRESENCE)),
+                                       K_FILTER_Q);
 
-        // The Miller poles are derived at the oversampled rate; see modules/nodes/jmc80/README.md.
-        const double oversampled_rate_hz = sample_rate_ * K_OVERSAMPLING_FACTOR;
-        v1b_grid_miller_.set_one_pole_low_pass(oversampled_rate_hz, miller_corner_hz(K_V1B_GAIN));
-        v2a_grid_miller_.set_one_pole_low_pass(oversampled_rate_hz, miller_corner_hz(K_V2A_GAIN));
-        phase_inverter_grid_miller_.set_one_pole_low_pass(oversampled_rate_hz,
-                                                          miller_corner_hz(K_PHASE_INVERTER.gain));
+        AmplifierBench bench(modification(), sample_rate_ * K_OVERSAMPLING_FACTOR,
+                             info.max_block * K_OVERSAMPLING_FACTOR,
+                             {Jmc80Parts::descriptors().data(), K_PARAMETER_COUNT},
+                             K_LOOP_FULL_SCALE_VOLTS);
+        build_preamp(bench);
+        build_power_amp(bench);
+        inserts_ = bench.inserts();
+        adopt(bench);
 
-        // The tone stack is built at the oversampled rate; see modules/nodes/jmc80/README.md.
-        tone_stack_ = JmcToneStack(sample_rate_ * K_OVERSAMPLING_FACTOR);
-
-        // Every knob smoother snaps to its target here; see modules/nodes/jmc80/README.md.
-        SmoothedParameter* const smoothed[] = {&preamp_,          &presence_,   &bass_,
-                                               &middle_,          &treble_,     &master_gain_,
-                                               &input_trim_gain_, &output_gain_};
-        for (SmoothedParameter* parameter : smoothed)
-        {
-            parameter->prepare(sample_rate_, K_SMOOTHING_MS);
-            parameter->snap(parameter->target());
-        }
         applied_bass_ = -1.0f;
         applied_middle_ = -1.0f;
         applied_treble_ = -1.0f;
         applied_presence_ = -1.0f;
-
-        // Both stages are built at the oversampled rate; see modules/nodes/jmc80/README.md.
-        const double oversampled_rate = sample_rate_ * K_OVERSAMPLING_FACTOR;
-        output_transformer_ = OutputTransformerStage(
-            oversampled_rate, K_OUTPUT_TRANSFORMER_ROLLOFF_HZ, K_OUTPUT_TRANSFORMER_LEAKAGE_HZ,
-            K_OUTPUT_TRANSFORMER_SATURATION_DRIVE);
-        sag_ = PowerSupplySagStage(oversampled_rate, K_SAG_AMOUNT, K_SAG_RECOVERY_TIME_SECONDS);
 
         oversampler_ = std::make_unique<Oversampler8x>(info.max_block);
 
@@ -293,22 +251,49 @@ namespace SushiDSP
         return section_;
     }
 
-    float Jmc80::render_preamp(float input, float preamp_gain)
+    void Jmc80::render_preamp(const float* input, std::uint32_t samples)
     {
-        const float v1a_out = v1a_.process_sample(input);
-        const float v1b_in = v1b_grid_miller_.process_sample(v1b_treble_peaker_.process_sample(
-            coupling_cap_.process_sample(v1a_out) * preamp_gain * K_V1B_TREBLE_PEAKER_DIVIDER));
-        const float v1b_out = v1b_.process_sample(v1b_in);
-        const float toned = v2a_grid_miller_.process_sample(tone_stack_.process_sample(v1b_out) *
-                                                            K_TONE_STACK_INSERTION_LOSS);
-        return v2a_.process_sample(toned);
+        float* const block = scratch_oversampled_.data();
+        const PanelValues panel(bank_.values());
+        input = inserts_.input.run(panel, input, block, samples);
+        if (written_preamp_ != nullptr)
+        {
+            written_preamp_->process(0, panel, input, block, samples);
+        }
+        else
+        {
+            inputs_->process(panel.choice(Control::K_INPUT), panel, input, block, samples);
+            for (std::uint32_t i = 0; i < samples; ++i)
+            {
+                const float v1b_out = v1b_.process_sample(block[i]);
+                const float toned = v2a_grid_miller_.process_sample(
+                    tone_stack_.process_sample(v1b_out) * K_TONE_STACK_INSERTION_LOSS);
+                block[i] = v2a_.process_sample(toned);
+            }
+        }
+        inserts_.send.run(panel, block, block, samples);
     }
 
-    float Jmc80::render_power_amp(float loop_return)
+    void Jmc80::render_power_amp(std::uint32_t samples)
     {
-        const float phase_split = loop_return / K_PHASE_INVERTER.input_degeneration;
-        const float phase_inverted = phase_inverter_.process_sample(
-            phase_inverter_grid_miller_.process_sample(phase_split));
+        float* const block = scratch_oversampled_.data();
+        const PanelValues panel(bank_.values());
+        inserts_.power_stage.run(panel, block, block, samples);
+        if (!inserts_.power_stage.is_filled())
+        {
+            for (std::uint32_t i = 0; i < samples; ++i)
+            {
+                block[i] = power_amp_sample(block[i]);
+            }
+        }
+        inserts_.output.run(panel, block, block, samples);
+    }
+
+    float Jmc80::power_amp_sample(float loop_return)
+    {
+        const float phase_split = loop_return / inverter_degeneration_;
+        const float phase_inverted =
+            phase_inverter_.process_sample(phase_inverter_grid_miller_.process_sample(phase_split));
         const float el34_a_out = el34_a_.process_sample(phase_inverted);
         const float el34_b_out =
             el34_b_.process_sample(-phase_inverted - power_tube_grid_bias_mismatch_volts_);
@@ -327,14 +312,15 @@ namespace SushiDSP
         const std::uint32_t oversampled_frames = frames * K_OVERSAMPLING_FACTOR;
 
         // Control changes are only ever targets here; see modules/nodes/jmc80/README.md.
-        const float preamp = preamp_.skip(frames);
-        const float bass = bass_.skip(frames);
-        const float middle = middle_.skip(frames);
-        const float treble = treble_.skip(frames);
-        const float presence = presence_.skip(frames);
-        const float input_gain = input_trim_gain_.skip(frames);
-        const float master = master_gain_.skip(frames);
-        const float output_gain = output_gain_.skip(frames);
+        bank_.advance(frames);
+        const PanelValues panel(bank_.values());
+        const float bass = panel[Control::K_BASS];
+        const float middle = panel[Control::K_MIDDLE];
+        const float treble = panel[Control::K_TREBLE];
+        const float presence = panel[Control::K_PRESENCE];
+        const float input_gain = decibels_to_gain(panel[Control::K_INPUT_TRIM]);
+        const float master = decibels_to_gain(panel[Control::K_MASTER]);
+        const float output_gain = decibels_to_gain(panel[Control::K_OUTPUT]);
 
         if (std::fabs(bass - applied_bass_) > K_COEFFICIENT_EPSILON)
         {
@@ -358,7 +344,6 @@ namespace SushiDSP
             applied_presence_ = presence;
         }
 
-        const float preamp_gain = preamp_attenuation(preamp);
         const float master_gain = master * Jmc80::K_MASTER_UNITY_GAIN;
         const bool runs_preamp = section_ != AmplifierSection::PowerAmp;
         const bool runs_power_amp = section_ != AmplifierSection::Preamp;
@@ -367,9 +352,8 @@ namespace SushiDSP
             SD_ZONE_GROUP(regions::K_INPUT_ZONE, regions::K_GROUP);
             for (std::uint32_t i = 0; i < frames; ++i)
             {
-                scratch_base_[i] = runs_preamp
-                                       ? bright_cap_.process_sample(input[i] * input_gain)
-                                       : input[i] * K_LOOP_FULL_SCALE_VOLTS;
+                scratch_base_[i] = runs_preamp ? bright_cap_.process_sample(input[i] * input_gain)
+                                               : input[i] * K_LOOP_FULL_SCALE_VOLTS;
             }
         }
 
@@ -380,23 +364,28 @@ namespace SushiDSP
         }
         {
             SD_ZONE_GROUP(regions::K_LOOP_ZONE, regions::K_GROUP);
-            for (std::uint32_t i = 0; i < oversampled_frames; ++i)
+            if (runs_preamp)
             {
-                const float loop = runs_preamp ? render_preamp(upsampled[i], preamp_gain)
-                                               : upsampled[i];
-                scratch_oversampled_[i] = runs_power_amp ? render_power_amp(loop) : loop;
+                render_preamp(upsampled, oversampled_frames);
+            }
+            else
+            {
+                std::copy_n(upsampled, oversampled_frames, scratch_oversampled_.data());
+            }
+            if (runs_power_amp)
+            {
+                render_power_amp(oversampled_frames);
             }
         }
         NewtonRaphsonSolver::Tally newton_tally;
-        v1a_.take_newton_tally(newton_tally);
+        inputs_->take_newton_tally(newton_tally);
         v1b_.take_newton_tally(newton_tally);
         v2a_.take_newton_tally(newton_tally);
         phase_inverter_.take_newton_tally(newton_tally);
         el34_a_.take_newton_tally(newton_tally);
         el34_b_.take_newton_tally(newton_tally);
         note_newton_solves(newton_tally.solves, newton_tally.iteration_caps,
-                           newton_tally.non_finite_steps,
-                           newton_tally.worst_iterations);
+                           newton_tally.non_finite_steps, newton_tally.worst_iterations);
         {
             SD_ZONE_GROUP(regions::K_DOWNSAMPLE_ZONE, regions::K_GROUP);
             oversampler_->downsample(scratch_oversampled_.data(), oversampled_frames,
@@ -452,13 +441,17 @@ namespace SushiDSP
     void Jmc80::reset()
     {
         bright_cap_.reset();
-        coupling_cap_.reset();
-        v1b_treble_peaker_.reset();
         presence_shelf_.reset();
-        v1b_grid_miller_.reset();
         v2a_grid_miller_.reset();
         phase_inverter_grid_miller_.reset();
-        v1a_.reset();
+        for (PanelStageSelector* stages : {inputs_.get(), written_preamp_.get()})
+        {
+            if (stages != nullptr)
+            {
+                stages->reset();
+            }
+        }
+        inserts_.reset();
         v1b_.reset();
         tone_stack_.reset();
         v2a_.reset();
@@ -475,23 +468,23 @@ namespace SushiDSP
 
     void Jmc80::set_preamp(float normalized)
     {
-        preamp_.set_target(std::clamp(normalized, 0.0f, 1.0f));
+        bank_.set(Control::K_PREAMP, normalized);
     }
     void Jmc80::set_bass(float normalized)
     {
-        bass_.set_target(std::clamp(normalized, 0.0f, 1.0f));
+        bank_.set(Control::K_BASS, normalized);
     }
     void Jmc80::set_middle(float normalized)
     {
-        middle_.set_target(std::clamp(normalized, 0.0f, 1.0f));
+        bank_.set(Control::K_MIDDLE, normalized);
     }
     void Jmc80::set_treble(float normalized)
     {
-        treble_.set_target(std::clamp(normalized, 0.0f, 1.0f));
+        bank_.set(Control::K_TREBLE, normalized);
     }
     void Jmc80::set_presence(float normalized)
     {
-        presence_.set_target(std::clamp(normalized, 0.0f, 1.0f));
+        bank_.set(Control::K_PRESENCE, normalized);
     }
 
     void Jmc80::set_power_tube_grid_bias_mismatch_volts(float volts)
@@ -499,124 +492,34 @@ namespace SushiDSP
         power_tube_grid_bias_mismatch_volts_ = volts;
     }
 
-    std::size_t Jmc80::triode_stage_count() const
-    {
-        return 4;
-    }
-
-    float Jmc80::grid_excursion_peak_volts(std::size_t stage) const
-    {
-        const TriodeStage* const stages[] = {&v1a_, &v1b_, &v2a_, &phase_inverter_};
-        if (stage >= triode_stage_count())
-        {
-            return 0.0f;
-        }
-        return stages[stage]->peak_grid_excursion_volts();
-    }
-
     void Jmc80::set_master(float decibels)
     {
-        master_db_ = std::clamp(decibels, K_MIN_MASTER_DB, K_MAX_MASTER_DB);
-        master_gain_.set_target(decibels_to_gain(master_db_));
+        bank_.set(Control::K_MASTER, decibels);
     }
-
     void Jmc80::set_input_trim(float decibels)
     {
-        input_trim_db_ = std::clamp(decibels, K_MIN_INPUT_TRIM_DB, K_MAX_INPUT_TRIM_DB);
-        input_trim_gain_.set_target(decibels_to_gain(input_trim_db_));
+        bank_.set(Control::K_INPUT_TRIM, decibels);
     }
-
     void Jmc80::set_output(float decibels)
     {
-        output_db_ = std::clamp(decibels, K_MIN_OUTPUT_DB, K_MAX_OUTPUT_DB);
-        output_gain_.set_target(decibels_to_gain(output_db_));
+        bank_.set(Control::K_OUTPUT, decibels);
     }
 
     bool Jmc80::tone_stack_is_dirty() const
     {
-        return std::fabs(bass_.target() - applied_bass_) > K_COEFFICIENT_EPSILON ||
-               std::fabs(middle_.target() - applied_middle_) > K_COEFFICIENT_EPSILON ||
-               std::fabs(treble_.target() - applied_treble_) > K_COEFFICIENT_EPSILON ||
-               std::fabs(presence_.target() - applied_presence_) > K_COEFFICIENT_EPSILON;
+        return std::fabs(bank_.target(Control::K_BASS) - applied_bass_) > K_COEFFICIENT_EPSILON ||
+               std::fabs(bank_.target(Control::K_MIDDLE) - applied_middle_) >
+                   K_COEFFICIENT_EPSILON ||
+               std::fabs(bank_.target(Control::K_TREBLE) - applied_treble_) >
+                   K_COEFFICIENT_EPSILON ||
+               std::fabs(bank_.target(Control::K_PRESENCE) - applied_presence_) >
+                   K_COEFFICIENT_EPSILON;
     }
 
-    const ParameterTable<Jmc80, 8>& Jmc80::parameters()
+    const ParameterTable<Jmc80, Jmc80::K_PARAMETER_COUNT>& Jmc80::parameters()
     {
-        static const ParameterTable<Jmc80, 8> table{{{
-            {{"preamp", "Preamp", 0.0f, 1.0f, 0.5f, ParamKind::Linear, ""},
-             [](Jmc80& n, float v)
-             {
-                 n.set_preamp(v);
-             },
-             [](const Jmc80& n)
-             {
-                 return n.preamp_.target();
-             }},
-            {{"master", "Master", K_MIN_MASTER_DB, K_MAX_MASTER_DB, 0.0f, ParamKind::Decibel, "dB"},
-             [](Jmc80& n, float v)
-             {
-                 n.set_master(v);
-             },
-             [](const Jmc80& n)
-             {
-                 return n.master_db_;
-             }},
-            {{"bass", "Bass", 0.0f, 1.0f, 0.5f, ParamKind::Linear, ""},
-             [](Jmc80& n, float v)
-             {
-                 n.set_bass(v);
-             },
-             [](const Jmc80& n)
-             {
-                 return n.bass_.target();
-             }},
-            {{"middle", "Middle", 0.0f, 1.0f, 0.5f, ParamKind::Linear, ""},
-             [](Jmc80& n, float v)
-             {
-                 n.set_middle(v);
-             },
-             [](const Jmc80& n)
-             {
-                 return n.middle_.target();
-             }},
-            {{"treble", "Treble", 0.0f, 1.0f, 0.5f, ParamKind::Linear, ""},
-             [](Jmc80& n, float v)
-             {
-                 n.set_treble(v);
-             },
-             [](const Jmc80& n)
-             {
-                 return n.treble_.target();
-             }},
-            {{"presence", "Presence", 0.0f, 1.0f, 0.5f, ParamKind::Linear, ""},
-             [](Jmc80& n, float v)
-             {
-                 n.set_presence(v);
-             },
-             [](const Jmc80& n)
-             {
-                 return n.presence_.target();
-             }},
-            {{"input_trim", "Input Trim", K_MIN_INPUT_TRIM_DB, K_MAX_INPUT_TRIM_DB, 0.0f,
-              ParamKind::Decibel, "dB"},
-             [](Jmc80& n, float v)
-             {
-                 n.set_input_trim(v);
-             },
-             [](const Jmc80& n)
-             {
-                 return n.input_trim_db_;
-             }},
-            {{"output", "Output", K_MIN_OUTPUT_DB, K_MAX_OUTPUT_DB, 0.0f, ParamKind::Decibel, "dB"},
-             [](Jmc80& n, float v)
-             {
-                 n.set_output(v);
-             },
-             [](const Jmc80& n)
-             {
-                 return n.output_db_;
-             }},
-        }}};
+        static const ParameterTable<Jmc80, K_PARAMETER_COUNT> table =
+            BankedParameters<Jmc80, K_PARAMETER_COUNT>::table(Jmc80Parts::descriptors());
         return table;
     }
 

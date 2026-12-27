@@ -1,0 +1,56 @@
+/**************************************************************************/
+/* jmc80_parameters.hpp                                                   */
+/**************************************************************************/
+/*                          This file is part of:                         */
+/*                                SushiDSP                                */
+/*                https://github.com/SushiSystems/SushiDSP                */
+/*                         https://sushisystems.io                        */
+/**************************************************************************/
+/* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */
+/*                                                                        */
+/* Licensed under the Apache License, Version 2.0 (the "License"); you    */
+/* may not use this file except in compliance with the License. You may   */
+/* obtain a copy of the License at                                        */
+/*                                                                        */
+/*     https://www.apache.org/licenses/LICENSE-2.0                        */
+/*                                                                        */
+/* Unless required by applicable law or agreed to in writing, software    */
+/* distributed under the License is distributed on an "AS IS" BASIS,      */
+/* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
+/* implied. See the License for the specific language governing           */
+/* permissions and limitations under the License.                         */
+/**************************************************************************/
+
+/**
+ * @file jmc80_parameters.hpp
+ * @brief Declares the JMC 80's panel: each control's index and its descriptor.
+ * @author Mustafa Garip & Sushi Systems
+ */
+
+#pragma once
+
+#include <array>
+#include <cstddef>
+
+#include <SushiDSP/foundation/core/node_descriptor.hpp>
+
+namespace SushiDSP::Jmc80Parts
+{
+    /// @brief Numbers the panel in descriptor order.
+    struct Control
+    {
+            static constexpr std::size_t K_PREAMP = 0;     ///< The preamp volume.
+            static constexpr std::size_t K_MASTER = 1;     ///< The master volume.
+            static constexpr std::size_t K_BASS = 2;       ///< The bass pot.
+            static constexpr std::size_t K_MIDDLE = 3;     ///< The middle pot.
+            static constexpr std::size_t K_TREBLE = 4;     ///< The treble pot.
+            static constexpr std::size_t K_PRESENCE = 5;   ///< The presence pot.
+            static constexpr std::size_t K_INPUT_TRIM = 6; ///< The input trim.
+            static constexpr std::size_t K_OUTPUT = 7;     ///< The output level.
+            static constexpr std::size_t K_INPUT = 8;      ///< The input jack in use.
+            static constexpr std::size_t K_COUNT = 9;      ///< The whole panel.
+    };
+
+    /// @brief Returns the panel's descriptors, in index order.
+    const std::array<ParameterDescriptor, Control::K_COUNT>& descriptors();
+} // namespace SushiDSP::Jmc80Parts

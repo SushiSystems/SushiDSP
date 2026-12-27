@@ -36,25 +36,30 @@
 
 #include <SushiDSP/foundation/core/calibration.hpp>
 #include <SushiDSP/foundation/core/audio_node.hpp>
+#include <SushiDSP/foundation/core/bench_built_gear.hpp>
 #include <SushiDSP/foundation/core/looped_amplifier.hpp>
 #include <SushiDSP/foundation/core/node_descriptor.hpp>
+#include <SushiDSP/foundation/core/parameter_bank.hpp>
 #include <SushiDSP/foundation/core/parameter_table.hpp>
 #include <SushiDSP/nodes/jmc80/jmc_tone_stack.hpp>
+#include <SushiDSP/foundation/circuits/amplifier/amplifier_inserts.hpp>
+#include <SushiDSP/foundation/circuits/amplifier/panel_stage_selector.hpp>
 #include <SushiDSP/foundation/circuits/stages/output_transformer_stage.hpp>
 #include <SushiDSP/foundation/circuits/stages/pentode_stage.hpp>
 #include <SushiDSP/foundation/circuits/stages/power_supply_sag_stage.hpp>
 #include <SushiDSP/foundation/circuits/stages/triode_stage.hpp>
 #include <SushiDSP/foundation/math/biquad.hpp>
 #include <SushiDSP/foundation/math/oversampler.hpp>
-#include <SushiDSP/foundation/math/smoothed_parameter.hpp>
 
 namespace SushiDSP
 {
-    /// @brief The JMC 80 amp: bright cap, V1a/V1b/tone-stack/V2a/phase-inverter/
-    /// EL34-push-pull, output transformer, power sag, presence, followed by a plain full-scale
-    /// clamp. Cabinet convolution lives in the standalone sushidsp.cabinet node. Exposes
+    class AmplifierBench;
+
+    /// @brief The JMC 80 amp: its High and Low inputs, bright cap, V1a/V1b/tone-stack/V2a/
+    /// phase-inverter/EL34-push-pull, output transformer, power sag, presence, followed by a plain
+    /// full-scale clamp. Cabinet convolution lives in the standalone sushidsp.cabinet node. Exposes
     /// jmc80_descriptor().
-    class Jmc80 : public AudioNode, public LoopedAmplifier
+    class Jmc80 : public AudioNode, public LoopedAmplifier, public BenchBuiltGear
     {
         public:
             Jmc80();
@@ -140,18 +145,6 @@ namespace SushiDSP
             /// @param volts Input-referred grid offset applied to the second EL34, in volts.
             void set_power_tube_grid_bias_mismatch_volts(float volts);
 
-            /// @brief How many triode stages this amp exposes to grid-excursion probing.
-            /// @return 4: V1a, V1b, V2a and the phase inverter, in signal order.
-            std::size_t triode_stage_count() const;
-
-            /// @brief Reads one triode stage's largest grid excursion since the last reset(). A test
-            /// hook like set_power_tube_grid_bias_mismatch_volts(): it exists so a test can read the
-            /// excursions behind the spec's section 4 criterion, a clean end at minimum gain, and it
-            /// is not in the descriptor.
-            /// @param stage Index in signal order, as triode_stage_count() counts them.
-            /// @return The peak |Vg - Vk| in volts, or 0 for an out-of-range index.
-            float grid_excursion_peak_volts(std::size_t stage) const;
-
             /// @brief Whether a tone or presence target is still waiting for the audio thread to
             /// rebuild its coefficients. A diagnostic hook: it is what makes "the control thread only
             /// stores a target" observable from a test.
@@ -166,20 +159,43 @@ namespace SushiDSP
             /// @param value The new value, in the descriptor's units.
             void set_parameter_for_audio_thread(std::uint16_t index, float value) override;
 
-            /// @brief This node's parameters, one row each, feeding the descriptor and both
-            /// dispatches. Declared on the class rather than at namespace scope so a row's
-            /// lambdas can reach the private field a knob actually lives in.
-            /// @return The table, built once on first use.
-            static const ParameterTable<Jmc80, 8>& parameters();
+            /// @brief The size of the panel.
+            static constexpr std::size_t K_PARAMETER_COUNT = 9;
+
+            /// @brief Returns the panel's rows, built once on first use.
+            static const ParameterTable<Jmc80, K_PARAMETER_COUNT>& parameters();
 
         private:
-            /// @brief Runs one oversampled sample from the input to the loop's send.
-            /// @return V2a's plate, in volts.
-            float render_preamp(float input, float preamp_gain);
+            friend class BankedParameters<Jmc80, K_PARAMETER_COUNT>;
 
-            /// @brief Runs one oversampled sample from the loop's return to the transformer.
-            /// @param loop_return The return, in V2a's plate volts.
-            float render_power_amp(float loop_return);
+            /// @brief Returns the panel's store.
+            ParameterBank<K_PARAMETER_COUNT>& parameter_bank()
+            {
+                return bank_;
+            }
+
+            /// @brief Returns the panel's store.
+            const ParameterBank<K_PARAMETER_COUNT>& parameter_bank() const
+            {
+                return bank_;
+            }
+
+            /// @brief Renders oversampled samples from the input to the loop's send into
+            /// scratch_oversampled_, in V2a's plate volts.
+            void render_preamp(const float* input, std::uint32_t samples);
+
+            /// @brief Renders scratch_oversampled_ in place from the loop's return, in V2a's plate
+            /// volts, to the transformer.
+            void render_power_amp(std::uint32_t samples);
+
+            /// @brief Runs one oversampled sample through the stock power amplifier.
+            float power_amp_sample(float loop_return);
+
+            /// @brief Builds every stage up to the loop's send on a bench. Control thread only.
+            void build_preamp(AmplifierBench& bench);
+
+            /// @brief Builds every stage from the loop's return on a bench. Control thread only.
+            void build_power_amp(AmplifierBench& bench);
 
             /// @brief Holds the part of the amplifier this node runs.
             AmplifierSection section_ = AmplifierSection::Whole;
@@ -188,27 +204,32 @@ namespace SushiDSP
 
             double sample_rate_ = 48000.0;
 
-            SmoothedParameter preamp_{0.5f}, presence_{0.5f};
-            SmoothedParameter bass_{0.5f}, middle_{0.5f}, treble_{0.5f};
-            SmoothedParameter master_gain_{1.0f}, input_trim_gain_{1.0f}, output_gain_{1.0f};
-            float master_db_ = 0.0f, input_trim_db_ = 0.0f, output_db_ = 0.0f;
+            /// @brief The panel.
+            ParameterBank<K_PARAMETER_COUNT> bank_;
+
             float power_tube_grid_bias_mismatch_volts_ = 0.0f;
             float applied_bass_ = -1.0f, applied_middle_ = -1.0f, applied_treble_ = -1.0f,
                   applied_presence_ = -1.0f;
 
             Biquad bright_cap_;
-            Biquad coupling_cap_;
             Biquad presence_shelf_;
 
-            // Models the JMC 80's 470 k / 470 pF treble peaker; see modules/nodes/jmc80/README.md.
-            Biquad v1b_treble_peaker_;
-
             // One-pole rolloffs, one per driven triode grid; see modules/nodes/jmc80/README.md.
-            Biquad v1b_grid_miller_;
             Biquad v2a_grid_miller_;
             Biquad phase_inverter_grid_miller_;
 
-            TriodeStage v1a_;
+            /// @brief The High and Low jacks up to V1b's grid; prepare() builds them.
+            std::unique_ptr<PanelStageSelector> inputs_;
+
+            /// @brief A person's program in place of the whole preamplifier; nullptr is the stock.
+            std::unique_ptr<PanelStageSelector> written_preamp_;
+
+            /// @brief The programs between the parts.
+            AmplifierInserts inserts_;
+
+            /// @brief What the phase inverter's shared cathode divides its input by.
+            float inverter_degeneration_ = 1.0f;
+
             TriodeStage v1b_;
             JmcToneStack tone_stack_;
             TriodeStage v2a_;

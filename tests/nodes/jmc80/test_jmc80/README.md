@@ -169,15 +169,6 @@ The knob is read at 0.01 rather than 0.0, because preamp_attenuation(0) is exact
 is a short to ground, nothing reaches V1b, and the amp has no output to measure. 0.01 is the
 first position that passes signal.
 
-### The grid probe tests
-
-`Jmc80GridProbesReadZeroAtRestForEveryStage`, `Jmc80GridProbesMoveForEveryStageAfterAudio`,
-`Jmc80GridProbeOutOfRangeReadsZero` and `Jmc80ResetClearsTheGridProbes` exercise the probe
-accessors, which no other case reaches: spec section 4 asks for the readings to be recorded
-rather than asserted, so they pin the hooks and not the figures. Every stage is in the signal
-path, so a signal that reaches V1a reaches all four. Nothing asserts a signal order, so the names
-do not promise one.
-
 ## `test_output.cpp`
 
 ### The alias-floor history
