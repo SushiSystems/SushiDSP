@@ -240,3 +240,7 @@ A phase is `built` when its code and its tests exist. The owner confirms `verifi
 
 - Whether the alias bound of phase 11 is worth a second-order antialiaser, or is relaxed for the settings that clip.
 - What a block of the DT-3 costs. Its benchmark exists (`sd bench Dt3Delay`) and its budget is 0.15 ms; no figure is recorded.
+- Whether one public function gives a rig's width from a device. `applications/host_asio/main.cpp` and
+  `applications/host_gui/audio_engine.cpp` each compute it; the function is a public addition, so the
+  owner decides.
+- Whether `host_asio` plays right on a stereo driver. No run on one is recorded.

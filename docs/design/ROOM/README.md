@@ -277,3 +277,6 @@ No open work.
   tied to lightweight elements rather than to area.
 - Whether the panel should read out the room's decay per band. It needs a read on `RoomHost`, a
   public interface, so it is a separate decision.
+- How the drivers in space sound. No record says that a person has listened to a capsule on the dust
+  cap, at the edge and between cones beside a real cabinet, or has looked at the room's boxes, cones and
+  furnishings on screen.

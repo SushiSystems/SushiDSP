@@ -105,7 +105,7 @@ docs/
 - Ensure Allman braces and 100-character line width across all C++ translation units.
 - Populate license and `@file` blocks matching `source-comments`.
 
-The work folder of phase 1 is in the version history.
+The work folders of phases 1 and 2 are in the version history.
 
 ## Phases
 
@@ -118,7 +118,7 @@ The work folder of phase 1 is in the version history.
 ### Work
 
 <!-- work:begin -->
-- [2026_10_12_SUSHI_STANDARDS_MIGRATION](../../agent/2026_10_12_SUSHI_STANDARDS_MIGRATION/SPEC.md): 2
+No open work.
 <!-- work:end -->
 
 ## Open questions
