@@ -84,7 +84,7 @@ jobs:
       - name: Install the CLI
         run: python -m pip install -e ./cli
       - name: Fetch SushiLog and SushiProfiler
-        run: sd setup --yes --no-gpu
+        run: sd setup --yes
       - name: Install the library CLIs setup fetched
         shell: bash
         run: python -m pip install ~/.sushisystems/sources/*/*/cli

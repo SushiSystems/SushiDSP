@@ -32,11 +32,10 @@ def test_setup_no_longer_takes_install():
 
 
 @pytest.mark.medium
-def test_setup_takes_the_shared_toolchain_options():
-    """Assert setup offers --toolchain and --no-gpu."""
+def test_setup_takes_the_shared_toolchain_option():
+    """Assert setup offers --toolchain."""
     out = CliRunner().invoke(app, ["setup", "--help"]).output
-    for option in ("--toolchain", "--no-gpu"):
-        assert option in out
+    assert "--toolchain" in out
 
 
 @pytest.mark.small

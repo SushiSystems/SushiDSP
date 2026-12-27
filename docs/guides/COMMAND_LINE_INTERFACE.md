@@ -252,7 +252,6 @@ doctor report.
 - `--yes`, skips the confirmation prompt before the intel/llvm download.
 - `--toolchain <name>`, also installs that toolchain. SushiDSP marks intel/llvm optional, so
   it downloads only with `--toolchain intel-llvm`. Repeatable.
-- `--no-gpu`, skips the GPU toolkit. SushiDSP declares no GPU dependency, so nothing changes.
 
 ## `sd doctor`
 

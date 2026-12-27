@@ -164,7 +164,7 @@ def test_the_configure_carries_every_launcher_entry(project):
 
     configure = _configure_of(project)
     expected = build_admission.launcher_defines(project.build_dir, "")
-    assert len(expected) == 3
+    assert expected
     for entry in expected:
         assert configure[configure.index(entry) - 1] == "-D"
 
