@@ -82,10 +82,3 @@ function(sushidsp_apply_lto target)
         endif()
     endif()
 endfunction()
-
-# Compatibility shim: runtime ABI pinning and Debug line-tables-only debug information now live in
-# SushiCore's sushi_pin_abi() and sushi_build_policy(), called from the root CMakeLists.txt.
-macro(sushidsp_set_runtime_and_debug_info)
-    sushi_build_policy()
-    sushi_pin_abi()
-endmacro()

@@ -41,9 +41,9 @@ target_include_directories(sushidsp_clap PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${SUSHIDSP_PLUGIN_HOST_DIR}
 )
-target_compile_definitions(sushidsp_clap PRIVATE
-    SUSHIDSP_PLUGIN_VERSION="${PROJECT_VERSION}"
-)
+# Only the source that reads the version gets it, so a new version compiles one file again.
+set_source_files_properties(clap_plugin.cpp PROPERTIES COMPILE_DEFINITIONS
+    "SUSHIDSP_PLUGIN_VERSION=\"${PROJECT_VERSION}\"")
 target_link_libraries(sushidsp_clap PRIVATE
     SushiDSP::sushi_dsp
     SushiDSP::node_registry

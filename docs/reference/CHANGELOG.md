@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-27 — cmake: Fixed a new version compiling every file of the plug-in and the tests again; only `clap_plugin.cpp` is given the number (`applications/plugin/CMakeLists.txt`).
+- 2026-12-27 — cmake: Removed `sushidsp_set_runtime_and_debug_info`, which nothing called (`cmake/SushiDSPCompilerFlags.cmake`).
 - 2026-12-27 — deps: Raised `sushicore` to 0.30.0, whose commands know what a build is for (`cli/pyproject.toml`).
 - 2026-12-27 — tubedreamer: Removed `AdaaDiodePairPort` and `RecordingDiodePairPort`, which no pedal used, and renamed the header of `StiffDiodePairPort` (breaking) (`stiff_diode_pair_port.hpp`).
 - 2026-12-27 — math: Removed the `currents_for_update` hook of `DkCircuit` and the antiderivative functions of `SiliconDiode`, which only that port used (breaking) (`dk_circuit.hpp`).

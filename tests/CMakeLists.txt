@@ -789,7 +789,8 @@ if(SUSHIDSP_BUILD_PLUGIN)
         ${CMAKE_SOURCE_DIR}/applications/plugin/clap_extensions.cpp
         ${CMAKE_SOURCE_DIR}/applications/plugin/clap_plugin.cpp
         ${CMAKE_SOURCE_DIR}/applications/plugin/startup_rig.cpp)
-    target_compile_definitions(sushidsp_tests PRIVATE SUSHIDSP_PLUGIN_VERSION="${PROJECT_VERSION}")
+    set_source_files_properties(${CMAKE_SOURCE_DIR}/applications/plugin/clap_plugin.cpp PROPERTIES
+        COMPILE_DEFINITIONS "SUSHIDSP_PLUGIN_VERSION=\"${PROJECT_VERSION}\"")
     target_link_libraries(sushidsp_tests PRIVATE clap)
 endif()
 
