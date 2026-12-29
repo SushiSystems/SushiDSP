@@ -133,7 +133,7 @@ endfunction()
 # Provides GLFW and Dear ImGui (with GLFW and OpenGL 3 backends) through the imgui target:
 # prefers prebuilt packages (vcpkg or system) and falls back to FetchContent when absent.
 function(sushidsp_fetch_imgui)
-    find_package(imgui CONFIG QUIET NO_SYSTEM_ENVIRONMENT_PATH)
+    find_package(imgui 1.92 CONFIG QUIET NO_SYSTEM_ENVIRONMENT_PATH)
     if(TARGET imgui::imgui)
         get_target_property(_sd_imgui_incs imgui::imgui INTERFACE_INCLUDE_DIRECTORIES)
         set(_sd_imgui_has_backends FALSE)
@@ -170,7 +170,7 @@ function(sushidsp_fetch_imgui)
     FetchContent_Declare(
         imgui
         GIT_REPOSITORY https://github.com/ocornut/imgui.git
-        GIT_TAG        v1.90.9
+        GIT_TAG        v1.93.1
     )
     FetchContent_MakeAvailable(imgui)
 

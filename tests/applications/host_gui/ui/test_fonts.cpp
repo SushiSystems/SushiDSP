@@ -66,13 +66,13 @@ TEST_F(Medium_Fonts, ATextIsDrawnWithABakeOfAboutItsSizeOrLarger)
 {
     ui::load_fonts(SUSHIDSP_FONT_DIR, 1.0f);
 
-    EXPECT_GE(ui::font_for(ui::FontFace::Condensed, 22.0f)->FontSize, 0.94f * 22.0f);
-    EXPECT_GE(ui::font_for(ui::FontFace::Regular, 13.0f)->FontSize, 0.94f * 13.0f);
+    EXPECT_GE(ui::font_for(ui::FontFace::Condensed, 22.0f)->LegacySize, 0.94f * 22.0f);
+    EXPECT_GE(ui::font_for(ui::FontFace::Regular, 13.0f)->LegacySize, 0.94f * 13.0f);
 }
 
 TEST_F(Medium_Fonts, ATextLargerThanEveryBakeTakesTheLargest)
 {
     ui::load_fonts(SUSHIDSP_FONT_DIR, 1.0f);
 
-    EXPECT_EQ(ui::font_for(ui::FontFace::Condensed, 500.0f)->FontSize, 78.0f);
+    EXPECT_EQ(ui::font_for(ui::FontFace::Condensed, 500.0f)->LegacySize, 78.0f);
 }

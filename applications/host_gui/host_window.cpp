@@ -145,8 +145,6 @@ void HostWindow::follow_size()
     if (resized)
     {
         ui::load_fonts(font_folder_, scale_);
-        ImGui_ImplOpenGL3_DestroyFontsTexture();
-        ImGui_ImplOpenGL3_CreateFontsTexture();
     }
     if (resized || theme != applied_theme_)
     {

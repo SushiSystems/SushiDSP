@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-30 — deps: Raised Dear ImGui from 1.90.9 to 1.93.1 (`cmake/SushiDSPDependencies.cmake`).
 - 2026-12-30 — deps: Raised GLFW from 3.4 to 3.5.1 (`cmake/SushiDSPDependencies.cmake`).
 - 2026-12-30 — deps: Raised nlohmann/json from 3.11.3 to 3.12.0 (`cmake/SushiDSPDependencies.cmake`).
 - 2026-12-30 — deps: Raised SDL from 2.30.0 to 2.32.10 (`cmake/SushiDSPDependencies.cmake`).

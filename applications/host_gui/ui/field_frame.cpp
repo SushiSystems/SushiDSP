@@ -40,7 +40,8 @@ namespace ui
     FieldFrame::FieldFrame(const Canvas& canvas, const Rect& rect, float text_size)
     {
         const float scale = canvas.scale();
-        ImGui::PushFont(font_for(FontFace::Regular, text_size * scale));
+        ImFont* const font = font_for(FontFace::Regular, text_size * scale);
+        ImGui::PushFont(font, font->LegacySize);
         const float padding = 0.5f * (rect.h * scale - ImGui::GetTextLineHeight());
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,
                             ImVec2(7.0f * scale, std::max(0.0f, padding)));

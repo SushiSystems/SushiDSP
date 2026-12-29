@@ -119,7 +119,8 @@ namespace ui
         canvas.fill(box, palette().well, 5.0f);
         draw_icon(canvas, Icon::Search, {box.x + 22.0f, box.centre().y}, palette().dim);
         const float scale = canvas.scale();
-        ImGui::PushFont(font_for(FontFace::Regular, 15.5f * scale));
+        ImFont* const font = font_for(FontFace::Regular, 15.5f * scale);
+        ImGui::PushFont(font, font->LegacySize);
         const float text_height = ImGui::GetTextLineHeight();
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,
                             ImVec2(0.0f, 0.5f * (box.h * scale - text_height)));

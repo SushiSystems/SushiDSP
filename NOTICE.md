@@ -18,7 +18,7 @@ licence was read from the licence file in the fetched source.
 | SushiLog | resolved by `sd` from `cli/sushistack.deps.toml`; linked by `modules/foundation/log` | https://github.com/SushiSystems/SushiLog | v0.5.3 | Apache License 2.0, which covers every SushiLog version, Copyright (c) 2026-present Mustafa Garip & Sushi Systems |
 | SushiProfiler | resolved by `sd` from `cli/sushistack.deps.toml`; linked by `modules/foundation/profile` | https://github.com/SushiSystems/SushiProfiler | v0.5.2 | Apache License 2.0, Copyright (c) 2026-present Mustafa Garip & Sushi Systems |
 | GLFW | fetched by `cmake/SushiDSPDependencies.cmake`; linked by `applications/host_gui` | https://github.com/glfw/glfw | 3.5.1 | zlib, Copyright (c) 2002-2006 Marcus Geelnard, Copyright (c) 2006-2019 Camilla Löwy |
-| Dear ImGui | fetched by `cmake/SushiDSPDependencies.cmake`; linked by `applications/host_gui` | https://github.com/ocornut/imgui | v1.90.9 | MIT, Copyright (c) 2014-2024 Omar Cornut |
+| Dear ImGui | fetched by `cmake/SushiDSPDependencies.cmake`; linked by `applications/host_gui` | https://github.com/ocornut/imgui | v1.93.1 | MIT, Copyright (c) 2014-2026 Omar Cornut |
 | GoogleTest | fetched by `tests/CMakeLists.txt` | https://github.com/google/googletest | v1.14.0 | BSD-3-Clause, Copyright 2008, Google Inc. |
 | LAME | fetched by `cmake/SushiDSPLame.cmake`; built as `libmp3lame.dll` and linked dynamically by `applications/host_gui` | https://lame.sourceforge.io | 3.100 | LGPL-2.0-or-later, Copyright (c) 1999-2017 The LAME Project |
 | cwASIO | fetched by `cmake/SushiDSPDependencies.cmake` on Windows; linked by `modules/foundation/device` | https://github.com/s13n/cwASIO | commit a7f1080f3b38df6cd750ffc042f883a24d17ad5d | MIT, Copyright (c) 2024 Stefan Heinzmann |

@@ -104,7 +104,6 @@ namespace ui
             fonts.push_back({bake.face, pixels,
                              atlas.AddFontFromFileTTF(path.c_str(), pixels, nullptr, K_LETTERS)});
         }
-        atlas.Build();
     }
 
     ImFont* font_for(FontFace face, float pixels)

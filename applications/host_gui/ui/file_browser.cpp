@@ -145,7 +145,7 @@ namespace ui
         ImGui::PushID(id);
         ImGui::TextColored(to_imvec4(palette().dim), "%s",
                            current.empty() ? "This computer" : current.c_str());
-        ImGui::BeginChild("listing", ImVec2(0.0f, K_LISTING_HEIGHT), ImGuiChildFlags_Border);
+        ImGui::BeginChild("listing", ImVec2(0.0f, K_LISTING_HEIGHT), ImGuiChildFlags_Borders);
         if (current.empty())
         {
             directory = draw_roots().value_or("");

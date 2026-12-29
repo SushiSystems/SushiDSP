@@ -69,7 +69,7 @@ namespace TestSupport
             explicit InMemoryScreen(View view, ui::Vec2 size = K_SIZE,
                                     Frame frame = Frame::Window)
                 : view_(std::move(view)), frame_(frame),
-                  context_(ImGui::CreateContext(&shared_fonts()))
+                  context_(ImGui::CreateContext())
             {
                 ImGui::SetCurrentContext(context_);
                 ImGuiIO& io = ImGui::GetIO();
@@ -77,6 +77,9 @@ namespace TestSupport
                 io.LogFilename = nullptr;
                 io.DisplaySize = ImVec2(size.x, size.y);
                 io.BackendFlags |= ImGuiBackendFlags_RendererHasVtxOffset;
+                io.Fonts->AddFontDefault();
+                io.Fonts->Build();
+                glyphs_ = baked_glyphs(*io.Fonts->Fonts[0]);
                 ui::set_theme(ui::ThemeKind::Urushi);
                 ui::apply_theme(1.0f);
                 show();
@@ -247,34 +250,21 @@ namespace TestSupport
                     std::vector<ui::Vec2> places; ///< Holds the middle of each.
             };
 
-            /// @brief Returns the built-in font, baked once for every screen.
-            static ImFontAtlas& shared_fonts()
-            {
-                static ImFontAtlas atlas;
-                if (!atlas.IsBuilt())
-                {
-                    atlas.AddFontDefault();
-                    atlas.Build();
-                }
-                return atlas;
-            }
+            /// @brief Names each glyph of a font by the place of its corner in the atlas.
+            using Glyphs = std::map<std::pair<float, float>, char>;
 
             /// @brief Returns the letter each glyph's corner in the atlas belongs to.
-            static const std::map<std::pair<float, float>, char>& shared_glyphs()
+            static Glyphs baked_glyphs(ImFont& font)
             {
-                static const std::map<std::pair<float, float>, char> K_GLYPHS = []
+                Glyphs glyphs;
+                for (const ImFontGlyph& glyph : font.GetFontBaked(font.LegacySize)->Glyphs)
                 {
-                    std::map<std::pair<float, float>, char> glyphs;
-                    for (const ImFontGlyph& glyph : shared_fonts().Fonts[0]->Glyphs)
+                    if (glyph.Visible != 0)
                     {
-                        if (glyph.Visible != 0)
-                        {
-                            glyphs[{glyph.U0, glyph.V0}] = static_cast<char>(glyph.Codepoint);
-                        }
+                        glyphs[{glyph.U0, glyph.V0}] = static_cast<char>(glyph.Codepoint);
                     }
-                    return glyphs;
-                }();
-                return K_GLYPHS;
+                }
+                return glyphs;
             }
 
             /// @brief Returns a text without its spaces, which draw nothing.
@@ -322,7 +312,7 @@ namespace TestSupport
             Reading read() const
             {
                 Reading reading;
-                const std::map<std::pair<float, float>, char>& glyphs = shared_glyphs();
+                const Glyphs& glyphs = glyphs_;
                 for (const ImDrawList* list : ImGui::GetDrawData()->CmdLists)
                 {
                     for (const ImDrawCmd& command : list->CmdBuffer)
@@ -353,5 +343,6 @@ namespace TestSupport
             View view_;
             Frame frame_;
             ImGuiContext* context_;
+            std::map<std::pair<float, float>, char> glyphs_; ///< Holds the letters of the atlas.
     };
 } // namespace TestSupport
