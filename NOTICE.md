@@ -14,7 +14,7 @@ licence was read from the licence file in the fetched source.
 | Component | Where | Source | Version | Licence |
 | --- | --- | --- | --- | --- |
 | SDL | fetched by `cmake/SushiDSPDependencies.cmake`; linked by `applications/host` and `applications/host_gui` | https://github.com/libsdl-org/SDL | release-2.32.10 | zlib, Copyright (C) 1997-2025 Sam Lantinga |
-| nlohmann/json | found as an installed package by `cmake/SushiDSPDependencies.cmake` (declared in `cli/sushistack.deps.toml`), fetched when absent | https://github.com/nlohmann/json | v3.11.3 | MIT, Copyright (c) 2013-2022 Niels Lohmann |
+| nlohmann/json | found as an installed package by `cmake/SushiDSPDependencies.cmake` (declared in `cli/sushistack.deps.toml`), fetched when absent | https://github.com/nlohmann/json | v3.12.0 | MIT, Copyright (c) 2013-2025 Niels Lohmann |
 | SushiLog | resolved by `sd` from `cli/sushistack.deps.toml`; linked by `modules/foundation/log` | https://github.com/SushiSystems/SushiLog | v0.5.3 | Apache License 2.0, which covers every SushiLog version, Copyright (c) 2026-present Mustafa Garip & Sushi Systems |
 | SushiProfiler | resolved by `sd` from `cli/sushistack.deps.toml`; linked by `modules/foundation/profile` | https://github.com/SushiSystems/SushiProfiler | v0.5.2 | Apache License 2.0, Copyright (c) 2026-present Mustafa Garip & Sushi Systems |
 | GLFW | fetched by `cmake/SushiDSPDependencies.cmake`; linked by `applications/host_gui` | https://github.com/glfw/glfw | 3.4 | zlib, Copyright (c) 2002-2006 Marcus Geelnard, Copyright (c) 2006-2019 Camilla Löwy |

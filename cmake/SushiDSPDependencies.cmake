@@ -123,7 +123,7 @@ function(sushidsp_provide_json)
     FetchContent_Declare(
         json
         GIT_REPOSITORY https://github.com/nlohmann/json.git
-        GIT_TAG        v3.11.3
+        GIT_TAG        v3.12.0
         EXCLUDE_FROM_ALL
     )
     set(JSON_BuildTests OFF CACHE BOOL "" FORCE)
