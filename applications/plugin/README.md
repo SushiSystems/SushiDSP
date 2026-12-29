@@ -130,7 +130,7 @@ file of the timeline or the recorder is among them.
 
 Links `SushiDSP::sushi_dsp`, `SushiDSP::node_registry`, `SushiDSP::rig_preset`, `SushiDSP::gear_package`,
 `SushiDSP::gear_runtime`, `SushiDSP::capture`, `SushiDSP::room` and `nlohmann_json`. The products come through the
-registry. `gear_runtime` brings its engine as a static library, so the plugin stays one file. CLAP 1.2.2 is MIT and header-only;
+registry. `gear_runtime` brings its engine as a static library, so the plugin stays one file. CLAP 1.2.11 is MIT and header-only;
 `cmake/SushiDSPDependencies.cmake` fetches it by tag and the plugin links its `clap` target privately. No CLAP
 type appears outside `clap_plugin.hpp`, `clap_plugin.cpp`, `clap_extensions.cpp` and
 `clap_entry.cpp`.

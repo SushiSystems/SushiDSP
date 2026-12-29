@@ -23,7 +23,7 @@ licence was read from the licence file in the fetched source.
 | LAME | fetched by `cmake/SushiDSPLame.cmake`; built as `libmp3lame.dll` and linked dynamically by `applications/host_gui` | https://lame.sourceforge.io | 3.100 | LGPL-2.0-or-later, Copyright (c) 1999-2017 The LAME Project |
 | cwASIO | fetched by `cmake/SushiDSPDependencies.cmake` on Windows; linked by `modules/foundation/device` | https://github.com/s13n/cwASIO | commit a7f1080f3b38df6cd750ffc042f883a24d17ad5d | MIT, Copyright (c) 2024 Stefan Heinzmann |
 | Wasmtime | the C API archive, fetched by `cmake/SushiDSPDependencies.cmake`; linked statically by `modules/session/gear_runtime` | https://github.com/bytecodealliance/wasmtime | v52.0.1 | Apache License 2.0 with LLVM exception, from the `LICENSE` in the archive |
-| CLAP | fetched by `cmake/SushiDSPDependencies.cmake`; headers used by `applications/plugin` | https://github.com/free-audio/clap | 1.2.2 | MIT, Copyright (c) 2021 Alexandre Bique |
+| CLAP | fetched by `cmake/SushiDSPDependencies.cmake`; headers used by `applications/plugin` | https://github.com/free-audio/clap | 1.2.11 | MIT, Copyright (c) 2021 Alexandre Bique |
 
 GoogleTest is fetched for the test suite and is not part of a shipped build.
 
