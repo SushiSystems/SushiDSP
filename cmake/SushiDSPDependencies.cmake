@@ -156,7 +156,7 @@ function(sushidsp_fetch_imgui)
         FetchContent_Declare(
             glfw
             GIT_REPOSITORY https://github.com/glfw/glfw.git
-            GIT_TAG        3.4
+            GIT_TAG        3.5.1
             EXCLUDE_FROM_ALL
         )
         set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
