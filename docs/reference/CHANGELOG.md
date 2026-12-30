@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- 2026-12-30 — deps: Raised `sushicore` to 0.32.3 (`cli/pyproject.toml`).
+- 2026-12-30 — deps: Raised `sushicore` to 0.32.4 (`cli/pyproject.toml`).
 
 ## v0.5.0 — 2026-12-30
 
