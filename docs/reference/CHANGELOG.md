@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-30 — deps: Raised `sushicore` to 0.32.3 (`cli/pyproject.toml`).
+
 ## v0.5.0 — 2026-12-30
 
 - 2026-12-30 — deps: Raised `sushicore` to 0.32.0, whose `setup` installs intel/llvm v7.2.1 instead of a nightly (`cli/pyproject.toml`).
