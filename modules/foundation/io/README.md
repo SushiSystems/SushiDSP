@@ -19,6 +19,11 @@ Impulse responses, WAV files, SHA-256 and Base64.
 
 `math` and `log` (same tier).
 
+## Writing WAV files
+
+`WavWriter` writes 16-bit and 24-bit whole numbers and 32-bit floats. A 24-bit file with an odd number of data
+bytes ends in the pad byte RIFF asks for, which the data chunk's size leaves out.
+
 ## Bytes as text
 
 `base64_of()` writes bytes as RFC 4648 says, with padding, and `bytes_of_base64()` reads them. A text whose

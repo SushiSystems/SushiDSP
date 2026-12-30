@@ -48,6 +48,7 @@ namespace SushiDSP
             enum class Format
             {
                 Pcm16,
+                Pcm24,
                 Float32
             };
 

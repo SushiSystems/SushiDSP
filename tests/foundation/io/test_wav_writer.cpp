@@ -238,6 +238,32 @@ TEST(Medium_WavWriter, WavWriterPcm16RoundTripsWithinOneQuantisationStep)
     EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_error(max_abs_difference(readback, samples), 0.0, bound, 1.0)));
 }
 
+TEST(Medium_WavWriter, WavWriterPcm24RoundTripsWithinOneQuantisationStep)
+{
+    const TempWavFile fixture("sushidsp_wav_writer_pcm24.wav");
+    const std::vector<float> samples = sine(256, 440.0, 48000.0);
+    // As for 16 bits, with one more float rounding of a sample below one.
+    const double bound = (1.0 + static_cast<double>(K_SINE_AMPLITUDE)) / 8388608.0;
+    write_mono(fixture.path(), SushiDSP::WavWriter::Format::Pcm24, samples);
+
+    const auto readback = SushiDSP::WavFile::load_mono(fixture.path());
+
+    ASSERT_EQ(readback.size(), samples.size());
+    EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_error(max_abs_difference(readback, samples), 0.0, bound, 1.0)));
+}
+
+TEST(Medium_WavWriter, WavWriterPadsAnOddNumberOfDataBytes)
+{
+    const TempWavFile fixture("sushidsp_wav_writer_odd.wav");
+    write_mono(fixture.path(), SushiDSP::WavWriter::Format::Pcm24, sine(5, 440.0, 48000.0));
+
+    const std::vector<std::uint8_t> bytes = read_file_bytes(fixture.path());
+
+    ASSERT_EQ(bytes.size(), 44u + 15u + 1u);
+    EXPECT_EQ(read_u32_le(bytes, 4), 36u + 15u + 1u);
+    EXPECT_EQ(read_u32_le(bytes, 40), 15u);
+}
+
 TEST(Medium_WavWriter, WavWriterTwoChannelsDownmixToTheMeanOnReadback)
 {
     const TempWavFile fixture("sushidsp_wav_writer_stereo.wav");
@@ -307,6 +333,7 @@ TEST_P(Medium_WavWriterSizes, WavWriterHeaderAndFileSizesFollowTheFramesAppended
 // A 44-byte PCM header counts 36 bytes after the RIFF size; the 58-byte float header adds the 18-byte fmt chunk and the fact chunk, 50 bytes.
 INSTANTIATE_TEST_SUITE_P(Rows, Medium_WavWriterSizes,
                          ::testing::Values(SizesRow{"Pcm16TwoAppends", SushiDSP::WavWriter::Format::Pcm16, {100, 37}, 2, 44, 36, 40},
+                                           SizesRow{"Pcm24TwoAppends", SushiDSP::WavWriter::Format::Pcm24, {100, 38}, 3, 44, 36, 40},
                                            SizesRow{"Float32OneAppend", SushiDSP::WavWriter::Format::Float32, {50}, 4, 58, 50, 54}),
                          row_name);
 
