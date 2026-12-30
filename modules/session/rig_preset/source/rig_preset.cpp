@@ -118,6 +118,14 @@ namespace SushiDSP
                 throw std::runtime_error(
                     "deserialize_rig_from_json: missing or non-object 'params'" + where);
             }
+            for (const auto& [key, value] : node_json.at("params").items())
+            {
+                if (!value.is_number() && !value.is_boolean())
+                {
+                    throw std::runtime_error("deserialize_rig_from_json: the value of '" + key +
+                                             "' in 'params' is not a number" + where);
+                }
+            }
             if (!node_json.contains("inputs") || !node_json.at("inputs").is_array())
             {
                 throw std::runtime_error(

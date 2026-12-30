@@ -172,6 +172,11 @@ namespace
         {"MissingInputs", R"({"nodes":[{"id":0,"type":"sushidsp.tubedreamer","params":{}}]})"},
         {"InputsNotAnArray",
          R"({"nodes":[{"id":0,"type":"sushidsp.tubedreamer","params":{},"inputs":3}]})"},
+        {"ValidEntryThenATextForAParameter",
+         R"({"nodes":[{"id":0,"type":"sushidsp.tubedreamer","params":{},"inputs":[]},
+                    {"id":1,"type":"sushidsp.tubedreamer","params":{"drive":"loud"},"inputs":[]}]})"},
+        {"NullForAParameter",
+         R"({"nodes":[{"id":0,"type":"sushidsp.tubedreamer","params":{"drive":null},"inputs":[]}]})"},
         {"DuplicateId", R"({"nodes":[{"id":0,"type":"sushidsp.tubedreamer","params":{},"inputs":[]},
                     {"id":0,"type":"sushidsp.jmc80","params":{},"inputs":[]}]})"},
         // Id 7 is declared by no entry. See tests/session/rig_preset/README.md.

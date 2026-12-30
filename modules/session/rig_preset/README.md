@@ -43,7 +43,8 @@ module knowing about it:
 ## Failure mode
 
 `deserialize_rig_from_json` throws `std::runtime_error` for any malformed entry, a missing or
-wrong-shaped `id`/`type`/`params`/`inputs` key, an unregistered `type`, a duplicate `id`, or an
+wrong-shaped `id`/`type`/`params`/`inputs` key, a parameter that is neither a number nor a
+boolean, an unregistered `type`, a duplicate `id`, or an
 `inputs` entry naming an id no entry declares, and validates every entry before adding any
 node, so a malformed preset leaves `graph` unmodified rather than half-built.
 `nlohmann::json::parse_error` still escapes unparseable text.
@@ -74,7 +75,7 @@ the same schema, and rebuilds it into the graph through `add_node()` and `connec
 call `compile()`; the caller compiles afterward once, the same as after any other graph edit.
 Each node is constructed with the `PrepareInfo` passed in. A null `on_node_loaded` means no extra
 handling. The function throws `std::runtime_error` for a missing or wrong-shaped `id`, `type`,
-`params` or `inputs` key, a `type` not found in `node_registry()`, a duplicate `id`, or an
+`params` or `inputs` key, a value in `params` that is neither a number nor a boolean, a `type` not found in `node_registry()`, a duplicate `id`, or an
 `inputs` entry that references an id no entry declares. Every entry is fully validated in a first
 pass before any node is added, so the graph is left unmodified for any malformed entry.
 `nlohmann::json::parse_error` still escapes for text that is not valid JSON.
@@ -82,7 +83,7 @@ pass before any node is added, so the graph is left unmodified for any malformed
 ### The validation pass
 
 The first pass of `deserialize_rig_from_json` validates every entry in full: key presence, key
-shape, type resolution, duplicate ids and dangling input references. It does so before mutating
+shape, parameter values, type resolution, duplicate ids and dangling input references. It does so before mutating
 the graph at all, so a corrupt or hand-edited preset, or a wrong file entirely (a `host_gui`
 preset, for example, has `type` but no `id`), never leaves the caller's live graph half-populated
 with orphan nodes that would then break its next `compile()`.
