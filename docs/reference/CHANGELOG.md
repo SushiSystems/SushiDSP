@@ -11,6 +11,7 @@
 - 2026-12-30 — deps: Raised SDL from 2.30.0 to 2.32.10 (`cmake/SushiDSPDependencies.cmake`).
 - 2026-12-30 — deps: Raised the `sushicore` that CI installs to 0.31.1 (`.github/constraints.txt`).
 - 2026-12-27 — cli: Added `sd build --keep-going`, which goes on after an error with every step that does not need the failed one; it needs `sushicore` 0.31.1.
+- 2026-12-30 — capture: Removed `TrackPlayer::process()`; a host mixes the lanes `process_lane()` adds (breaking) (`track_player.hpp`).
 - 2026-12-30 — microphone: Removed `MicrophoneNode::is_room_microphone()` (breaking) (`microphone_node.hpp`).
 - 2026-12-30 — microphone: Added `PolarPattern`, the one list of the polar patterns, in place of the enumerations of the node and the room (breaking) (`polar_pattern.hpp`).
 - 2026-12-30 — room: Removed `room::PolarPattern` and `pattern_pressure_share()`; use `polar_pattern.hpp` (breaking) (`microphone_model.hpp`).

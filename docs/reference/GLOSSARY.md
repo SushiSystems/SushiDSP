@@ -71,7 +71,7 @@ timeline frame it starts at (`start_frame`), the take frame it starts from (`tak
 its length, its level and its fades. A lane holds them sorted and immutable once published. A clip
 borrows its take; it never owns one.
 
-**lane**: one of the eight tracks a `TrackPlayer` mixes, with its own timeline, gain, pan, mute
+**lane**: one of the eight tracks a `TrackPlayer` plays, with its own timeline, gain, pan, mute
 and solo. The arrangement view draws one row per lane.
 
 **playback speed**: `Transport`'s rate multiplier between `K_MIN_SPEED` 0.5 and `K_MAX_SPEED` 2.0.

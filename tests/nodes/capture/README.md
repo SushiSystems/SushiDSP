@@ -68,8 +68,8 @@ that timeline is alive and its take is not collectable.
 `// Timelines and converters exist before the trap opens.`
 
 Every timeline is published and every converter sized before the trap window opens, so what is
-measured is the mix itself: eight slot acquisitions, eight lanes of clips walked, the
-pan trigonometry, a loop range that splits each block into two runs, and both the unity copy
+measured is the mix itself: eight slot acquisitions, eight lanes of clips walked,
+a loop range that splits each block into two runs, and both the unity copy
 path and the converted one.
 
 ### `TimelineSwapPerformsNoHeapAllocationOnTheAudioThread`
@@ -77,7 +77,7 @@ path and the converted one.
 `// The trap covers the pick-up of a changed lane.`
 
 Every replacement timeline is built before the run, and the window is opened only around
-process(), so what is measured is the audio thread picking up a lane that changed under it: one
+process_lane(), so what is measured is the audio thread picking up a lane that changed under it: one
 acquire of a new generation and a converter that has to restart on a clip it was not inside a
 block ago.
 

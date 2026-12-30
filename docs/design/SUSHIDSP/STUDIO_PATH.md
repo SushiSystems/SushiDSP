@@ -44,7 +44,7 @@ armed in one call, which is what makes the two files sample-aligned), `Transport
 `TrackPlayer` (up to `K_MAX_TRACKS` = 8 tracks, each with a take, gain, pan, mute and solo).
 `SushiDSP::WavWriter`, in the core's `io/`, is the streaming write half of `WavFile`: 16-bit PCM or
 32-bit float, the float path carrying a `fact` chunk and an 18-byte `fmt `. `TrackRecorder::write`
-and `TrackPlayer::process` are the module's two audio-thread entry points and both are trapped in
+and `TrackPlayer::process_lane` are the module's two audio-thread entry points and both are trapped in
 their own tests, `tests/nodes/capture/test_track_recorder/test_rt_safety.cpp` and
 `tests/nodes/capture/test_track_player.cpp`. `Transport` packs the loop range into one 64-bit word,
 begin in the high half and length in the low, so a block reads both ends in one load and cannot see

@@ -69,7 +69,6 @@ namespace
                 }
             }
             player.set_take(track, std::move(take));
-            player.set_pan(track, -1.0f + 0.25f * static_cast<float>(track));
         }
 
         static std::vector<float> left(K_BLOCK_SIZE, 0.0f);
@@ -82,7 +81,10 @@ namespace
             {
                 std::fill(left.begin(), left.end(), 0.0f);
                 std::fill(right.begin(), right.end(), 0.0f);
-                player.process(outputs, 2u, K_BLOCK_SIZE, transport);
+                for (std::size_t track = 0; track < K_TRACKS; ++track)
+                {
+                    player.process_lane(track, outputs, 2u, K_BLOCK_SIZE, transport);
+                }
                 transport.advance(K_BLOCK_SIZE);
                 if (transport.position_frames() + K_BLOCK_SIZE >= K_TAKE_FRAMES)
                 {

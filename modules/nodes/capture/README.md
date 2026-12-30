@@ -28,7 +28,7 @@ of what was played. This file records what the code in this directory does.
 | The bars clicked before the tape rolls | `CountIn` |
 | Where the tape stood while a recording ran past | `RollLog` |
 | The last minutes of the input, kept in memory | `InputHistory` |
-| Mixing up to eight clip timelines into one output at that position and speed | `TrackPlayer` |
+| Rendering up to eight clip timelines, a lane at a time, at that position and speed | `TrackPlayer` |
 | Reading a take at a playback speed other than 1.0 | `VariRateReader` |
 | Interleaving and the RIFF header | `SushiDSP::WavWriter`, in the core's `io/` |
 | The file a recorder writes through, replaceable in a test | `SushiDSP::AudioFileWriter` and `InMemoryAudioFileStore`, in `io/` |
@@ -44,11 +44,11 @@ noticing.
 
 ## Which thread runs what
 
-The audio thread calls seven functions here: `TrackRecorder::write`, `TrackPlayer::process`,
+The audio thread calls seven functions here: `TrackRecorder::write`, `TrackPlayer::process_lane`,
 `Metronome::process`, `CountIn::process`, `RollLog::note`, `InputHistory::write` and
 `Transport::advance`. `write` is `noexcept`, allocates nothing, takes no
 lock and opens no file, it copies the block into one `SpscRing<float>` per channel and returns.
-`process` mixes the audible tracks into the output without allocating, locking or throwing.
+`process_lane` adds one lane to the output without allocating, locking or throwing.
 `advance` is three atomic operations and one multiply by the speed word, carrying the fraction a
 block leaves over in 32.32 fixed point, so a hundred thousand blocks of 256 at speed 1.3 land on
 frame 33280000 rather than near it. `Transport`'s readers, `position_frames`, `state`,
@@ -149,10 +149,9 @@ hold the RT bar.
 
 Spec §6 carries the intent behind all of it.
 
-`TrackPlayer::process_lane` renders one lane alone and before its fader: at unity gain, a mono
-take on every channel, whatever the lane's gain, pan, mute and solo say. A host that runs each
-lane through a processor of its own reads its lanes this way and mixes them itself. A lane is
-rendered once a block, by this call or by `process`, never by both.
+`TrackPlayer::process_lane` renders one lane before its fader: at unity gain, a mono take on every
+channel. The player keeps each lane's gain, pan, mute and solo and applies none of them; the host
+runs each lane through a rig of its own and mixes what comes out. A lane is rendered once a block.
 
 It answers with a `LaneSound`: `None` when no clip sounded, so a host can skip the processor behind the
 lane, `Dry` for a lane the processor is still to run over, and `Rendered` for one whose
@@ -196,16 +195,16 @@ converter history, and `reset()` is what discards it.
 
 ## Implementation notes
 
-### What `TrackPlayer::process` mixes
+### What `TrackPlayer::process_lane` renders
 
-`TrackPlayer::process()` mixes the soloed lanes when any lane is soloed and the unmuted ones
-otherwise. It starts at the transport's position, walks on at the transport's speed, wraps at the
-loop end as `Transport::advance()` will, and leaves the transport where it found it. A mono output
-carries no pan, so a lane folds into it at its own gain whatever its pan position. At unity speed
+`TrackPlayer::process_lane()` starts at the transport's position, walks on at the transport's
+speed, wraps at the loop end as `Transport::advance()` will, and leaves the transport where it
+found it. A mono output takes the mean of a clip's two channels. At unity speed
 a clip is copied out of its take, so the output holds the take's own samples bit for bit; at any
 other speed the lane's `VariRateReader` converts it and the pitch falls with the speed. The call
 runs on the audio thread and is real-time safe: it allocates nothing, takes no lock and throws
-nothing.
+nothing. It reads the slot of every lane, so a lane the host has stopped rendering still lets its
+old clips be freed.
 
 ### What a `VariRateReader::read` costs
 

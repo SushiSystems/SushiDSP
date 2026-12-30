@@ -30,7 +30,6 @@
 #include <SushiDSP/nodes/capture/track_player.hpp>
 
 #include <algorithm>
-#include <cmath>
 #include <vector>
 
 #include <SushiDSP/foundation/core/denormal_guard.hpp>
@@ -39,8 +38,6 @@ namespace SushiDSP
 {
     namespace
     {
-        constexpr float K_QUARTER_PI = 0.78539816339744830961f;
-
         float clamp_pan(float pan)
         {
             return std::min(1.0f, std::max(-1.0f, pan));
@@ -167,7 +164,7 @@ namespace SushiDSP
     void TrackPlayer::mix_run(const float* left_source, const float* right_source,
                               float* const* outputs, std::uint32_t channels, std::uint32_t offset,
                               std::uint32_t count, const Clip& clip, std::uint64_t clip_frame,
-                              std::uint64_t speed_q32, MixGains gains) noexcept
+                              std::uint64_t speed_q32) noexcept
     {
         if (count == 0u || left_source == nullptr || right_source == nullptr)
         {
@@ -187,12 +184,12 @@ namespace SushiDSP
 
         if (channels < 2)
         {
-            // A mono output carries no pan, so only the clip's own two channels fold together.
+            // A mono output takes the mean of the clip's two channels.
             for (std::uint32_t frame = 0; frame < count; ++frame)
             {
                 const float ramp = level_at(frame);
                 const float source = 0.5f * (left_source[frame] + right_source[frame]);
-                out_left[offset + frame] += gains.mono * source * ramp;
+                out_left[offset + frame] += source * ramp;
             }
             return;
         }
@@ -202,15 +199,14 @@ namespace SushiDSP
         for (std::uint32_t frame = 0; frame < count; ++frame)
         {
             const float ramp = level_at(frame);
-            out_left[offset + frame] += left_source[frame] * gains.left * ramp;
-            out_right[offset + frame] += right_source[frame] * gains.right * ramp;
+            out_left[offset + frame] += left_source[frame] * ramp;
+            out_right[offset + frame] += right_source[frame] * ramp;
         }
     }
 
     void TrackPlayer::mix_clip_at_unity(const Clip& clip, float* const* outputs,
                                         std::uint32_t channels, std::uint32_t offset,
-                                        std::uint32_t count, std::uint64_t clip_frame,
-                                        MixGains gains) noexcept
+                                        std::uint32_t count, std::uint64_t clip_frame) noexcept
     {
         const Take* const take = clip.take;
 
@@ -239,14 +235,13 @@ namespace SushiDSP
 
         const std::size_t start = static_cast<std::size_t>(take_position);
         mix_run(left_source + start, right_source + start, outputs, channels, offset, readable,
-                clip, clip_frame, K_UNITY_SPEED_Q32, gains);
+                clip, clip_frame, K_UNITY_SPEED_Q32);
     }
 
     void TrackPlayer::mix_clip_at_speed(SpeedLeg& leg, const Clip& clip, float* const* outputs,
                                         std::uint32_t channels, std::uint32_t offset,
                                         std::uint32_t count, std::uint64_t clip_frame,
-                                        std::uint64_t position, std::uint64_t speed_q32,
-                                        MixGains gains) noexcept
+                                        std::uint64_t position, std::uint64_t speed_q32) noexcept
     {
         const Take* const take = clip.take;
 
@@ -283,27 +278,12 @@ namespace SushiDSP
         const float* const right_source = source_channels >= 2u ? scratch_[1].data() : left_source;
 
         mix_run(left_source, right_source, outputs, channels, offset, count, clip, clip_frame,
-                speed_q32, gains);
-    }
-
-    void TrackPlayer::process(float* const* outputs, std::uint32_t channels, std::uint32_t frames,
-                              Transport& transport)
-    {
-        mix_lanes(0, K_MAX_TRACKS, true, outputs, channels, frames, transport);
+                speed_q32);
     }
 
     LaneSound TrackPlayer::process_lane(std::size_t track, float* const* outputs,
                                         std::uint32_t channels, std::uint32_t frames,
                                         Transport& transport)
-    {
-        return track < K_MAX_TRACKS
-                   ? mix_lanes(track, track + 1, false, outputs, channels, frames, transport)
-                   : LaneSound::None;
-    }
-
-    LaneSound TrackPlayer::mix_lanes(std::size_t first, std::size_t last, bool with_fader,
-                                     float* const* outputs, std::uint32_t channels,
-                                     std::uint32_t frames, Transport& transport)
     {
         DenormalGuard guard;
 
@@ -313,18 +293,16 @@ namespace SushiDSP
             return LaneSound::None;
         }
 
-        if (frames == 0)
+        if (track >= K_MAX_TRACKS || frames == 0)
         {
             return LaneSound::None;
         }
 
-        std::array<TrackTimeline*, K_MAX_TRACKS> timelines{};
-        bool any_soloed = false;
-
+        // Every lane's slot is read, so a lane nobody renders still lets its old clips go.
+        std::array<const TrackTimeline*, K_MAX_TRACKS> timelines{};
         for (std::size_t index = 0; index < K_MAX_TRACKS; ++index)
         {
             timelines[index] = tracks_[index].timeline.acquire_for_audio_thread();
-            any_soloed = any_soloed || tracks_[index].soloed.load(std::memory_order_acquire);
         }
 
         std::uint64_t speed_q32 = transport.speed_q32();
@@ -336,49 +314,33 @@ namespace SushiDSP
             speed_q32 = K_UNITY_SPEED_Q32;
         }
 
-        const bool unity = speed_q32 == K_UNITY_SPEED_Q32;
-        LaneSound sound = LaneSound::None;
-
-        for (std::size_t index = first; index < last; ++index)
+        const TrackTimeline* const timeline = timelines[track];
+        if (timeline == nullptr)
         {
-            Track& track = tracks_[index];
-            const bool audible = !with_fader ||
-                                 (any_soloed ? track.soloed.load(std::memory_order_acquire)
-                                             : !track.muted.load(std::memory_order_acquire));
-
-            if (!audible || timelines[index] == nullptr)
-            {
-                continue;
-            }
-
-            const float pan_value = track.pan.load(std::memory_order_acquire);
-            const float track_gain = track.gain.load(std::memory_order_acquire);
-            const float theta = (pan_value + 1.0f) * K_QUARTER_PI;
-            const MixGains gains = with_fader
-                                       ? MixGains{std::cos(theta) * track_gain,
-                                                  std::sin(theta) * track_gain, track_gain}
-                                       : MixGains{1.0f, 1.0f, 1.0f};
-
-            BlockWalk walk(transport, frames, speed_q32);
-            BlockRun run;
-
-            while (walk.next(run))
-            {
-                if (mix_lane_run(track, *timelines[index], run, unity, outputs, channels, gains))
-                {
-                    sound = timelines[index]->source() == LaneSource::Rendered
-                                ? LaneSound::Rendered
-                                : LaneSound::Dry;
-                }
-            }
+            return LaneSound::None;
         }
 
-        return sound;
+        const bool unity = speed_q32 == K_UNITY_SPEED_Q32;
+        bool sounded = false;
+        BlockWalk walk(transport, frames, speed_q32);
+        BlockRun run;
+
+        while (walk.next(run))
+        {
+            sounded = mix_lane_run(tracks_[track], *timeline, run, unity, outputs, channels) ||
+                      sounded;
+        }
+
+        if (!sounded)
+        {
+            return LaneSound::None;
+        }
+        return timeline->source() == LaneSource::Rendered ? LaneSound::Rendered : LaneSound::Dry;
     }
 
     bool TrackPlayer::mix_lane_run(Track& track, const TrackTimeline& lane, const BlockRun& run,
-                                   bool unity, float* const* outputs, std::uint32_t channels,
-                                   MixGains gains) noexcept
+                                   bool unity, float* const* outputs,
+                                   std::uint32_t channels) noexcept
     {
         const std::uint64_t run_end = run.position + run.distance;
         bool sounded = false;
@@ -403,13 +365,13 @@ namespace SushiDSP
             if (unity)
             {
                 mix_clip_at_unity(clip, outputs, channels, run.offset + first, last - first,
-                                  begin - clip.start_frame, gains);
+                                  begin - clip.start_frame);
             }
             else
             {
                 mix_clip_at_speed(track.legs[index % track.legs.size()], clip, outputs, channels,
                                   run.offset + first, last - first, begin - clip.start_frame,
-                                  begin, run.speed_q32, gains);
+                                  begin, run.speed_q32);
             }
         }
 
