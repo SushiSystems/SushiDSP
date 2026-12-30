@@ -30,7 +30,6 @@
 #pragma once
 
 #include <functional>
-#include <optional>
 
 #include <SushiDSP/foundation/core/node_descriptor.hpp>
 
@@ -55,6 +54,8 @@ namespace ui
 
             /// @brief Holds the front of gear a person changed; without one the product's is drawn.
             const GearFront* front = nullptr;
+
+            GearSide side = GearSide::Front; ///< Holds the side looked at.
     };
 
     /// @brief Returns the node type a catalogue entry places.
@@ -67,6 +68,9 @@ namespace ui
 
     /// @brief Returns a product's panel: the one drawn by hand, or one built from its parameters.
     const PanelDescriptor& panel_of(const GearItem& item);
+
+    /// @brief Returns the panel a drawing shows; gear without a rear shows its front.
+    const PanelDescriptor& panel_in(const GearDrawing& gear);
 
     /// @brief Returns the size a piece of gear is drawn at when the canvas has its own units.
     Vec2 gear_size(const GearItem& item);

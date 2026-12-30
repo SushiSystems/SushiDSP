@@ -51,7 +51,7 @@ namespace SushiDSP::host
 
             /// @brief Reports whether a path names a file this cache can turn into a WAV.
             /// @param path The file's path; its extension is read case-insensitively.
-            /// @return True for an mp3, false for everything else, a WAV included.
+            /// @return True for a kind audio_formats.hpp gives a decoder, so not for a WAV.
             static bool can_import(const std::string& path);
 
             /// @brief Names the WAV a source file converts into, without touching it. The name

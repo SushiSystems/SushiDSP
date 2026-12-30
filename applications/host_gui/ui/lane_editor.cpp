@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file lane_editor.cpp
  * @brief Implements the selection of clips and the edits that work on it.
@@ -44,6 +43,18 @@ namespace ui
     void LaneEditor::select(ClipSelection selection)
     {
         selection_ = std::move(selection);
+    }
+
+    void LaneEditor::select_all(const Arrangement& arrangement)
+    {
+        selection_.clear();
+        for (const LaneState& lane : arrangement.lanes)
+        {
+            for (const ClipPlacement& clip : lane.clips)
+            {
+                selection_.insert(clip.id);
+            }
+        }
     }
 
     void LaneEditor::toggle(std::uint64_t clip)
@@ -114,6 +125,11 @@ namespace ui
         {
             board_ = copied_clips(desk.arrangement(), selection_);
         }
+    }
+
+    bool LaneEditor::has_copies() const noexcept
+    {
+        return !board_.entries.empty();
     }
 
     void LaneEditor::paste(ArrangementDesk& desk, std::size_t lane, std::uint64_t frame)

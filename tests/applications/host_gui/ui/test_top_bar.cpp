@@ -64,6 +64,9 @@ namespace
             std::string refusal; ///< Holds why the next load is refused.
     };
 
+    /// @brief The middle of the button that changes the look.
+    constexpr ui::Vec2 K_LOOK{1358.0f, 26.0f};
+
     /// @brief Holds the bar over a folder of two presets.
     class Small_TopBar : public ::testing::Test
     {
@@ -79,14 +82,13 @@ namespace
             PresetLibrary library_{folder_, source_};
             RecordedPresets rig_;
             ui::Notice notice_;
-            ui::Page page_ = ui::Page::Gear;
             bool settings_open_ = false;
             ui::TopBar bar_;
             TestSupport::InMemoryScreen screen_{
                 [this](const ui::Canvas& canvas)
                 {
                     bar_.draw(canvas, 1440.0f,
-                              {&rig_, library_, notice_, "48 kHz", page_, settings_open_});
+                              {&rig_, library_, notice_, "48 kHz", settings_open_});
                     notice_.draw(canvas, {720.0f, 400.0f}, 900.0f);
                 }};
     };
@@ -105,7 +107,7 @@ TEST_F(Small_TopBar, TheLowerStepLoadsTheNextPreset)
 {
     rig_.loaded = library_.path_of("Clean");
 
-    screen_.click(ui::Vec2{360.0f, 36.0f});
+    screen_.click(ui::Vec2{302.0f, 36.0f});
 
     EXPECT_EQ(rig_.loaded, library_.path_of("Lead"));
 }
@@ -122,7 +124,7 @@ TEST_F(Small_TopBar, ARefusedPresetSaysWhy)
 
 TEST_F(Small_TopBar, ANameTypedAndEnteredSavesTheRigUnderIt)
 {
-    screen_.click(ui::Vec2{402.0f, 26.0f});
+    screen_.click(ui::Vec2{344.0f, 26.0f});
     screen_.type("Crunch");
 
     screen_.press(ImGuiKey_Enter);
@@ -132,7 +134,7 @@ TEST_F(Small_TopBar, ANameTypedAndEnteredSavesTheRigUnderIt)
 
 TEST_F(Small_TopBar, ANameThatIsNoFileNameSavesNothing)
 {
-    screen_.click(ui::Vec2{402.0f, 26.0f});
+    screen_.click(ui::Vec2{344.0f, 26.0f});
     screen_.type("a/b");
 
     screen_.press(ImGuiKey_Enter);
@@ -140,15 +142,15 @@ TEST_F(Small_TopBar, ANameThatIsNoFileNameSavesNothing)
     EXPECT_EQ(rig_.saved, "");
 }
 
-TEST_F(Small_TopBar, TheTracksButtonOpensTheTracksAndClosesThem)
+TEST_F(Small_TopBar, TheLookButtonWearsTheOtherLookAndGoesBack)
 {
-    screen_.click(ui::Vec2{1352.0f, 26.0f});
-    const ui::Page after_one = page_;
+    screen_.click(K_LOOK);
+    const ui::ThemeKind after_one = ui::theme();
 
-    screen_.click(ui::Vec2{1352.0f, 26.0f});
+    screen_.click(K_LOOK);
 
-    EXPECT_EQ(after_one, ui::Page::Tracks);
-    EXPECT_EQ(page_, ui::Page::Gear);
+    EXPECT_EQ(after_one, ui::ThemeKind::Hinoki);
+    EXPECT_EQ(ui::theme(), ui::ThemeKind::Urushi);
 }
 
 TEST_F(Small_TopBar, TheSettingsButtonOpensTheSettings)

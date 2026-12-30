@@ -121,6 +121,26 @@ TEST_F(Small_PartTile, TurningTheKnobKeepsTheRatio)
     EXPECT_GT(values_.at(part_.id), 1.0f);
 }
 
+TEST(Small_PartTileText, ATypedValueIsReadOverTheDrawingsAndHeldInsideTheRange)
+{
+    const Part part{"id", "group", "label", PartKind::Resistor, 100.0e3, 0.25f, 4.0f, {}};
+
+    EXPECT_FLOAT_EQ(ui::typed_part(part, "47k").value(), 0.47f);
+    EXPECT_FLOAT_EQ(ui::typed_part(part, "10M").value(), 4.0f);
+    EXPECT_FALSE(ui::typed_part(part, "big").has_value());
+}
+
+TEST_F(Small_PartTile, ADoubleClickOnTheNumberTakesAnExactValue)
+{
+    screen_.double_click(screen_.place_of("100k"));
+
+    screen_.type("220k");
+    screen_.press(ImGuiKey_Enter);
+
+    ASSERT_EQ(values_.count(part_.id), 1u);
+    EXPECT_FLOAT_EQ(values_.at(part_.id), 2.2f);
+}
+
 TEST_F(Small_PartTile, ADoubleClickPutsTheDrawingsValueBack)
 {
     values_[part_.id] = 2.0f;

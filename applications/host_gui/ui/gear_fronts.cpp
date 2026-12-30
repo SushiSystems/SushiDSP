@@ -31,6 +31,7 @@
 
 #include <utility>
 
+#include "gear_kind.hpp"
 #include "ui/blank_panels.hpp"
 #include "ui/gear_art.hpp"
 

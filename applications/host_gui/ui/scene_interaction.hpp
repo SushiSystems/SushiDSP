@@ -84,6 +84,11 @@ namespace ui
     /// @brief Writes an item's position and turn back into the arrangement it came from.
     void place_item(SushiDSP::Room::Arrangement& arrangement, const SceneItem& item);
 
+    /// @brief Returns an item moved so that its whole body is inside the walls.
+    /// @param item The item, whose own place and turn count, not those the arrangement holds.
+    /// @return The item; one larger than the room stands in its middle.
+    SceneItem kept_inside(const SushiDSP::Room::Arrangement& arrangement, const SceneItem& item);
+
     /// @brief Reports whether a screen point lies on a box, and how far away the box is.
     /// @return The depth of the box's middle, or nullopt when the point is beside it.
     std::optional<double> depth_under(const SceneCamera& camera, const SceneBox& box, Vec2 pointer);

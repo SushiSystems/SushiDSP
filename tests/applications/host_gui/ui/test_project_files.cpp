@@ -158,6 +158,26 @@ TEST_F(Medium_ProjectFiles, AnExportAsksForItsFormatAndThenForItsFile)
     EXPECT_EQ(project_.exported.format, BounceFormat::Wav32Float);
 }
 
+TEST_F(Medium_ProjectFiles, AnExportOffersAnMp3WhenOneCanBeWritten)
+{
+    files_.export_mix(project_);
+
+    screen_.show();
+
+    EXPECT_TRUE(screen_.shows("MP3, 320 kbit/s"));
+}
+
+TEST_F(Medium_ProjectFiles, AnExportOffersNoMp3WhenNoneCanBeWritten)
+{
+    project_.writes_mp3 = false;
+    files_.export_mix(project_);
+
+    screen_.show();
+
+    EXPECT_FALSE(screen_.shows("MP3, 320 kbit/s"));
+    EXPECT_TRUE(screen_.shows("WAV, 16-bit"));
+}
+
 TEST_F(Medium_ProjectFiles, AnExportThatFailedSaysWhy)
 {
     project_.result = "the disk is full";

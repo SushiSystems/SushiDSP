@@ -87,23 +87,39 @@ namespace ui
             return mix(dark, color, static_cast<float>(light));
         }
 
+        /// @brief Returns the point halfway between two others.
+        Point3 halfway(const Point3& a, const Point3& b) noexcept
+        {
+            return Point3{0.5 * (a.x + b.x), 0.5 * (a.y + b.y), 0.5 * (a.z + b.z)};
+        }
+
+        /// @brief Returns the middle of a box.
+        Point3 middle_of(const BoxPiece& piece) noexcept
+        {
+            return halfway(piece.corners[0], piece.corners[6]);
+        }
+
+        /// @brief Returns the middle of a rod.
+        Point3 middle_of(const RodPiece& piece) noexcept
+        {
+            return halfway(piece.from, piece.to);
+        }
+
+        /// @brief Returns a corner of a decal, which is small enough to stand for its middle.
+        Point3 middle_of(const DecalPiece& piece) noexcept
+        {
+            return piece.corners.empty() ? Point3{} : piece.corners.front();
+        }
+
         /// @brief Returns the middle of a piece, which orders the pieces of an object.
         Point3 middle_of(const ScenePiece& piece)
         {
-            if (const BoxPiece* box = std::get_if<BoxPiece>(&piece))
-            {
-                const Point3& low = box->corners[0];
-                const Point3& high = box->corners[6];
-                return Point3{0.5 * (low.x + high.x), 0.5 * (low.y + high.y),
-                              0.5 * (low.z + high.z)};
-            }
-            if (const RodPiece* rod = std::get_if<RodPiece>(&piece))
-            {
-                return Point3{0.5 * (rod->from.x + rod->to.x), 0.5 * (rod->from.y + rod->to.y),
-                              0.5 * (rod->from.z + rod->to.z)};
-            }
-            const std::vector<Point3>& corners = std::get<DecalPiece>(piece).corners;
-            return corners.empty() ? Point3{} : corners.front();
+            return std::visit(
+                [](const auto& held)
+                {
+                    return middle_of(held);
+                },
+                piece);
         }
     } // namespace
 
@@ -187,7 +203,7 @@ namespace ui
         draw_->AddLine(ImVec2(a.x, a.y), ImVec2(b.x, b.y), paint(color), pixels);
     }
 
-    void ScenePainter::rod(const RodPiece& piece)
+    void ScenePainter::draw(const RodPiece& piece)
     {
         const std::vector<Point3> kept = cut_to_view(view_, {piece.from, piece.to});
         if (kept.size() < 2)
@@ -208,7 +224,7 @@ namespace ui
         line(kept[0], kept[1], piece.color, pixels);
     }
 
-    void ScenePainter::box(const BoxPiece& piece)
+    void ScenePainter::draw(const BoxPiece& piece)
     {
         const Point3 centre = middle_of(piece);
         std::vector<Point3> corners(4);
@@ -231,7 +247,7 @@ namespace ui
         }
     }
 
-    void ScenePainter::decal(const DecalPiece& piece)
+    void ScenePainter::draw(const DecalPiece& piece)
     {
         if (!piece.corners.empty() &&
             dot(piece.facing, minus(view_.eye(), piece.corners.front())) > 0.0)
@@ -250,18 +266,12 @@ namespace ui
 
     void ScenePainter::piece(const ScenePiece& piece)
     {
-        if (const BoxPiece* held = std::get_if<BoxPiece>(&piece))
-        {
-            box(*held);
-        }
-        else if (const RodPiece* held_rod = std::get_if<RodPiece>(&piece))
-        {
-            rod(*held_rod);
-        }
-        else
-        {
-            decal(std::get<DecalPiece>(piece));
-        }
+        std::visit(
+            [this](const auto& held)
+            {
+                draw(held);
+            },
+            piece);
     }
 
     void ScenePainter::objects(std::vector<SceneObject>& objects)

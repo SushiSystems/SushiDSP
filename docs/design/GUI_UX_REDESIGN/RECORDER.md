@@ -69,15 +69,24 @@ and a loudness reading.
 | --- | --- | --- | --- |
 | Space | Play, stop | Ctrl+Z, Ctrl+Y | Undo, redo |
 | R | Record | Ctrl+D | Duplicate |
-| Home | To the start | Ctrl+C, Ctrl+V | Copy, paste |
-| L | Loop the selection | Delete | Remove |
-| S | Split at the playhead | Ctrl+S | Save the project |
+| Home | To the start | Ctrl+X, Ctrl+C, Ctrl+V | Cut, copy, paste |
+| L | Loop the selection | Ctrl+A, Delete | Select every clip, remove |
+| S | Split at the playhead | Ctrl+N, Ctrl+O | New project, open |
+| Ctrl+T | Add a track | Ctrl+S, Ctrl+Shift+S | Save, save as |
 
 ## Phase 9: the page
 
-The page is drawn with the controls of the rest of the window: an inspector at the left, a header per lane
-with its number, name, switches, level and meter, lanes that fill the height, and the loop as a span on the
-ruler. Projects and exports are chosen from the list the file browser already draws.
+The page is drawn with the controls of the rest of the window: the master at the left, a header per lane, lanes
+that fill the height, and the loop as a span on the ruler. Projects and exports are chosen from the list the
+file browser already draws.
+
+- **Menus.** The bar over the lanes holds File, Edit, View, Track, Transport and Options, in the order of other
+  programs, and every command of the page stands in one of them with its key. Beside them stay the few buttons
+  used while editing: undo, redo, split, snap, follow and zoom.
+- **The right button** on a clip, on an empty lane and on a header opens the commands that apply there.
+- **A track is worked in its header:** its name, switches, pan, level and meter, and in a high lane its rig. A
+  double click on the header opens a window with the whole strip, and one on a clip opens its level and fades.
+- **An empty track is removed at once.** One that holds clips asks what to do with their files.
 
 ## Phase 10: the master
 

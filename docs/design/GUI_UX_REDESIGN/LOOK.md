@@ -18,7 +18,7 @@ that was set. A color is never the only sign of a state; a selected tab also cha
 a muted strip its caption.
 
 Both palettes fill the same `Palette` struct, so a view names a role (`ink`, `panel`, `well`) and
-never a color. The settings window switches the theme while the host runs, and the host keeps
+never a color. A button of the top bar switches the theme while the host runs, and the host keeps
 the choice with the audio device in its settings file.
 
 ## Typeface
@@ -55,15 +55,19 @@ a lever with its positions the same way up, a push-pull knob has its collar, and
 two jacks. Three rules hold on every head:
 
 - A control that does nothing in the model is not drawn. The place of a reverb knob stays empty.
-- What the amplifier has on its rear panel stands on a band under the front plate.
-- The host's own input trim and output level stand at the two ends of that band, in one place on
-  every head.
+- What the amplifier has on its rear panel stands on its rear, which a button at its left turns to the front.
+- The host's own input trim and output level stand at the two ends of the rear, in one place on
+  every head, and leave the front to the amplifier.
 
 ## Controls
 
 A knob turns with a vertical drag, finer with Shift, and returns to its default on a double click.
 The wheel turns it too. While the pointer is on it, a tip shows its name and its value with the unit.
 A fader answers the same way.
+
+Every number on screen can be typed. A double click on the number, or the right button on its knob, fader or
+slider, opens a field that takes an exact value with or without its unit. The two double clicks do not collide:
+the control goes to its default and the number is typed.
 
 A selector is dragged like every other knob and clicks from one choice to the next on the way. It
 stops at its first and last choice, and a wheel notch moves it one choice. A click alone does

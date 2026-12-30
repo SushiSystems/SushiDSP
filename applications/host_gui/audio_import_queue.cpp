@@ -31,7 +31,6 @@
 
 #include <exception>
 #include <iterator>
-#include <memory>
 #include <utility>
 
 #include <SushiDSP/foundation/log/log.hpp>
@@ -40,16 +39,6 @@
 
 namespace SushiDSP::host
 {
-    AudioImportQueue::AudioImportQueue(AudioImportCache cache)
-        : owned_cache_(std::make_unique<AudioImportCache>(std::move(cache))),
-          importer_(*owned_cache_), worker_(
-                                        [this]
-                                        {
-                                            run();
-                                        })
-    {
-    }
-
     AudioImportQueue::AudioImportQueue(const AudioImporter& importer)
         : importer_(importer), worker_(
                                    [this]

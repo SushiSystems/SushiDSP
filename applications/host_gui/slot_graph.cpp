@@ -418,12 +418,7 @@ std::optional<SlotGraph::SlotSnapshot> SlotGraph::snapshot(SlotId slot) const
         return std::nullopt;
     }
     SlotSnapshot result;
-    result.descriptor_id = held->descriptor_id;
-    result.parameters = held->parameters;
-    result.gear = held->gear;
-    result.cabinet = held->cabinet;
-    result.bypassed = held->bypassed;
-    result.switched_off = held->switched_off;
+    static_cast<SlotState&>(result) = *held;
     result.room_arrangement = rooms_.stored(slot);
     return result;
 }
@@ -433,14 +428,13 @@ SlotGraph::SlotId SlotGraph::restore(const SlotSnapshot& snapshot, bool publish_
     const SlotId id = add_node(snapshot.descriptor_id, false);
     SlotStore::Slot& slot = *store_.find(id);
     // Restored values overlay the defaults add_node() seeded; see applications/host_gui/README.md.
+    std::map<std::string, float> parameters = std::move(slot.parameters);
     for (const auto& [param_id, value] : snapshot.parameters)
     {
-        slot.parameters[param_id] = value;
+        parameters[param_id] = value;
     }
-    slot.gear = snapshot.gear;
-    slot.cabinet = snapshot.cabinet;
-    slot.bypassed = snapshot.bypassed;
-    slot.switched_off = snapshot.switched_off;
+    static_cast<SlotState&>(slot) = snapshot;
+    slot.parameters = std::move(parameters);
     rooms_.store(id, snapshot.room_arrangement);
     if (publish_now)
     {

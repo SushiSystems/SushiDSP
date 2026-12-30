@@ -75,6 +75,18 @@ TEST_F(Small_StudioStage, AShippedRoomIsNamedAndAChangedOneIsTheOwners)
     EXPECT_EQ(stage_.name_of(1), "Own room");
 }
 
+TEST_F(Small_StudioStage, ARoomThatEqualsASavedOneTakesItsName)
+{
+    Arrangement attic = shipped(RoomKind::Garage);
+    SushiDSP::room::RoomScene shell = attic.shell();
+    shell.dimensions.x += 0.5;
+    attic.set_shell(shell);
+
+    stage_.show({attic}, std::nullopt, {{"rooms/Attic.sdroom", "Attic", attic}});
+
+    EXPECT_EQ(stage_.name_of(0), "Attic");
+}
+
 TEST_F(Small_StudioStage, OneRoomOnShowHidesTheOthers)
 {
     stage_.show({shipped(RoomKind::Garage), shipped(RoomKind::Studio)}, 1);

@@ -38,6 +38,7 @@
 #include <SushiDSP/nodes/room/furniture.hpp>
 #include <SushiDSP/nodes/room/room_preset.hpp>
 
+#include "room_codec.hpp"
 #include "ui/studio_edits.hpp"
 #include "ui/theme.hpp"
 #include "ui/widgets.hpp"
@@ -46,28 +47,48 @@ namespace ui
 {
     namespace
     {
-        /// @brief Draws the list of shipped rooms while it is open.
-        void draw_room_menu(StudioStage& stage, StudioSelection& selection, RoomEdits& rooms)
+        /// @brief Moves the room worked on into another one and frames it again.
+        void enter(const StudioToolsDesk& desk, const SushiDSP::room::RoomScene& scene)
+        {
+            move_into(desk.rooms, desk.selection, scene);
+            desk.stage.turn_back();
+        }
+
+        /// @brief Draws the list of the shipped and the saved rooms while it is open.
+        /// @param saved The saved room the room worked on is, or nullptr.
+        void draw_room_menu(const StudioToolsDesk& desk, const SavedRoom* saved)
         {
             if (!ImGui::BeginPopup("room_menu"))
             {
                 return;
             }
             const std::optional<SushiDSP::room::RoomKind> current =
-                selected_room_kind(rooms, selection);
+                selected_room_kind(desk.rooms, desk.selection);
             for (std::size_t index = 0; index < SushiDSP::room::K_ROOM_KIND_COUNT; ++index)
             {
                 const auto kind = static_cast<SushiDSP::room::RoomKind>(index);
                 const SushiDSP::room::RoomPreset& preset = SushiDSP::room::room_preset(kind);
                 if (ImGui::MenuItem(preset.name, nullptr, current == kind))
                 {
-                    move_into(rooms, selection, kind);
-                    stage.turn_back();
+                    enter(desk, preset.scene());
                 }
                 if (ImGui::IsItemHovered())
                 {
                     ImGui::SetTooltip("%s", preset.description);
                 }
+            }
+            if (!desk.shelf.rooms().empty())
+            {
+                ImGui::SeparatorText("Yours");
+            }
+            for (const SavedRoom& room : desk.shelf.rooms())
+            {
+                ImGui::PushID(room.path.c_str());
+                if (ImGui::MenuItem(room.name.c_str(), nullptr, saved == &room))
+                {
+                    enter(desk, scene_of(room.arrangement));
+                }
+                ImGui::PopID();
             }
             ImGui::EndPopup();
         }
@@ -91,9 +112,10 @@ namespace ui
         }
     } // namespace
 
-    void draw_studio_tools(const Canvas& canvas, float width, StudioStage& stage,
-                           StudioSelection& selection, RoomEdits& rooms, bool& inspector_open)
+    void draw_studio_tools(const Canvas& canvas, float width, const StudioToolsDesk& desk)
     {
+        StudioStage& stage = desk.stage;
+        StudioSelection& selection = desk.selection;
         constexpr float K_TOP = 12.0f;
         constexpr float K_HEIGHT = 32.0f;
         float x = 14.0f;
@@ -132,13 +154,23 @@ namespace ui
             ImGui::OpenPopup("room_menu");
         }
         place_popup(canvas, kind, PopupSide::Under);
-        draw_room_menu(stage, selection, rooms);
+        const SavedRoom* const saved =
+            saved_room_of(desk.shelf.rooms(), stage.rooms()[selection.room].shell());
+        draw_room_menu(desk, saved);
+        const Rect save{kind.x + kind.w + 4.0f, K_TOP, 40.0f, K_HEIGHT};
+        if (icon_button(canvas, "save_room", save, Icon::Save, false,
+                        "Save this room to stand cabinets in it again"))
+        {
+            desk.saving.open(saved != nullptr ? saved->name : "");
+        }
+        place_popup(canvas, save, PopupSide::Under);
+        desk.saving.draw(stage.rooms()[selection.room], desk.shelf);
 
         x = width - 14.0f - 44.0f;
         if (icon_button(canvas, "inspector", {x, K_TOP, 44.0f, K_HEIGHT}, Icon::Settings,
-                        inspector_open, "Edit the room by number"))
+                        desk.inspector_open, "Edit the room by number"))
         {
-            inspector_open = !inspector_open;
+            desk.inspector_open = !desk.inspector_open;
         }
         x -= 48.0f;
         if (icon_button(canvas, "frame", {x, K_TOP, 44.0f, K_HEIGHT}, Icon::Undo, false,
@@ -154,12 +186,12 @@ namespace ui
             ImGui::OpenPopup("furniture_menu");
         }
         place_popup(canvas, furniture, PopupSide::Under);
-        draw_furniture_menu(selection, rooms);
+        draw_furniture_menu(selection, desk.rooms);
         x -= 70.0f;
         if (text_button(canvas, "microphone", {x, K_TOP, 66.0f, K_HEIGHT}, "+ Mic", std::nullopt,
                         "Put another microphone in the room"))
         {
-            add_microphone(rooms, selection);
+            add_microphone(desk.rooms, selection);
         }
     }
 } // namespace ui

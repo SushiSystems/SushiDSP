@@ -60,7 +60,8 @@ amplifier are three settings of one preamplifier. The panel is a list of paramet
 does not grow with the code in a socket. A knob the panel lacks stays where it starts.
 
 **From nothing.** A blank pedal and a blank amplifier are products with sockets and nothing else. Their sixteen
-numbered knobs take the names and ranges the code gives.
+numbered knobs take the names and ranges the code gives. The host does not list them in its selector; one comes
+with a package or a preset made from it.
 
 ### The package
 

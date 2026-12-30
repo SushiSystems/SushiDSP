@@ -39,6 +39,8 @@
 #include "ui/gear_view.hpp"
 #include "ui/panel_library.hpp"
 #include "ui/region.hpp"
+#include "ui/room_drag.hpp"
+#include "ui/selected_cabinet.hpp"
 #include "ui/studio_bar.hpp"
 #include "ui/studio_edits.hpp"
 #include "ui/studio_painter.hpp"
@@ -135,7 +137,12 @@ namespace ui
         selection_ = StudioSelection();
         followed_.reset();
         page_.reset();
-        responses_open_ = false;
+        responses_open_ = true;
+    }
+
+    void StudioView::leave() noexcept
+    {
+        followed_.reset();
     }
 
     const StudioSelection& StudioView::selection() const noexcept
@@ -145,12 +152,9 @@ namespace ui
 
     std::optional<SlotId> StudioView::cabinet_on_show(const ChainEdits& chain) const
     {
-        const std::optional<SlotId> selected = chain.selected();
-        const std::optional<StageAddress> address =
-            selected.has_value() ? chain.topology().find(*selected) : std::nullopt;
-        const bool shown =
-            responses_open_ && address.has_value() && address->kind == StageKind::Cabinet;
-        return shown ? selected : std::nullopt;
+        const std::optional<SelectedCabinet> cabinet = selected_cabinet(chain);
+        return responses_open_ && cabinet.has_value() ? std::optional<SlotId>(cabinet->slot)
+                                                      : std::nullopt;
     }
 
     std::optional<std::string> StudioView::take_file(const Surroundings& around,
@@ -170,44 +174,64 @@ namespace ui
         {
             return on ? std::optional<Color>(palette().accent) : std::nullopt;
         };
-        if (text_button(canvas, "face_room", {14.0f, 12.0f, 62.0f, 32.0f}, "Room",
-                        lit(!responses_open_), "The room the cabinet stands in"))
-        {
-            responses_open_ = false;
-        }
-        if (text_button(canvas, "face_responses", {80.0f, 12.0f, 92.0f, 32.0f}, "Responses",
+        if (text_button(canvas, "face_responses", {14.0f, 12.0f, 92.0f, 32.0f}, "Responses",
                         lit(responses_open_), "The impulse responses the cabinet is made of"))
         {
             responses_open_ = true;
         }
+        if (text_button(canvas, "face_room", {110.0f, 12.0f, 62.0f, 32.0f}, "Room",
+                        lit(!responses_open_), "The room the cabinet stands in"))
+        {
+            responses_open_ = false;
+        }
     }
 
-    void StudioView::move_into(RoomEdits& rooms, SushiDSP::room::RoomKind kind)
+    void StudioView::move_into(RoomEdits& rooms, const SushiDSP::room::RoomScene& scene)
     {
-        ui::move_into(rooms, selection_, kind);
+        ui::move_into(rooms, selection_, scene);
         stage_.turn_back();
+        responses_open_ = false;
     }
 
     void StudioView::follow(const ChainEdits& chain)
     {
-        const std::optional<SlotId> cabinet = chain.selected();
-        if (cabinet == followed_)
+        const std::optional<SlotId> selected = chain.selected();
+        if (selected == followed_)
         {
             return;
         }
-        followed_ = cabinet;
-        const std::optional<StageAddress> address =
-            cabinet.has_value() ? chain.topology().find(*cabinet) : std::nullopt;
-        if (!address.has_value() || address->kind != StageKind::Cabinet)
+        followed_ = selected;
+        const std::optional<SelectedCabinet> cabinet = selected_cabinet(chain);
+        if (!cabinet.has_value())
         {
             return;
         }
-        selection_.room = chain.topology().cabinet_room(address->lane);
+        selection_.room = chain.topology().cabinet_room(cabinet->lane);
         if (selection_.only.has_value())
         {
             selection_.only = selection_.room;
         }
-        selection_.item = SceneItem{SceneItemKind::Cabinet, *cabinet, {}, 0.0};
+        selection_.item = SceneItem{SceneItemKind::Cabinet, cabinet->slot, {}, 0.0};
+        responses_open_ = true;
+    }
+
+    void StudioView::take_load(const Canvas& canvas, const Rect& view, const Surroundings& around,
+                               const std::optional<RoomSpot>& spot)
+    {
+        const std::optional<RoomLoad> dropped =
+            take_room_load(canvas, "room_drop", view, spot.has_value());
+        if (!dropped.has_value() || !spot.has_value())
+        {
+            return;
+        }
+        put_down(around.rooms, selection_, *dropped, *spot);
+        const std::vector<SushiDSP::Room::SourcePlacement> cabinets =
+            around.rooms.room(spot->room).sources();
+        // The rooms stay on show only while a cabinet is selected.
+        if (!cabinets.empty() && !selected_cabinet(around.chain).has_value())
+        {
+            around.chain.select(static_cast<SlotId>(cabinets.front().id));
+        }
     }
 
     void StudioView::draw_rooms(const Canvas& canvas, const Rect& view, const Surroundings& around)
@@ -226,12 +250,27 @@ namespace ui
                     look_of(around.slots, around.chain.topology(), static_cast<SlotId>(source.id)));
             }
         }
-        draw_studio(canvas, view, stage_, {selection_, hand_.hovered(), hand_.landing()}, looks);
-        draw_studio_tools(canvas.moved({K_FACES_WIDTH, 0.0f}), view.w - K_FACES_WIDTH, stage_,
-                          selection_, around.rooms, inspector_open_);
+        const std::optional<RoomLoad> load = current_room_load();
+        const ImVec2 mouse = ImGui::GetIO().MousePos;
+        const std::optional<RoomSpot> spot =
+            load.has_value() && view.holds(canvas.from_screen(mouse))
+                ? spot_under(stage_, {mouse.x, mouse.y}, *load)
+                : std::nullopt;
+        const std::optional<std::size_t> landing =
+            spot.has_value() ? std::optional<std::size_t>(spot->room) : hand_.landing();
+        draw_studio(canvas, view, stage_, {selection_, hand_.hovered(), landing}, looks);
+        draw_studio_tools(canvas.moved({K_FACES_WIDTH, 0.0f}), view.w - K_FACES_WIDTH,
+                          {stage_, selection_, around.rooms, around.saved, saving_,
+                           inspector_open_});
         draw_faces(canvas);
         // The rooms are the last item, so a button over them takes the pointer first.
         hand_.work(read_pointer(canvas, view), {stage_, selection_, around.rooms, around.chain});
+        if (load.has_value())
+        {
+            take_load(canvas, view, around, spot);
+        }
+        // A cabinet picked in the room is worked on there and does not turn to its responses.
+        followed_ = around.chain.selected();
         text_plate(canvas, {0.5f * view.w, view.h - 17.0f},
                    "Drag to move, Shift: height, Alt: turn. Drag the floor to look round, the "
                    "right button slides, the wheel zooms.",
@@ -261,13 +300,17 @@ namespace ui
         const float height = size.y - K_GEAR_BAR_HEIGHT;
         ImGui::PushID("studio");
         follow(around.chain);
+        if (current_room_load().has_value())
+        {
+            responses_open_ = false;
+        }
         const std::size_t count = rooms.size();
         selection_.room = std::min(selection_.room, count > 0 ? count - 1 : 0);
         if (selection_.only.has_value() && *selection_.only >= count)
         {
             selection_.only.reset();
         }
-        stage_.show(std::move(rooms), selection_.only);
+        stage_.show(std::move(rooms), selection_.only, around.saved.rooms());
         const std::optional<SlotId> cabinet = cabinet_on_show(around.chain);
         if (cabinet.has_value())
         {

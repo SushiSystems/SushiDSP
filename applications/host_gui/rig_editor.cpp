@@ -33,7 +33,6 @@
 #include <array>
 #include <cmath>
 #include <exception>
-#include <fstream>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -106,8 +105,8 @@ namespace
     }
 } // namespace
 
-RigEditor::RigEditor(std::string default_cabinet_path)
-    : default_cabinet_path_(std::move(default_cabinet_path))
+RigEditor::RigEditor(std::string default_cabinet_path, const SushiDSP::host::AudioFiles& files)
+    : default_cabinet_path_(std::move(default_cabinet_path)), files_(files)
 {
 
 }
@@ -315,7 +314,8 @@ void RigEditor::step_gear(SlotId slot, int step)
     do
     {
         next = (next + forward) % items.size();
-    } while (next != *current && items[next].kind != items[*current].kind);
+    } while (next != *current &&
+             (items[next].kind != items[*current].kind || !items[next].is_offered));
     if (next != *current)
     {
         exchange(slot, items[next]);
@@ -628,7 +628,7 @@ RigEditor::SlotId RigEditor::create(const std::string& product, RigTransaction& 
     }
     const SlotId slot = edit.add(product);
     if (gear_kind_of(product) == GearKind::Cabinet &&
-        std::ifstream(default_cabinet_path_, std::ios::binary).good())
+        files_.exists(default_cabinet_path_))
     {
         std::string reason;
         if (!edit.set_cabinet(slot, default_cabinet_path_, reason))

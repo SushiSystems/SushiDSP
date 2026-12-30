@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_settings_panel.cpp
  * @brief Checks what the settings show, wear and remember.
@@ -125,7 +124,7 @@ TEST_F(Small_SettingsPanel, TheNextRunAsksOnceForTheDeviceThatOpened)
 
 TEST_F(Small_SettingsPanel, TheNextRunWearsTheLookOfThisOne)
 {
-    screen_.click("Hinoki");
+    ui::set_theme(ui::ThemeKind::Hinoki);
     panel_.keep(std::nullopt);
     ui::set_theme(ui::ThemeKind::Urushi);
 

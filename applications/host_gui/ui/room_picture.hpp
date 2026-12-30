@@ -29,6 +29,8 @@
 
 #pragma once
 
+#include <SushiDSP/nodes/room/furniture.hpp>
+#include <SushiDSP/nodes/room/room_arrangement.hpp>
 #include <SushiDSP/nodes/room/room_preset.hpp>
 
 #include "ui/canvas.hpp"
@@ -36,6 +38,14 @@
 
 namespace ui
 {
+    /// @brief Draws a room with what stands in it, seen from above its near corner.
+    void draw_room_picture(const Canvas& canvas, const Rect& rect,
+                           const SushiDSP::Room::Arrangement& arrangement);
+
     /// @brief Draws a shipped room as it is built, seen from above its near corner.
     void draw_room_picture(const Canvas& canvas, const Rect& rect, SushiDSP::room::RoomKind kind);
+
+    /// @brief Draws a furnishing or a person alone, seen from the same side as a room.
+    void draw_furniture_picture(const Canvas& canvas, const Rect& rect,
+                                SushiDSP::room::FurnitureId item);
 } // namespace ui

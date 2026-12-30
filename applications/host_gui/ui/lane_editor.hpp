@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file lane_editor.hpp
  * @brief Declares the selection of clips and the edits that work on it.
@@ -51,6 +50,9 @@ namespace ui
             /// @brief Selects clips and nothing else.
             void select(ClipSelection selection);
 
+            /// @brief Selects every clip.
+            void select_all(const Arrangement& arrangement);
+
             /// @brief Adds a clip to the selection, or takes it out when it is in.
             void toggle(std::uint64_t clip);
 
@@ -69,6 +71,9 @@ namespace ui
 
             /// @brief Copies the selected clips.
             void copy(const ArrangementDesk& desk);
+
+            /// @brief Reports whether there are copied clips to put down.
+            bool has_copies() const noexcept;
 
             /// @brief Puts the copied clips on a lane at a frame and selects them.
             /// @pre lane is below the desk's lane count.

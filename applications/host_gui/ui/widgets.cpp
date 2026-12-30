@@ -31,10 +31,10 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
 
 #include "ui/knob_math.hpp"
 #include "ui/level_text.hpp"
+#include "ui/number_entry.hpp"
 #include "ui/theme.hpp"
 
 namespace ui
@@ -84,11 +84,25 @@ namespace ui
             value = std::round(place);
         }
 
+        /// @brief Lets the right button on a control type its value.
+        void type_value(const Press& press, const SushiDSP::ParameterDescriptor& param,
+                        float& value, const NumberForm& form)
+        {
+            const bool has_number = param.kind != SushiDSP::ParamKind::Boolean &&
+                                    param.kind != SushiDSP::ParamKind::Choice;
+            ImGui::PushID(static_cast<int>(ImGui::GetItemID()));
+            if (number_is_asked("type", press.menu && has_number))
+            {
+                ask_value("type", param, value, form);
+            }
+            ImGui::PopID();
+        }
+
         /// @brief Applies a frame of the pointer to a parameter and shows its value on hover.
         /// @param pixels_down How far the pointer went down, counted while the control is held.
         /// @return True when the value changed.
         bool turn(const Press& press, const SushiDSP::ParameterDescriptor& param, float& value,
-                  float pixels_down)
+                  float pixels_down, const NumberForm& form)
         {
             const ImGuiIO& io = ImGui::GetIO();
             const float before = value;
@@ -110,7 +124,8 @@ namespace ui
                         param, apply_drag(value_to_normalized(param, value), travel, io.KeyShift));
                 }
             }
-            value_tip(press, param, value);
+            value_tip(press, param, value, form);
+            type_value(press, param, value, form);
             return value != before;
         }
     } // namespace
@@ -129,11 +144,12 @@ namespace ui
         return press;
     }
 
-    void value_tip(const Press& press, const SushiDSP::ParameterDescriptor& param, float value)
+    void value_tip(const Press& press, const SushiDSP::ParameterDescriptor& param, float value,
+                   const NumberForm& form)
     {
         if (press.hovered || press.held)
         {
-            ImGui::SetTooltip("%s  %s", param.label, value_text(param, value).c_str());
+            ImGui::SetTooltip("%s  %s", param.label, form.write(param, value).c_str());
         }
     }
 
@@ -269,11 +285,11 @@ namespace ui
     }
 
     bool knob(const Canvas& canvas, const char* id, Vec2 centre, float radius, const KnobSkin& skin,
-              const SushiDSP::ParameterDescriptor& param, float& value)
+              const SushiDSP::ParameterDescriptor& param, float& value, const NumberForm& form)
     {
         const float reach = 2.3f * radius;
         const Press press = press_area(canvas, id, rect_around(centre, {reach, reach}));
-        const bool changed = turn(press, param, value, ImGui::GetIO().MouseDelta.y);
+        const bool changed = turn(press, param, value, ImGui::GetIO().MouseDelta.y, form);
         draw_knob(canvas, centre, radius, value_to_normalized(param, value), skin,
                   knob_marks(param));
         if (press.hovered || press.held)
@@ -318,19 +334,21 @@ namespace ui
         // The cap follows the pointer one to one over the fader's own travel.
         const float travel = (rect.h - fader_cap_height(rect)) * canvas.scale();
         const float gain = K_KNOB_DRAG_PIXELS / std::max(1.0f, travel);
-        const bool changed = turn(press, param, value, ImGui::GetIO().MouseDelta.y * gain);
+        const bool changed =
+            turn(press, param, value, ImGui::GetIO().MouseDelta.y * gain, K_VALUE_FORM);
         draw_fader(canvas, rect, value_to_normalized(param, value), cap, ticks);
         return changed;
     }
 
     bool slider(const Canvas& canvas, const char* id, const Rect& rect, bool middle_out,
-                const SushiDSP::ParameterDescriptor& param, float& value)
+                const SushiDSP::ParameterDescriptor& param, float& value, const NumberForm& form)
     {
         const Press press = press_area(canvas, id, rect);
         // The handle stays inside the track, so a track lines up with the texts above it.
         const float travel = rect.w - 2.0f * K_HANDLE_RADIUS;
         const float gain = K_KNOB_DRAG_PIXELS / std::max(1.0f, travel * canvas.scale());
-        const bool changed = turn(press, param, value, -ImGui::GetIO().MouseDelta.x * gain);
+        const bool changed =
+            turn(press, param, value, -ImGui::GetIO().MouseDelta.x * gain, form);
         const Palette& colors = palette();
         const float y = rect.centre().y;
         const float at = rect.x + K_HANDLE_RADIUS + travel * value_to_normalized(param, value);
@@ -384,35 +402,5 @@ namespace ui
         {
             canvas.fill(level, peak >= 1.0f ? colors.meter_hot : colors.meter, 2.0f);
         }
-    }
-
-    std::string value_text(const SushiDSP::ParameterDescriptor& param, float value)
-    {
-        char text[40];
-        const bool plain = param.unit[0] == '\0' && param.min == 0.0f && param.max == 1.0f;
-        if (param.kind == SushiDSP::ParamKind::Boolean)
-        {
-            return value >= 0.5f ? "on" : "off";
-        }
-        if (param.kind == SushiDSP::ParamKind::Choice)
-        {
-            const int step = static_cast<int>(value - param.min + 0.5f);
-            if (param.choice_names != nullptr)
-            {
-                return param.choice_names[step];
-            }
-            std::snprintf(text, sizeof(text), "%d", step + 1);
-        }
-        else if (plain)
-        {
-            std::snprintf(text, sizeof(text), "%.1f", static_cast<double>(value) * 10.0);
-        }
-        else
-        {
-            const char* const form =
-                param.kind == SushiDSP::ParamKind::Decibel ? "%+.1f %s" : "%.1f %s";
-            std::snprintf(text, sizeof(text), form, static_cast<double>(value), param.unit);
-        }
-        return text;
     }
 } // namespace ui

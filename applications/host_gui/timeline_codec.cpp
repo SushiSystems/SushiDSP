@@ -39,6 +39,7 @@
 #include <SushiDSP/foundation/log/log.hpp>
 
 #include "arrangement_edits.hpp"
+#include "file_name.hpp"
 #include "host_gui_log_category.hpp"
 #include "track_palette.hpp"
 
@@ -262,7 +263,7 @@ namespace
         const std::string first_file =
             lane.state.clips.empty() ? std::string() : lane.state.clips.front().path;
         session.set_track_name(lane.index,
-                               lane.name.value_or(SessionTimeline::path_stem(first_file)));
+                               lane.name.value_or(file_stem_of(first_file)));
         session.set_track_color(lane.index,
                                 lane.color.value_or(track_palette_color(lane.index)));
         session.player().set_gain(lane.index, lane.gain);

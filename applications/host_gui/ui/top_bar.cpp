@@ -32,10 +32,10 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdio>
-#include <filesystem>
 
 #include <imgui.h>
 
+#include "file_name.hpp"
 #include "ui/file_browser.hpp"
 #include "ui/theme.hpp"
 #include "ui/widgets.hpp"
@@ -44,12 +44,10 @@ namespace ui
 {
     namespace
     {
-        /// @brief Names the preset a path holds: its file's name without the extension.
-        std::string name_of(const std::string& path)
+        /// @brief Returns the look after the active one; the first follows the last.
+        ThemeKind next_theme()
         {
-            const std::size_t cut = path.find_last_of("/\\");
-            const std::string file = cut == std::string::npos ? path : path.substr(cut + 1);
-            return file.substr(0, file.find_last_of('.'));
+            return static_cast<ThemeKind>((static_cast<std::size_t>(theme()) + 1) % K_THEME_COUNT);
         }
     } // namespace
 
@@ -58,7 +56,7 @@ namespace ui
         std::string refusal;
         if (around.rig->load(path, refusal))
         {
-            around.notice.say("Loaded " + name_of(path), Notice::Tone::Done);
+            around.notice.say("Loaded " + file_stem_of(path), Notice::Tone::Done);
         }
         else
         {
@@ -125,8 +123,7 @@ namespace ui
         if ((entered || pressed) && refusal.empty())
         {
             std::string problem;
-            if (around.library.make_folder(problem) &&
-                around.rig->save(around.library.path_of(name), problem))
+            if (around.rig->save(around.library.path_of(name), problem))
             {
                 around.library.refresh();
                 around.notice.say("Saved " + name, Notice::Tone::Done);
@@ -164,21 +161,9 @@ namespace ui
     {
         const Palette& colors = palette();
         const std::string path = around.rig->path();
-        const std::string current = path.empty() ? "" : name_of(path);
-        const std::vector<std::string>& names = around.library.names();
-        const auto place = std::find(names.begin(), names.end(), current);
+        const std::string current = path.empty() ? "" : file_stem_of(path);
 
-        char number[8] = "--";
-        if (place != names.end())
-        {
-            std::snprintf(number, sizeof(number), "%03d",
-                          static_cast<int>(place - names.begin()) + 1);
-        }
-        canvas.fill({12.0f, 7.0f, 54.0f, 38.0f}, colors.well, 4.0f);
-        canvas.text({39.0f, 26.0f}, number,
-                    {FontFace::Condensed, 18.0f, colors.accent, Align::Centre});
-
-        const Rect name{70.0f, 7.0f, 270.0f, 38.0f};
+        const Rect name{12.0f, 7.0f, 270.0f, 38.0f};
         canvas.fill(name, colors.well, 4.0f);
         const Press press = press_area(canvas, "preset", name);
         tip("Choose a preset");
@@ -191,8 +176,8 @@ namespace ui
             ImGui::OpenPopup("presets");
         }
         const int step =
-            step_buttons(canvas, "step", {344.0f, 7.0f, 32.0f, 38.0f}, "Step through the presets");
-        const Rect save{380.0f, 7.0f, 44.0f, 38.0f};
+            step_buttons(canvas, "step", {286.0f, 7.0f, 32.0f, 38.0f}, "Step through the presets");
+        const Rect save{322.0f, 7.0f, 44.0f, 38.0f};
         if (icon_button(canvas, "save_rig", save, Icon::Save, false,
                         "Save the rig as a preset"))
         {
@@ -230,18 +215,19 @@ namespace ui
 
         const float right = width - 12.0f;
         if (icon_button(canvas, "settings", {right - 44.0f, 7.0f, 44.0f, 38.0f}, Icon::Settings,
-                        around.settings_open, "Audio device and look"))
+                        around.settings_open, "Audio device"))
         {
             around.settings_open = !around.settings_open;
         }
-        if (icon_button(canvas, "tracks", {right - 104.0f, 7.0f, 56.0f, 38.0f}, Icon::Tracks,
-                        around.page == Page::Tracks, "Record and arrange tracks"))
+        const ThemeKind next = next_theme();
+        if (icon_button(canvas, "look", {right - 92.0f, 7.0f, 44.0f, 38.0f}, Icon::Look, false,
+                        std::string("Change the look to ") + palette_of(next).name))
         {
-            around.page = around.page == Page::Tracks ? Page::Gear : Page::Tracks;
+            set_theme(next);
         }
         const TextStyle quiet{FontFace::Regular, 14.0f, colors.dim, Align::Right};
-        canvas.text({right - 118.0f, 26.0f}, around.device, quiet);
-        canvas.disc({right - 130.0f - canvas.text_width(around.device, quiet), 26.0f}, 4.5f,
+        canvas.text({right - 106.0f, 26.0f}, around.device, quiet);
+        canvas.disc({right - 118.0f - canvas.text_width(around.device, quiet), 26.0f}, 4.5f,
                     around.rig != nullptr ? colors.meter : colors.refusal);
         ImGui::PopID();
     }

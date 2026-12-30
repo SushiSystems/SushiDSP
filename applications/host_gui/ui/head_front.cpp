@@ -38,27 +38,17 @@ namespace ui
 {
     namespace
     {
-        /// @brief Holds the band's height, its distance from the front above it, and the plate's
-        /// rim under it.
-        constexpr float K_BAND_HEIGHT = 62.0f, K_BAND_GAP = 6.0f, K_BAND_FOOT = 6.0f;
-
-        /// @brief Holds the box's edge under the plate.
-        constexpr float K_BOX_FOOT = 12.0f;
+        /// @brief Holds the plate's rim under its last control and the box's edge under the plate.
+        constexpr float K_PLATE_FOOT = 6.0f, K_BOX_FOOT = 12.0f;
 
         /// @brief Holds the least room for the cloth with the name, and the least height of a head.
         constexpr float K_LEAST_PLATE_Y = 150.0f, K_LEAST_HEIGHT = 430.0f;
 
-        /// @brief Holds the height of a control's centre on the band and of its caption.
-        constexpr float K_BAND_CENTRE = 23.0f, K_BAND_CAPTION = 51.0f;
-
-        /// @brief Holds the radius of the host's two knobs and their places.
-        constexpr float K_LEVEL_RADIUS = 13.0f, K_TRIM_X = 88.0f, K_OUTPUT_X = 912.0f;
-
         /// @brief Returns the height of a head with a front panel of a height.
         float head_height(float front_height)
         {
-            const float plate = front_height + K_BAND_GAP + K_BAND_HEIGHT + K_BAND_FOOT;
-            return std::max(K_LEAST_HEIGHT, K_LEAST_PLATE_Y + plate + K_BOX_FOOT);
+            return std::max(K_LEAST_HEIGHT,
+                            K_LEAST_PLATE_Y + front_height + K_PLATE_FOOT + K_BOX_FOOT);
         }
     } // namespace
 
@@ -66,15 +56,12 @@ namespace ui
                          float caption_size)
     {
         const float height = head_height(front_height);
-        band_y_ = height - K_BOX_FOOT - K_BAND_FOOT - K_BAND_HEIGHT;
         panel_.descriptor_id = descriptor_id;
         panel_.shape = PanelShape::Head;
         panel_.size = {K_WIDE_FRONT, height};
-        panel_.plate_y = band_y_ - K_BAND_GAP - front_height;
+        panel_.plate_y = height - K_BOX_FOOT - K_PLATE_FOOT - front_height;
         panel_.skin = skin;
         panel_.caption_size = caption_size;
-        panel_.marks.push_back(
-            {MarkKind::Band, {46.0f, band_y_, K_WIDE_FRONT - 92.0f, K_BAND_HEIGHT}, ""});
     }
 
     void HeadFront::place(ControlPlacement control)
@@ -94,14 +81,6 @@ namespace ui
         panel_.power.caption_y = caption_under(panel_.power);
     }
 
-    void HeadFront::place_rear(ControlPlacement control, float x)
-    {
-        control.centre = {x, band_y_ + K_BAND_CENTRE};
-        control.caption_y = band_y_ + K_BAND_CAPTION;
-        panel_.controls.push_back(std::move(control));
-        has_rear_ = true;
-    }
-
     void HeadFront::mark(MarkKind kind, Rect area, const std::string& word)
     {
         area.y += panel_.plate_y;
@@ -113,34 +92,13 @@ namespace ui
         mark(MarkKind::Word, {centre.x, centre.y, 0.0f, 0.0f}, word);
     }
 
-    PanelDescriptor HeadFront::finish() const
-    {
-        PanelDescriptor panel = panel_;
-        const float y = band_y_ + K_BAND_CENTRE, caption_y = band_y_ + K_BAND_CAPTION;
-        panel.controls.push_back(
-            {"input_trim", ControlKind::Knob, {K_TRIM_X, y}, K_LEVEL_RADIUS, "Trim", caption_y});
-        panel.controls.push_back(
-            {"output", ControlKind::Knob, {K_OUTPUT_X, y}, K_LEVEL_RADIUS, "Level", caption_y});
-        if (has_rear_)
-        {
-            panel.marks.push_back({MarkKind::Bar,
-                                   {146.0f, band_y_ + 0.5f * K_BAND_HEIGHT - 9.0f, 52.0f, 18.0f},
-                                   "Rear"});
-        }
-        return panel;
-    }
-
-    const PanelDescriptor& HeadFront::bare() const noexcept
+    const PanelDescriptor& HeadFront::panel() const noexcept
     {
         return panel_;
     }
 
     float HeadFront::caption_under(const ControlPlacement& control) const
     {
-        // A knob's marks reach a third of its radius past it.
-        const bool marked =
-            control.kind == ControlKind::Knob || control.kind == ControlKind::Selector;
-        const float below = marked ? 1.33f * control.size : 0.5f * control_extent(control).y + 3.0f;
-        return control.centre.y + below + 0.62f * panel_.caption_size;
+        return control.centre.y + control_reach(control) + 0.62f * panel_.caption_size;
     }
 } // namespace ui

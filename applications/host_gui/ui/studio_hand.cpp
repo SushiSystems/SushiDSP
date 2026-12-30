@@ -102,6 +102,7 @@ namespace ui
             item.position = drag_across(camera, item, pointer.at, size, held_->offset);
         }
         SushiDSP::Room::Arrangement arrangement = around.stage.rooms()[held_->room];
+        item = kept_inside(arrangement, item);
         place_item(arrangement, item);
         around.rooms.arrange_room(held_->room, arrangement);
 

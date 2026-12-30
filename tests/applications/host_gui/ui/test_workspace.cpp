@@ -42,6 +42,9 @@
 
 namespace
 {
+    /// @brief Points at the button of the top bar that changes the look.
+    constexpr ui::Vec2 K_LOOK_BUTTON{1358.0f, 26.0f};
+
     /// @brief Names folders that do not exist, so that nothing on the disk is read.
     HostFolders no_folders()
     {
@@ -51,6 +54,7 @@ namespace
         folders.hrtf = "no such folder/none.sofa";
         folders.fonts = "no such folder/fonts";
         folders.presets = "no such folder/presets";
+        folders.rooms = "no such folder/rooms";
         folders.imports = "no such folder/imports";
         folders.takes = "no such folder/takes";
         folders.projects = "no such folder/projects";
@@ -144,7 +148,7 @@ TEST_F(Medium_Workspace, TheLookOfTheLastRunIsWornAgain)
 {
     {
         HostRun first(files_);
-        first.screen.click("Hinoki");
+        first.screen.click(K_LOOK_BUTTON);
     }
 
     AudioEngine engine{open_in_memory, make_session};

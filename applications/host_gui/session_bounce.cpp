@@ -87,6 +87,16 @@ SessionBounce::~SessionBounce()
     }
 }
 
+bool SessionBounce::can_write(BounceFormat format) noexcept
+{
+#if defined(SUSHIDSP_HAVE_LAME)
+    static_cast<void>(format);
+    return true;
+#else
+    return format != BounceFormat::Mp3;
+#endif
+}
+
 bool SessionBounce::start(BounceRequest request)
 {
     if (running_.load(std::memory_order_acquire))
@@ -176,6 +186,10 @@ std::string SessionBounce::render(const BounceRequest& request, std::atomic<floa
         const auto tail_limit = static_cast<std::uint64_t>(
             SessionBounce::K_MAX_TAIL_SECONDS * request.info.sample_rate);
 
+        if (!SessionBounce::can_write(request.format))
+        {
+            return "This build has no MP3 encoder.";
+        }
         std::unique_ptr<SushiDSP::AudioFileWriter> wav;
 #if defined(SUSHIDSP_HAVE_LAME)
         std::unique_ptr<SushiDSP::host::Mp3Encoder> mp3;
@@ -185,12 +199,6 @@ std::string SessionBounce::render(const BounceRequest& request, std::atomic<floa
                 request.path, request.info.sample_rate, request.mp3_kilobits_per_second);
         }
         else
-#else
-        // A build without LAME writes no MP3; the request is refused before anything renders.
-        if (request.format == BounceFormat::Mp3)
-        {
-            return "This build has no MP3 encoder.";
-        }
 #endif
         {
             wav = files.writer_opener(request.format == BounceFormat::Wav16

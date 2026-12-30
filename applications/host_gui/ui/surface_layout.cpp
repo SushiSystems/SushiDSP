@@ -33,6 +33,9 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
+
+#include "ui/enum_table.hpp"
 
 namespace ui
 {
@@ -50,36 +53,65 @@ namespace ui
         /// @brief Holds the height a window's middle hangs at, in metres.
         constexpr double K_WINDOW_MIDDLE = 1.55;
 
-        /// @brief Holds the looks, in MaterialId order.
-        constexpr std::array<MaterialLook, SushiDSP::room::K_MATERIAL_COUNT> K_LOOKS = {{
-            {rgba(132, 128, 122), rgba(98, 94, 90), 2.0, 2.0, false},
-            {rgba(178, 172, 158), rgba(146, 140, 126), 0.40, 0.20, true},
-            {rgba(198, 186, 168), rgba(180, 168, 150), 1.20, 0.0, false},
-            {rgba(116, 42, 36), rgba(98, 34, 30), 0.0, 0.0, false},
-            {rgba(134, 170, 190), rgba(214, 206, 190), 0.8, 0.0, false},
-            {rgba(22, 17, 15), rgba(22, 17, 15), 0.0, 0.0, false},
-            {rgba(212, 198, 174), rgba(212, 198, 174), 0.0, 0.0, false},
-            {rgba(196, 208, 204), rgba(156, 170, 168), 0.20, 0.20, false},
-            {rgba(166, 112, 66), rgba(130, 84, 48), 1.20, 0.14, true},
-            {rgba(138, 88, 52), rgba(106, 64, 36), 0.30, 0.0, false},
-            {rgba(148, 184, 204), rgba(226, 218, 202), 0.7, 0.0, false},
-            {rgba(104, 64, 38), rgba(74, 44, 26), 0.42, 0.0, false},
-            {rgba(94, 88, 96), rgba(94, 88, 96), 0.0, 0.0, false},
-            {rgba(104, 28, 36), rgba(74, 18, 26), 0.22, 0.0, false},
-            {rgba(206, 194, 174), rgba(176, 164, 146), 0.24, 0.0, false},
-        }};
-
-        /// @brief Reports whether a material is a window's.
-        bool is_window(MaterialId material) noexcept
+        /// @brief Names how a patch stands on a wall.
+        enum class PatchStand : std::uint8_t
         {
-            return material == MaterialId::GlassWindow ||
-                   material == MaterialId::WindowDoubleGlazed;
-        }
+            Cover, /**< It covers the wall from the floor up. */
+            Window, /**< It hangs at eye height. */
+            Door   /**< It stands on the floor at a door's height. */
+        };
 
-        /// @brief Reports whether a material is a door's.
-        bool is_door(MaterialId material) noexcept
+        /// @brief Holds how one material is drawn.
+        struct MaterialRow
         {
-            return material == MaterialId::WoodenDoor || material == MaterialId::OpenDoorway;
+                MaterialId material; ///< Names the material.
+                PatchStand stand;    ///< Holds how a patch of it stands on a wall.
+                MaterialLook look;   ///< Holds its colors and its joints.
+        };
+
+        /// @brief Lists the materials in MaterialId order.
+        constexpr MaterialRow K_MATERIALS[] = {
+            {MaterialId::ConcreteUnpainted, PatchStand::Cover,
+             {rgba(132, 128, 122), rgba(98, 94, 90), 2.0, 2.0, false}},
+            {MaterialId::ConcreteBlockPainted, PatchStand::Cover,
+             {rgba(178, 172, 158), rgba(146, 140, 126), 0.40, 0.20, true}},
+            {MaterialId::GypsumBoardOnStuds, PatchStand::Cover,
+             {rgba(198, 186, 168), rgba(180, 168, 150), 1.20, 0.0, false}},
+            {MaterialId::HeavyCarpetOnConcrete, PatchStand::Cover,
+             {rgba(116, 42, 36), rgba(98, 34, 30), 0.0, 0.0, false}},
+            {MaterialId::GlassWindow, PatchStand::Window,
+             {rgba(134, 170, 190), rgba(214, 206, 190), 0.8, 0.0, false}},
+            {MaterialId::OpenDoorway, PatchStand::Door,
+             {rgba(22, 17, 15), rgba(22, 17, 15), 0.0, 0.0, false}},
+            {MaterialId::PlasterOnMasonryPainted, PatchStand::Cover,
+             {rgba(212, 198, 174), rgba(212, 198, 174), 0.0, 0.0, false}},
+            {MaterialId::CeramicTile, PatchStand::Cover,
+             {rgba(196, 208, 204), rgba(156, 170, 168), 0.20, 0.20, false}},
+            {MaterialId::ParquetOnConcrete, PatchStand::Cover,
+             {rgba(166, 112, 66), rgba(130, 84, 48), 1.20, 0.14, true}},
+            {MaterialId::WoodPanel, PatchStand::Cover,
+             {rgba(138, 88, 52), rgba(106, 64, 36), 0.30, 0.0, false}},
+            {MaterialId::WindowDoubleGlazed, PatchStand::Window,
+             {rgba(148, 184, 204), rgba(226, 218, 202), 0.7, 0.0, false}},
+            {MaterialId::WoodenDoor, PatchStand::Door,
+             {rgba(104, 64, 38), rgba(74, 44, 26), 0.42, 0.0, false}},
+            {MaterialId::ThinCarpetOnConcrete, PatchStand::Cover,
+             {rgba(94, 88, 96), rgba(94, 88, 96), 0.0, 0.0, false}},
+            {MaterialId::CurtainHeavyVelour, PatchStand::Cover,
+             {rgba(104, 28, 36), rgba(74, 18, 26), 0.22, 0.0, false}},
+            {MaterialId::CurtainLight, PatchStand::Cover,
+             {rgba(206, 194, 174), rgba(176, 164, 146), 0.24, 0.0, false}},
+        };
+
+        static_assert(is_in_enum_order(K_MATERIALS, &MaterialRow::material) &&
+                          std::size(K_MATERIALS) == SushiDSP::room::K_MATERIAL_COUNT,
+                      "every material has one row, in the enum's order");
+
+        /// @brief Returns the row of a material; the first one for a number out of range.
+        const MaterialRow& row_of(MaterialId material) noexcept
+        {
+            const std::size_t index = static_cast<std::size_t>(material);
+            return K_MATERIALS[index < std::size(K_MATERIALS) ? index : 0u];
         }
 
         /// @brief Shapes one patch for its face, its left edge still at 0.
@@ -88,13 +120,14 @@ namespace ui
         {
             SurfacePatch shape;
             shape.material = patch.material;
+            const PatchStand stand = row_of(patch.material).stand;
             if (level)
             {
                 shape.width = std::sqrt(patch.area_m2 * frame.width / frame.height);
                 shape.height = patch.area_m2 / shape.width;
                 shape.bottom = 0.5 * (frame.height - std::min(shape.height, frame.height));
             }
-            else if (is_window(patch.material))
+            else if (stand == PatchStand::Window)
             {
                 shape.height = std::min(std::sqrt(patch.area_m2 / 1.4), 0.7 * frame.height);
                 shape.width = patch.area_m2 / shape.height;
@@ -103,7 +136,7 @@ namespace ui
             }
             else
             {
-                const double least = is_door(patch.material) ? K_DOOR_HEIGHT : 0.88 * frame.height;
+                const double least = stand == PatchStand::Door ? K_DOOR_HEIGHT : 0.88 * frame.height;
                 shape.height = std::min(std::max(least, patch.area_m2 / (0.96 * frame.width)),
                                         0.98 * frame.height);
                 shape.width = patch.area_m2 / shape.height;
@@ -174,8 +207,7 @@ namespace ui
 
     const MaterialLook& material_look(MaterialId material) noexcept
     {
-        const std::size_t index = static_cast<std::size_t>(material);
-        return K_LOOKS[index < K_LOOKS.size() ? index : 0u];
+        return row_of(material).look;
     }
 
     std::vector<std::pair<Vec2, Vec2>> joints_of(const MaterialLook& look, double width,

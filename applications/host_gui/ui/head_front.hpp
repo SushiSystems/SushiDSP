@@ -36,14 +36,12 @@
 
 namespace ui
 {
-    /// @brief Builds a head from the places its controls have on the amplifier. The plate holds the
-    /// amplifier's front panel; a band under it holds the controls of its rear panel between the
-    /// host's input trim and output level, which stand in the same place on every head.
+    /// @brief Builds the front of a head from the places its controls have on the amplifier.
     class HeadFront
     {
         public:
             /// @brief Starts a head.
-            /// @param front_height The height of the front panel's part of the plate.
+            /// @param front_height The height of the control plate.
             /// @param caption_size The height of the captions.
             HeadFront(const char* descriptor_id, const PanelSkin& skin, float front_height,
                       float caption_size);
@@ -56,34 +54,19 @@ namespace ui
             /// @brief Places the power switch.
             void place_power(ControlKind kind, Vec2 centre, float size);
 
-            /// @brief Places a control of the amplifier's rear panel on the band.
-            /// @param x Its centre, between 230 and 860, the part the trim and the output leave.
-            void place_rear(ControlPlacement control, float x);
-
             /// @brief Marks a group of controls; the area is measured as a control's centre.
             void mark(MarkKind kind, Rect area, const std::string& word);
 
             /// @brief Writes a word on the plate.
             void write(Vec2 centre, const std::string& word);
 
-            /// @brief Returns the finished panel, with the trim and the output on the band.
-            PanelDescriptor finish() const;
-
-            /// @brief Returns the panel as it stands, for an amplifier without a trim and an
-            /// output.
-            const PanelDescriptor& bare() const noexcept;
+            /// @brief Returns the panel as it stands.
+            const PanelDescriptor& panel() const noexcept;
 
         private:
             /// @brief Returns a control's caption height under the control.
             float caption_under(const ControlPlacement& control) const;
 
-            /// @brief Holds the panel so far.
             PanelDescriptor panel_;
-
-            /// @brief Holds the band's upper edge.
-            float band_y_;
-
-            /// @brief Holds whether the band has a control of the rear panel.
-            bool has_rear_ = false;
     };
 } // namespace ui

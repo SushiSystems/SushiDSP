@@ -59,8 +59,8 @@ namespace ui
     /// @brief Builds the listener, whose ears are at the pose's height.
     SceneObject listener_object(const SushiDSP::Room::Pose& pose);
 
-    /// @brief Builds a microphone on its stand, the capsule at the pose.
-    SceneObject microphone_object(const SushiDSP::Room::Pose& pose);
+    /// @brief Builds a microphone on its stand with the body of its kind, the capsule at the pose.
+    SceneObject microphone_object(const SushiDSP::Room::MicrophonePlacement& microphone);
 
     /// @brief Builds a cabinet with its cloth and cones, and the amplifier that feeds it on top.
     /// @param dress The amplifier's colors.

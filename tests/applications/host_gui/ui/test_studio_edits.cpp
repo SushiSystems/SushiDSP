@@ -27,11 +27,15 @@
  * @author Mustafa Garip & Sushi Systems
  */
 
+#include <cmath>
 #include <optional>
 
 #include <gtest/gtest.h>
 
+#include <SushiDSP/nodes/room/room_preset.hpp>
+
 #include "applications/host_gui/ui/edited_rig.hpp"
+#include "ui/scene_solids.hpp"
 #include "ui/studio_edits.hpp"
 
 namespace
@@ -71,7 +75,7 @@ TEST_F(Small_StudioEdits, AnotherRoomKeepsTheCabinetsAndTheMicrophones)
     const std::size_t cabinets = editor_.room(0).sources().size();
     const std::size_t microphones = editor_.room(0).microphones().size();
 
-    ui::move_into(editor_, selection_, RoomKind::Garage);
+    ui::move_into(editor_, selection_, SushiDSP::room::room_preset(RoomKind::Garage).scene());
 
     EXPECT_EQ(ui::selected_room_kind(editor_, selection_), RoomKind::Garage);
     EXPECT_EQ(editor_.room(0).sources().size(), cabinets);
@@ -86,6 +90,24 @@ TEST_F(Small_StudioEdits, NewFurnitureStandsInTheMiddleOfTheRoomAndIsSelected)
     EXPECT_EQ(selection_.item->kind, ui::SceneItemKind::Furnishing);
     const SushiDSP::room::RoomScene shell = editor_.room(0).shell();
     EXPECT_DOUBLE_EQ(shell.furnishings[selection_.item->id].x_m, 0.5 * shell.dimensions.x);
+}
+
+TEST_F(Small_StudioEdits, AMicrophonePutOnACabinetStandsBeforeItsBaffleAndFacesIt)
+{
+    const SushiDSP::Room::Arrangement before = editor_.room(0);
+    const SushiDSP::Room::SourcePlacement& cabinet = before.sources().at(0);
+    const ui::Point3 on_it{cabinet.pose.position.x, cabinet.pose.position.y,
+                           cabinet.pose.position.z};
+
+    ui::put_microphone(editor_, selection_, MicrophoneKind::Dm421, on_it);
+
+    ASSERT_TRUE(selection_.item.has_value());
+    const SushiDSP::Room::Arrangement after = editor_.room(0);
+    const SushiDSP::Room::Pose pose = after.find_microphone(selection_.item->id)->pose;
+    const std::optional<ui::MicrophoneAim> aim = ui::nearest_cone(after, pose.position);
+    ASSERT_TRUE(aim.has_value());
+    EXPECT_GT(aim->in_front_m, 0.0);
+    EXPECT_NEAR(std::cos(pose.yaw_rad - cabinet.pose.yaw_rad), -1.0, 1.0e-6);
 }
 
 TEST_F(Small_StudioEdits, AChangedShellIsNoShippedRoom)

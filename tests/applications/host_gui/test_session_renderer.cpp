@@ -324,42 +324,28 @@ TEST_F(Small_SessionRendererMix, TheLiveInputReachesTheSelectedTrackWhileTheTran
     expect_sample(out[1][K_PROBE], 0.25);
 }
 
-TEST_F(Small_SessionRendererMix, ATrackThatIsOffLeavesTheOthersAsTheyWere)
-{
-    roll_two_lanes();
-    TrackStrip first = session_.strip(0);
-    first.switched_off = true;
-    session_.set_strip(0, first);
-
-    const std::array<std::vector<float>, 2> out = render_block(nullptr);
-
-    expect_sample(out[0][K_PROBE], 0.125);
-    expect_sample(out[1][K_PROBE], 0.0);
-}
-
-TEST_F(Small_SessionRendererMix, ATrackThatIsOffDoesNotRunItsRig)
+TEST_F(Small_SessionRendererMix, ATrackWhoseRigIsOffPlaysWithoutIt)
 {
     roll_a_halving_rig();
     render_blocks(2);
     TrackStrip strip = session_.strip(0);
-    strip.switched_off = true;
+    strip.rig_bypassed = true;
     session_.set_strip(0, strip);
-    session_.take_track_peak(0);
 
-    render_blocks(4);
+    const std::array<std::vector<float>, 2> out = render_blocks(40);
 
-    EXPECT_EQ(session_.take_track_peak(0), 0.0f);
+    expect_sample(out[0][K_PROBE], 0.5);
 }
 
-TEST_F(Small_SessionRendererMix, ATrackSwitchedOnAgainPlaysThroughItsRig)
+TEST_F(Small_SessionRendererMix, ARigSwitchedOnAgainIsPlayedThrough)
 {
     roll_a_halving_rig();
     TrackStrip strip = session_.strip(0);
-    strip.switched_off = true;
+    strip.rig_bypassed = true;
     session_.set_strip(0, strip);
     render_blocks(2);
 
-    strip.switched_off = false;
+    strip.rig_bypassed = false;
     session_.set_strip(0, strip);
     const std::array<std::vector<float>, 2> out = render_blocks(40);
 

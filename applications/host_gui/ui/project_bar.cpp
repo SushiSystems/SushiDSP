@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file project_bar.cpp
  * @brief Implements the bar over the lanes with the project and the edits.
@@ -36,6 +35,7 @@
 
 #include "file_name.hpp"
 #include "ui/theme.hpp"
+#include "ui/tracks_menus.hpp"
 #include "ui/widgets.hpp"
 
 namespace ui
@@ -46,169 +46,135 @@ namespace ui
         constexpr float K_TOP = 7.0f;
         constexpr float K_TALL = 30.0f;
 
-        /// @brief Holds a button's color while it is on.
-        std::optional<Color> lit(bool is_on)
-        {
-            return is_on ? std::optional<Color>(palette().accent) : std::nullopt;
-        }
+        /// @brief Holds the width of the buttons at the bar's right end.
+        constexpr float K_TOOLS = 392.0f;
 
-        /// @brief Draws the menu of the project's files.
-        std::optional<Command> draw_menu(const Canvas& canvas)
+        /// @brief Draws the menus. While one is open the pointer opens another by going over it.
+        /// @param x Receives the right end of the last title.
+        std::optional<Command> draw_menus(const Canvas& canvas, const TracksDesks& desks,
+                                          const TracksState& state, float& x)
         {
             std::optional<Command> asked;
-            const Rect button{12.0f, K_TOP, 76.0f, K_TALL};
-            if (text_button(canvas, "project", button, "Project", std::nullopt,
-                            "New, open, save, import"))
+            const Vec2 pointer = canvas.from_screen(ImGui::GetIO().MousePos);
+            bool has_open = false;
+            for (const TracksMenu menu : K_BAR_MENUS)
             {
-                ImGui::OpenPopup("project_menu");
+                has_open = has_open || ImGui::IsPopupOpen(title_of(menu));
             }
-            place_popup(canvas, button, PopupSide::Under);
-            if (!ImGui::BeginPopup("project_menu"))
+            for (const TracksMenu menu : K_BAR_MENUS)
             {
-                return asked;
-            }
-            const auto item = [&asked](const char* label, const char* key, Command command)
-            {
-                if (ImGui::MenuItem(label, key))
+                const char* const title = title_of(menu);
+                const Rect button{x, K_TOP, title_width_of(menu), K_TALL};
+                x += button.w + 2.0f;
+                const bool is_open = ImGui::IsPopupOpen(title);
+                ImGui::PushID("title");
+                const bool is_clicked =
+                    text_button(canvas, title, button, title,
+                                is_open ? std::optional<Color>(palette().accent) : std::nullopt,
+                                "");
+                ImGui::PopID();
+                if (is_clicked || (has_open && !is_open && button.holds(pointer)))
                 {
-                    asked = command;
+                    ImGui::OpenPopup(title);
                 }
-            };
-            item("New", nullptr, Command::NewProject);
-            item("Open...", nullptr, Command::Open);
-            item("Save", "Ctrl+S", Command::Save);
-            item("Save as...", nullptr, Command::SaveAs);
-            ImGui::Separator();
-            item("Put an audio file on the track...", nullptr, Command::Import);
-            item("Export the mix...", nullptr, Command::Export);
-            ImGui::EndPopup();
+                place_popup(canvas, button, PopupSide::Under);
+                if (ImGui::BeginPopup(title))
+                {
+                    const std::optional<Command> chosen = draw_menu_items(menu, desks, state);
+                    asked = chosen.has_value() ? chosen : asked;
+                    ImGui::EndPopup();
+                }
+            }
             return asked;
         }
 
-        /// @brief Draws undo and redo, and what is done to the selected clips.
-        std::optional<Command> draw_edits(const Canvas& canvas, float x,
-                                          const ArrangementDesk& clips, bool has_selection)
+        /// @brief Holds one button at the bar's right end.
+        struct Tool
+        {
+                Command command;   ///< Holds what it asks for.
+                const char* label; ///< Holds its word; "" for an icon.
+                float width;       ///< Holds its width.
+                float gap;         ///< Holds the space before it.
+                const char* help;  ///< Holds the line shown on hover, without the key.
+                Icon icon = Icon::Undo; ///< Holds its icon, for one without a word.
+        };
+
+        /// @brief Lists the buttons from the left.
+        constexpr Tool K_TOOL_LIST[] = {
+            {Command::Undo, "", 34.0f, 0.0f, "Undo", Icon::Undo},
+            {Command::Redo, "", 34.0f, 4.0f, "Do it again", Icon::Redo},
+            {Command::Split, "Split", 48.0f, 14.0f,
+             "Cut the selected clips at the playhead, or every clip there"},
+            {Command::Snap, "Snap", 50.0f, 14.0f,
+             "Lay clips against the grid. Alt lets one go free while it is dragged"},
+            {Command::Follow, "Follow", 58.0f, 4.0f, "Keep the playhead in view"},
+            {Command::ZoomOut, "-", 30.0f, 14.0f, "Show more of the song (Ctrl+wheel)"},
+            {Command::ZoomIn, "+", 30.0f, 4.0f, "Show it larger (Ctrl+wheel)"},
+            {Command::ShowAll, "All", 38.0f, 4.0f, "Show the whole song"}};
+
+        /// @brief Draws the buttons of what is used most.
+        std::optional<Command> draw_tools(const Canvas& canvas, float x, const TracksDesks& desks,
+                                          const TracksState& state)
         {
             std::optional<Command> asked;
-            const Canvas dimmed = canvas.faded(0.4f);
-            if (icon_button(clips.can_undo() ? canvas : dimmed, "undo", {x, K_TOP, 34.0f, K_TALL},
-                            Icon::Undo, false, "Undo (Ctrl+Z)"))
+            for (const Tool& tool : K_TOOL_LIST)
             {
-                asked = Command::Undo;
-            }
-            if (icon_button(clips.can_redo() ? canvas : dimmed, "redo",
-                            {x + 38.0f, K_TOP, 34.0f, K_TALL}, Icon::Redo, false,
-                            "Do it again (Ctrl+Y)"))
-            {
-                asked = Command::Redo;
-            }
-            if (text_button(canvas, "split", {x + 84.0f, K_TOP, 48.0f, K_TALL}, "Split",
-                            std::nullopt,
-                            "Cut the selected clips at the playhead, or every clip there (S)"))
-            {
-                asked = Command::Split;
-            }
-            const Canvas& selected = has_selection ? canvas : dimmed;
-            if (text_button(selected, "duplicate", {x + 136.0f, K_TOP, 78.0f, K_TALL}, "Duplicate",
-                            std::nullopt, "Repeat the selected clips after them (Ctrl+D)"))
-            {
-                asked = Command::Duplicate;
-            }
-            if (text_button(selected, "remove", {x + 218.0f, K_TOP, 58.0f, K_TALL}, "Delete",
-                            std::nullopt, "Take the selected clips off their lanes (Delete)"))
-            {
-                asked = Command::Remove;
+                x += tool.gap;
+                const Rect button{x, K_TOP, tool.width, K_TALL};
+                x += tool.width;
+                const CommandState now = state_of(tool.command, desks, state);
+                const Canvas face = now.is_available ? canvas : canvas.faded(0.4f);
+                const std::optional<Color> lit =
+                    now.is_on ? std::optional<Color>(palette().accent) : std::nullopt;
+                const char* const id = name_of(tool.command);
+                const std::string help = with_key(tool.help, tool.command);
+                const bool is_clicked =
+                    tool.label[0] == '\0'
+                        ? icon_button(face, id, button, tool.icon, now.is_on, help)
+                        : text_button(face, id, button, tool.label, lit, help);
+                if (is_clicked && now.is_available)
+                {
+                    asked = tool.command;
+                }
             }
             return asked;
         }
 
-        /// @brief Draws the switches of the grid and of the view.
-        void draw_switches(const Canvas& canvas, float x, TimelineLook& look)
+        /// @brief Draws how far the running export is.
+        void draw_progress(const Canvas& canvas, const Rect& rect, float progress)
         {
-            if (text_button(canvas, "snap", {x, K_TOP, 50.0f, K_TALL}, "Snap",
-                            lit(look.is_snapping),
-                            "Lay clips against the grid. Alt lets one go free while it is dragged"))
-            {
-                look.is_snapping = !look.is_snapping;
-            }
-            const bool is_triplet = look.feel == GridFeel::Triplet;
-            if (text_button(canvas, "triplets", {x + 54.0f, K_TOP, 68.0f, K_TALL}, "Triplets",
-                            lit(is_triplet), "Divide the beats of the grid in three"))
-            {
-                look.feel = is_triplet ? GridFeel::Straight : GridFeel::Triplet;
-            }
-            if (text_button(canvas, "follow", {x + 126.0f, K_TOP, 58.0f, K_TALL}, "Follow",
-                            lit(look.is_following), "Keep the playhead in view"))
-            {
-                look.is_following = !look.is_following;
-            }
-        }
-
-        /// @brief Draws the zoom.
-        std::optional<Command> draw_zoom(const Canvas& canvas, float x)
-        {
-            std::optional<Command> asked;
-            if (text_button(canvas, "zoom_out", {x, K_TOP, 30.0f, K_TALL}, "-", std::nullopt,
-                            "Show more of the song (Ctrl+wheel)"))
-            {
-                asked = Command::ZoomOut;
-            }
-            if (text_button(canvas, "zoom_in", {x + 34.0f, K_TOP, 30.0f, K_TALL}, "+", std::nullopt,
-                            "Show it larger (Ctrl+wheel)"))
-            {
-                asked = Command::ZoomIn;
-            }
-            if (text_button(canvas, "show_all", {x + 68.0f, K_TOP, 38.0f, K_TALL}, "All",
-                            std::nullopt, "Show the whole song"))
-            {
-                asked = Command::ShowAll;
-            }
-            return asked;
+            const Palette& colors = palette();
+            canvas.fill(rect, colors.well, 4.0f);
+            canvas.fill({rect.x, rect.y, rect.w * progress, rect.h},
+                        with_opacity(colors.accent, 0.5f), 4.0f);
+            canvas.text(rect.centre(), "Exporting",
+                        {FontFace::Condensed, 15.0f, colors.ink, Align::Centre});
         }
     } // namespace
 
     std::optional<Command> draw_project_bar(const Canvas& canvas, float width,
-                                            const ProjectDesk& project,
-                                            const ArrangementDesk& clips, TracksState& state)
+                                            const TracksDesks& desks, const TracksState& state)
     {
         const Palette& colors = palette();
         canvas.fill({0.0f, 0.0f, width, K_PROJECT_BAR_HEIGHT}, colors.bar);
         canvas.fill({0.0f, K_PROJECT_BAR_HEIGHT - 1.0f, width, 1.0f}, colors.edge);
         ImGui::PushID("project_bar");
-        std::optional<Command> asked = draw_menu(canvas);
-        const auto take = [&asked](std::optional<Command> command)
-        {
-            asked = command.has_value() ? command : asked;
-        };
-        const std::string name = file_stem_of(project.path());
-        canvas.text_within({98.0f, 0.5f * K_PROJECT_BAR_HEIGHT}, 168.0f,
+        float x = 8.0f;
+        std::optional<Command> asked = draw_menus(canvas, desks, state, x);
+        const float tools = width - K_TOOLS;
+        const bool is_exporting = desks.project.exporting();
+        const std::string name = file_stem_of(desks.project.path());
+        canvas.text_within({x + 16.0f, 0.5f * K_PROJECT_BAR_HEIGHT},
+                           tools - x - (is_exporting ? 170.0f : 32.0f),
                            name.empty() ? "Not saved yet" : name,
                            {FontFace::Condensed, 18.0f, name.empty() ? colors.dim : colors.ink});
-        take(draw_edits(canvas, 280.0f, clips, !state.editor.selection().empty()));
-        draw_switches(canvas, 580.0f, state.look);
-        take(draw_zoom(canvas, 788.0f));
-
-        const Rect exporting{width - 218.0f, K_TOP, 120.0f, K_TALL};
-        if (project.exporting())
+        if (is_exporting)
         {
-            canvas.fill(exporting, colors.well, 4.0f);
-            canvas.fill({exporting.x, exporting.y, exporting.w * project.export_progress(),
-                         exporting.h},
-                        with_opacity(colors.accent, 0.5f), 4.0f);
-            canvas.text(exporting.centre(), "Exporting",
-                        {FontFace::Condensed, 15.0f, colors.ink, Align::Centre});
+            draw_progress(canvas, {tools - 140.0f, K_TOP, 120.0f, K_TALL},
+                          desks.project.export_progress());
         }
-        else if (text_button(canvas, "export", exporting, "Export", std::nullopt,
-                             "Write the mix of every track into a file"))
-        {
-            take(Command::Export);
-        }
-        if (text_button(canvas, "master", {width - 92.0f, K_TOP, 80.0f, K_TALL}, "Master",
-                        lit(state.has_master), "Show the master strip"))
-        {
-            state.has_master = !state.has_master;
-        }
+        const std::optional<Command> pressed = draw_tools(canvas, tools, desks, state);
         ImGui::PopID();
-        return asked;
+        return pressed.has_value() ? pressed : asked;
     }
 } // namespace ui

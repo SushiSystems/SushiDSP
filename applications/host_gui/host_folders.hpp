@@ -40,6 +40,7 @@ struct HostFolders
         std::string fonts;     ///< Holds the folder of the GUI's fonts.
         std::string presets;   ///< Holds the folder of the rig presets.
         std::string addons;    ///< Holds the folder of the gear people made.
+        std::string rooms;     ///< Holds the folder of the rooms people saved.
         std::string imports;   ///< Holds the folder compressed audio is decoded to.
         std::string takes;     ///< Holds the folder takes are recorded into at first.
         std::string projects;  ///< Holds the folder the lists of projects start in.

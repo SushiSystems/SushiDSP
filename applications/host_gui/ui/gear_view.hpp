@@ -33,6 +33,7 @@
 #include "slot_settings.hpp"
 #include "ui/canvas.hpp"
 #include "ui/gear_fronts.hpp"
+#include "ui/panel_library.hpp"
 
 namespace ui
 {
@@ -42,7 +43,8 @@ namespace ui
     /// @brief Draws the selected gear large enough to work: an amplifier or a rack unit alone, a
     /// pedal beside the other pedals of its stage.
     /// @param size The view's size, the bar included.
+    /// @param side The side an amplifier shows; the button beside one with a rear turns it.
     /// @pre The selected slot, when there is one, holds no cabinet; the studio shows those.
     void draw_gear_view(const Canvas& canvas, Vec2 size, SlotSettings& slots, ChainEdits& chain,
-                        const FrontOf& front_of);
+                        const FrontOf& front_of, GearSide& side);
 } // namespace ui

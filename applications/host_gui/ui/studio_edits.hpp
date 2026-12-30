@@ -36,20 +36,32 @@
 #include <SushiDSP/nodes/room/room_preset.hpp>
 
 #include "room_edits.hpp"
+#include "ui/scene_camera.hpp"
 #include "ui/studio_selection.hpp"
 
 namespace ui
 {
-    /// @brief Moves everything in the selected room into a shipped room. Its furniture is the
-    /// shipped room's, so a selected furnishing is let go.
-    void move_into(RoomEdits& rooms, StudioSelection& selection, SushiDSP::room::RoomKind kind);
+    /// @brief Moves everything in the selected room into another one. The furniture is the other
+    /// room's, so a selected furnishing is let go.
+    void move_into(RoomEdits& rooms, StudioSelection& selection,
+                   const SushiDSP::room::RoomScene& scene);
 
     /// @brief Puts a furnishing in the middle of the selected room and selects it.
     void add_furniture(RoomEdits& rooms, StudioSelection& selection,
                        SushiDSP::room::FurnitureId item);
 
+    /// @brief Puts a furnishing at a point of the selected room's floor and selects it; it is kept
+    /// inside the walls.
+    void put_furniture(RoomEdits& rooms, StudioSelection& selection,
+                       SushiDSP::room::FurnitureId item, const Point3& at);
+
     /// @brief Adds a microphone to the selected room and selects it.
     void add_microphone(RoomEdits& rooms, StudioSelection& selection);
+
+    /// @brief Puts a microphone at a point of the selected room and selects it. It faces the
+    /// nearest cone and stands in front of a cabinet it was put on or in.
+    void put_microphone(RoomEdits& rooms, StudioSelection& selection,
+                        SushiDSP::room::MicrophoneKind kind, const Point3& at);
 
     /// @brief Gives the selected microphone another capsule; does nothing without one.
     void choose_microphone(RoomEdits& rooms, const StudioSelection& selection,

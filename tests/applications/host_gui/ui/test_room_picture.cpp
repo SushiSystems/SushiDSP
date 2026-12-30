@@ -66,5 +66,26 @@ TEST_P(Small_RoomPicture, ARoomIsDrawnInItsFrameAlone)
     EXPECT_EQ(clip.w, 130.0f);
 }
 
+TEST(Small_FurniturePicture, EveryFurnishingIsDrawn)
+{
+    int before = 0;
+    int after = 0;
+    std::size_t item = 0;
+    TestSupport::InMemoryScreen screen(
+        [&](const ui::Canvas& canvas)
+        {
+            before = canvas.draw()->IdxBuffer.Size;
+            ui::draw_furniture_picture(canvas, {100.0f, 50.0f, 130.0f, 80.0f},
+                                       static_cast<SushiDSP::room::FurnitureId>(item));
+            after = canvas.draw()->IdxBuffer.Size;
+        });
+
+    for (; item < SushiDSP::room::K_FURNITURE_COUNT; ++item)
+    {
+        screen.show();
+        EXPECT_GT(after, before) << item;
+    }
+}
+
 INSTANTIATE_TEST_SUITE_P(All, Small_RoomPicture,
                          ::testing::Range<std::size_t>(0, SushiDSP::room::K_ROOM_KIND_COUNT));

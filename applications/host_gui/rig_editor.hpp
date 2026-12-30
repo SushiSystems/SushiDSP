@@ -39,6 +39,7 @@
 #include <SushiDSP/nodes/room/cabinet_geometry.hpp>
 
 #include "chain_edits.hpp"
+#include "audio_files.hpp"
 #include "gear_catalogue.hpp"
 #include "mixer_desk.hpp"
 #include "rig_controller.hpp"
@@ -57,7 +58,10 @@ class RigEditor final : public ChainEdits, public RoomEdits, public MixerDesk
         /// @brief Binds the editor to the impulse response a new cabinet starts with.
         /// @param default_cabinet_path The file; a cabinet passes the raw sound when it cannot be
         /// read.
-        explicit RigEditor(std::string default_cabinet_path);
+        /// @param files Tells whether that file is there; it outlives the editor.
+        explicit RigEditor(
+            std::string default_cabinet_path,
+            const SushiDSP::host::AudioFiles& files = SushiDSP::host::disk_audio_files());
 
         /// @brief Takes a rig over: its recorded shape, or its slots as one path when it has none.
         /// @param rig The rig every later edit goes to; it outlives them.
@@ -125,6 +129,7 @@ class RigEditor final : public ChainEdits, public RoomEdits, public MixerDesk
         std::optional<SlotId> room_of(SlotId cabinet) const;
 
         std::string default_cabinet_path_;
+        const SushiDSP::host::AudioFiles& files_;
         RigController* rig_ = nullptr;
         RigTopology topology_;
         TopologyApplier applier_;

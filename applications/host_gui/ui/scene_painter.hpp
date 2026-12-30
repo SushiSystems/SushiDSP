@@ -72,13 +72,13 @@ namespace ui
             void line(const Point3& from, const Point3& to, Color color, float pixels = 1.0f);
 
             /// @brief Draws a rod, thinner the farther it is.
-            void rod(const RodPiece& piece);
+            void draw(const RodPiece& piece);
 
             /// @brief Draws the faces of a box the camera sees.
-            void box(const BoxPiece& piece);
+            void draw(const BoxPiece& piece);
 
             /// @brief Draws a flat shape when the camera is on the side it faces.
-            void decal(const DecalPiece& piece);
+            void draw(const DecalPiece& piece);
 
             /// @brief Draws a box's edges.
             void frame(const SceneBox& box, Color color, float pixels);

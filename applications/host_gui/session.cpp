@@ -35,7 +35,7 @@
 
 std::array<float, 2> strip_gains(const TrackStrip& strip, bool any_soloed) noexcept
 {
-    const bool audible = !strip.switched_off && (any_soloed ? strip.soloed : !strip.muted);
+    const bool audible = any_soloed ? strip.soloed : !strip.muted;
     if (!audible)
     {
         return {0.0f, 0.0f};
@@ -48,7 +48,7 @@ std::array<float, 2> strip_gains(const TrackStrip& strip, bool any_soloed) noexc
 
 Session::Session(const SushiDSP::PrepareInfo& info, const SushiDSP::NodeCatalogue& catalogue,
                  SushiDSP::host::AudioFiles& files, const MakeTakeReader& make_reader)
-    : info_(info), catalogue_(catalogue),
+    : info_(info), catalogue_(catalogue), files_(files),
       timeline_(std::make_unique<SessionTimeline>(info, files, make_reader)), master_(info)
 {
     // The timeline opens with every lane it can carry; a session opens with one track.
@@ -158,7 +158,7 @@ void Session::set_strip(std::size_t index, const TrackStrip& strip)
 {
     if (index < tracks_.size())
     {
-        if (tracks_[index].strip.switched_off && !strip.switched_off)
+        if (tracks_[index].strip.rig_bypassed && !strip.rig_bypassed)
         {
             // The graph that stood still holds the tail of what it played last.
             tracks_[index].rig->publish();
@@ -275,6 +275,16 @@ Session::AudioTable& Session::audio() noexcept
     return audio_;
 }
 
+const SushiDSP::NodeCatalogue& Session::catalogue() const noexcept
+{
+    return catalogue_;
+}
+
+SushiDSP::host::AudioFiles& Session::files() const noexcept
+{
+    return files_;
+}
+
 const SushiDSP::PrepareInfo& Session::info() const noexcept
 {
     return info_;
@@ -299,7 +309,6 @@ void Session::publish()
         entry.gain_left.store(gains[0], std::memory_order_release);
         entry.gain_right.store(gains[1], std::memory_order_release);
         entry.rig_bypassed.store(tracks_[index].strip.rig_bypassed, std::memory_order_release);
-        entry.switched_off.store(tracks_[index].strip.switched_off, std::memory_order_release);
         entry.rig.store(tracks_[index].rig.get(), std::memory_order_release);
     }
     timeline_->set_selected_track(selected_);
@@ -309,7 +318,8 @@ void Session::publish()
 void Session::push_track()
 {
     Track track;
-    track.rig = std::make_unique<RigController>(info_, RigController::ClockSource{}, catalogue_);
+    track.rig = std::make_unique<RigController>(info_, RigController::ClockSource{}, catalogue_,
+                                                files_);
     track.rig->set_response_library(response_library_);
     if (!hrtf_path_.empty())
     {

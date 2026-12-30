@@ -76,7 +76,7 @@ TEST_F(Small_RoomInspector, AChosenPatternReachesTheMicrophoneAndItsSlot)
 
     EXPECT_EQ(rig_.get_parameter(microphone, "pattern"), 3.0f);
     EXPECT_EQ(editor_.room(0).find_microphone(microphone)->pattern,
-              SushiDSP::room::PolarPattern::FigureEight);
+              SushiDSP::PolarPattern::FigureEight);
 }
 
 TEST_F(Small_RoomInspector, FurnitureIsTakenOutOfTheRoomAndOfTheSelection)

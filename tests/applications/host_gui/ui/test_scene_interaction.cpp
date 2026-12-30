@@ -232,6 +232,49 @@ namespace
     };
 } // namespace
 
+TEST(Small_SceneInteraction, ACabinetIsKeptInsideWithTheWholeBoxBehindItsBaffle)
+{
+    const Arrangement room = furnished(RoomKind::Garage);
+    const double depth = room.find_source(K_CABINET)->cabinet.depth_m;
+
+    const ui::SceneItem kept = ui::kept_inside(
+        room, {ui::SceneItemKind::Cabinet, K_CABINET, {0.06, 1.5, 0.05}, 0.0});
+
+    EXPECT_NEAR(kept.position.x, depth, 1.0e-9);
+    EXPECT_NEAR(kept.position.z, 0.5 * room.find_source(K_CABINET)->cabinet.height_m, 1.0e-9);
+}
+
+TEST(Small_SceneInteraction, ATurnedFurnishingIsKeptInsideByItsTurnedSides)
+{
+    Arrangement room = furnished(RoomKind::Garage);
+    SushiDSP::room::RoomScene shell = room.shell();
+    shell.furnishing_count = 1;
+    shell.furnishings[0] = {};
+    shell.furnishings[0].item = SushiDSP::room::FurnitureId::BedDouble;
+    shell.furnishings[0].placed = true;
+    room.set_shell(shell);
+
+    const ui::SceneItem kept =
+        ui::kept_inside(room, {ui::SceneItemKind::Furnishing, 0, {0.0, 0.0, 0.25}, 0.5 * K_PI});
+
+    // A bed is 1.6 m by 2 m, and a quarter turn lays its length along x.
+    EXPECT_NEAR(kept.position.x, 1.0, 1.0e-6);
+    EXPECT_NEAR(kept.position.y, 0.8, 1.0e-6);
+}
+
+TEST(Small_SceneInteraction, AnItemThatIsInsideStaysWhereItIs)
+{
+    const Arrangement room = furnished(RoomKind::ConcertHall);
+    const ui::Point3 middle{0.5 * room.shell().dimensions.x, 0.5 * room.shell().dimensions.y, 1.2};
+
+    const ui::SceneItem kept =
+        ui::kept_inside(room, {ui::SceneItemKind::Listener, 0, middle, 0.3});
+
+    EXPECT_EQ(kept.position.x, middle.x);
+    EXPECT_EQ(kept.position.y, middle.y);
+    EXPECT_EQ(kept.position.z, middle.z);
+}
+
 TEST(Small_SceneInteraction, SceneInteractionRaisesAnItemByAnUpwardDragByThePixelSizeAtItsDepth)
 {
     const DragHeightScene scene;

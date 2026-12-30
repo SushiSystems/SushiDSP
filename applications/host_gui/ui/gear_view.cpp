@@ -36,6 +36,7 @@
 #include <vector>
 
 #include "ui/gear_art.hpp"
+#include "ui/gear_bodies.hpp"
 #include "ui/gear_controls.hpp"
 #include "ui/gear_drag.hpp"
 #include "ui/theme.hpp"
@@ -47,6 +48,9 @@ namespace ui
     {
         /// @brief Counts the pedals a row shows at once.
         constexpr std::size_t K_ROW = 6;
+
+        /// @brief Holds the least room left of an amplifier, for the button that turns it round.
+        constexpr float K_TURN_MARGIN = 86.0f;
 
         /// @brief Draws the boards the pedals stand on.
         void draw_boards(const Canvas& canvas, Vec2 size)
@@ -88,19 +92,40 @@ namespace ui
             canvas.fill({0.0f, size.y - K_GEAR_BAR_HEIGHT, size.x, 1.0f}, colors.edge);
         }
 
+        /// @brief Draws the button that turns an amplifier round, left of it.
+        /// @param left The amplifier's left edge.
+        void draw_turn(const Canvas& canvas, float left, float middle, GearSide& side)
+        {
+            const bool is_turned = side == GearSide::Rear;
+            const Rect button = rect_around({0.5f * left, middle}, {62.0f, 40.0f});
+            if (text_button(canvas, "rear", button, "Rear",
+                            is_turned ? std::optional<Color>(palette().accent) : std::nullopt,
+                            is_turned ? "Back to the front"
+                                      : "The controls on the amplifier's rear"))
+            {
+                side = is_turned ? GearSide::Front : GearSide::Rear;
+            }
+        }
+
         /// @brief Draws one amplifier or rack unit as large as the view allows.
         void draw_single(const Canvas& canvas, Vec2 size, const GearFront& front,
-                         SlotSettings& slots, ChainEdits& chain, SlotId slot)
+                         SlotSettings& slots, ChainEdits& chain, SlotId slot, GearSide& side)
         {
             const float height = size.y - K_GEAR_BAR_HEIGHT;
             draw_stage(canvas, {size.x, height});
-            const Rect box{40.0f, 14.0f, size.x - 80.0f, height - 28.0f};
+            const bool has_rear = rear_panel_for(front.item->product) != nullptr;
+            const float margin = has_rear ? K_TURN_MARGIN : 40.0f;
+            const Rect box{margin, 14.0f, size.x - 2.0f * margin, height - 28.0f};
             const Vec2 gear = front.panel.size;
             const float fit = std::min(box.w / gear.x, box.h / gear.y);
             const float bottom = box.centre().y + 0.5f * gear.y * fit;
             canvas.shade({box.centre().x - 0.5f * gear.x * fit, bottom - 6.0f, gear.x * fit, 20.0f},
                          rgba(0, 0, 0, 130), rgba(0, 0, 0, 0), 10.0f);
-            draw_working_gear(gear_canvas(canvas, box, gear), front, slots, chain, slot);
+            draw_working_gear(gear_canvas(canvas, box, gear), front, slots, chain, slot, side);
+            if (has_rear)
+            {
+                draw_turn(canvas, box.centre().x - 0.5f * gear.x * fit, box.centre().y, side);
+            }
             draw_bar_strip(canvas, size);
             gear_bar(
                 canvas,
@@ -239,7 +264,7 @@ namespace ui
     } // namespace
 
     void draw_gear_view(const Canvas& canvas, Vec2 size, SlotSettings& slots, ChainEdits& chain,
-                        const FrontOf& front_of)
+                        const FrontOf& front_of, GearSide& side)
     {
         const std::optional<SlotId> selected = chain.selected();
         if (!selected.has_value())
@@ -257,12 +282,12 @@ namespace ui
             return;
         }
         const GearItem& item = gear_catalogue()[*gear];
-        if (panel_of(item).shape == PanelShape::Pedal)
+        if (body_of(panel_of(item).shape).stands_in_row)
         {
             draw_row(canvas, size, slots, chain, front_of, *selected);
             return;
         }
-        draw_single(canvas, size, front_of(*selected, item), slots, chain, *selected);
+        draw_single(canvas, size, front_of(*selected, item), slots, chain, *selected, side);
         const std::optional<GearDrag> drag = current_drag();
         const bool takes = drag.has_value() && drag->gear.has_value() &&
                            is_exchangeable(gear_catalogue()[*drag->gear].kind, item.kind);

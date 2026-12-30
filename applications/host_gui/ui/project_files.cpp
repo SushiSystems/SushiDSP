@@ -50,7 +50,7 @@ namespace ui
                 int mp3_kilobits_per_second; ///< Holds an MP3's bit rate.
         };
 
-        /// @brief Lists the formats an export offers.
+        /// @brief Lists the formats; an export offers those the project can write.
         constexpr FormatChoice K_FORMATS[] = {
             {"WAV, 16-bit", ".wav", BounceFormat::Wav16, 320},
             {"WAV, 32-bit float", ".wav", BounceFormat::Wav32Float, 320},
@@ -256,7 +256,8 @@ namespace ui
         }
         for (std::size_t index = 0; index < IM_ARRAYSIZE(K_FORMATS); ++index)
         {
-            if (ImGui::RadioButton(K_FORMATS[index].name, export_format_ == index))
+            if (project.can_export(K_FORMATS[index].format) &&
+                ImGui::RadioButton(K_FORMATS[index].name, export_format_ == index))
             {
                 export_format_ = index;
             }

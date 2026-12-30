@@ -147,44 +147,6 @@ namespace TestSupport
                 return arrangement_;
             }
 
-            /// @brief Replaces the shell, the listener and the first cabinet from one scene, as the real room does.
-            bool set_scene(const SushiDSP::room::RoomScene& scene, std::string& reason_out) override
-            {
-                if (!scene.is_valid(reason_out))
-                {
-                    return false;
-                }
-                SushiDSP::Room::Arrangement next = arrangement_;
-                next.set_shell(scene);
-                next.set_listener(SushiDSP::Room::Pose{scene.listener_position, scene.listener_yaw_rad});
-                const SushiDSP::Room::Pose cabinet{scene.source_position, scene.source_yaw_rad};
-                if (next.sources().empty())
-                {
-                    next.add_source(SushiDSP::Room::SourcePlacement{0u, cabinet, scene.cabinet}, reason_out);
-                }
-                else
-                {
-                    next.move_source(next.sources().front().id, cabinet);
-                    next.set_source_cabinet(next.sources().front().id, scene.cabinet);
-                }
-                return set_arrangement(next, reason_out);
-            }
-
-            /// @brief Returns the shell with the listener's pose and the first cabinet's.
-            SushiDSP::room::RoomScene scene() const override
-            {
-                SushiDSP::room::RoomScene scene = arrangement_.shell();
-                scene.listener_position = arrangement_.listener().position;
-                scene.listener_yaw_rad = arrangement_.listener().yaw_rad;
-                if (!arrangement_.sources().empty())
-                {
-                    scene.source_position = arrangement_.sources().front().pose.position;
-                    scene.source_yaw_rad = arrangement_.sources().front().pose.yaw_rad;
-                    scene.cabinet = arrangement_.sources().front().cabinet;
-                }
-                return scene;
-            }
-
             /// @brief Names the source of the set; a measured set is installed whatever its rate.
             [[nodiscard]] SushiDSP::room::HrtfStatus set_hrtf(SushiDSP::room::HrtfSet set) override
             {

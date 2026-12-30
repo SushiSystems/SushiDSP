@@ -27,6 +27,8 @@
  * @author Mustafa Garip & Sushi Systems
  */
 
+#include <cstddef>
+
 #include <gtest/gtest.h>
 
 #include "applications/host_gui/ui/edited_rig.hpp"
@@ -37,6 +39,15 @@
 namespace
 {
     constexpr ui::Vec2 K_VIEW{1440.0f, 788.0f};
+
+    /// @brief Points at the cabinets' tab of the list of gear.
+    constexpr ui::Vec2 K_CABINETS_TAB{1320.0f, 93.0f};
+
+    /// @brief Points at the third of the lists of that tab, the rooms.
+    constexpr ui::Vec2 K_ROOMS_LIST{1320.0f, 144.0f};
+
+    /// @brief Points at the middle of the room, left of the pane that edits it.
+    constexpr ui::Vec2 K_ROOM{415.0f, 270.0f};
 
     /// @brief Holds the view over the starter rig, on the page of the gear.
     class Small_RigView : public TestSupport::EditedRig
@@ -52,8 +63,8 @@ namespace
             /// @brief Names what the view works on.
             ui::RigView::Surroundings surroundings()
             {
-                return {editor_, editor_, editor_, rig_,   rig_, rig_,
-                        shelf_,  notice_, tuner_,  muted_, page_};
+                return {editor_, editor_,      editor_, rig_,   rig_,   rig_,
+                        shelf_,  saved_rooms_, notice_, tuner_, muted_, page_};
             }
 
             ui::RigView view_{"no such folder"};
@@ -69,15 +80,52 @@ namespace
     };
 } // namespace
 
-TEST_F(Small_RigView, ASelectedCabinetOpensTheRoomItStandsIn)
+TEST_F(Small_RigView, ASelectedCabinetOpensOnItsResponsesEveryTime)
 {
     select(slot_in(StageKind::Amplifier));
-    const bool room_over_the_amplifier = screen_.shows("Ceiling");
+    const bool over_the_amplifier = screen_.shows("The whole cabinet");
+    select(slot_in(StageKind::Cabinet));
+    screen_.click(ui::Vec2{141.0f, 28.0f});
+    const bool left_at_the_room = screen_.shows("Ceiling");
 
+    select(slot_in(StageKind::Amplifier));
     select(slot_in(StageKind::Cabinet));
 
-    EXPECT_FALSE(room_over_the_amplifier);
-    EXPECT_TRUE(screen_.shows("Ceiling"));
+    EXPECT_FALSE(over_the_amplifier);
+    EXPECT_TRUE(left_at_the_room);
+    EXPECT_TRUE(screen_.shows("The whole cabinet"));
+}
+
+TEST_F(Small_RigView, AMicrophoneDraggedFromTheListOverAnAmplifierOpensTheRoomAndLandsInIt)
+{
+    const std::size_t before = editor_.room(0).microphones().size();
+    select(slot_in(StageKind::Amplifier));
+    screen_.click(K_CABINETS_TAB);
+    screen_.click("Mic");
+
+    screen_.drag(screen_.place_of("DM 421"), K_ROOM);
+
+    EXPECT_EQ(editor_.room(0).microphones().size(), before + 1u);
+    EXPECT_EQ(editor_.selected(), slot_in(StageKind::Cabinet));
+    EXPECT_TRUE(screen_.shows("Proximity effect"));
+}
+
+TEST_F(Small_RigView, ASavedRoomChosenInTheListIsMovedInto)
+{
+    SushiDSP::room::RoomScene shell = editor_.room(0).shell();
+    shell.dimensions.z += 0.25;
+    SushiDSP::Room::Arrangement attic = editor_.room(0);
+    attic.set_shell(shell);
+    std::string reason;
+    shelf_folder_.add_directory("rooms", {{"Attic.sdroom", false}});
+    ASSERT_TRUE(saved_rooms_.put("Attic", attic, reason)) << reason;
+    select(slot_in(StageKind::Cabinet));
+    screen_.click(K_ROOMS_LIST);
+    screen_.turn_wheel({1285.0f, 500.0f}, -20.0f);
+
+    screen_.click("Attic");
+
+    EXPECT_DOUBLE_EQ(editor_.room(0).shell().dimensions.z, shell.dimensions.z);
 }
 
 TEST_F(Small_RigView, GearAddedFromTheListTurnsThePageBackToTheGear)
@@ -102,6 +150,20 @@ TEST_F(Small_RigView, GearTurnsToItsInsideAndBack)
 
     EXPECT_TRUE(turned);
     EXPECT_FALSE(screen_.shows("Your code"));
+}
+
+TEST_F(Small_RigView, TheRearOfAnAmplifierTurnsBackWithTheFrontButton)
+{
+    select(slot_in(StageKind::Amplifier));
+    screen_.click("Rear");
+    screen_.show();
+    const bool turned = screen_.shows("Trim");
+
+    screen_.click("Front");
+    screen_.show();
+
+    EXPECT_TRUE(turned);
+    EXPECT_FALSE(screen_.shows("Trim"));
 }
 
 TEST_F(Small_RigView, ADroppedPackageStandsOnTheShelf)

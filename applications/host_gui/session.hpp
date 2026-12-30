@@ -46,7 +46,7 @@
 #include "track_list.hpp"
 
 /// @brief Works out the two gains a strip gives its track: the fader, the balance, and silence
-/// when it is switched off or when mute or another track's solo drops it.
+/// when mute or another track's solo drops it.
 /// @param strip The track's strip.
 /// @param any_soloed True when any track of the session is soloed.
 /// @return The left and the right linear gain.
@@ -69,7 +69,6 @@ class Session final : public TrackList
                 std::atomic<float> gain_left{0.0f};       ///< The strip's left gain.
                 std::atomic<float> gain_right{0.0f};      ///< The strip's right gain.
                 std::atomic<bool> rig_bypassed{false};    ///< True when the rig is passed by.
-                std::atomic<bool> switched_off{false};    ///< True when the track is not computed.
                 SushiDSP::LevelProbe meter;               ///< Reads the track before its strip.
         };
 
@@ -85,7 +84,7 @@ class Session final : public TrackList
         /// @param info The sample rate, block size and channel count every rig is prepared at.
         /// @param catalogue Resolves each rig's descriptor ids and builds its nodes; it outlives the
         /// session. The default is the node registry.
-        /// @param files Reads the takes and writes the recordings of the timeline; it outlives the
+        /// @param files Reads the takes and the responses, and writes the recordings; it outlives the
         /// session. The default is the filesystem.
         /// @param make_reader Builds what reads the takes; the default reads each within the call
         /// that names it.
@@ -194,6 +193,12 @@ class Session final : public TrackList
         /// @brief Reports the sample rate, block size and width the session was built at.
         const SushiDSP::PrepareInfo& info() const noexcept;
 
+        /// @brief Reads the catalogue every rig is built on.
+        const SushiDSP::NodeCatalogue& catalogue() const noexcept;
+
+        /// @brief Returns the audio files the session reads and writes.
+        SushiDSP::host::AudioFiles& files() const noexcept;
+
     private:
         /// @brief Holds one track as the GUI thread edits it.
         struct Track
@@ -224,6 +229,9 @@ class Session final : public TrackList
 
         /// @brief Names the catalogue every rig is built on.
         const SushiDSP::NodeCatalogue& catalogue_;
+
+        /// @brief Holds the audio files the timeline and every rig read and write.
+        SushiDSP::host::AudioFiles& files_;
 
         /// @brief Owns the timeline every track is a lane of.
         std::unique_ptr<SessionTimeline> timeline_;

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file arrangement_view.hpp
  * @brief Declares the tracks on their timeline.
@@ -32,6 +31,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
@@ -41,6 +41,7 @@
 #include "audio_import_queue.hpp"
 #include "track_list.hpp"
 #include "ui/canvas.hpp"
+#include "ui/clip_window.hpp"
 #include "ui/command.hpp"
 #include "ui/geometry.hpp"
 #include "ui/lane_canvas.hpp"
@@ -48,14 +49,15 @@
 #include "ui/master_panel.hpp"
 #include "ui/ruler.hpp"
 #include "ui/track_headers.hpp"
-#include "ui/track_inspector.hpp"
+#include "ui/track_window.hpp"
 #include "ui/tracks_commands.hpp"
 #include "ui/tracks_desks.hpp"
+#include "ui/tracks_menus.hpp"
 
 namespace ui
 {
-    /// @brief Lays the tracks page out: the project's bar on top, the selected track on the left,
-    /// the headers beside their lanes, the ruler over them and the master strip on the right.
+    /// @brief Lays the tracks page out: the menus on top, the master strip on the left, then the
+    /// headers beside their lanes and the ruler over them.
     /// @see applications/host_gui/ui/README.md, "The tracks page"
     class ArrangementView
     {
@@ -102,8 +104,18 @@ namespace ui
             /// @brief Zooms and scrolls with the wheel and the middle button over a rectangle.
             void work_wheel(const Canvas& canvas, const Rect& rect);
 
-            /// @brief Draws the question before a track is removed.
+            /// @brief Draws the menus the right button opens over the headers and the lanes.
+            void draw_menus(const TracksDesks& desks);
+
+            /// @brief Draws the windows of the selected track and of the selected clips while they
+            /// are open.
+            void draw_windows(const Canvas& canvas, const TracksDesks& desks, const Peaks& peaks);
+
+            /// @brief Draws the question before a track with clips is removed.
             void draw_removal(const TracksDesks& desks);
+
+            /// @brief Returns a frame laid against the grid while clips are.
+            std::uint64_t on_the_grid(const TracksDesks& desks, std::uint64_t frame) const;
 
             /// @brief Puts a file on a lane, laid against the grid, or queues it for decoding.
             /// @return Why it was refused, or "".
@@ -113,12 +125,18 @@ namespace ui
 
             TracksState state_;
             TrackHeaders headers_;
-            TrackInspector inspector_;
+            TrackWindow track_window_;
+            ClipWindow clip_window_;
             MasterPanel master_;
             LaneCanvas lanes_;
             Ruler ruler_;
             Drawn drawn_;
             float scrolled_down_ = 0.0f;
-            std::optional<std::size_t> removal_;
+
+            /// @brief Holds the menu the right button asked for, until it is opened.
+            std::optional<TracksMenu> wanted_menu_;
+
+            /// @brief Holds the frame the menu of a lane was opened at.
+            std::uint64_t menu_frame_ = 0;
     };
 } // namespace ui

@@ -29,11 +29,8 @@
 
 #include "ui/gear_drag.hpp"
 
-#include <cstring>
-
-#include <imgui.h>
-#include <imgui_internal.h>
-
+#include "gear_catalogue.hpp"
+#include "ui/drag_payload.hpp"
 #include "ui/gear_art.hpp"
 
 namespace ui
@@ -47,46 +44,25 @@ namespace ui
         /// @brief Holds the box a dragged picture is fitted into.
         constexpr Vec2 K_GHOST{132.0f, 72.0f};
 
-        /// @brief Starts or continues a drag from the last item.
+        /// @brief Lets the last item be dragged as a value, with a piece of gear's picture.
         template <typename Value>
-        void offer(const Canvas& canvas, const char* payload, const Value& value, std::size_t gear)
+        void offer(const Canvas& canvas, const char* type, const Value& value, std::size_t gear)
         {
-            if (!ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceNoPreviewTooltip))
+            if (const std::optional<Canvas> ghost = offer_payload(canvas, type, value))
             {
-                return;
+                GearDrawing drawing;
+                drawing.item = &gear_catalogue()[gear];
+                draw_gear(*ghost, rect_around({0.0f, 0.0f}, K_GHOST), drawing);
             }
-            ImGui::SetDragDropPayload(payload, &value, sizeof(value));
-            const Canvas ghost(ImGui::GetForegroundDrawList(), ImGui::GetIO().MousePos,
-                               canvas.scale(), 0.85f);
-            GearDrawing drawing;
-            drawing.item = &gear_catalogue()[gear];
-            draw_gear(ghost, rect_around({0.0f, 0.0f}, K_GHOST), drawing);
-            ImGui::EndDragDropSource();
         }
 
         /// @brief Reads a payload as a drag.
         std::optional<GearDrag> read(const ImGuiPayload* payload)
         {
-            GearDrag drag;
-            if (payload == nullptr)
-            {
-                return std::nullopt;
-            }
-            if (payload->IsDataType(K_GEAR_PAYLOAD))
-            {
-                std::size_t gear = 0;
-                std::memcpy(&gear, payload->Data, sizeof(gear));
-                drag.gear = gear;
-                return drag;
-            }
-            if (payload->IsDataType(K_SLOT_PAYLOAD))
-            {
-                SlotId slot = 0;
-                std::memcpy(&slot, payload->Data, sizeof(slot));
-                drag.slot = slot;
-                return drag;
-            }
-            return std::nullopt;
+            const GearDrag drag{read_payload<std::size_t>(payload, K_GEAR_PAYLOAD),
+                                read_payload<SlotId>(payload, K_SLOT_PAYLOAD)};
+            const bool held = drag.gear.has_value() || drag.slot.has_value();
+            return held ? std::optional<GearDrag>(drag) : std::nullopt;
         }
     } // namespace
 
@@ -108,29 +84,12 @@ namespace ui
     std::optional<GearDrag> take_drop(const Canvas& canvas, const char* id, const Rect& rect,
                                       bool wanted)
     {
-        const ImRect bounds(canvas.at({rect.x, rect.y}),
-                            canvas.at({rect.x + rect.w, rect.y + rect.h}));
-        if (!ImGui::BeginDragDropTargetCustom(bounds, ImGui::GetID(id)))
-        {
-            return std::nullopt;
-        }
         std::optional<GearDrag> dropped;
-        if (wanted)
-        {
-            for (const char* type : {K_GEAR_PAYLOAD, K_SLOT_PAYLOAD})
-            {
-                if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(
-                        type, ImGuiDragDropFlags_AcceptNoDrawDefaultRect))
-                {
-                    dropped = read(payload);
-                }
-            }
-        }
-        else
-        {
-            ImGui::SetMouseCursor(ImGuiMouseCursor_NotAllowed);
-        }
-        ImGui::EndDragDropTarget();
+        take_payload(canvas, id, rect, wanted, {K_GEAR_PAYLOAD, K_SLOT_PAYLOAD},
+                     [&dropped](const ImGuiPayload& payload)
+                     {
+                         dropped = read(&payload);
+                     });
         return dropped;
     }
 } // namespace ui

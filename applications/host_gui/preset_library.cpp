@@ -30,8 +30,6 @@
 #include "preset_library.hpp"
 
 #include <algorithm>
-#include <filesystem>
-#include <system_error>
 #include <utility>
 
 namespace
@@ -73,18 +71,6 @@ const std::vector<std::string>& PresetLibrary::names() const noexcept
 std::string PresetLibrary::path_of(const std::string& name) const
 {
     return folder_ + "/" + name + K_EXTENSION;
-}
-
-bool PresetLibrary::make_folder(std::string& error_out) const
-{
-    std::error_code problem;
-    std::filesystem::create_directories(folder_, problem);
-    if (problem)
-    {
-        error_out = "the folder '" + folder_ + "' cannot be created: " + problem.message();
-        return false;
-    }
-    return true;
 }
 
 std::optional<std::string> PresetLibrary::neighbour(const std::string& name, int step) const

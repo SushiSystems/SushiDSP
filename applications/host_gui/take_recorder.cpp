@@ -36,24 +36,18 @@
 
 #include <SushiDSP/foundation/log/log.hpp>
 
+#include "file_name.hpp"
 #include "host_gui_log_category.hpp"
 
 namespace
 {
-    /// @brief Joins a folder and a file name the way the recording bus does.
-    std::string joined(const std::string& folder, const std::string& file_name)
-    {
-        const bool closed = folder.empty() || folder.back() == '/' || folder.back() == '\\';
-        return closed ? folder + file_name : folder + '/' + file_name;
-    }
-
     /// @brief Returns the first name whose files do not exist: the wanted one, then "-2" and on.
     std::string free_name(const SushiDSP::host::AudioFiles& files, const std::string& folder,
                           const std::string& wanted)
     {
         std::string name = wanted;
-        for (std::size_t number = 2; files.exists(joined(folder, name + "-dry.wav")) ||
-                                     files.exists(joined(folder, name + "-processed.wav"));
+        for (std::size_t number = 2; files.exists(path_in(folder, name + "-dry.wav")) ||
+                                     files.exists(path_in(folder, name + "-processed.wav"));
              ++number)
         {
             name = wanted + "-" + std::to_string(number);
@@ -65,7 +59,7 @@ namespace
 std::string free_take_path(const SushiDSP::host::AudioFiles& files, const std::string& folder,
                            const std::string& wanted_name)
 {
-    return joined(folder, free_name(files, folder, wanted_name) + "-dry.wav");
+    return path_in(folder, free_name(files, folder, wanted_name) + "-dry.wav");
 }
 
 TakeRecorder::TakeRecorder(const SushiDSP::PrepareInfo& info, SushiDSP::host::AudioFiles& files)
@@ -94,7 +88,7 @@ bool TakeRecorder::arm(const std::string& folder, const std::string& name, std::
                      free, folder);
         return false;
     }
-    dry_path_ = joined(folder, free + "-dry.wav");
+    dry_path_ = path_in(folder, free + "-dry.wav");
     return true;
 }
 

@@ -27,7 +27,7 @@
  * @author Mustafa Garip & Sushi Systems
  */
 
-#include <set>
+#include <optional>
 #include <set>
 #include <string>
 
@@ -80,6 +80,28 @@ TEST(Small_GearArt, APictureReadsEveryControlOfItsPanel)
         });
 
     EXPECT_EQ(read, parameters_on(ui::panel_of(item)));
+}
+
+TEST(Small_GearArt, TheRearOfAnAmplifierHasTheTrimAndTheLevelTheFrontHasNot)
+{
+    ui::GearDrawing drawing;
+    drawing.item = &gear("sushidsp.jmc80");
+    const std::set<std::string> on_the_front = parameters_on(ui::panel_in(drawing));
+
+    drawing.side = ui::GearSide::Rear;
+
+    EXPECT_EQ(parameters_on(ui::panel_in(drawing)),
+              (std::set<std::string>{"input_trim", "output"}));
+    EXPECT_EQ(on_the_front.count("input_trim") + on_the_front.count("output"), 0u);
+}
+
+TEST(Small_GearArt, GearWithoutARearShowsItsFront)
+{
+    ui::GearDrawing drawing;
+    drawing.item = &gear("sushidsp.tubedreamer");
+    drawing.side = ui::GearSide::Rear;
+
+    EXPECT_EQ(&ui::panel_in(drawing), &ui::panel_of(*drawing.item));
 }
 
 TEST(Small_GearArt, TwoCabinetsAreDrawnToOneScale)

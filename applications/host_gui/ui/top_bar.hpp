@@ -23,7 +23,7 @@
 
 /**
  * @file top_bar.hpp
- * @brief Declares the bar over the rig: its presets, the tracks and the settings.
+ * @brief Declares the bar over the rig: its presets, the look and the settings.
  * @author Mustafa Garip & Sushi Systems
  */
 
@@ -37,12 +37,11 @@
 #include "rig_presets.hpp"
 #include "ui/canvas.hpp"
 #include "ui/notice.hpp"
-#include "ui/page.hpp"
 
 namespace ui
 {
     /// @brief Names the rig's preset, steps through the presets, saves and opens them, and holds
-    /// the switches for the tracks and the settings.
+    /// the switches for the look and the settings.
     class TopBar
     {
         public:
@@ -53,7 +52,6 @@ namespace ui
                     PresetLibrary& library;    ///< Holds the presets.
                     Notice& notice;            ///< Takes what came of an action.
                     std::string device;        ///< Holds the line that describes the device.
-                    Page& page;                ///< Holds the page on show.
                     bool& settings_open;       ///< Holds whether the settings are open.
             };
 

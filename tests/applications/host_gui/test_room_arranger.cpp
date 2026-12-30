@@ -108,10 +108,10 @@ TEST_F(Small_RoomArranger, AMicrophonesPlacementTakesThePatternOfItsSlot)
     PathRig built(catalogue());
     const SlotId slot = built.applier.add_microphone(built.topology, built.rig, 0);
     built.rig.set_parameter(
-        slot, "pattern", static_cast<float>(SushiDSP::room::PolarPattern::FigureEight));
+        slot, "pattern", static_cast<float>(SushiDSP::PolarPattern::FigureEight));
     SushiDSP::Room::MicrophonePlacement placement = microphone(slot, 1.0, 1.0);
 
     read_microphone_gear(built.rig, placement);
 
-    EXPECT_EQ(placement.pattern, SushiDSP::room::PolarPattern::FigureEight);
+    EXPECT_EQ(placement.pattern, SushiDSP::PolarPattern::FigureEight);
 }

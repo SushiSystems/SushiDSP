@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_lane_editor.cpp
  * @brief Tests the selection of the lanes and the edits made on it.
@@ -66,6 +65,24 @@ TEST_F(Small_LaneEditor, ToggleTakesAClipInAndOut)
     editor_.toggle(1);
 
     EXPECT_EQ(editor_.selection(), ClipSelection{2});
+}
+
+TEST_F(Small_LaneEditor, SelectAllTakesTheClipsOfEveryLane)
+{
+    editor_.select_all(desk_.lanes);
+
+    EXPECT_EQ(editor_.selection(), selection_of(desk_.lanes, {"a", "b", "c"}));
+}
+
+TEST_F(Small_LaneEditor, ThereAreCopiesOnlyAfterACopy)
+{
+    const bool had_copies = editor_.has_copies();
+    editor_.select(selection_of(desk_.lanes, {"a"}));
+
+    editor_.copy(desk_);
+
+    EXPECT_FALSE(had_copies);
+    EXPECT_TRUE(editor_.has_copies());
 }
 
 TEST_F(Small_LaneEditor, AClipThatIsGoneLeavesTheSelection)

@@ -36,5 +36,5 @@
 namespace ui
 {
     /// @brief Returns a front for every amplifier, in the catalogue's order.
-    std::vector<PanelDescriptor> amplifier_panels();
+    std::vector<HeadPanels> amplifier_panels();
 } // namespace ui

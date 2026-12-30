@@ -261,25 +261,13 @@ TEST(Small_Widgets, TheUpperStepGoesBackAndTheLowerGoesOn)
     EXPECT_EQ(position, 0);
 }
 
-TEST(Small_Widgets, AChoiceIsNamedByItsWord)
+TEST(Small_Widgets, TheRightButtonOnAKnobTakesATypedValue)
 {
-    EXPECT_EQ(ui::value_text(K_MODE, 1.0f), "Analog");
-}
+    KnobOnScreen knob(K_LEVEL, 0.0f);
 
-TEST(Small_Widgets, AChoiceWithoutWordsIsCountedFromOne)
-{
-    ParameterDescriptor bare = K_MODE;
-    bare.choice_names = nullptr;
+    knob.screen.click(K_AT, ImGuiMouseButton_Right);
+    knob.screen.type("-6");
+    knob.screen.press(ImGuiKey_Enter);
 
-    EXPECT_EQ(ui::value_text(bare, 1.0f), "2");
-}
-
-TEST(Small_Widgets, ALevelCarriesItsSignAndItsUnit)
-{
-    EXPECT_EQ(ui::value_text(K_LEVEL, 3.0f), "+3.0 dB");
-}
-
-TEST(Small_Widgets, APlainControlReadsFromZeroToTen)
-{
-    EXPECT_EQ(ui::value_text(K_DRIVE, 0.75f), "7.5");
+    EXPECT_FLOAT_EQ(knob.value, -6.0f);
 }

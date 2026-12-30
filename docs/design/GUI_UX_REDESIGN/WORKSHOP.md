@@ -6,12 +6,12 @@ packages](../SUSHIDSP/GEAR_PACKAGES.md).
 
 ## The cabinet page
 
-A cabinet has two faces, and a switch over the view turns between them: **Room**, the studio as it is, and
-**Responses**.
+A cabinet has two faces, and a switch over the view turns between them: **Responses**, which opens first, and
+**Room**, the studio as it is.
 
 ```
 +--------------------------------------------------------------+
-| Room | Responses  [+ Add a response][Align][Export WAV][Bake] |
+| Responses | Room  [+ Add a response][Align][Export WAV][Bake] |
 +--------------------------------------------------------------+
 | the response of the sum, bold, and of each response, thin    |
 | 20 Hz                                                 20 kHz |
@@ -26,11 +26,41 @@ A cabinet has two faces, and a switch over the view turns between them: **Room**
 - Every control is a knob of the kind the amplifiers have, and is heard while it turns.
 - **Align** brings the other responses into step with the first. **Export WAV** writes the rendered response for
   any other program that takes one. **Bake** puts the cabinet with its sounds onto the shelf.
+- The rows are put in another order by dragging one by its name, or with the two arrows at its right end.
 - A row whose file is missing says so, and a click on it looks for the file.
+
+## Capturing a cabinet
+
+Phase 15. **Capture** stands beside **Add a response** and opens a window over the page. How the response is
+computed is in [the deconvolver](../SUSHIDSP/DECONVOLVER.md).
+
+```
++--------------------------------------------------------------+
+| 1. [15 s] [48 kHz] [Save the tone...] [Use another tone...]  |
+|    Tone: test tone.wav                                       |
+| 2. sm57.wav   Drift 21.0 ppm, 71.0 dB over the noise         |
+|    r121.wav   ..., clipped: lower the input                  |
+|    [Add a recording...]                                      |
+| 3. (o) Ready to use   ( ) Raw                                |
++--------------------------------------------------------------+
+|                    [Write WAV]   [Add to this cabinet]       |
++--------------------------------------------------------------+
+```
+
+- The length of the tone is typed or dragged, from 1 to 120 seconds, and starts at 15.
+- **From files** comes first: the tone is saved, played and recorded anywhere, and the recordings are dropped on
+  the window. Each row says what was found in its recording.
+- **Play and record**, a second way beside the files that is not built yet, plays the tone through a chosen output and records the chosen inputs. It opens with the
+  tone's level at its lowest, and a click on **Stop** ends the tone at once: a sweep is loud and goes through a
+  person's own speaker.
+- **Ready to use** is chosen at the start. **Write WAV** writes one file for each recording, **Add to this
+  cabinet** writes them and adds each as a response. A raw one is for other programs and is not added.
+- The computing runs off the window's thread, and the window shows that it works.
 
 ## The inside of a piece of gear
 
-The large view of an amplifier or a pedal has a second face, **Inside**. A blank one has it too.
+The large view of an amplifier or a pedal has a second face, **Inside**. A blank one has it too; the selector
+does not offer the blank ones, which come with a package or a preset.
 
 ```
 +--------------------------------------------------------------+
@@ -47,7 +77,8 @@ The large view of an amplifier or a pedal has a second face, **Inside**. A blank
 
 - The parts stand by the stage they belong to, from the input to the output, as a schematic is read. A value
   is a knob over its range; a tube or a diode is a choice.
-- A part that differs from the drawing is in the accent color, and a double click puts it back.
+- A part that differs from the drawing is in the accent color. A double click on its knob puts it back, and one
+  on its number types an exact value.
 - A socket names the code in it. **Load** takes the file `sd gear build` made, and **Again** reads it once more
   after a change.
 - **Stock** and **Mine** play one or the other, to compare. **All stock** takes every change out.

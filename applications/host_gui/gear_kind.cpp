@@ -30,6 +30,8 @@
 #include "gear_kind.hpp"
 
 #include <SushiDSP/catalog/node_registry/node_registry.hpp>
+#include <SushiDSP/nodes/blank_gear/blank_amplifier.hpp>
+#include <SushiDSP/nodes/blank_gear/blank_pedal.hpp>
 
 namespace
 {
@@ -73,4 +75,10 @@ GearKind gear_kind_of(const std::string& descriptor_id)
         }
     }
     return GearKind::Pedal;
+}
+
+bool is_blank_gear(const std::string& descriptor_id)
+{
+    return descriptor_id == SushiDSP::blank_pedal_descriptor().id ||
+           descriptor_id == SushiDSP::blank_amplifier_descriptor().id;
 }

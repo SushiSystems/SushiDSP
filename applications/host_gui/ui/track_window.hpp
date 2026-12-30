@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* track_inspector.hpp                                                    */
+/* track_window.hpp                                                       */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiDSP                                */
@@ -21,79 +21,57 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
- * @file track_inspector.hpp
- * @brief Declares the panel of the selected track and the selected clips.
+ * @file track_window.hpp
+ * @brief Declares the window with the whole strip of the selected track.
  * @author Mustafa Garip & Sushi Systems
  */
 
 #pragma once
 
 #include <cstddef>
-#include <cstdint>
 #include <optional>
 
-#include "arrangement_desk.hpp"
 #include "clip_lanes.hpp"
 #include "freeze_desk.hpp"
 #include "track_list.hpp"
 #include "ui/canvas.hpp"
+#include "ui/command.hpp"
 #include "ui/falling_level.hpp"
 #include "ui/geometry.hpp"
-#include "ui/lane_editor.hpp"
-#include "ui/notice.hpp"
-#include "ui/page.hpp"
 
 namespace ui
 {
-    /// @brief Draws the strip of the selected track with its rig and its freezing and, while clips
-    /// are selected, their level and their fades.
-    class TrackInspector
+    /// @brief Draws the strip of the selected track in a window: its rig and its freezing, a large
+    /// knob for the balance and a long fader. Its header holds the same controls in small.
+    class TrackWindow
     {
         public:
-            /// @brief Holds the panel's width, in design units.
-            static constexpr float K_WIDTH = 204.0f;
+            /// @brief Holds the window's size without its title, in design units.
+            static constexpr Vec2 K_SIZE{236.0f, 440.0f};
 
-            /// @brief Holds what the panel shows and changes.
+            /// @brief Holds what the window shows and changes.
             struct Surroundings
             {
-                    TrackList& tracks;        ///< Holds the tracks and their strips.
-                    ClipLanes& lanes;         ///< Holds the lanes' names and the armed one.
-                    ArrangementDesk& desk;    ///< Holds the clips.
-                    FreezeDesk& freezer;      ///< Freezes tracks.
-                    const LaneEditor& editor; ///< Holds the selected clips.
-                    double sample_rate;       ///< Holds the rate fades are counted at.
-                    Notice& notice;           ///< Takes what was refused.
-                    Page& page;               ///< Holds the page on show.
+                    TrackList& tracks;         ///< Holds the tracks and their strips.
+                    ClipLanes& lanes;          ///< Holds the lanes' names and the armed one.
+                    const FreezeDesk& freezer; ///< Knows which tracks are frozen.
             };
 
-            /// @brief Draws the panel from the canvas's origin.
+            /// @brief Draws the window.
+            /// @param page The canvas of the page the window floats over.
+            /// @param corner Where on the page it opens.
             /// @param peak The selected track's peak, linear.
-            /// @return The track that is asked to be removed, on the frame it is.
-            std::optional<std::size_t> draw(const Canvas& canvas, Vec2 size,
-                                            const Surroundings& around, float peak);
+            /// @param is_open Set to false when it is closed.
+            /// @return The command a button asked for this frame, for the selected track.
+            std::optional<Command> draw(const Canvas& page, Vec2 corner, const Surroundings& around,
+                                        float peak, bool& is_open);
 
         private:
-            /// @brief Holds a value of the clips while its slider is held.
-            struct Held
-            {
-                    int row = -1;       ///< Holds the slider's row.
-                    float value = 0.0f; ///< Holds where it stands.
-            };
-
-            /// @brief Draws the track's name, its rig and how its clips are played.
-            static void draw_rig(const Canvas& canvas, const Surroundings& around,
-                                 std::size_t track);
-
             /// @brief Draws the balance, the fader and the switches.
             void draw_strip(const Canvas& canvas, const Rect& rect, const Surroundings& around,
                             std::size_t track, float peak);
 
-            /// @brief Draws the level and the fades of the selected clips.
-            void draw_clips(const Canvas& canvas, const Rect& rect, const Surroundings& around);
-
             FallingLevel level_;
-            Held held_;
     };
 } // namespace ui

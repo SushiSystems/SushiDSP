@@ -141,15 +141,9 @@ namespace ui
             {
                 front.place(control);
             }
-            return front.bare();
+            return front.panel();
         }
     } // namespace
-
-    bool is_blank_gear(const std::string& product)
-    {
-        return product == SushiDSP::blank_pedal_descriptor().id ||
-               product == SushiDSP::blank_amplifier_descriptor().id;
-    }
 
     PanelDescriptor blank_panel(const std::string& product,
                                 const std::vector<std::string>& captions)

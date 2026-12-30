@@ -39,6 +39,7 @@
 #include "package_shelf.hpp"
 #include "preset_library.hpp"
 #include "rig_editor.hpp"
+#include "room_shelf.hpp"
 #include "session_caretaker.hpp"
 #include "tuner.hpp"
 #include "ui/bottom_bar.hpp"
@@ -118,6 +119,7 @@ namespace ui
             FileSystemDirectorySource disk_;
             PresetLibrary library_;
             PackageShelf shelf_;
+            RoomShelf saved_rooms_;
             Tuner tuner_;
 
             RigView rig_view_;

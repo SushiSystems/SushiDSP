@@ -61,4 +61,4 @@ TEST_P(Small_Icons, AnIconAddsShapesToTheScreen)
 }
 
 INSTANTIATE_TEST_SUITE_P(All, Small_Icons,
-                         ::testing::Range(0, static_cast<int>(ui::Icon::Capture) + 1));
+                         ::testing::Range(0, static_cast<int>(ui::Icon::Look) + 1));

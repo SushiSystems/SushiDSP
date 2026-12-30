@@ -32,11 +32,13 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <stdexcept>
 #include <string>
 
 #include <nlohmann/json.hpp>
 
+#include <SushiDSP/nodes/microphone/polar_pattern.hpp>
 #include <SushiDSP/nodes/room/cabinet_geometry.hpp>
 #include <SushiDSP/nodes/room/furniture.hpp>
 #include <SushiDSP/nodes/room/materials.hpp>
@@ -64,14 +66,6 @@ namespace
         {SushiDSP::room::Surface::MinusX, "minus_x"}, {SushiDSP::room::Surface::PlusX, "plus_x"},
         {SushiDSP::room::Surface::MinusY, "minus_y"}, {SushiDSP::room::Surface::PlusY, "plus_y"},
         {SushiDSP::room::Surface::Floor, "floor"},    {SushiDSP::room::Surface::Ceiling, "ceiling"},
-    };
-
-    /// @brief Names each polar pattern as a preset writes it.
-    constexpr Word<SushiDSP::room::PolarPattern> K_PATTERN_WORDS[] = {
-        {SushiDSP::room::PolarPattern::Omni, "omni"},
-        {SushiDSP::room::PolarPattern::Cardioid, "cardioid"},
-        {SushiDSP::room::PolarPattern::Supercardioid, "supercardioid"},
-        {SushiDSP::room::PolarPattern::FigureEight, "figure_eight"},
     };
 
     /// @brief Returns the word of an enumerator.
@@ -155,6 +149,20 @@ namespace
         return id;
     }
 
+    /// @brief Returns the polar pattern a microphone's row names.
+    /// @throws std::runtime_error for a word no pattern carries.
+    SushiDSP::PolarPattern pattern_of(const nlohmann::json& row)
+    {
+        const std::string text = row.at("pattern").get<std::string>();
+        const std::optional<SushiDSP::PolarPattern> pattern = SushiDSP::find_polar_pattern(text);
+        if (!pattern)
+        {
+            throw std::runtime_error("RigController: unknown pattern '" + text +
+                                     "' in a preset's room");
+        }
+        return *pattern;
+    }
+
     /// @brief Writes a point as a three-number array.
     nlohmann::json vec3_to_json(const SushiDSP::room::Vec3& point)
     {
@@ -194,76 +202,73 @@ namespace
         }
         yaw_rad = pose.value("yaw_rad", yaw_rad);
     }
-
-    /// @brief Writes a scene as the "room" object of a preset node: the dimensions, the six
-    /// materials and scattering words, the patches, the three poses, the microphone's pattern
-    /// and the cabinet's geometry.
-    nlohmann::json room_scene_to_json(const SushiDSP::room::RoomScene& scene)
-    {
-        nlohmann::json room = nlohmann::json::object();
-        room["dimensions"] = vec3_to_json(scene.dimensions);
-
-        nlohmann::json surfaces = nlohmann::json::array();
-        nlohmann::json scattering = nlohmann::json::array();
-        for (std::size_t face = 0; face < SushiDSP::room::K_SURFACE_COUNT; ++face)
-        {
-            surfaces.push_back(material_word(scene.surfaces[face]));
-            scattering.push_back(word_of(K_SCATTERING_WORDS, scene.scattering[face]));
-        }
-        room["surfaces"] = surfaces;
-        room["scattering"] = scattering;
-
-        nlohmann::json patches = nlohmann::json::array();
-        for (std::uint32_t index = 0; index < scene.patch_count; ++index)
-        {
-            const SushiDSP::room::RoomScene::Patch& patch = scene.patches[index];
-            nlohmann::json row = nlohmann::json::object();
-            row["surface"] = word_of(K_SURFACE_WORDS, patch.surface);
-            row["material"] = material_word(patch.material);
-            row["area_m2"] = patch.area_m2;
-            patches.push_back(row);
-        }
-        room["patches"] = patches;
-
-        if (scene.furnishing_count > 0)
-        {
-            nlohmann::json furnishings = nlohmann::json::array();
-            const std::uint32_t live = std::min<std::uint32_t>(
-                scene.furnishing_count,
-                static_cast<std::uint32_t>(SushiDSP::room::RoomScene::K_MAX_FURNISHINGS));
-            for (std::uint32_t index = 0; index < live; ++index)
-            {
-                const SushiDSP::room::RoomScene::Furnishing& entry = scene.furnishings[index];
-                nlohmann::json row = nlohmann::json::object();
-                row["item"] = furniture_word(entry.item);
-                row["quantity"] = entry.quantity;
-                if (entry.placed)
-                {
-                    row["position"] = nlohmann::json::array({entry.x_m, entry.y_m});
-                    row["yaw"] = entry.yaw_rad;
-                }
-                furnishings.push_back(row);
-            }
-            room["furnishings"] = furnishings;
-        }
-        room["built_room_loss"] = scene.built_room_loss;
-
-        room["source"] = pose_to_json(scene.source_position, scene.source_yaw_rad);
-        room["listener"] = pose_to_json(scene.listener_position, scene.listener_yaw_rad);
-        nlohmann::json microphone =
-            pose_to_json(scene.microphone_position, scene.microphone_yaw_rad);
-        microphone["pattern"] = word_of(K_PATTERN_WORDS, scene.microphone_pattern);
-        room["microphone"] = microphone;
-
-        nlohmann::json cabinet = nlohmann::json::object();
-        cabinet["cone_radius_m"] = scene.cabinet.cone_radius_m;
-        cabinet["driver_spacing_m"] = scene.cabinet.driver_spacing_m;
-        cabinet["baffle_width_m"] = scene.cabinet.baffle_width_m;
-        cabinet["breakup_frequency_hz"] = scene.cabinet.breakup_frequency_hz;
-        room["cabinet"] = cabinet;
-        return room;
-    }
 } // namespace
+
+nlohmann::json room_scene_to_json(const SushiDSP::room::RoomScene& scene)
+{
+    nlohmann::json room = nlohmann::json::object();
+    room["dimensions"] = vec3_to_json(scene.dimensions);
+
+    nlohmann::json surfaces = nlohmann::json::array();
+    nlohmann::json scattering = nlohmann::json::array();
+    for (std::size_t face = 0; face < SushiDSP::room::K_SURFACE_COUNT; ++face)
+    {
+        surfaces.push_back(material_word(scene.surfaces[face]));
+        scattering.push_back(word_of(K_SCATTERING_WORDS, scene.scattering[face]));
+    }
+    room["surfaces"] = surfaces;
+    room["scattering"] = scattering;
+
+    nlohmann::json patches = nlohmann::json::array();
+    for (std::uint32_t index = 0; index < scene.patch_count; ++index)
+    {
+        const SushiDSP::room::RoomScene::Patch& patch = scene.patches[index];
+        nlohmann::json row = nlohmann::json::object();
+        row["surface"] = word_of(K_SURFACE_WORDS, patch.surface);
+        row["material"] = material_word(patch.material);
+        row["area_m2"] = patch.area_m2;
+        patches.push_back(row);
+    }
+    room["patches"] = patches;
+
+    if (scene.furnishing_count > 0)
+    {
+        nlohmann::json furnishings = nlohmann::json::array();
+        const std::uint32_t live = std::min<std::uint32_t>(
+            scene.furnishing_count,
+            static_cast<std::uint32_t>(SushiDSP::room::RoomScene::K_MAX_FURNISHINGS));
+        for (std::uint32_t index = 0; index < live; ++index)
+        {
+            const SushiDSP::room::RoomScene::Furnishing& entry = scene.furnishings[index];
+            nlohmann::json row = nlohmann::json::object();
+            row["item"] = furniture_word(entry.item);
+            row["quantity"] = entry.quantity;
+            if (entry.placed)
+            {
+                row["position"] = nlohmann::json::array({entry.x_m, entry.y_m});
+                row["yaw"] = entry.yaw_rad;
+            }
+            furnishings.push_back(row);
+        }
+        room["furnishings"] = furnishings;
+    }
+    room["built_room_loss"] = scene.built_room_loss;
+
+    room["source"] = pose_to_json(scene.source_position, scene.source_yaw_rad);
+    room["listener"] = pose_to_json(scene.listener_position, scene.listener_yaw_rad);
+    nlohmann::json microphone =
+        pose_to_json(scene.microphone_position, scene.microphone_yaw_rad);
+    microphone["pattern"] = SushiDSP::polar_pattern_figures(scene.microphone_pattern).key;
+    room["microphone"] = microphone;
+
+    nlohmann::json cabinet = nlohmann::json::object();
+    cabinet["cone_radius_m"] = scene.cabinet.cone_radius_m;
+    cabinet["driver_spacing_m"] = scene.cabinet.driver_spacing_m;
+    cabinet["baffle_width_m"] = scene.cabinet.baffle_width_m;
+    cabinet["breakup_frequency_hz"] = scene.cabinet.breakup_frequency_hz;
+    room["cabinet"] = cabinet;
+    return room;
+}
 
 SushiDSP::room::RoomScene room_scene_from_json(const nlohmann::json& room)
 {
@@ -391,8 +396,7 @@ SushiDSP::room::RoomScene room_scene_from_json(const nlohmann::json& room)
                        scene.microphone_yaw_rad);
         if (microphone.contains("pattern"))
         {
-            scene.microphone_pattern = value_of(
-                K_PATTERN_WORDS, microphone.at("pattern").get<std::string>(), "pattern");
+            scene.microphone_pattern = pattern_of(microphone);
         }
     }
     if (room.contains("cabinet"))
@@ -410,8 +414,7 @@ SushiDSP::room::RoomScene room_scene_from_json(const nlohmann::json& room)
     return scene;
 }
 
-nlohmann::json arrangement_to_json(const SushiDSP::Room::Arrangement& arrangement,
-                                   const PresetIdBySlot& ids)
+SushiDSP::room::RoomScene scene_of(const SushiDSP::Room::Arrangement& arrangement)
 {
     SushiDSP::room::RoomScene scene = arrangement.shell();
     scene.listener_position = arrangement.listener().position;
@@ -421,7 +424,13 @@ nlohmann::json arrangement_to_json(const SushiDSP::Room::Arrangement& arrangemen
         scene.source_position = arrangement.sources().front().pose.position;
         scene.source_yaw_rad = arrangement.sources().front().pose.yaw_rad;
     }
-    nlohmann::json room = room_scene_to_json(scene);
+    return scene;
+}
+
+nlohmann::json arrangement_to_json(const SushiDSP::Room::Arrangement& arrangement,
+                                   const PresetIdBySlot& ids)
+{
+    nlohmann::json room = room_scene_to_json(scene_of(arrangement));
 
     const auto name_node = [&ids](nlohmann::json& row, std::uint64_t id)
     {
@@ -451,7 +460,7 @@ nlohmann::json arrangement_to_json(const SushiDSP::Room::Arrangement& arrangemen
     for (const SushiDSP::Room::MicrophonePlacement& microphone : arrangement.microphones())
     {
         nlohmann::json row = pose_to_json(microphone.pose.position, microphone.pose.yaw_rad);
-        row["pattern"] = word_of(K_PATTERN_WORDS, microphone.pattern);
+        row["pattern"] = SushiDSP::polar_pattern_figures(microphone.pattern).key;
         row["proximity"] = microphone.proximity;
         row["model"] = SushiDSP::room::microphone_preset(microphone.kind).key;
         name_node(row, microphone.id);
@@ -514,8 +523,7 @@ SushiDSP::Room::Arrangement arrangement_from_json(const nlohmann::json& room,
         pose_from_json(row, "microphone", microphone.pose.position, microphone.pose.yaw_rad);
         if (row.contains("pattern"))
         {
-            microphone.pattern =
-                value_of(K_PATTERN_WORDS, row.at("pattern").get<std::string>(), "pattern");
+            microphone.pattern = pattern_of(row);
         }
         microphone.proximity = row.value("proximity", true);
         if (row.contains("model"))

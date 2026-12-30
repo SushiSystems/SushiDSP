@@ -48,10 +48,11 @@ namespace
     {
         protected:
             ui::GearFronts fronts_;
+            ui::GearSide side_ = ui::GearSide::Front;
             TestSupport::InMemoryScreen screen_{[this](const ui::Canvas& canvas)
                                                 {
                                                     ui::draw_gear_view(canvas, K_VIEW, rig_,
-                                                                       editor_, fronts_.on(rig_));
+                                                                       editor_, fronts_.on(rig_), side_);
                                                 }};
     };
 } // namespace
@@ -96,4 +97,29 @@ TEST_F(Small_GearView, ASelectedAmplifierIsShownAlone)
 
     EXPECT_TRUE(screen_.shows("JMC 80"));
     EXPECT_FALSE(screen_.shows("Tube Dreamer"));
+}
+
+TEST_F(Small_GearView, TheButtonBesideAnAmplifierTurnsItRoundAndBack)
+{
+    editor_.select(slot_in(StageKind::Amplifier));
+    screen_.show();
+    const bool level_on_the_front = screen_.shows("Level");
+
+    screen_.click("Rear");
+    screen_.show();
+    const bool level_on_the_rear = screen_.shows("Level");
+    screen_.click("Rear");
+
+    EXPECT_FALSE(level_on_the_front);
+    EXPECT_TRUE(level_on_the_rear);
+    EXPECT_EQ(side_, ui::GearSide::Front);
+}
+
+TEST_F(Small_GearView, OnlyAnAmplifierHasTheButtonThatTurnsItRound)
+{
+    editor_.select(slot_in(StageKind::Preamp));
+
+    screen_.show();
+
+    EXPECT_FALSE(screen_.shows("Rear"));
 }

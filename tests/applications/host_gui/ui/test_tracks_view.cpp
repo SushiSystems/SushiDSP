@@ -55,7 +55,7 @@ TEST_F(Medium_TracksView, AFileDroppedOnALaneOfTheOpenPageIsPlaced)
 {
     const std::string path = add_wav("riff.wav", std::vector<float>(4800), 48000.0);
 
-    EXPECT_EQ(view_.take_file(desks(), {path, 700.0, 120.0}, true), "");
+    EXPECT_EQ(view_.take_file(desks(), {path, 816.0, 120.0}, true), "");
 
     EXPECT_EQ(clips_on(0).size(), 1u);
 }
@@ -64,7 +64,7 @@ TEST_F(Medium_TracksView, AFileDroppedWhileThePageIsClosedIsRefused)
 {
     const std::string path = add_wav("riff.wav", std::vector<float>(4800), 48000.0);
 
-    EXPECT_NE(view_.take_file(desks(), {path, 700.0, 120.0}, false), "");
+    EXPECT_NE(view_.take_file(desks(), {path, 816.0, 120.0}, false), "");
 
     EXPECT_TRUE(clips_on(0).empty());
 }

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file strip_controls.hpp
  * @brief Declares the controls of a track's strip, wherever they are drawn.
@@ -31,12 +30,15 @@
 #pragma once
 
 #include <cstddef>
+#include <optional>
 
 #include <SushiDSP/foundation/core/node_descriptor.hpp>
 
 #include "clip_lanes.hpp"
+#include "freeze_desk.hpp"
 #include "track_list.hpp"
 #include "ui/canvas.hpp"
+#include "ui/command.hpp"
 #include "ui/geometry.hpp"
 
 namespace ui
@@ -47,10 +49,25 @@ namespace ui
     /// @brief Describes a track's balance.
     extern const SushiDSP::ParameterDescriptor K_TRACK_PAN;
 
-    /// @brief Draws record, power, mute and solo of a track side by side and carries out a click.
-    /// @param rect Holds the four buttons.
+    /// @brief Draws record, mute and solo of a track side by side and carries out a click.
+    /// @param rect Holds the three buttons.
     void draw_track_switches(const Canvas& canvas, const Rect& rect, TrackList& tracks,
                              ClipLanes& lanes, std::size_t track);
+
+    /// @brief Has a take recorded onto a track, whose rig is then heard, or onto whichever track is
+    /// selected when it already was that one.
+    void toggle_record_track(TrackList& tracks, ClipLanes& lanes, std::size_t track);
+
+    /// @brief Draws the ways to a track's rig side by side: the gear, the switch past it and the
+    /// freezing of it.
+    /// @param rect Holds the three buttons.
+    /// @return The command one of them asked for this frame, for this track.
+    std::optional<Command> draw_rig_row(const Canvas& canvas, const Rect& rect,
+                                        const TrackList& tracks, const FreezeDesk& freezer,
+                                        std::size_t track);
+
+    /// @brief Draws the colours a track may have into the open popup.
+    void draw_color_swatches(ClipLanes& lanes, std::size_t track);
 
     /// @brief Opens the colours a track may have under a rectangle, while "colors" is open.
     void draw_color_menu(const Canvas& canvas, const Rect& rect, ClipLanes& lanes,

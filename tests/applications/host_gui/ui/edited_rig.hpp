@@ -37,13 +37,15 @@
 #include "gear_catalogue.hpp"
 #include "package_shelf.hpp"
 #include "rig_editor.hpp"
+#include "room_shelf.hpp"
 #include "text_files.hpp"
 #include "ui/directory_listing.hpp"
 
 namespace TestSupport
 {
     /// @brief Holds a rig with a bypassed overdrive, an amplifier and a cabinet in a room that
-    /// renders nothing, the editor the views work it through, and an empty shelf.
+    /// renders nothing, the editor the views work it through, and
+    /// empty shelves for gear and for rooms.
     class EditedRig : public RigProductsInMemoryRoom
     {
         protected:
@@ -73,5 +75,6 @@ namespace TestSupport
             SushiDSP::host::InMemoryTextFiles shelf_files_;
             ui::InMemoryDirectorySource shelf_folder_;
             PackageShelf shelf_{"addons", shelf_files_, shelf_folder_};
+            RoomShelf saved_rooms_{"rooms", shelf_files_, shelf_folder_};
     };
 } // namespace TestSupport

@@ -31,10 +31,12 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <iterator>
 
 #include "ui/amplifier_panels.hpp"
 #include "ui/blank_panels.hpp"
 #include "ui/effect_panels.hpp"
+#include "ui/enum_table.hpp"
 #include "ui/panel_rows.hpp"
 
 namespace ui
@@ -63,39 +65,104 @@ namespace ui
                 return ControlKind::Knob;
             }
         }
+
+        /// @brief Returns the extent of a round control, whose size is its radius.
+        Vec2 round_extent(const ControlPlacement& control) noexcept
+        {
+            return {2.0f * control.size, 2.0f * control.size};
+        }
+
+        /// @brief Returns how far a control reaches with a little air under it.
+        float plain_reach(const ControlPlacement& control) noexcept
+        {
+            return 0.5f * control_extent(control).y + 3.0f;
+        }
+
+        /// @brief Returns how far a knob's marks reach: a third of its radius past it.
+        float knob_reach(const ControlPlacement& control) noexcept
+        {
+            return 1.33f * control.size;
+        }
+
+        /// @brief Holds the measures of one kind of control.
+        struct ControlMeasure
+        {
+                ControlKind kind;                                         ///< Names the kind.
+                Vec2 (*extent)(const ControlPlacement& control) noexcept; ///< Gives its size.
+                float (*reach)(const ControlPlacement& control) noexcept; ///< Gives its reach.
+        };
+
+        /// @brief Lists the measures in ControlKind order.
+        constexpr ControlMeasure K_MEASURES[] = {
+            {ControlKind::Knob, round_extent, knob_reach},
+            {ControlKind::Selector, round_extent, knob_reach},
+            {ControlKind::Rocker,
+             [](const ControlPlacement& control) noexcept
+             {
+                 return Vec2{0.64f * control.size, control.size};
+             },
+             plain_reach},
+            {ControlKind::Fader,
+             [](const ControlPlacement& control) noexcept
+             {
+                 return Vec2{26.0f, control.size};
+             },
+             plain_reach},
+            {ControlKind::Toggle,
+             [](const ControlPlacement& control) noexcept
+             {
+                 constexpr float K_LEVER_WIDTH = 16.0f;
+                 return control.way == StepWay::Left ? Vec2{control.size, K_LEVER_WIDTH}
+                                                     : Vec2{K_LEVER_WIDTH, control.size};
+             },
+             plain_reach},
+            {ControlKind::Button,
+             [](const ControlPlacement& control) noexcept
+             {
+                 return Vec2{control.size, control.size};
+             },
+             plain_reach},
+            {ControlKind::Jack, round_extent, plain_reach},
+            {ControlKind::Lamp, round_extent, plain_reach},
+            {ControlKind::Pull,
+             [](const ControlPlacement& control) noexcept
+             {
+                 return Vec2{66.0f, control.size};
+             },
+             plain_reach},
+        };
+
+        static_assert(is_in_enum_order(K_MEASURES, &ControlMeasure::kind) &&
+                          std::size(K_MEASURES) == K_CONTROL_KIND_COUNT,
+                      "every kind of control has one row, in the enum's order");
+
+        /// @brief Returns both sides of every amplifier, built once.
+        const std::vector<HeadPanels>& heads()
+        {
+            static const std::vector<HeadPanels> K_HEADS = amplifier_panels();
+            return K_HEADS;
+        }
     } // namespace
 
     Vec2 control_extent(const ControlPlacement& control) noexcept
     {
-        constexpr float K_FADER_WIDTH = 26.0f, K_LEVER_WIDTH = 16.0f, K_COLLAR_WIDTH = 66.0f;
-        const float size = control.size;
-        switch (control.kind)
-        {
-        case ControlKind::Rocker:
-            return {0.64f * size, size};
-        case ControlKind::Fader:
-            return {K_FADER_WIDTH, size};
-        case ControlKind::Toggle:
-            return control.way == StepWay::Left ? Vec2{size, K_LEVER_WIDTH}
-                                                : Vec2{K_LEVER_WIDTH, size};
-        case ControlKind::Button:
-            return {size, size};
-        case ControlKind::Pull:
-            return {K_COLLAR_WIDTH, size};
-        case ControlKind::Knob:
-        case ControlKind::Selector:
-        case ControlKind::Jack:
-        case ControlKind::Lamp:
-            break;
-        }
-        return {2.0f * size, 2.0f * size};
+        return K_MEASURES[static_cast<std::size_t>(control.kind)].extent(control);
+    }
+
+    float control_reach(const ControlPlacement& control) noexcept
+    {
+        return K_MEASURES[static_cast<std::size_t>(control.kind)].reach(control);
     }
 
     const std::vector<PanelDescriptor>& panel_table()
     {
         static const std::vector<PanelDescriptor> K_TABLE = []
         {
-            std::vector<PanelDescriptor> table = amplifier_panels();
+            std::vector<PanelDescriptor> table;
+            for (const HeadPanels& head : heads())
+            {
+                table.push_back(head.front);
+            }
             const std::vector<PanelDescriptor> effects = effect_panels();
             table.insert(table.end(), effects.begin(), effects.end());
             const std::vector<PanelDescriptor> blanks = blank_panels();
@@ -112,6 +179,18 @@ namespace ui
             if (descriptor_id == panel.descriptor_id)
             {
                 return &panel;
+            }
+        }
+        return nullptr;
+    }
+
+    const PanelDescriptor* rear_panel_for(const std::string& descriptor_id)
+    {
+        for (const HeadPanels& head : heads())
+        {
+            if (descriptor_id == head.rear.descriptor_id)
+            {
+                return &head.rear;
             }
         }
         return nullptr;

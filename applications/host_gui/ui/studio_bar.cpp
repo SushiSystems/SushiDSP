@@ -37,6 +37,7 @@
 
 #include "ui/gear_controls.hpp"
 #include "ui/gear_view.hpp"
+#include "ui/selected_cabinet.hpp"
 #include "ui/theme.hpp"
 #include "ui/widgets.hpp"
 
@@ -55,15 +56,13 @@ namespace ui
         {
             page = Page::Mixer;
         }
-        const std::optional<SlotId> cabinet = around.chain.selected();
-        const std::optional<StageAddress> address =
-            cabinet.has_value() ? around.chain.topology().find(*cabinet) : std::nullopt;
-        if (!address.has_value() || address->kind != StageKind::Cabinet)
+        const std::optional<SelectedCabinet> cabinet = selected_cabinet(around.chain);
+        if (!cabinet.has_value())
         {
             return;
         }
         const RigTopology& topology = around.chain.topology();
-        const std::size_t current = topology.cabinet_room(address->lane);
+        const std::size_t current = topology.cabinet_room(cabinet->lane);
         std::size_t company = 0;
         for (std::size_t lane = 0; lane < RigTopology::K_MAX_LANES; ++lane)
         {
@@ -99,11 +98,11 @@ namespace ui
             wanted = stage.rooms().size();
         }
         const Rect bar{0.5f * size.x - 330.0f, middle - 19.0f, 330.0f, 38.0f};
-        gear_bar(canvas, bar, "Cabinet", around.slots, around.chain, *cabinet);
+        gear_bar(canvas, bar, "Cabinet", around.slots, around.chain, cabinet->slot);
         if (wanted.has_value())
         {
-            around.rooms.move_cabinet(address->lane, *wanted);
-            selection.room = topology.cabinet_room(address->lane);
+            around.rooms.move_cabinet(cabinet->lane, *wanted);
+            selection.room = topology.cabinet_room(cabinet->lane);
             selection.only = selection.only.has_value()
                                  ? std::optional<std::size_t>(selection.room)
                                  : std::nullopt;

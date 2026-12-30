@@ -29,6 +29,7 @@
 
 #pragma once
 
+#include <optional>
 #include <string>
 
 #include <SushiDSP/foundation/core/gear_modification.hpp>
@@ -45,8 +46,14 @@ namespace ui
     /// @param value The value over the drawing's, or the place of a choice.
     std::string part_text(const SushiDSP::Part& part, float value);
 
+    /// @brief Reads a value typed the way part_text() writes it: "47k", "4n7", "22 uF".
+    /// @return The value over the drawing's, held inside the part's range; nullopt when the text is
+    /// no number or the part is a choice.
+    std::optional<float> typed_part(const SushiDSP::Part& part, const std::string& text);
+
     /// @brief Draws a part with its name and value, from the canvas's origin, and lets the pointer
-    /// change it: a knob for a value, a menu for a choice. A double click puts the drawing's back.
+    /// change it: a knob for a value, a menu for a choice. A double click on the knob puts the
+    /// drawing's back; one on the number types another.
     /// @param values Holds the parts that differ; a part back at the drawing's value leaves it.
     /// @return True on the frames the value changed.
     bool part_tile(const Canvas& canvas, const SushiDSP::Part& part, SushiDSP::PartValues& values);

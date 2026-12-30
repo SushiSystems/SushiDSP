@@ -36,9 +36,6 @@
 
 namespace ui
 {
-    /// @brief Reports whether a product is blank gear, whose knobs belong to a person's code.
-    bool is_blank_gear(const std::string& product);
-
     /// @brief Builds the front of blank gear with a knob for each caption, the first on "knob_1".
     /// @pre is_blank_gear(product), and no more captions than the gear has knobs.
     PanelDescriptor blank_panel(const std::string& product,

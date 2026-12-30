@@ -35,6 +35,7 @@
 #include "slot_settings.hpp"
 #include "ui/canvas.hpp"
 #include "ui/geometry.hpp"
+#include "ui/panel_library.hpp"
 
 namespace ui
 {
@@ -45,11 +46,12 @@ namespace ui
     /// @param size The gear's size in those units.
     Canvas gear_canvas(const Canvas& canvas, const Rect& box, Vec2 size);
 
-    /// @brief Draws a slot's gear with controls that write the slot: its knobs, switches and
-    /// faders, and the switch that turns it off.
+    /// @brief Draws one side of a slot's gear with controls that write the slot: its knobs,
+    /// switches and faders, and on the front the switch that turns it off.
     /// @param own The canvas gear_canvas() returned.
+    /// @param side The side shown; gear without a rear shows its front.
     void draw_working_gear(const Canvas& own, const GearFront& front, SlotSettings& slots,
-                           ChainEdits& chain, SlotId slot);
+                           ChainEdits& chain, SlotId slot, GearSide side = GearSide::Front);
 
     /// @brief Draws the bar that names a slot's gear, turns it off and steps to the gear listed
     /// before or after it.

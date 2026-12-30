@@ -41,8 +41,8 @@ struct TrackStrip
         float pan = 0.0f;          ///< The balance, -1 hard left to +1 hard right.
         bool muted = false;        ///< True when the track is dropped from the mix.
         bool soloed = false;       ///< True when the track is one of the only ones heard.
-        bool rig_bypassed = false; ///< True when the track's audio does not run through its rig.
-        bool switched_off = false; ///< True when the track is silent and nothing of it is computed.
+        bool rig_bypassed = false; ///< True when the rig is off: it is not computed, and the track
+                                   ///< plays without it.
 };
 
 /// @brief Reads and edits the session's tracks. GUI thread only.

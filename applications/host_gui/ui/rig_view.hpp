@@ -38,15 +38,17 @@
 #include "mixer_desk.hpp"
 #include "package_shelf.hpp"
 #include "room_edits.hpp"
+#include "room_shelf.hpp"
 #include "slot_settings.hpp"
 #include "tuner.hpp"
 #include "ui/canvas.hpp"
 #include "ui/gear_fronts.hpp"
-#include "ui/gear_selector.hpp"
 #include "ui/geometry.hpp"
 #include "ui/mixer_view.hpp"
 #include "ui/notice.hpp"
 #include "ui/page.hpp"
+#include "ui/panel_library.hpp"
+#include "ui/rig_lists.hpp"
 #include "ui/studio_view.hpp"
 #include "ui/workbench_page.hpp"
 
@@ -67,6 +69,7 @@ namespace ui
                     CabinetDesk& cabinets; ///< Holds the cabinets' recipes.
                     GearDesk& gears;       ///< Holds what was changed inside the gear.
                     PackageShelf& shelf;   ///< Holds the baked gear.
+                    RoomShelf& saved;      ///< Holds the saved rooms.
                     Notice& notice;        ///< Shows why a package was refused.
                     const Tuner& tuner;    ///< Holds the note played.
                     bool& muted;           ///< Holds whether the rig is silent, for tuning.
@@ -96,25 +99,19 @@ namespace ui
             /// @brief Draws the selected gear, its front or its inside.
             void draw_gear(const Canvas& canvas, Vec2 size, const Surroundings& around);
 
-            /// @brief Draws the two buttons that turn from the front of gear to its inside.
+            /// @brief Draws the two buttons that turn from the outside of gear to its inside.
             void draw_faces(const Canvas& canvas);
-
-            /// @brief Draws the list of gear and carries out what was chosen in it.
-            void draw_selector(const Canvas& canvas, Vec2 size, const Surroundings& around);
-
-            /// @brief Carries out what was chosen among the packages.
-            void take_choice(const PackageChoice& choice, const Surroundings& around);
 
             GearFronts fronts_;
             WorkbenchPage workbench_;
             StudioView studio_;
             MixerView mixer_;
-            GearSelector selector_;
+            RigLists lists_;
 
             /// @brief Holds whether gear is shown from the inside.
             bool is_open_ = false;
 
-            /// @brief Holds the slot the list turned to last.
-            std::optional<SlotId> shown_;
+            /// @brief Holds the side of an amplifier on show.
+            GearSide side_ = GearSide::Front;
     };
 } // namespace ui

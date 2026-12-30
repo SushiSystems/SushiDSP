@@ -34,12 +34,13 @@
 
 #include "applications/host_gui/ui/in_memory_screen.hpp"
 #include "applications/host_gui/ui/tracks_page.hpp"
+#include "audio_import_cache.hpp"
 #include "ui/arrangement_view.hpp"
 
 namespace
 {
     /// @brief Holds a point on the first lane: right of the headers and under the ruler.
-    constexpr ImVec2 K_FIRST_LANE{700.0f, 120.0f};
+    constexpr ImVec2 K_FIRST_LANE{816.0f, 120.0f};
 
     /// @brief Holds the page of a session of two tracks.
     class Medium_ArrangementView : public TestSupport::TracksPage
@@ -52,14 +53,23 @@ namespace
                 notice_.draw(canvas, {720.0f, 80.0f}, 900.0f);
             }
 
+            /// @brief Puts a clip on the first track and asks for the track to be removed.
+            void ask_to_remove_a_full_track()
+            {
+                place(0, "riff", 0, 9600);
+                session_.select(0);
+                view_.carry_out(ui::Command::RemoveTrack, desks());
+                screen_.show();
+            }
+
             /// @brief Reads where the only clip of the first track begins.
             std::uint64_t first_start() const
             {
                 return clips_on(0).at(0).start_frame;
             }
 
-            SushiDSP::host::AudioImportQueue imports_{
-                SushiDSP::host::AudioImportCache("no such folder")};
+            SushiDSP::host::AudioImportCache import_cache_{"no such folder"};
+            SushiDSP::host::AudioImportQueue imports_{import_cache_};
             ui::ArrangementView view_;
             TestSupport::InMemoryScreen screen_{
                 [this](const ui::Canvas& canvas)
@@ -76,9 +86,14 @@ TEST_F(Medium_ArrangementView, TheButtonOverTheHeadersAddsATrack)
     EXPECT_EQ(session_.track_count(), 3u);
 }
 
+TEST_F(Medium_ArrangementView, TheMasterStandsLeftOfTheTracks)
+{
+    EXPECT_LT(screen_.place_of("Program EQ").x, screen_.place_of("+ Add track").x);
+}
+
 TEST_F(Medium_ArrangementView, ATrackIsRemovedOnlyAfterItsFilesAreAskedAbout)
 {
-    screen_.click("Remove the track");
+    ask_to_remove_a_full_track();
     const std::size_t before_the_answer = session_.track_count();
 
     screen_.click("Lane only");
@@ -89,7 +104,7 @@ TEST_F(Medium_ArrangementView, ATrackIsRemovedOnlyAfterItsFilesAreAskedAbout)
 
 TEST_F(Medium_ArrangementView, AnAnswerOfCancelKeepsTheTrack)
 {
-    screen_.click("Remove the track");
+    ask_to_remove_a_full_track();
 
     screen_.click("Cancel");
 
@@ -111,7 +126,7 @@ TEST_F(Medium_ArrangementView, AFileDroppedBesideTheLanesIsRefused)
 {
     const std::string path = add_wav("riff.wav", std::vector<float>(4800), 48000.0);
 
-    EXPECT_NE(view_.take_file(desks(), imports_, path, {700.0f, 890.0f}), "");
+    EXPECT_NE(view_.take_file(desks(), imports_, path, {816.0f, 890.0f}), "");
 
     EXPECT_TRUE(clips_on(0).empty());
 }
@@ -120,7 +135,7 @@ TEST_F(Medium_ArrangementView, AClipIsDraggedWhereTheLanesAreDrawn)
 {
     place(0, "riff", 0, 96000);
 
-    screen_.drag({500.0f, 150.0f}, {548.0f, 150.0f});
+    screen_.drag({616.0f, 150.0f}, {664.0f, 150.0f});
 
     EXPECT_EQ(first_start(), 24000u);
 }
@@ -128,16 +143,16 @@ TEST_F(Medium_ArrangementView, AClipIsDraggedWhereTheLanesAreDrawn)
 TEST_F(Medium_ArrangementView, TheWheelScrollsTheSongAndZoomsItWithControl)
 {
     place(0, "riff", 0, 96000);
-    screen_.turn_wheel({700.0f, 150.0f}, -1.0f);
+    screen_.turn_wheel({816.0f, 150.0f}, -1.0f);
     // The clip began at the lanes' left edge, so what was under this point moved out of it.
-    screen_.click(ui::Vec2{440.0f, 150.0f});
-    screen_.drag({440.0f, 150.0f}, {488.0f, 150.0f});
+    screen_.click(ui::Vec2{556.0f, 150.0f});
+    screen_.drag({556.0f, 150.0f}, {604.0f, 150.0f});
     const std::uint64_t scrolled = first_start();
 
     screen_.hold(ImGuiMod_Ctrl);
-    screen_.turn_wheel({436.0f, 150.0f}, 3.0f);
+    screen_.turn_wheel({552.0f, 150.0f}, 3.0f);
     screen_.release(ImGuiMod_Ctrl);
-    screen_.drag({440.0f, 150.0f}, {488.0f, 150.0f});
+    screen_.drag({556.0f, 150.0f}, {604.0f, 150.0f});
 
     // 48 units were a beat; after three steps of a quarter each they are about half of one.
     EXPECT_EQ(scrolled, 24000u);
@@ -158,4 +173,49 @@ TEST_F(Medium_ArrangementView, TheTakesOfALaneAreShownOnRequest)
 
     EXPECT_FALSE(shown_at_first);
     EXPECT_TRUE(screen_.shows("Take 2"));
+}
+
+TEST_F(Medium_ArrangementView, ADoubleClickOnAHeaderOpensTheTracksWindow)
+{
+    const ui::Vec2 under_the_controls{400.0f, 206.0f};
+    const bool open_at_first = screen_.shows("Rig without a preset");
+
+    screen_.double_click(under_the_controls);
+
+    EXPECT_FALSE(open_at_first);
+    EXPECT_TRUE(screen_.shows("Rig without a preset"));
+}
+
+TEST_F(Medium_ArrangementView, AnotherHeaderKeepsTheTracksWindowOpen)
+{
+    screen_.double_click({400.0f, 206.0f});
+
+    screen_.double_click({330.0f, 330.0f});
+
+    EXPECT_EQ(session_.selected(), 1u);
+    EXPECT_TRUE(screen_.shows("Rig without a preset"));
+}
+
+TEST_F(Medium_ArrangementView, TheMenuOfALanePutsClipsWhereItWasOpened)
+{
+    place(0, "riff", 0, 9600);
+    view_.carry_out(ui::Command::SelectAll, desks());
+    view_.carry_out(ui::Command::Copy, desks());
+    // The second lane, 96 units right of the lanes' edge.
+    screen_.click(ui::Vec2{648.0f, 280.0f}, ImGuiMouseButton_Right);
+
+    screen_.click("Paste");
+
+    ASSERT_EQ(clips_on(1).size(), 1u);
+    EXPECT_EQ(clips_on(1).at(0).start_frame, 48000u);
+}
+
+TEST_F(Medium_ArrangementView, TheMenuOfAClipTakesItOffItsLane)
+{
+    place(0, "riff", 0, 96000);
+    screen_.click(ui::Vec2{616.0f, 150.0f}, ImGuiMouseButton_Right);
+
+    screen_.click("Delete");
+
+    EXPECT_TRUE(clips_on(0).empty());
 }

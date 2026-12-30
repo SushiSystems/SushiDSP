@@ -35,6 +35,7 @@
 
 #include "ui/control_faces.hpp"
 #include "ui/gear_art.hpp"
+#include "ui/gear_bodies.hpp"
 #include "ui/gear_fronts.hpp"
 #include "ui/theme.hpp"
 #include "ui/widgets.hpp"
@@ -101,21 +102,6 @@ namespace ui
                 slots.set_parameter(slot, id, param.stored(value));
             }
         }
-
-        /// @brief Returns the part of a front that turns the gear off, when it has one.
-        std::optional<Rect> power_area(const PanelDescriptor& panel)
-        {
-            switch (panel.shape)
-            {
-            case PanelShape::Head:
-                return rect_around(panel.power.centre, control_extent(panel.power)).inset(-6.0f);
-            case PanelShape::Pedal:
-                return Rect{22.0f, 222.0f, 176.0f, 118.0f};
-            case PanelShape::Rack:
-                break;
-            }
-            return std::nullopt;
-        }
     } // namespace
 
     Canvas gear_canvas(const Canvas& canvas, const Rect& box, Vec2 size)
@@ -127,7 +113,7 @@ namespace ui
     }
 
     void draw_working_gear(const Canvas& own, const GearFront& front, SlotSettings& slots,
-                           ChainEdits& chain, SlotId slot)
+                           ChainEdits& chain, SlotId slot, GearSide side)
     {
         const bool on = !slots.is_bypassed(slot);
         const Canvas face = own.faded(on ? 1.0f : 0.5f);
@@ -135,10 +121,11 @@ namespace ui
         drawing.item = front.item;
         drawing.on = on;
         drawing.front = &front;
+        drawing.side = side;
         draw_gear_body(face, drawing);
 
         ImGui::PushID(static_cast<int>(slot));
-        const PanelDescriptor& panel = front.panel;
+        const PanelDescriptor& panel = panel_in(drawing);
         const SushiDSP::NodeDescriptor& node = descriptor_of(*front.item);
         for (std::size_t index = 0; index < panel.controls.size(); ++index)
         {
@@ -154,7 +141,7 @@ namespace ui
                 ImGui::PopID();
             }
         }
-        if (const std::optional<Rect> area = power_area(panel))
+        if (const std::optional<Rect> area = body_of(panel.shape).power_area(panel))
         {
             const Press press = press_area(own, "power", *area);
             tip(on ? "Bypass" : "Turn on");

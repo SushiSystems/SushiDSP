@@ -30,7 +30,6 @@
 #include "ui/response_row.hpp"
 
 #include <array>
-#include <cstdio>
 #include <cstring>
 #include <optional>
 #include <string>
@@ -41,6 +40,8 @@
 
 #include "file_name.hpp"
 #include "ui/cabinet_curves.hpp"
+#include "ui/drag_payload.hpp"
+#include "ui/number_entry.hpp"
 #include "ui/theme.hpp"
 #include "ui/widgets.hpp"
 
@@ -57,6 +58,9 @@ namespace ui
         constexpr float K_KNOBS_X = 366.0f;
         constexpr float K_ARROWS = 44.0f;
         constexpr float K_KNOB_RADIUS = 12.0f;
+
+        /// @brief Holds how far under a knob's middle its value is written.
+        constexpr float K_VALUE_DROP = 21.0f;
 
         constexpr SushiDSP::ParameterDescriptor K_LEVEL{
             "level", "Level", -40.0f, 12.0f, 0.0f, ParamKind::Decibel, "dB"};
@@ -116,15 +120,22 @@ namespace ui
         {
             float& setting = owner.*tied.setting;
             float value = tied.cuts && setting <= 0.0f ? tied.param.default_value : setting;
-            const bool changed = knob(canvas, tied.param.id, centre, K_KNOB_RADIUS,
-                                      panel_knob_skin(), tied.param, value);
+            const bool open = tied.cuts && value == tied.param.default_value;
+            ImGui::PushID(tied.param.id);
+            bool changed =
+                value_reading(canvas, "number", {centre.x, centre.y + K_VALUE_DROP},
+                              open ? "off" : value_text(tied.param, value),
+                              {FontFace::Condensed, 12.0f, palette().dim, Align::Centre},
+                              tied.param, value);
+            // The knob comes last, for the row asks whether the last item is hovered.
+            changed = knob(canvas, "knob", centre, K_KNOB_RADIUS, panel_knob_skin(), tied.param,
+                           value) ||
+                      changed;
+            ImGui::PopID();
             if (changed)
             {
                 setting = tied.cuts && value == tied.param.default_value ? 0.0f : value;
             }
-            const bool open = tied.cuts && setting <= 0.0f;
-            canvas.text({centre.x, centre.y + 21.0f}, open ? "off" : value_text(tied.param, value),
-                        {FontFace::Condensed, 12.0f, palette().dim, Align::Centre});
             return changed;
         }
 
@@ -217,7 +228,16 @@ namespace ui
                                {FontFace::Condensed, 12.0f, missing ? colors.refusal : colors.dim});
             const Press press =
                 press_area(canvas, "name", {8.0f, 4.0f, K_SWITCHES_X - 14.0f, 42.0f});
-            tip(missing ? "Click to look for the file" : response.file);
+            if (const std::optional<Canvas> ghost =
+                    offer_payload(canvas, K_RESPONSE_PAYLOAD, index))
+            {
+                ghost->fill({10.0f, -14.0f, 200.0f, 28.0f}, colors.bar, 4.0f);
+                ghost->fill({10.0f, -14.0f, 5.0f, 28.0f}, response_color(index), 2.0f);
+                ghost->text_within({24.0f, 0.0f}, 178.0f, name,
+                                   {FontFace::Regular, 15.0f, colors.ink});
+            }
+            tip(missing ? "Click to look for the file, drag to put it elsewhere"
+                        : response.file + "\nClick for its menu, drag to put it elsewhere");
             if (press.clicked && missing)
             {
                 edit.action = ResponseAction::Replace;
@@ -274,19 +294,23 @@ namespace ui
 
     bool draw_whole_row(const Canvas& canvas, float width, CabinetDesign& design)
     {
-        constexpr float K_STEP = 104.0f;
+        constexpr float K_STEP = 124.0f;
+        constexpr float K_MIDDLE = 0.5f * K_WHOLE_ROW_HEIGHT;
+        // A knob and the value under it stand in the middle of the bar as one block.
+        constexpr float K_BLOCK = 1.33f * K_KNOB_RADIUS + K_VALUE_DROP + 6.0f;
+        constexpr float K_KNOB_Y = K_MIDDLE - 0.5f * K_BLOCK + 1.33f * K_KNOB_RADIUS;
         const Palette& colors = palette();
-        canvas.fill({0.0f, 0.0f, width, K_RESPONSE_ROW_HEIGHT}, colors.bar);
+        canvas.fill({0.0f, 0.0f, width, K_WHOLE_ROW_HEIGHT}, colors.bar);
         canvas.fill({0.0f, 0.0f, width, 1.0f}, colors.edge);
-        canvas.text({14.0f, 24.0f}, "The whole cabinet", {FontFace::Regular, 15.0f, colors.ink});
+        canvas.text({14.0f, K_MIDDLE}, "The whole cabinet", {FontFace::Regular, 15.0f, colors.ink});
         bool changed = false;
         ImGui::PushID("whole");
-        float x = width - K_STEP * static_cast<float>(K_WHOLE_KNOBS.size()) + 20.0f;
+        float x = width - K_STEP * static_cast<float>(K_WHOLE_KNOBS.size()) + 86.0f;
         for (const SettingKnob<CabinetDesign>& tied : K_WHOLE_KNOBS)
         {
-            canvas.text({x - 20.0f, 17.0f}, tied.param.label,
-                        {FontFace::Condensed, 13.0f, colors.dim, Align::Right});
-            changed = turn_setting(canvas, {x, 17.0f}, tied, design) || changed;
+            canvas.text({x - 26.0f, K_MIDDLE}, tied.param.label,
+                        {FontFace::Condensed, 14.0f, colors.dim, Align::Right});
+            changed = turn_setting(canvas, {x, K_KNOB_Y}, tied, design) || changed;
             x += K_STEP;
         }
         ImGui::PopID();

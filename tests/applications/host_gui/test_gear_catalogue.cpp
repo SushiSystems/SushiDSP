@@ -68,6 +68,15 @@ TEST(Small_GearCatalogue, TheCatalogueListsEveryShippedCabinetBoxOnce)
               SushiDSP::room::K_CABINET_KIND_COUNT);
 }
 
+TEST(Small_GearCatalogue, BlankGearIsFoundAndNotOffered)
+{
+    for (const char* product : {"sushidsp.blank_pedal", "sushidsp.blank_amplifier"})
+    {
+        EXPECT_FALSE(gear_catalogue().at(find_gear(product, std::nullopt).value()).is_offered)
+            << product;
+    }
+}
+
 TEST(Small_GearCatalogue, AProductTheCatalogueDoesNotListIsNotFound)
 {
     EXPECT_FALSE(find_gear("sushidsp.room", std::nullopt).has_value());

@@ -46,6 +46,19 @@ namespace ui
 
         /// @brief Holds how much a room's reach or place may differ and still count as the same.
         constexpr double K_SAME_M = 1.0e-9;
+
+        /// @brief Names a shell: the shipped room it is, the saved one, or a room of its own.
+        std::string name_for(const SushiDSP::room::RoomScene& shell,
+                             const std::vector<SavedRoom>& saved)
+        {
+            SushiDSP::room::RoomKind kind{};
+            if (SushiDSP::room::room_kind_of(shell, kind))
+            {
+                return SushiDSP::room::room_preset(kind).name;
+            }
+            const SavedRoom* const own = saved_room_of(saved, shell);
+            return own != nullptr ? own->name : "Own room";
+        }
     } // namespace
 
     StudioStage::StudioStage()
@@ -55,9 +68,14 @@ namespace ui
     }
 
     void StudioStage::show(std::vector<SushiDSP::Room::Arrangement> rooms,
-                           std::optional<std::size_t> only)
+                           std::optional<std::size_t> only, const std::vector<SavedRoom>& saved)
     {
         rooms_ = std::move(rooms);
+        names_.clear();
+        for (const SushiDSP::Room::Arrangement& room : rooms_)
+        {
+            names_.push_back(name_for(room.shell(), saved));
+        }
         plan_ = plan_studio(rooms_, only);
     }
 
@@ -121,11 +139,8 @@ namespace ui
         return camera_.seen_from(place.origin);
     }
 
-    std::string StudioStage::name_of(std::size_t room) const
+    const std::string& StudioStage::name_of(std::size_t room) const
     {
-        SushiDSP::room::RoomKind kind{};
-        return SushiDSP::room::room_kind_of(rooms_[room].shell(), kind)
-                   ? SushiDSP::room::room_preset(kind).name
-                   : "Own room";
+        return names_[room];
     }
 } // namespace ui

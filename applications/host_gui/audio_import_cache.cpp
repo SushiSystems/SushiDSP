@@ -41,8 +41,8 @@
 
 #include <SushiDSP/foundation/io/wav_writer.hpp>
 
+#include "audio_formats.hpp"
 #include "channel_resampler.hpp"
-#include "mp3_decoder.hpp"
 
 namespace SushiDSP::host
 {
@@ -54,25 +54,8 @@ namespace SushiDSP::host
         /// @brief How many characters of the source's own stem the entry name keeps.
         constexpr std::size_t K_STEM_LIMIT = 48;
 
-        /// @brief The extension this cache decodes.
-        constexpr const char* K_SOURCE_EXTENSION = ".mp3";
-
         /// @brief The digits an FNV-1a hash is written in.
         constexpr const char* K_HEX_DIGITS = "0123456789abcdef";
-
-        /// @brief Lowercases a string one byte at a time.
-        /// @param text The string.
-        /// @return The lowercased copy.
-        std::string lowercased(const std::string& text)
-        {
-            std::string out = text;
-            std::transform(out.begin(), out.end(), out.begin(),
-                           [](unsigned char c)
-                           {
-                               return static_cast<char>(std::tolower(c));
-                           });
-            return out;
-        }
 
         /// @brief Keeps the characters a file name may carry on every filesystem, so an entry
         /// named after a song still opens through the narrow stream WavWriter uses.
@@ -163,7 +146,8 @@ namespace SushiDSP::host
 
     bool AudioImportCache::can_import(const std::string& path)
     {
-        return lowercased(std::filesystem::path(path).extension().string()) == K_SOURCE_EXTENSION;
+        const AudioFormat* const format = audio_format_of(path);
+        return format != nullptr && format->decode != nullptr;
     }
 
     std::string AudioImportCache::entry_name(const std::string& source_path, double target_rate)
@@ -191,6 +175,10 @@ namespace SushiDSP::host
 
     std::string AudioImportCache::import(const std::string& source_path, double target_rate) const
     {
+        if (!can_import(source_path))
+        {
+            throw std::runtime_error("no decoder reads " + source_path);
+        }
         const std::string destination = entry_path(source_path, target_rate);
         std::error_code failure;
         if (std::filesystem::exists(destination, failure))
@@ -205,7 +193,7 @@ namespace SushiDSP::host
                                      failure.message());
         }
 
-        const DecodedAudio decoded = decode_mp3(source_path);
+        const DecodedAudio decoded = audio_format_of(source_path)->decode(source_path);
         const double written_rate = target_rate > 0.0 ? target_rate : decoded.sample_rate;
         const std::vector<std::vector<float>> converted =
             resample_channels(decoded.channels, decoded.sample_rate, written_rate);

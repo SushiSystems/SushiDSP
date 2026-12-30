@@ -126,6 +126,19 @@ namespace
     {
     };
 
+    /// @brief Holds the promise of a build without LAME, and runs in no other.
+    class Small_SessionBounceWithoutLame : public SessionBounceCase
+    {
+        protected:
+            void SetUp() override
+            {
+                if (SessionBounce::can_write(BounceFormat::Mp3))
+                {
+                    GTEST_SKIP() << "this build has LAME";
+                }
+            }
+    };
+
     /// @brief Builds sessions on the catalogue of the fixture and writes no file.
     class Small_SessionBounceRefusal : public TestSupport::RigProducts
     {
@@ -166,8 +179,13 @@ TEST_F(Small_SessionBounce, TheExportIsSilentAfterTheClip)
     EXPECT_EQ(channels[1][K_CLIP_FRAMES + 1200u], 0.0f);
 }
 
-// The test target compiles session_bounce.cpp without SUSHIDSP_HAVE_LAME, so an MP3 is refused.
-TEST_F(Small_SessionBounce, AnMp3RequestIsRefusedWhenTheBuildHasNoEncoder)
+TEST(Small_SessionBounceFormats, EveryBuildWritesBothWavs)
+{
+    EXPECT_TRUE(SessionBounce::can_write(BounceFormat::Wav16));
+    EXPECT_TRUE(SessionBounce::can_write(BounceFormat::Wav32Float));
+}
+
+TEST_F(Small_SessionBounceWithoutLame, AnMp3RequestIsRefused)
 {
     const BounceRequest request =
         request_for_the_clip(track_path("bounce_out.mp3"), BounceFormat::Mp3);

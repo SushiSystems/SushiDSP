@@ -67,11 +67,11 @@ namespace
         return strip;
     }
 
-    /// @brief Returns a strip that is switched off and otherwise at its defaults.
-    TrackStrip off_strip()
+    /// @brief Returns a strip whose rig is off and which is otherwise at its defaults.
+    TrackStrip strip_without_rig()
     {
         TrackStrip strip;
-        strip.switched_off = true;
+        strip.rig_bypassed = true;
         return strip;
     }
 
@@ -140,7 +140,7 @@ INSTANTIATE_TEST_SUITE_P(
                      1.0, 0.0, 0},
         StripGainRow{"MuteSilencesTheTrack", strip_with(0.0f, 0.0f, true, false), false, 0.0, 0.0,
                      0},
-        StripGainRow{"PowerSilencesTheTrack", off_strip(), false, 0.0, 0.0, 0},
+        StripGainRow{"AnOffRigLeavesTheTrackAsLoud", strip_without_rig(), false, 1.0, 1.0, 0},
         StripGainRow{"AnotherSoloSilencesTheTrack", strip_with(0.0f, 0.0f, false, false), true,
                      0.0, 0.0, 0},
         StripGainRow{"ASoloedTrackIgnoresItsMute", strip_with(0.0f, 0.0f, true, true), true, 1.0,

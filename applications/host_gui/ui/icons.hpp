@@ -29,6 +29,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 #include "ui/canvas.hpp"
@@ -70,8 +71,12 @@ namespace ui
         Speaker,
         Undo,
         Redo,
-        Capture
+        Capture,
+        Look
     };
+
+    /// @brief Counts the icons.
+    inline constexpr std::size_t K_ICON_COUNT = static_cast<std::size_t>(Icon::Look) + 1;
 
     /// @brief Draws an icon in a 26-unit square round a point.
     void draw_icon(const Canvas& canvas, Icon icon, Vec2 centre, Color color);

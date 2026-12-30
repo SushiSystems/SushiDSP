@@ -32,7 +32,6 @@
 #include <cstddef>
 #include <optional>
 
-#include "gear_catalogue.hpp"
 #include "ui/canvas.hpp"
 #include "ui/geometry.hpp"
 

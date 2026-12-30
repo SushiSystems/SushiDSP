@@ -257,5 +257,4 @@ which is 75 blocks of 64, so block 75 is the first silent one. The tail ends aft
 floor(0.5 * 48000 / 64) + 1 = 376 silent blocks, so the file holds 4800 + 376 * 64 frames, exactly.
 The master of the session is that of a new project, whose ceiling holds the mix back; the export leaves those
 frames out, so none of the counts moves. The mix stays under the ceiling, which passes it bit for bit.
-The test target compiles `session_bounce.cpp` without `SUSHIDSP_HAVE_LAME`, so an MP3 request is
-refused; a build of the target with the encoder would change that case.
+`Small_SessionBounceWithoutLame` runs only in a build without LAME, where an MP3 request is refused.

@@ -60,7 +60,8 @@ struct BounceRequest
         SushiDSP::PrepareInfo info{48000.0, 256, 2}; ///< The rate and block the session runs at.
         /// Renders this track alone, past its strip and the master; empty renders the mix.
         std::optional<std::size_t> only_track;
-        /// The catalogue the rigs are built on; null reads the node registry.
+        /// The catalogue the rigs are built on; null reads the node registry. It outlives
+        /// the render.
         const SushiDSP::NodeCatalogue* catalogue = nullptr;
         /// The files the clips are read from and the export is written to; null reads and writes
         /// the filesystem. It outlives the render.
@@ -91,6 +92,9 @@ class SessionBounce
         ~SessionBounce();
         SessionBounce(const SessionBounce&) = delete;
         SessionBounce& operator=(const SessionBounce&) = delete;
+
+        /// @brief Reports whether this build can write a format; one without LAME writes no MP3.
+        static bool can_write(BounceFormat format) noexcept;
 
         /// @brief Starts an export. A second start while one runs is refused.
         /// @return False when an export is already running.

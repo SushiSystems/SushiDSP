@@ -41,6 +41,16 @@
 
 namespace
 {
+    /// @brief Lays a chain out whose effects are all of one kind.
+    ui::ChainLayout lay_out(const RigTopology& topology, GearKind effects = GearKind::Pedal)
+    {
+        return ui::lay_out_chain(topology,
+                                 [effects](ui::SlotId)
+                                 {
+                                     return effects;
+                                 });
+    }
+
     /// @brief Finds the drawn place of a slot.
     const ui::ChainNode& node_of(const ui::ChainLayout& layout, ui::SlotId slot)
     {
@@ -135,7 +145,15 @@ namespace
 
 TEST_P(Small_ChainLayoutTypes, AFullChainFitsWithNoTwoPlacesOverlapping)
 {
-    const ui::ChainLayout layout = ui::lay_out_chain(full_chain(GetParam().type));
+    const ui::ChainLayout layout = lay_out(full_chain(GetParam().type));
+
+    EXPECT_EQ(overlaps(layout), 0u);
+    EXPECT_EQ(outside(layout), 0u);
+}
+
+TEST_P(Small_ChainLayoutTypes, AChainFullOfRackUnitsFitsWithNoTwoPlacesOverlapping)
+{
+    const ui::ChainLayout layout = lay_out(full_chain(GetParam().type), GearKind::Rack);
 
     EXPECT_EQ(overlaps(layout), 0u);
     EXPECT_EQ(outside(layout), 0u);
@@ -146,7 +164,7 @@ TEST_P(Small_ChainLayoutTypes, AnEmptyChainShowsAFreePlaceForEveryAmplifier)
     RigTopology topology;
     topology.set_chain_type(GetParam().type);
 
-    const ui::ChainLayout layout = ui::lay_out_chain(topology);
+    const ui::ChainLayout layout = lay_out(topology);
 
     const auto amplifiers = std::count_if(layout.nodes.begin(), layout.nodes.end(),
                                           [](const ui::ChainNode& node)
@@ -169,7 +187,7 @@ INSTANTIATE_TEST_SUITE_P(Types, Small_ChainLayoutTypes,
 
 TEST(Small_ChainLayout, GearRunsFromTheTunerToTheMixerInSignalOrder)
 {
-    const ui::ChainLayout layout = ui::lay_out_chain(single_path());
+    const ui::ChainLayout layout = lay_out(single_path());
 
     const std::vector<float> across = {box_of(layout, ui::ChainBoxKind::Tuner).centre.x,
                                        node_of(layout, 1).centre.x,
@@ -183,7 +201,7 @@ TEST(Small_ChainLayout, GearRunsFromTheTunerToTheMixerInSignalOrder)
 
 TEST(Small_ChainLayout, TheGearOfAPathStandsOnOneLine)
 {
-    const ui::ChainLayout layout = ui::lay_out_chain(single_path());
+    const ui::ChainLayout layout = lay_out(single_path());
 
     const float line = box_of(layout, ui::ChainBoxKind::Tuner).centre.y;
     EXPECT_EQ(node_of(layout, 1).centre.y, line);
@@ -193,9 +211,30 @@ TEST(Small_ChainLayout, TheGearOfAPathStandsOnOneLine)
     EXPECT_EQ(layout.output.y, line);
 }
 
+TEST(Small_ChainLayout, ARackUnitLiesAsWideAsAnAmplifier)
+{
+    const ui::ChainLayout layout = lay_out(single_path(), GearKind::Rack);
+
+    const ui::ChainNode& rack = node_of(layout, 4);
+    EXPECT_EQ(rack.kind, GearKind::Rack);
+    EXPECT_EQ(rack.size.x, node_of(layout, 2).size.x);
+    EXPECT_GT(rack.size.x, 3.0f * rack.size.y);
+}
+
+TEST(Small_ChainLayout, OnlyAPointAwayFromAllGearAndItsGapsIsClear)
+{
+    const ui::ChainLayout layout = lay_out(single_path());
+    const ui::Vec2 pedal = node_of(layout, 1).centre;
+
+    EXPECT_FALSE(ui::is_clear(layout, pedal));
+    EXPECT_FALSE(ui::is_clear(layout, {pedal.x + 27.0f, pedal.y}));
+    EXPECT_FALSE(ui::is_clear(layout, node_of(layout, 2).centre));
+    EXPECT_TRUE(ui::is_clear(layout, {pedal.x, pedal.y - 90.0f}));
+}
+
 TEST(Small_ChainLayout, APointOnAPlaceFindsItAndAPointBesideItDoesNot)
 {
-    const ui::ChainLayout layout = ui::lay_out_chain(single_path());
+    const ui::ChainLayout layout = lay_out(single_path());
     const ui::ChainNode& amplifier = node_of(layout, 2);
 
     const std::optional<std::size_t> hit = ui::node_at(layout, amplifier.centre);
@@ -207,7 +246,7 @@ TEST(Small_ChainLayout, APointOnAPlaceFindsItAndAPointBesideItDoesNot)
 
 TEST(Small_ChainLayout, APointBehindAnEffectFindsTheGapBehindIt)
 {
-    const ui::ChainLayout layout = ui::lay_out_chain(single_path());
+    const ui::ChainLayout layout = lay_out(single_path());
     const ui::ChainNode& pedal = node_of(layout, 1);
 
     const std::optional<std::size_t> gap =
@@ -220,7 +259,7 @@ TEST(Small_ChainLayout, APointBehindAnEffectFindsTheGapBehindIt)
 
 TEST(Small_ChainLayout, AFullStageOffersNoGap)
 {
-    const ui::ChainLayout layout = ui::lay_out_chain(full_chain(ChainType::Single));
+    const ui::ChainLayout layout = lay_out(full_chain(ChainType::Single));
 
     EXPECT_TRUE(std::none_of(layout.gaps.begin(), layout.gaps.end(),
                              [](const ui::ChainGap& gap)

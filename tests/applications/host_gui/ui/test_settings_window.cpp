@@ -74,11 +74,9 @@ TEST_F(Small_SettingsWindow, AskingToConnectIsReportedOnce)
     EXPECT_EQ(connects_, 1);
 }
 
-TEST_F(Small_SettingsWindow, AClickedLookIsWornAtOnce)
+TEST_F(Small_SettingsWindow, ItAsksForNoLook)
 {
-    screen_.click("Hinoki");
-
-    EXPECT_EQ(ui::theme(), ui::ThemeKind::Hinoki);
+    EXPECT_FALSE(screen_.shows("Hinoki"));
 }
 
 TEST_F(Small_SettingsWindow, WhatWentWrongIsShown)
@@ -103,4 +101,16 @@ TEST_F(Small_SettingsWindow, TheRememberedDelayStandsInItsField)
 {
     EXPECT_EQ(window_.extra_latency_ms(), 2.0);
     EXPECT_TRUE(screen_.shows("2.0"));
+}
+
+TEST_F(Small_SettingsWindow, ADoubleClickTypesTheWholeDelayAnew)
+{
+    ui::Vec2 fraction = screen_.place_of("2.0");
+    fraction.x += 8.0f;
+
+    screen_.double_click(fraction);
+    screen_.type("7.5");
+    screen_.press(ImGuiKey_Enter);
+
+    EXPECT_NEAR(window_.extra_latency_ms(), 7.5, 1e-6);
 }

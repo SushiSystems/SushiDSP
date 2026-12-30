@@ -41,6 +41,7 @@ namespace
         item.name = entry.descriptor->name;
         item.group = entry.category.name;
         item.kind = gear_kind_of(item.product);
+        item.is_offered = !is_blank_gear(item.product);
         if (item.kind == GearKind::Hidden)
         {
             return;

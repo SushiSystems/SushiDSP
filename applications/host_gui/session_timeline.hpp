@@ -270,11 +270,6 @@ class SessionTimeline final : public ClipLanes, public ArrangementDesk, public T
             return player_;
         }
 
-        /// @brief Strips a path down to its file name without an extension.
-        /// @param path The path to reduce.
-        /// @return The stem, or "" for a path that ends in a separator.
-        static std::string path_stem(const std::string& path);
-
     private:
         /// @brief Holds a lane's name and colour; what it plays is in arrangement_.
         struct LaneInfo

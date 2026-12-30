@@ -27,6 +27,7 @@
 - 2026-12-30 — tubedreamer: Changed the clip stage's diode pair to one branch, `ClipCircuit` to `DkCircuit<3, 1, 1, 1>`, and its solves to end at a step of 1e-5 (breaking) (`tube_dreamer_circuits.hpp`).
 - 2026-12-30 — capture: Removed `TrackPlayer::process()`; a host mixes the lanes `process_lane()` adds (breaking) (`track_player.hpp`).
 - 2026-12-30 — microphone: Removed `MicrophoneNode::is_room_microphone()` (breaking) (`microphone_node.hpp`).
+- 2026-12-30 — plugin: Changed the build so that the plugin's own sources are listed once, in a library the plugin and the tests link (`applications/plugin/CMakeLists.txt`).
 - 2026-12-30 — circuits: Added the open-loop power amplifier with its master section, and `OpenLoopAmplifierChain` over them (`open_loop_power_amplifier.hpp`).
 - 2026-12-30 — jmc80: Changed `Jmc80` to a `ChainedAmplifierNode` over `Jmc80Circuit`, without setters or constants of its own (breaking) (`jmc80.hpp`).
 - 2026-12-30 — hv4: Changed `Hv4` to a `ChainedAmplifierNode` over `Hv4Circuit`, without setters or constants of its own (breaking) (`hv4.hpp`).
@@ -35,11 +36,37 @@
 - 2026-12-30 — room: Removed `room::PolarPattern` and `pattern_pressure_share()`; use `polar_pattern.hpp` (breaking) (`microphone_model.hpp`).
 - 2026-12-30 — room: Removed `RoomHost::set_scene()` and `RoomHost::scene()`; a host sets the arrangement (breaking) (`room_host.hpp`).
 - 2026-12-30 — log: Removed the unused readers of environment variables (breaking) (`modules/foundation/log`).
+- 2026-12-30 — host_gui: Changed the build so that the host's sources are listed once, in three libraries the plugin, the tests and the benchmarks link (`applications/host_gui/CMakeLists.txt`).
+- 2026-12-30 — host_gui: Fixed the export window offering MP3 in a build without LAME (`ui/project_files.cpp`).
+- 2026-12-30 — host_gui: Fixed the gear of an unknown stage in a preset landing at the input; it is dropped with a warning (`rig_shape_codec.cpp`).
 - 2026-12-30 — rig_preset: Fixed a preset whose parameter is no number stopping halfway through loading; it is refused before the rig changes (`rig_preset.cpp`).
+- 2026-12-30 — host_gui: Changed the list of gear, rooms and microphones so that a new kind of list is one row, and `GearSelector` knows no kind (`ui/rig_lists.cpp`, `ui/gear_selector.cpp`).
+- 2026-12-30 — host_gui: Changed the choices spread over several places into one table a kind, checked while compiling (`ui/enum_table.hpp`, `ui/gear_bodies.cpp`, `ui/icons.cpp`, `ui/command.cpp`).
+- 2026-12-30 — host_gui: Fixed the rigs of new tracks, exports and frozen tracks reading the filesystem and the node registry past the ones the session was given (`session.cpp`, `session_project.cpp`, `track_freezer.cpp`).
 - 2026-12-30 — core: Fixed graphs published before the audio starts staying in memory until it does; `RtGraphSlot` is now an `RtSwapSlot<RigGraph>` (`rt_graph_slot.hpp`).
+- 2026-12-30 — host_gui: Changed a track's power and rig bypass into one switch, Rig on or Rig off; an off rig leaves the track playing dry, and M silences it (`ui/strip_controls.cpp`).
+- 2026-12-30 — host_gui: Changed the project to version 4, which has no `"switched_off"`; a track an older project had off opens with its rig off and muted (`project_format.cpp`).
+- 2026-12-30 — host_gui: Added saving a room under a name, and the saved rooms in the list and the menu of rooms (`room_shelf.cpp`, `ui/room_list.cpp`).
+- 2026-12-30 — host_gui: Added a picture of each microphone to the list and the drag, and a body of its own in the room (`ui/microphone_picture.cpp`).
+- 2026-12-30 — host_gui: Added putting a cabinet's responses in order by dragging them (`ui/response_list.cpp`).
+- 2026-12-30 — host_gui: Changed the order of a cabinet's two buttons to Responses, Room (`ui/studio_view.cpp`).
 - 2026-12-30 — deconvolution: Added the module that makes impulse responses from recordings of a test tone, with clock drift taken out and files ready to load (`captured_response.hpp`).
+- 2026-12-30 — host_gui: Added **Capture...** on a cabinet's Responses page, which saves the test tone at any length from 1 to 120 seconds and makes a response from each recording of it (`ui/capture_window.cpp`).
 - 2026-12-30 — io: Added 24-bit WAV files to `WavWriter` (`wav_writer.hpp`).
 - 2026-12-30 — math: Added `exponential_sweep()`, which `signal_measure` now uses too (`exponential_sweep.hpp`).
+- 2026-12-30 — host_gui: Added typing an exact value wherever the window shows a number: a double click on the number or the right button on its control (`ui/number_entry.cpp`).
+- 2026-12-30 — host_gui: Added a rear panel to every amplifier, turned by a button at its left; Trim, Level and what the amplifier has there left the front (`ui/head_rear.cpp`).
+- 2026-12-30 — host_gui: Changed the HV-4's front to the control positions measured on its original (`ui/amplifier_panels.cpp`).
+- 2026-12-30 — host_gui: Changed the tracks page: menus File to Options, a master strip at the left, a strip in every track header and menus on the right button (`ui/tracks_menus.cpp`, `ui/arrangement_view.cpp`).
+- 2026-12-30 — host_gui: Added keys for a new project, open, save as, cut, select all and add track (`ui/command.cpp`).
+- 2026-12-30 — host_gui: Changed the removal of a track without clips, which asks no question (`ui/tracks_commands.cpp`).
+- 2026-12-30 — host_gui: Added dragging microphones and furniture from the list into a room (`ui/room_drag.cpp`, `ui/room_drop.cpp`).
+- 2026-12-30 — host_gui: Fixed objects of a room reaching through its walls when moved or turned (`ui/scene_interaction.cpp`).
+- 2026-12-30 — host_gui: Added removing gear by dragging it to a clear place of the chain (`ui/chain_view.cpp`).
+- 2026-12-30 — host_gui: Changed the chain to draw rack units at the width of their front (`ui/chain_layout.cpp`).
+- 2026-12-30 — host_gui: Changed a selected cabinet to open on its Responses, and gave the row of the whole cabinet more height (`ui/studio_view.cpp`, `ui/response_row.cpp`).
+- 2026-12-30 — host_gui: Moved the choice of the look from the settings window to the top bar, and removed the tracks button and the empty box there (`ui/top_bar.cpp`).
+- 2026-12-30 — host_gui: Removed the blank pedal and the blank amplifier from the list of gear; packages and presets made from them still open (`gear_catalogue.cpp`).
 - 2026-12-27 — deps: Raised `sushicore` to 0.31.0, which reads both versions of a benchmark's results and leaves slowed rows out of a report (`cli/pyproject.toml`).
 - 2026-12-27 — cmake: Fixed a new version compiling every file of the plug-in and the tests again; only `clap_plugin.cpp` is given the number (`applications/plugin/CMakeLists.txt`).
 - 2026-12-27 — cmake: Removed `sushidsp_set_runtime_and_debug_info`, which nothing called (`cmake/SushiDSPCompilerFlags.cmake`).

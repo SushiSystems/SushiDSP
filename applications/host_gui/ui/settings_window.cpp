@@ -23,14 +23,12 @@
 
 /**
  * @file settings_window.cpp
- * @brief Implements the window that chooses the audio device and the look.
+ * @brief Implements the window that chooses the audio device.
  * @author Mustafa Garip & Sushi Systems
  */
 
 #include "ui/settings_window.hpp"
 
-#include <algorithm>
-#include <cstddef>
 #include <utility>
 
 #include <imgui.h>
@@ -79,31 +77,13 @@ namespace ui
     {
         ImGui::SeparatorText("Recording");
         ImGui::SetNextItemWidth(9.0f * ImGui::GetFontSize());
-        if (ImGui::InputFloat("Hidden delay, ms", &extra_latency_ms_, 0.5f, 2.0f, "%.1f"))
-        {
-            extra_latency_ms_ = std::clamp(extra_latency_ms_, 0.0f, K_MOST_LATENCY_MS);
-        }
+        ImGui::DragFloat("Hidden delay, ms", &extra_latency_ms_, 0.1f, 0.0f, K_MOST_LATENCY_MS,
+                         "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::SetItemTooltip("Drag, or double click to type");
         ImGui::PushStyleColor(ImGuiCol_Text, to_imvec4(palette().dim));
         ImGui::TextWrapped("Takes are moved back by the device's own buffers. Raise this when a "
                            "take still lands behind the beat.");
         ImGui::PopStyleColor();
-    }
-
-    void SettingsWindow::draw_look() const
-    {
-        ImGui::SeparatorText("Look");
-        for (std::size_t index = 0; index < K_THEME_COUNT; ++index)
-        {
-            const auto kind = static_cast<ThemeKind>(index);
-            if (index > 0)
-            {
-                ImGui::SameLine();
-            }
-            if (ImGui::RadioButton(palette_of(kind).name, theme() == kind))
-            {
-                set_theme(kind);
-            }
-        }
     }
 
     void SettingsWindow::draw_device()
@@ -158,7 +138,6 @@ namespace ui
                 ImGui::PopStyleColor();
             }
             draw_latency();
-            draw_look();
         }
         ImGui::End();
         ImGui::PopStyleVar();

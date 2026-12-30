@@ -352,7 +352,7 @@ namespace ui
         }
         for (const SushiDSP::Room::MicrophonePlacement& microphone : arrangement.microphones())
         {
-            objects.push_back(microphone_object(microphone.pose));
+            objects.push_back(microphone_object(microphone));
         }
         objects.push_back(listener_object(arrangement.listener()));
         for (std::uint32_t index = 0; index < shell.furnishing_count; ++index)

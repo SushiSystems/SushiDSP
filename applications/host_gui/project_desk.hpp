@@ -73,6 +73,9 @@ class ProjectDesk
         /// @brief Throws the work the last run left away.
         virtual void drop_left_behind() = 0;
 
+        /// @brief Reports whether an export can write a format.
+        virtual bool can_export(BounceFormat format) const = 0;
+
         /// @brief Starts to render the mix of every track into a file.
         virtual bool start_export(const ExportChoice& choice, std::string& error_out) = 0;
 

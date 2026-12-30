@@ -53,3 +53,7 @@ bool is_exchangeable(GearKind first, GearKind second) noexcept;
 /// @return The kind; Pedal for an id the registry does not hold, so a preset's missing gear keeps
 /// its place in the chain.
 GearKind gear_kind_of(const std::string& descriptor_id);
+
+/// @brief Tells whether a product is blank gear, whose knobs belong to a person's code.
+/// @param descriptor_id The node type's id.
+bool is_blank_gear(const std::string& descriptor_id);

@@ -149,6 +149,11 @@ bool SessionProject::save(const std::string& path, std::string& error_out)
     }
 }
 
+bool SessionProject::can_export(BounceFormat format) const
+{
+    return SessionBounce::can_write(format);
+}
+
 bool SessionProject::start_export(const ExportChoice& choice, std::string& error_out)
 {
     try
@@ -158,6 +163,8 @@ bool SessionProject::start_export(const ExportChoice& choice, std::string& error
         request.path = choice.path;
         request.hrtf_path = hrtf_path_;
         request.info = session_.info();
+        request.catalogue = &session_.catalogue();
+        request.files = &session_.files();
         request.format = choice.format;
         request.mp3_kilobits_per_second = choice.mp3_kilobits_per_second;
         if (!bounce_.start(std::move(request)))

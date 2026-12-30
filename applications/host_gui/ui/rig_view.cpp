@@ -34,11 +34,11 @@
 
 #include "file_name.hpp"
 #include "gear_catalogue.hpp"
-#include "package_placing.hpp"
 #include "ui/chain_view.hpp"
 #include "ui/gear_view.hpp"
 #include "ui/region.hpp"
-#include "ui/studio_edits.hpp"
+#include "ui/room_drag.hpp"
+#include "ui/selected_cabinet.hpp"
 #include "ui/theme.hpp"
 #include "ui/tuner_view.hpp"
 #include "ui/widgets.hpp"
@@ -56,18 +56,6 @@ namespace ui
 
         /// @brief Holds the height of the gear and the chain together at the design size.
         constexpr float K_MIDDLE = 788.0f;
-
-        /// @brief Reports whether the selected slot is a cabinet.
-        bool cabinet_selected(const ChainEdits& chain)
-        {
-            const std::optional<SlotId> selected = chain.selected();
-            if (!selected.has_value())
-            {
-                return false;
-            }
-            const std::optional<StageAddress> address = chain.topology().find(*selected);
-            return address.has_value() && address->kind == StageKind::Cabinet;
-        }
     } // namespace
 
     RigView::RigView(std::string response_directory) : studio_(std::move(response_directory))
@@ -79,7 +67,8 @@ namespace ui
         studio_.reset();
         fronts_.reset();
         workbench_.reset();
-        shown_.reset();
+        lists_.reset();
+        side_ = GearSide::Front;
     }
 
     std::optional<std::string> RigView::take_file(const Surroundings& around,
@@ -100,7 +89,8 @@ namespace ui
             return std::nullopt;
         }
         return studio_.take_file(
-            {around.chain, around.rooms, around.slots, around.cabinets, around.shelf}, path);
+            {around.chain, around.rooms, around.slots, around.cabinets, around.shelf, around.saved},
+            path);
     }
 
     void RigView::draw_faces(const Canvas& canvas)
@@ -109,10 +99,12 @@ namespace ui
         {
             return on ? std::optional<Color>(palette().accent) : std::nullopt;
         };
-        if (text_button(canvas, "face_front", {14.0f, 12.0f, 62.0f, 32.0f}, "Front", lit(!is_open_),
+        if (text_button(canvas, "face_front", {14.0f, 12.0f, 62.0f, 32.0f}, "Front",
+                        lit(!is_open_ && side_ == GearSide::Front),
                         "The knobs and the switches"))
         {
             is_open_ = false;
+            side_ = GearSide::Front;
         }
         if (text_button(canvas, "face_inside", {80.0f, 12.0f, 92.0f, 32.0f}, "Inside",
                         lit(is_open_), "The parts, and the places your own code can stand in"))
@@ -138,7 +130,7 @@ namespace ui
         }
         else
         {
-            draw_gear_view(canvas, size, around.slots, around.chain, front_of);
+            draw_gear_view(canvas, size, around.slots, around.chain, front_of, side_);
         }
         if (opens)
         {
@@ -148,6 +140,12 @@ namespace ui
 
     void RigView::draw_stage(const Canvas& canvas, Vec2 size, const Surroundings& around)
     {
+        // What is dragged to a room needs the room on show to land in.
+        const bool carried = current_room_load().has_value();
+        if (carried)
+        {
+            around.page = Page::Gear;
+        }
         switch (around.page)
         {
         case Page::Mixer:
@@ -160,67 +158,16 @@ namespace ui
         case Page::Tracks:
             break;
         }
-        if (cabinet_selected(around.chain))
+        if (selected_cabinet(around.chain).has_value() || carried)
         {
             studio_.draw(canvas, size,
-                         {around.chain, around.rooms, around.slots, around.cabinets, around.shelf},
+                         {around.chain, around.rooms, around.slots, around.cabinets, around.shelf,
+                          around.saved},
                          around.page);
             return;
         }
+        studio_.leave();
         draw_gear(canvas, size, around);
-    }
-
-    void RigView::take_choice(const PackageChoice& choice, const Surroundings& around)
-    {
-        std::string reason;
-        if (choice.placed.has_value())
-        {
-            const std::optional<SushiDSP::GearPackage> package =
-                around.shelf.open(*choice.placed, reason);
-            if (package.has_value())
-            {
-                reason = place_package(*package,
-                                       {around.chain, around.slots, around.gears, around.cabinets});
-                around.page = Page::Gear;
-            }
-        }
-        if (choice.removed.has_value())
-        {
-            reason = around.shelf.remove(*choice.removed);
-        }
-        around.notice.say(reason, Notice::Tone::Refused);
-    }
-
-    void RigView::draw_selector(const Canvas& canvas, Vec2 size, const Surroundings& around)
-    {
-        const std::optional<SlotId> selected = around.chain.selected();
-        SelectorMarks marks;
-        if (selected.has_value())
-        {
-            marks.gear = around.chain.gear_of(*selected);
-        }
-        if (selected != shown_ && marks.gear.has_value())
-        {
-            selector_.show(tab_of(gear_catalogue()[*marks.gear].kind));
-        }
-        shown_ = selected;
-        marks.room = selected_room_kind(around.rooms, studio_.selection());
-        marks.microphone = selected_microphone_kind(around.rooms, studio_.selection());
-        const SelectorChoice choice = selector_.draw(canvas, size, marks, around.shelf.packages());
-        take_choice(choice.package, around);
-        if (choice.gear.has_value())
-        {
-            around.chain.add(gear_catalogue()[*choice.gear]);
-            around.page = Page::Gear;
-        }
-        if (choice.room.has_value())
-        {
-            studio_.move_into(around.rooms, *choice.room);
-        }
-        if (choice.microphone.has_value())
-        {
-            choose_microphone(around.rooms, studio_.selection(), *choice.microphone);
-        }
     }
 
     void RigView::draw(const Canvas& canvas, Vec2 size, const Surroundings& around)
@@ -238,7 +185,9 @@ namespace ui
         }
         {
             const Region list(canvas, "selector", {wide, 0.0f, K_SELECTOR, size.y});
-            draw_selector(list.canvas(), {K_SELECTOR, size.y}, around);
+            lists_.draw(list.canvas(), {K_SELECTOR, size.y},
+                        {around.chain, around.rooms, around.slots, around.cabinets, around.gears,
+                         around.shelf, around.saved, studio_, around.notice, around.page});
         }
     }
 } // namespace ui

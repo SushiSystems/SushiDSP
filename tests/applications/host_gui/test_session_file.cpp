@@ -19,6 +19,7 @@
 /* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or        */
 /* implied. See the License for the specific language governing           */
 /* permissions and limitations under the License.                         */
+/**************************************************************************/
 
 /**
  * @file test_session_file.cpp
@@ -54,7 +55,6 @@ namespace
         strip.pan = 0.25f;
         strip.muted = true;
         strip.rig_bypassed = true;
-        strip.switched_off = true;
         return strip;
     }
 
@@ -126,7 +126,19 @@ TEST_F(Small_SessionFile, ADocumentReloadsEveryTracksStrip)
     EXPECT_EQ(target.strip(1).pan, 0.25f);
     EXPECT_TRUE(target.strip(1).muted);
     EXPECT_TRUE(target.strip(1).rig_bypassed);
-    EXPECT_TRUE(target.strip(1).switched_off);
+}
+
+TEST_F(Small_SessionFile, ATrackAnOlderDocumentSwitchedOffIsMutedWithItsRigOff)
+{
+    nlohmann::json document = nlohmann::json::parse(two_track_document());
+    document["format_version"] = 3;
+    document["track_rigs"][0]["strip"]["switched_off"] = true;
+    Session target(K_INFO, catalogue());
+
+    session_from_json(target, document.dump());
+
+    EXPECT_TRUE(target.strip(0).rig_bypassed);
+    EXPECT_TRUE(target.strip(0).muted);
 }
 
 TEST_F(Small_SessionFile, ADocumentReloadsEveryTracksPresetPath)

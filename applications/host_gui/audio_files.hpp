@@ -163,8 +163,8 @@ namespace SushiDSP::host
     }
 
     /// @brief Adapter that holds every file in memory. A file is added by a test or written by a
-    /// recorder, and read back as a take. A 16-bit file keeps the samples a WAV file of that
-    /// encoding holds, so a round trip through it matches the disk adapter. Not thread safe: a
+    /// recorder, and read back as a take. A 16-bit or 24-bit file keeps the samples a WAV file of
+    /// that encoding holds, so a round trip through it matches the disk adapter. Not thread safe: a
     /// writer thread appends into a file, so read it after the recorder has stopped.
     class InMemoryAudioFiles final : public AudioFiles
     {
@@ -269,8 +269,9 @@ namespace SushiDSP::host
                     {
                         return inner;
                     }
-                    return std::unique_ptr<SushiDSP::AudioFileWriter>(
-                        new Pcm16Writer(std::move(inner), channels));
+                    return std::unique_ptr<SushiDSP::AudioFileWriter>(new RoundingWriter(
+                        std::move(inner), channels,
+                        format == SushiDSP::WavWriter::Format::Pcm16 ? 32767.0 : 8388607.0));
                 };
             }
 
@@ -282,14 +283,15 @@ namespace SushiDSP::host
             }
 
         private:
-            /// @brief Rounds each appended sample to the 16-bit value a WAV file of that encoding
+            /// @brief Rounds each appended sample to the whole number a WAV file of 16 or 24 bits
             /// stores, then hands it on.
-            class Pcm16Writer final : public SushiDSP::AudioFileWriter
+            class RoundingWriter final : public SushiDSP::AudioFileWriter
             {
                 public:
-                    Pcm16Writer(std::unique_ptr<SushiDSP::AudioFileWriter> inner,
-                                std::uint32_t channels)
-                        : inner_(std::move(inner)), scratch_(channels)
+                    /// @param largest The number a sample of 1 is stored as.
+                    RoundingWriter(std::unique_ptr<SushiDSP::AudioFileWriter> inner,
+                                   std::uint32_t channels, double largest)
+                        : inner_(std::move(inner)), scratch_(channels), largest_(largest)
                     {
                     }
 
@@ -301,9 +303,10 @@ namespace SushiDSP::host
                             scratch_[channel].assign(channels[channel], channels[channel] + frames);
                             for (float& sample : scratch_[channel])
                             {
-                                sample = static_cast<float>(std::lround(
-                                             std::clamp(sample, -1.0f, 1.0f) * 32767.0f)) /
-                                         32768.0f;
+                                const double bounded = std::clamp(sample, -1.0f, 1.0f);
+                                sample = static_cast<float>(
+                                    static_cast<double>(std::lround(bounded * largest_)) /
+                                    (largest_ + 1.0));
                             }
                             pointers.push_back(scratch_[channel].data());
                         }
@@ -326,6 +329,9 @@ namespace SushiDSP::host
 
                     /// @brief Holds the rounded samples of the block being appended, per channel.
                     std::vector<std::vector<float>> scratch_;
+
+                    /// @brief Holds the number a sample of 1 is stored as.
+                    double largest_;
             };
 
             /// @brief Holds every file that parses.

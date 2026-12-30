@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file arrangement_view.cpp
  * @brief Implements the tracks on their timeline.
@@ -50,7 +49,7 @@ namespace ui
     namespace
     {
         /// @brief Holds the width of the headers.
-        constexpr float K_HEADERS = 232.0f;
+        constexpr float K_HEADERS = 300.0f;
 
         /// @brief Holds the height of the scroll bar under the lanes with its margin.
         constexpr float K_SCROLL = 18.0f;
@@ -118,16 +117,19 @@ namespace ui
         scrolled_down_ = std::clamp(scrolled_down_, 0.0f, below);
     }
 
+    std::uint64_t ArrangementView::on_the_grid(const TracksDesks& desks, std::uint64_t frame) const
+    {
+        const SushiDSP::MusicalClock& clock = desks.tape.musical_clock();
+        const TimelineLook& look = state_.look;
+        return look.is_snapping ? snapped(frame, grid_step(look.scale, clock, look.feel), clock)
+                                : frame;
+    }
+
     std::string ArrangementView::place_file(const TracksDesks& desks,
                                             SushiDSP::host::AudioImportQueue& imports,
                                             const std::string& path, const LanePlace& place) const
     {
-        const SushiDSP::MusicalClock& clock = desks.tape.musical_clock();
-        const TimelineLook& look = state_.look;
-        const std::uint64_t start =
-            look.is_snapping
-                ? snapped(place.frame, grid_step(look.scale, clock, look.feel), clock)
-                : place.frame;
+        const std::uint64_t start = on_the_grid(desks, place.frame);
         if (SushiDSP::host::AudioImportCache::can_import(path))
         {
             imports.request(path, place.lane, start, desks.tape.sample_rate());
@@ -161,33 +163,38 @@ namespace ui
                                        const TracksDesks& desks, const Peaks& peaks)
     {
         canvas.fill({rect.x, rect.y, rect.w, Ruler::K_HEIGHT}, palette().bar);
-        std::string refusal;
         if (text_button(canvas, "add_track",
                         {rect.x + 6.0f, rect.y + 5.0f, rect.w - 12.0f, Ruler::K_HEIGHT - 10.0f},
-                        "+ Add track", std::nullopt, "Add a track with an empty rig") &&
-            !desks.tracks.add_track(refusal))
+                        "+ Add track", std::nullopt,
+                        with_key("Add a track with an empty rig", Command::AddTrack)))
         {
-            desks.notice.say(refusal, Notice::Tone::Refused);
+            carry_out(Command::AddTrack, desks);
         }
         const Rect under{rect.x, rect.y + Ruler::K_HEIGHT, rect.w, rect.h - Ruler::K_HEIGHT};
         const Region region(canvas, "headers", under);
         const Canvas inside = region.canvas().moved({0.0f, -scrolled_down_});
         const Arrangement& arrangement = desks.clips.arrangement();
         const std::size_t count = std::min(drawn_.rows.size(), desks.tracks.track_count());
+        std::optional<Command> asked;
         for (std::size_t track = 0; track < count; ++track)
         {
             const LaneRow& row = drawn_.rows[track];
             const TrackHeaders::Takes takes{layer_count(arrangement.lanes[track]), row.takes > 0};
-            if (headers_.draw(inside, {2.0f, row.top, rect.w - 4.0f, row.clip_height},
-                              {desks.tracks, desks.lanes, desks.freezer}, track, peaks[track],
-                              takes))
-            {
-                if (state_.look.open_lanes.erase(track) == 0)
-                {
-                    state_.look.open_lanes.insert(track);
-                }
-            }
+            const TrackHeaders::Answer answer = headers_.draw(
+                inside, {2.0f, row.top, rect.w - 4.0f, row.clip_height},
+                {desks.tracks, desks.lanes, desks.freezer}, track, peaks[track], takes);
+            asked = answer.command.has_value() ? answer.command : asked;
+            wanted_menu_ = answer.wants_menu ? TracksMenu::Track : wanted_menu_;
             TrackHeaders::draw_takes(inside, rect.w, row, desks.clips, track);
+        }
+        if (asked == Command::TrackSettings)
+        {
+            // A header only opens the window, since an open one already follows the selection.
+            state_.has_track_window = true;
+        }
+        else if (asked.has_value())
+        {
+            carry_out(*asked, desks);
         }
     }
 
@@ -251,11 +258,11 @@ namespace ui
         drawn_.corner = canvas.at({view.x, view.y});
         drawn_.size = {view.w, view.h};
         drawn_.scale = canvas.scale();
-        std::optional<LaneCanvas::DroppedFile> dropped;
+        LaneCanvas::Answer answer;
         {
             const Region region(canvas, "lanes", view);
             const Canvas inside = region.canvas().moved({0.0f, -scrolled_down_});
-            dropped = lanes_.draw(
+            answer = lanes_.draw(
                 inside, {view.w, view.h + scrolled_down_}, drawn_.rows, look,
                 {desks.tracks, desks.lanes, desks.clips, desks.tape, desks.takes, state_.editor});
             draw_playhead(region.canvas(), look.scale.x_of(transport.position_frames()),
@@ -264,17 +271,81 @@ namespace ui
         draw_scroll_bar(canvas, {rect.x, rect.y + rect.h - K_SCROLL + 3.0f, rect.w, 13.0f},
                         look.scale, arrangement_end(desks.clips.arrangement()));
         work_wheel(canvas, {rect.x, rect.y, rect.w, rect.h - K_SCROLL});
-        if (dropped.has_value())
+        if (answer.dropped.has_value())
         {
-            desks.notice.say(place_file(desks, imports, dropped->path, dropped->place),
-                             Notice::Tone::Refused);
+            desks.notice.say(
+                place_file(desks, imports, answer.dropped->path, answer.dropped->place),
+                Notice::Tone::Refused);
+        }
+        switch (answer.wish)
+        {
+        case LaneCanvas::Wish::None:
+            break;
+        case LaneCanvas::Wish::ClipMenu:
+            wanted_menu_ = TracksMenu::Clip;
+            break;
+        case LaneCanvas::Wish::LaneMenu:
+            wanted_menu_ = TracksMenu::Lane;
+            menu_frame_ = on_the_grid(desks, answer.frame);
+            break;
+        case LaneCanvas::Wish::ClipWindow:
+            state_.has_clip_window = true;
+            break;
+        }
+    }
+
+    void ArrangementView::draw_menus(const TracksDesks& desks)
+    {
+        ImGui::PushID("menus");
+        if (wanted_menu_.has_value())
+        {
+            ImGui::OpenPopup(title_of(*wanted_menu_));
+            wanted_menu_.reset();
+        }
+        for (const TracksMenu menu : {TracksMenu::Track, TracksMenu::Clip, TracksMenu::Lane})
+        {
+            if (!ImGui::BeginPopup(title_of(menu)))
+            {
+                continue;
+            }
+            const std::optional<Command> chosen = draw_menu_items(menu, desks, state_);
+            ImGui::EndPopup();
+            if (chosen.has_value())
+            {
+                // What is put on a lane goes where its menu was opened.
+                ui::carry_out(*chosen, desks, state_,
+                              menu == TracksMenu::Lane ? std::optional<std::uint64_t>(menu_frame_)
+                                                       : std::nullopt);
+            }
+        }
+        ImGui::PopID();
+    }
+
+    void ArrangementView::draw_windows(const Canvas& canvas, const TracksDesks& desks,
+                                       const Peaks& peaks)
+    {
+        const float left = (state_.has_master ? MasterPanel::K_WIDTH : 0.0f) + K_HEADERS + 24.0f;
+        const float top = K_PROJECT_BAR_HEIGHT + Ruler::K_HEIGHT + 24.0f;
+        if (state_.has_track_window)
+        {
+            const std::optional<Command> asked = track_window_.draw(
+                canvas, {left, top}, {desks.tracks, desks.lanes, desks.freezer},
+                peaks[desks.tracks.selected()], state_.has_track_window);
+            if (asked.has_value())
+            {
+                carry_out(*asked, desks);
+            }
+        }
+        if (state_.has_clip_window)
+        {
+            clip_window_.draw(canvas, {left + TrackWindow::K_SIZE.x + 24.0f, top}, desks.clips,
+                              state_.editor, desks.tape.sample_rate(), state_.has_clip_window);
         }
     }
 
     void ArrangementView::draw_removal(const TracksDesks& desks)
     {
-        // Removing a track asks about its files every time; see applications/host_gui/ui/README.md.
-        if (removal_.has_value() && !ImGui::IsPopupOpen("Remove track"))
+        if (state_.removal.has_value() && !ImGui::IsPopupOpen("Remove track"))
         {
             ImGui::OpenPopup("Remove track");
         }
@@ -293,17 +364,17 @@ namespace ui
         const bool is_cancelled =
             ImGui::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape);
         std::string refusal;
-        if ((lane_only || lane_and_files) && removal_.has_value())
+        if ((lane_only || lane_and_files) && state_.removal.has_value())
         {
             state_.look.open_lanes.clear();
-            if (!desks.tracks.remove_track(*removal_, lane_and_files, refusal))
+            if (!desks.tracks.remove_track(*state_.removal, lane_and_files, refusal))
             {
                 desks.notice.say(refusal, Notice::Tone::Refused);
             }
         }
         if (lane_only || lane_and_files || is_cancelled)
         {
-            removal_.reset();
+            state_.removal.reset();
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();
@@ -314,7 +385,7 @@ namespace ui
     {
         canvas.fill({0.0f, 0.0f, size.x, size.y}, palette().background);
         const std::optional<Command> asked =
-            draw_project_bar(canvas, size.x, desks.project, desks.clips, state_);
+            draw_project_bar(canvas, size.x, desks, state_);
         if (asked.has_value())
         {
             carry_out(*asked, desks);
@@ -327,35 +398,28 @@ namespace ui
         }
         const float top = K_PROJECT_BAR_HEIGHT;
         const float height = size.y - top;
+        const float left = state_.has_master ? MasterPanel::K_WIDTH : 0.0f;
+        if (state_.has_master)
         {
-            const Region region(canvas, "inspector", {0.0f, top, TrackInspector::K_WIDTH, height});
-            const std::optional<std::size_t> removed = inspector_.draw(
-                region.canvas(), {TrackInspector::K_WIDTH, height},
-                {desks.tracks, desks.lanes, desks.clips, desks.freezer, state_.editor,
-                 desks.tape.sample_rate(), desks.notice, desks.page},
-                peaks[desks.tracks.selected()]);
-            removal_ = removed.has_value() ? removed : removal_;
+            const Region region(canvas, "master", {0.0f, top, left, height});
+            master_.draw(region.canvas(), {left, height}, desks.master);
         }
 
         lay_out(desks, height - Ruler::K_HEIGHT - K_SCROLL);
-        const float left = TrackInspector::K_WIDTH + K_HEADERS;
-        const float right = state_.has_master ? MasterPanel::K_WIDTH : 0.0f;
-        const Rect headers{TrackInspector::K_WIDTH, top, K_HEADERS, height - K_SCROLL};
+        const Rect headers{left, top, K_HEADERS, height - K_SCROLL};
         draw_headers(canvas, headers, desks, peaks);
         draw_decoding(canvas, {headers.x, size.y - K_SCROLL, headers.w, K_SCROLL}, imports);
-        draw_timeline(canvas, {left, top, size.x - left - right, height}, desks, imports);
-        if (state_.has_master)
-        {
-            const Region region(canvas, "master", {size.x - right, top, right, height});
-            master_.draw(region.canvas(), {right, height}, desks.master);
-        }
+        const float lanes = left + K_HEADERS;
+        draw_timeline(canvas, {lanes, top, size.x - lanes, height}, desks, imports);
+        draw_menus(desks);
+        draw_windows(canvas, desks, peaks);
         draw_removal(desks);
 
         if (const std::optional<std::string> chosen = state_.import.draw())
         {
-            const std::uint64_t playhead = desks.tape.transport().position_frames();
-            desks.notice.say(
-                place_file(desks, imports, *chosen, {playhead, desks.tracks.selected()}),
+            const std::uint64_t frame =
+                state_.import_frame.value_or(desks.tape.transport().position_frames());
+            desks.notice.say(place_file(desks, imports, *chosen, {frame, desks.tracks.selected()}),
                 Notice::Tone::Refused);
         }
     }

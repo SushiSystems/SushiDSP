@@ -31,9 +31,7 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdint>
 
-#include "ui/furnishing_list.hpp"
 #include "ui/scene_interaction.hpp"
 
 namespace ui
@@ -42,22 +40,6 @@ namespace ui
     {
         /// @brief Holds the least gap between two rooms, in metres.
         constexpr double K_GAP = 1.4;
-
-        /// @brief Keeps one coordinate between two walls.
-        double between_walls(double value, double span) noexcept
-        {
-            return std::clamp(value, K_SCENE_WALL_MARGIN,
-                              std::max(K_SCENE_WALL_MARGIN, span - K_SCENE_WALL_MARGIN));
-        }
-
-        /// @brief Returns a pose brought inside the walls.
-        SushiDSP::Room::Pose inside(SushiDSP::Room::Pose pose, const SushiDSP::room::Vec3& size)
-        {
-            pose.position.x = between_walls(pose.position.x, size.x);
-            pose.position.y = between_walls(pose.position.y, size.y);
-            pose.position.z = between_walls(pose.position.z, size.z);
-            return pose;
-        }
 
         /// @brief Returns the screen rectangle round every room on show, or nullopt when a corner
         /// is behind the camera.
@@ -179,29 +161,9 @@ namespace ui
 
     void keep_inside(SushiDSP::Room::Arrangement& arrangement)
     {
-        SushiDSP::room::RoomScene shell = arrangement.shell();
-        const SushiDSP::room::Vec3 size = shell.dimensions;
-        arrangement.set_listener(inside(arrangement.listener(), size));
-        const std::vector<SushiDSP::Room::SourcePlacement> sources = arrangement.sources();
-        for (const SushiDSP::Room::SourcePlacement& source : sources)
+        for (const SceneItem& item : scene_items(arrangement))
         {
-            arrangement.move_source(source.id, inside(source.pose, size));
+            place_item(arrangement, kept_inside(arrangement, item));
         }
-        const std::vector<SushiDSP::Room::MicrophonePlacement> microphones =
-            arrangement.microphones();
-        for (SushiDSP::Room::MicrophonePlacement microphone : microphones)
-        {
-            microphone.pose = inside(microphone.pose, size);
-            arrangement.update_microphone(microphone);
-        }
-        for (std::uint32_t index = 0; index < shell.furnishing_count; ++index)
-        {
-            if (shell.furnishings[index].placed)
-            {
-                place_furnishing(shell, index, shell.furnishings[index].x_m,
-                                 shell.furnishings[index].y_m);
-            }
-        }
-        arrangement.set_shell(shell);
     }
 } // namespace ui

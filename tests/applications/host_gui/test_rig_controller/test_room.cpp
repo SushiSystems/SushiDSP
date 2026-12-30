@@ -44,6 +44,7 @@
 #include "applications/host_gui/rig_steps.hpp"
 #include "applications/host_gui/rig_products.hpp"
 #include "applications/host_gui/rig_products_in_memory_files.hpp"
+#include "nodes/room/room_host_scene.hpp"
 #include <SushiDSP/foundation/log_capture/log_capture.hpp>
 #include <SushiDSP/nodes/room/room_host.hpp>
 #include <SushiDSP/nodes/room/room_scene.hpp>
@@ -140,7 +141,7 @@ namespace
         scene.listener_yaw_rad = -2.9;
         scene.microphone_position = {0.66, 0.7, 0.45};
         scene.microphone_yaw_rad = 3.0;
-        scene.microphone_pattern = SushiDSP::room::PolarPattern::Supercardioid;
+        scene.microphone_pattern = SushiDSP::PolarPattern::Supercardioid;
         return scene;
     }
 
@@ -237,7 +238,7 @@ TEST_F(Small_RigControllerRoom, RoundTripsARoomSceneThroughJson)
     std::string error;
     ASSERT_TRUE(TestSupport::set_room_scene(source, room, scene, error)) << error;
     ASSERT_NE(source.room_host(room), nullptr);
-    ASSERT_TRUE(same_scene(source.room_host(room)->scene(), scene));
+    ASSERT_TRUE(same_scene(SushiDSP::test::placed_scene(*source.room_host(room)), scene));
     const std::string saved = source.save_rig_to_json();
 
     RigController target = rig({48000.0, 64, 2});
@@ -248,7 +249,7 @@ TEST_F(Small_RigControllerRoom, RoundTripsARoomSceneThroughJson)
     ASSERT_EQ(order.size(), 2u);
     EXPECT_TRUE(same_scene(TestSupport::room_scene(target, order[1]), scene));
     ASSERT_NE(target.room_host(order[1]), nullptr);
-    EXPECT_TRUE(same_scene(target.room_host(order[1])->scene(), scene));
+    EXPECT_TRUE(same_scene(SushiDSP::test::placed_scene(*target.room_host(order[1])), scene));
 }
 
 TEST_F(Small_RigControllerRoom, WritesTheRoomSceneUnderTheRoomNodeAsNamedKeys)
@@ -289,8 +290,8 @@ TEST_F(Small_RigControllerRoom, LoadsAPresetWithNoRoomAsTheStarterScene)
     EXPECT_EQ(TestSupport::room_scene(controller, order[1]).furnishing_count,
               starter.furnishing_count);
     ASSERT_NE(controller.room_host(order[1]), nullptr);
-    EXPECT_TRUE(same_scene(controller.room_host(order[1])->scene(), starter));
-    EXPECT_EQ(controller.room_host(order[1])->scene().furnishing_count, starter.furnishing_count);
+    EXPECT_TRUE(same_scene(SushiDSP::test::placed_scene(*controller.room_host(order[1])), starter));
+    EXPECT_EQ(SushiDSP::test::placed_scene(*controller.room_host(order[1])).furnishing_count, starter.furnishing_count);
     // The fresh node already carries the starter scene, so no scene was handed to it.
     EXPECT_EQ(controller.room_publishes(order[1]), 0u);
 }
@@ -317,7 +318,7 @@ TEST_F(Small_RigControllerRoom, CoalescesADragToThirtyPublishesPerSecond)
     clock += std::chrono::milliseconds(40);
     controller.reclaim();
     EXPECT_EQ(controller.room_publishes(room), published + 1u);
-    EXPECT_EQ(controller.room_host(room)->scene().source_position.x, 0.5 + 0.01 * (K_EDITS - 1));
+    EXPECT_EQ(SushiDSP::test::placed_scene(*controller.room_host(room)).source_position.x, 0.5 + 0.01 * (K_EDITS - 1));
 }
 
 TEST_F(Small_RigControllerRoom, ReclaimPublishesNothingWhenNoSceneIsPending)
@@ -628,7 +629,7 @@ TEST_F(Small_RigControllerRoom, RoundTripsARoomsArrangementThroughJson)
     SushiDSP::Room::MicrophonePlacement placement;
     placement.id = microphone;
     placement.pose = {{1.6, 1.5, 0.7}, 3.0};
-    placement.pattern = SushiDSP::room::PolarPattern::FigureEight;
+    placement.pattern = SushiDSP::PolarPattern::FigureEight;
     placement.proximity = false;
     ASSERT_TRUE(arrangement.add_microphone(placement, reason)) << reason;
     ASSERT_TRUE(arrangement.set_source_cabinet(cabinet, SushiDSP::room::K_CABINET2X12));
@@ -664,7 +665,7 @@ TEST_F(Small_RigControllerRoom, RoundTripsARoomsArrangementThroughJson)
     ASSERT_EQ(loaded.microphones().size(), 1u);
     EXPECT_EQ(loaded.microphones()[0].id, *loaded_microphone);
     EXPECT_EQ(loaded.microphones()[0].pose.position.z, 0.7);
-    EXPECT_EQ(loaded.microphones()[0].pattern, SushiDSP::room::PolarPattern::FigureEight);
+    EXPECT_EQ(loaded.microphones()[0].pattern, SushiDSP::PolarPattern::FigureEight);
     EXPECT_FALSE(loaded.microphones()[0].proximity);
     EXPECT_EQ(loaded.microphones()[0].kind, SushiDSP::room::MicrophoneKind::FlatCondenser);
     EXPECT_NE(saved.find("flat_condenser"), std::string::npos);

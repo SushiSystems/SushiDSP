@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file lane_canvas.cpp
  * @brief Implements the lanes with their clips and what the pointer does there.
@@ -39,6 +38,7 @@
 #include "arrangement_edits.hpp"
 #include "lane_composition.hpp"
 #include "ui/clip_painter.hpp"
+#include "ui/file_browser.hpp"
 #include "ui/musical_grid.hpp"
 #include "ui/theme.hpp"
 
@@ -158,7 +158,7 @@ namespace ui
             std::string path;
             if (ImGui::BeginDragDropTarget())
             {
-                if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("TAKE_FILE_PATH"))
+                if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(K_TAKE_PAYLOAD))
                 {
                     path = static_cast<const char*>(payload->Data);
                 }
@@ -326,14 +326,6 @@ namespace ui
         const Vec2 point = canvas.from_screen(ImGui::GetIO().MousePos);
         const LanePlace place{look.scale.frame_of_x(point.x), nearest_lane(rows, point.y)};
         const Target target = target_at(around.desk.arrangement(), rows, look.scale, point);
-        if (press.menu && target.clip.has_value())
-        {
-            if (around.editor.selection().count(*target.clip) == 0)
-            {
-                around.editor.select({*target.clip});
-            }
-            ImGui::OpenPopup("clip_menu");
-        }
         if (press.hovered && !drag_.has_value() && target.clip.has_value())
         {
             shape_pointer(target.grip);
@@ -377,35 +369,31 @@ namespace ui
         return std::nullopt;
     }
 
-    void LaneCanvas::draw_menu(const Surroundings& around)
+    LaneCanvas::Wish LaneCanvas::wish_of(const Press& press, const Target& target,
+                                         const Surroundings& around)
     {
-        if (!ImGui::BeginPopup("clip_menu"))
+        if (!press.menu && !press.doubled)
         {
-            return;
+            return Wish::None;
         }
-        if (ImGui::MenuItem("Split at the playhead", "S"))
+        if (target.lane.has_value())
         {
-            around.editor.split(around.desk, around.tape.transport().position_frames());
+            around.tracks.select(*target.lane);
         }
-        if (ImGui::MenuItem("Duplicate", "Ctrl+D"))
+        if (!target.clip.has_value())
         {
-            around.editor.duplicate(around.desk);
+            return press.menu ? Wish::LaneMenu : Wish::None;
         }
-        if (ImGui::MenuItem("Copy", "Ctrl+C"))
+        if (around.editor.selection().count(*target.clip) == 0)
         {
-            around.editor.copy(around.desk);
+            around.editor.select({*target.clip});
         }
-        ImGui::Separator();
-        if (ImGui::MenuItem("Remove", "Delete"))
-        {
-            around.editor.remove(around.desk);
-        }
-        ImGui::EndPopup();
+        return press.menu ? Wish::ClipMenu : Wish::ClipWindow;
     }
 
-    std::optional<LaneCanvas::DroppedFile>
-    LaneCanvas::draw(const Canvas& canvas, Vec2 size, const std::vector<LaneRow>& rows,
-                     const TimelineLook& look, const Surroundings& around)
+    LaneCanvas::Answer LaneCanvas::draw(const Canvas& canvas, Vec2 size,
+                                        const std::vector<LaneRow>& rows, const TimelineLook& look,
+                                        const Surroundings& around)
     {
         const Palette& colors = palette();
         canvas.fill({0.0f, 0.0f, size.x, size.y}, colors.background);
@@ -418,14 +406,16 @@ namespace ui
         draw_grid(canvas, size, look, around.tape.musical_clock());
 
         const Press press = press_area(canvas, "lanes", {0.0f, 0.0f, size.x, size.y});
-        std::optional<DroppedFile> dropped;
+        const Vec2 point = canvas.from_screen(ImGui::GetIO().MousePos);
+        Answer answer;
+        answer.frame = look.scale.frame_of_x(point.x);
         if (const std::string path = dropped_file(); !path.empty() && !rows.empty())
         {
-            const Vec2 point = canvas.from_screen(ImGui::GetIO().MousePos);
-            dropped = DroppedFile{path,
-                                  {look.scale.frame_of_x(point.x), nearest_lane(rows, point.y)}};
+            answer.dropped = DroppedFile{path, {answer.frame, nearest_lane(rows, point.y)}};
         }
         around.editor.follow(around.desk.arrangement());
+        answer.wish =
+            wish_of(press, target_at(around.desk.arrangement(), rows, look.scale, point), around);
         ImDrawList* const draw = canvas.draw();
         // The box over empty lanes is worked out first and drawn last.
         draw->ChannelsSplit(2);
@@ -445,7 +435,6 @@ namespace ui
             draw_live_take(canvas, size.x, *live, rows[live->lane], look.scale);
         }
         draw->ChannelsMerge();
-        draw_menu(around);
-        return dropped;
+        return answer;
     }
 } // namespace ui

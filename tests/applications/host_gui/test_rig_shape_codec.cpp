@@ -27,10 +27,13 @@
  * @author Mustafa Garip & Sushi Systems
  */
 
+#include <string>
 #include <vector>
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
+
+#include <SushiDSP/foundation/log_capture/log_capture.hpp>
 
 #include "gear_kind.hpp"
 #include "rig_shape.hpp"
@@ -143,6 +146,45 @@ TEST(Small_RigShapeCodec, AShapeKeepsItsMicrophonesAndStrips)
 TEST(Small_RigShapeCodec, AShapeKeepsWhereTheDirectPathLeaves)
 {
     EXPECT_EQ(round_trip(two_room_shape()).topology.di_tap(), DiTap::Effects);
+}
+
+TEST(Small_RigShapeCodec, GearOfAStageNoWordNamesIsLeftOutAndNotPutAtTheInput)
+{
+    const PresetIdBySlot ids = ids_of(two_room_shape());
+    nlohmann::json json = rig_shape_to_json(two_room_shape(), ids);
+    json["stages"] = nlohmann::json::parse(R"([{"stage": "balcony", "lane": 0, "slots": [1001]},
+                                               {"stage": "amplifier", "lane": 0, "slots": [1002]}])");
+
+    const RigShape read = rig_shape_from_json(json, 3, slots_of(ids), any_effect);
+
+    EXPECT_EQ(read.topology.active_slots(), (Slots{502}));
+}
+
+TEST(Small_RigShapeCodec, ARestingStageNoWordNamesIsLeftOut)
+{
+    const PresetIdBySlot ids = ids_of(two_room_shape());
+    nlohmann::json json = rig_shape_to_json(two_room_shape(), ids);
+    json["resting"] = nlohmann::json::parse(R"([{"stage": "balcony", "lane": 0},
+                                                {"stage": "preamp", "lane": 1}])");
+
+    const RigShape read = rig_shape_from_json(json, 4, slots_of(ids), any_effect);
+
+    ASSERT_EQ(read.resting.size(), 1u);
+    EXPECT_EQ(read.resting[0].address.kind, StageKind::Preamp);
+}
+
+TEST(Small_RigShapeCodec, AnUnknownChainTypeIsSaidInTheLogAndReadAsASingleChain)
+{
+    const PresetIdBySlot ids = ids_of(two_room_shape());
+    nlohmann::json json = rig_shape_to_json(two_room_shape(), ids);
+    json["chain_type"] = "spiral";
+    SushiDSP::LogCapture capture;
+
+    const RigShape read = rig_shape_from_json(json, 3, slots_of(ids), any_effect);
+
+    EXPECT_EQ(read.topology.chain_type(), ChainType::Single);
+    ASSERT_EQ(capture.lines().size(), 1u);
+    EXPECT_NE(capture.lines()[0].message.find("'spiral'"), std::string::npos);
 }
 
 TEST(Small_RigShapeCodec, ASlotThePresetDoesNotHoldIsLeftOut)

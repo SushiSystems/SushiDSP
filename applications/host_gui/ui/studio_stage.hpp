@@ -36,6 +36,7 @@
 
 #include <SushiDSP/nodes/room/room_arrangement.hpp>
 
+#include "room_shelf.hpp"
 #include "ui/geometry.hpp"
 #include "ui/scene_camera.hpp"
 #include "ui/studio_plan.hpp"
@@ -52,8 +53,9 @@ namespace ui
 
             /// @brief Takes the rooms of this frame.
             /// @param only The one room to show, or nullopt for all.
+            /// @param saved The saved rooms, whose names the rooms that equal them take.
             void show(std::vector<SushiDSP::Room::Arrangement> rooms,
-                      std::optional<std::size_t> only);
+                      std::optional<std::size_t> only, const std::vector<SavedRoom>& saved = {});
 
             /// @brief Fits the camera to the view. It aims again only when other rooms or another
             /// view are on show than the last time, and keeps how near someone zoomed.
@@ -82,12 +84,13 @@ namespace ui
             /// @brief Returns the camera as one room sees it.
             SceneCamera camera_at(const StudioPlan::Place& place) const;
 
-            /// @brief Names a room: the shipped room it is, or a room of its own.
+            /// @brief Names a room: the shipped or the saved room it is, or a room of its own.
             /// @pre room is below the count of rooms().
-            std::string name_of(std::size_t room) const;
+            const std::string& name_of(std::size_t room) const;
 
         private:
             std::vector<SushiDSP::Room::Arrangement> rooms_;
+            std::vector<std::string> names_;
             StudioPlan plan_;
             SceneCamera camera_;
             double framed_reach_ = 0.0;

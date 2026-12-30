@@ -60,18 +60,47 @@ namespace
         "input",   "shared",          "preamp",       "amplifier", "loop",
         "cabinet", "cabinet_effects", "direct_input", "master"};
 
-    /// @brief Returns the index of a word in a table, or 0 for a word the table does not hold.
-    template <std::size_t N>
-    std::size_t index_of(const char* const (&words)[N], const std::string& word)
+    /// @brief Returns what a word of a table stands for, or nothing for a word it does not hold.
+    template <typename Enum, std::size_t N>
+    std::optional<Enum> find_word(const char* const (&words)[N], const std::string& word)
     {
         for (std::size_t index = 0; index < N; ++index)
         {
             if (word == words[index])
             {
-                return index;
+                return static_cast<Enum>(index);
             }
         }
-        return 0;
+        return std::nullopt;
+    }
+
+    /// @brief Reads a member that holds a word of a table. Without the member it is the first word;
+    /// so is a word the table does not hold, with a warning.
+    template <typename Enum, std::size_t N>
+    Enum word_at(const json& object, const char* key, const char* const (&words)[N])
+    {
+        const std::string word = object.value(key, std::string(words[0]));
+        const std::optional<Enum> value = find_word<Enum>(words, word);
+        if (!value.has_value())
+        {
+            SD_LOG_WARN(K_HOST_GUI_LOG_CATEGORY, "the preset's {} '{}' is unknown; '{}' is used",
+                        key, word, words[0]);
+        }
+        return value.value_or(static_cast<Enum>(0));
+    }
+
+    /// @brief Reads the stage a row names, or nothing, with a warning, for a word no stage has.
+    std::optional<StageAddress> stage_at(const json& row)
+    {
+        const std::string word = row.value("stage", std::string());
+        const std::optional<StageKind> kind = find_word<StageKind>(K_STAGE_WORDS, word);
+        if (!kind.has_value())
+        {
+            SD_LOG_WARN(K_HOST_GUI_LOG_CATEGORY,
+                        "the preset's stage '{}' is unknown; its gear is dropped", word);
+            return std::nullopt;
+        }
+        return StageAddress{*kind, row.value("lane", std::size_t{0})};
     }
 
     /// @brief Writes one slot as its node id, or null.
@@ -247,12 +276,11 @@ namespace
     }
 
     /// @brief Reads what resting_stage_to_json() wrote.
-    RestingStage resting_stage_from_json(const json& object)
+    /// @param address The stage the object names.
+    RestingStage resting_stage_from_json(const json& object, const StageAddress& address)
     {
         RestingStage stage;
-        stage.address = {static_cast<StageKind>(index_of(
-                             K_STAGE_WORDS, object.value("stage", std::string("preamp")))),
-                         object.value("lane", std::size_t{0})};
+        stage.address = address;
         for (const json& gear : object.value("gear", json::array()))
         {
             stage.gear.push_back(slot_from_json(gear));
@@ -268,20 +296,22 @@ namespace
     RigShape read_stages(const json& object, const SlotByPresetId& slots)
     {
         RigShape shape;
-        shape.topology.set_chain_type(static_cast<ChainType>(
-            index_of(K_CHAIN_WORDS, object.value("chain_type", std::string("single")))));
-        shape.topology.set_di_tap(static_cast<DiTap>(
-            index_of(K_TAP_WORDS, object.value("di_tap", std::string("input")))));
+        shape.topology.set_chain_type(word_at<ChainType>(object, "chain_type", K_CHAIN_WORDS));
+        shape.topology.set_di_tap(word_at<DiTap>(object, "di_tap", K_TAP_WORDS));
         std::size_t dropped = 0;
         for (const json& row : object.value("stages", json::array()))
         {
-            const StageAddress address{
-                static_cast<StageKind>(index_of(K_STAGE_WORDS, row.value("stage", std::string()))),
-                row.value("lane", std::size_t{0})};
-            for (const SlotId slot : slots_at(row, "slots", slots))
+            const std::vector<SlotId> gear = slots_at(row, "slots", slots);
+            const std::optional<StageAddress> address = stage_at(row);
+            if (!address.has_value())
             {
-                const std::size_t end = shape.topology.stage(address).size();
-                dropped += shape.topology.insert(address, end, slot) ? 0u : 1u;
+                dropped += gear.size();
+                continue;
+            }
+            for (const SlotId slot : gear)
+            {
+                const std::size_t end = shape.topology.stage(*address).size();
+                dropped += shape.topology.insert(*address, end, slot) ? 0u : 1u;
             }
         }
         warn_dropped(dropped);
@@ -315,7 +345,10 @@ namespace
         }
         for (const json& stage : object.value("resting", json::array()))
         {
-            shape.resting.push_back(resting_stage_from_json(stage));
+            if (const std::optional<StageAddress> address = stage_at(stage))
+            {
+                shape.resting.push_back(resting_stage_from_json(stage, *address));
+            }
         }
         return shape;
     }
@@ -326,8 +359,7 @@ namespace
                            const std::function<GearKind(SlotId)>& kind_of)
     {
         RigShape shape;
-        shape.topology.set_chain_type(static_cast<ChainType>(
-            index_of(K_CHAIN_WORDS, object.value("chain_type", std::string("single")))));
+        shape.topology.set_chain_type(word_at<ChainType>(object, "chain_type", K_CHAIN_WORDS));
         std::size_t dropped = 0;
         const json branches = object.value("branches", json::array());
         for (std::size_t path = 0; path < branches.size(); ++path)

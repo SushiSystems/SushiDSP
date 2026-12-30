@@ -51,6 +51,14 @@ nlohmann::json arrangement_to_json(const SushiDSP::Room::Arrangement& arrangemen
 SushiDSP::Room::Arrangement arrangement_from_json(const nlohmann::json& room,
                                                   const SlotByPresetId& slots);
 
+/// @brief Returns the scene an arrangement's room object describes: its shell, its listener and its
+/// first cabinet's pose.
+SushiDSP::room::RoomScene scene_of(const SushiDSP::Room::Arrangement& arrangement);
+
+/// @brief Writes a scene as a "room" object without rows for cabinets and microphones.
+/// @throws std::runtime_error for a value no preset word names.
+nlohmann::json room_scene_to_json(const SushiDSP::room::RoomScene& scene);
+
 /// @brief Reads the shell, the poses and the furnishings of a "room" object. A field the object
 /// omits keeps the starter scene's value, except furnishings, which an omitting object holds none
 /// of, and the built room's loss, which an omitting object leaves off.

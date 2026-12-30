@@ -23,34 +23,22 @@
 
 /**
  * @file gear_filter.hpp
- * @brief Declares which gear a tab of the selector lists for a search term.
+ * @brief Declares which gear of a kind a list shows for a search term.
  * @author Mustafa Garip & Sushi Systems
  */
 
 #pragma once
 
 #include <cstddef>
-#include <cstdint>
 #include <string>
 #include <vector>
 
 #include "gear_catalogue.hpp"
+#include "gear_kind.hpp"
 #include "package_shelf.hpp"
 
 namespace ui
 {
-    /// @brief Names the tabs of the gear selector.
-    enum class GearTab : std::uint8_t
-    {
-        Pedals,
-        Amplifiers,
-        Cabinets,
-        Racks
-    };
-
-    /// @brief Counts the tabs.
-    inline constexpr std::size_t K_GEAR_TAB_COUNT = 4;
-
     /// @brief Holds the gear of one heading, as places in the catalogue.
     struct GearGroup
     {
@@ -58,19 +46,15 @@ namespace ui
             std::vector<std::size_t> items; ///< Holds the catalogue indices, in its order.
     };
 
-    /// @brief Names the tab that lists a kind of gear.
-    GearTab tab_of(GearKind kind) noexcept;
-
-    /// @brief Lists a tab's gear under its headings, in the order the catalogue first names each.
+    /// @brief Lists the gear of a kind that is offered under its headings, in the order the
+    /// catalogue first names each.
     /// @param search A part of the name in any case; an empty one matches everything.
-    std::vector<GearGroup> filter_gear(const std::vector<GearItem>& items, GearTab tab,
+    std::vector<GearGroup> filter_gear(const std::vector<GearItem>& items, GearKind kind,
                                        const std::string& search);
 
-    /// @brief Names the tab that lists a package: its product's, or the cabinets'.
-    GearTab tab_of(const ShelvedPackage& package);
-
-    /// @brief Lists the packages of a tab, as places in the shelf.
+    /// @brief Lists the packages made from products of a kind, as places in the shelf; one made
+    /// from none is a cabinet.
     /// @param search A part of the name in any case; an empty one matches everything.
     std::vector<std::size_t> filter_packages(const std::vector<ShelvedPackage>& packages,
-                                             GearTab tab, const std::string& search);
+                                             GearKind kind, const std::string& search);
 } // namespace ui

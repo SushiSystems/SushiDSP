@@ -2,8 +2,8 @@
 
 `sushidsp_host_gui` is the application the amplifier models are heard through: it opens an audio
 device, builds a rig out of the products in `node_registry()`, draws their front panels, and
-records and plays back takes against a timeline. It is a host, not a library, nothing in the
-tree links it, and it holds no DSP of its own. `sd host` launches it. This file records what the
+records and plays back takes against a timeline. It holds no DSP of its own, and the plugin builds on its
+rig. `sd host` launches it. This file records what the
 code in this directory does.
 
 ## What it owns
@@ -15,6 +15,7 @@ code in this directory does.
 | The recipes of a rig's cabinets, their files and the response each comes to | `SlotCabinets`, `ResponseLibrary` |
 | Building a product with a person's parts and code, looking into it and checking it | `GearMaker` |
 | The folder of packages, and putting one into the chain | `PackageShelf`, `place_package()` |
+| The folder of saved rooms | `RoomShelf` |
 | The arrangements of a rig's rooms and the pace they reach their nodes at | `SlotRooms` |
 | One rig's edits and the publishing of what they make, over the four above | `SlotGraph` |
 | The lanes, the transport, the tempo and the player the audio callback drives | `SessionTimeline` |
@@ -94,13 +95,13 @@ and its count-in, and settles the project again when nothing in it was unsaved.
 
 A session is up to eight tracks and starts with one. A track is a lane of the one
 `SessionTimeline`, a `RigController` of its own, and a `TrackStrip`:
-level, balance, mute, solo, a rig bypass and a power. Eight tracks are eight live rigs. The window shows the
+level, balance, mute, solo and the switch of its rig. Eight tracks are eight live rigs. The window shows the
 selected track's rig, and `Session::rig_revision()` moves whenever that rig is another one, so
 `Workspace` hands it to `RigEditor::open` and drops every slot id it held.
 
 `SessionRenderer::render` is the one place a block is rendered. For each track it takes the
 lane's clips through `TrackPlayer::process_lane`, adds the live input when the track is the
-selected one, runs the result through the track's rig unless the rig is bypassed or empty,
+selected one, runs the result through the track's rig unless the rig is off or empty,
 scales it by the strip's two gains and adds it to the mix. Then the recorder takes the block, the
 master strip works on it, the click is added and the transport advances. While bars are counted in, the
 block is rendered in two runs, and the tape rolls from the sample on which the count ends.
@@ -109,9 +110,9 @@ A rig that no clip and no guitar feeds keeps running until its output has stayed
 seconds, longer than the gap between two repeats of any delay, and then rests until it is fed again. A
 stopped session costs one rig, and a track costs one only around its clips.
 
-A track that is switched off is silent and costs nothing: the renderer reads neither its clips nor the
-live input for it and does not run its rig. Its mute is another flag and stays as it was. `set_strip()`
-publishes the rig again when the track comes back, so it starts silent and not with the tail it held.
+A track whose rig is off (`TrackStrip::rig_bypassed`) plays what it is fed as it is, and the rig is not
+computed. Its mute is another flag. `set_strip()` publishes the rig again when it is switched on, so it starts
+silent and not with the tail it held.
 
 The audio thread reads the tracks through `Session::audio()`, eight entries of atomics. A
 removed track's rig is taken out of that table at once and freed two blocks later.
@@ -132,7 +133,8 @@ second or ten seconds after the last clip. The master strip holds the mix back b
 file begins after them, on the song's first sample. The export writes a 16-bit or a 32-bit float WAV, or
 an MP3
 through `Mp3Encoder`, the one class that touches LAME. LAME is LGPL and is linked as a DLL that
-sits beside the executable; `cmake/SushiDSPLame.cmake` builds it, on Windows only.
+sits beside the executable; `cmake/SushiDSPLame.cmake` builds it, on Windows only. `SessionBounce::can_write`
+knows what the build has, and the export window lists no MP3 where there is no LAME.
 
 ## What a lane plays
 
@@ -221,7 +223,7 @@ a 32-bit float WAV under `cache/frozen_tracks/` beside the executable, and has
 
 A frozen track costs a copy out of memory in place of a rig, and 115 MB for five minutes at 48 kHz.
 
-A track thaws by itself when its clips change, when its rig is bypassed, or when its rig changes.
+A track thaws by itself when its clips change, when its rig is switched on or off, or when its rig changes.
 The rig is compared as its preset text four times a second, and for the selected track alone, since no
 other rig can be turned. The guitar still plays through the rig of a frozen track. A project does not hold
 a frozen state: it opens with every track live. The files are deleted when a track thaws and when the
@@ -274,12 +276,26 @@ The frame loop collects finished imports and places them as clips. A `.sushidsp`
 
 `host_folders()` names the folders beside the executable: `assets/ir/default_4x12.wav`,
 `assets/hrtf/`, `assets/fonts/`, the presets, the recordings, the projects, the import cache, the frozen
-tracks, the packages in `addons` and the copy of unsaved work. `CMakeLists.txt`
+tracks, the packages in `addons`, the saved rooms in `rooms` and the copy of unsaved work. `CMakeLists.txt`
 copies the three asset folders next to the binary after a build, and `cmake/SushiDSPPackage.cmake`
 installs them beside it in a package. Without an impulse response a
 cabinet passes the amplifier's raw sound on to its microphones, without an HRTF set the room keeps
 the spherical-head response it builds for itself, and without the fonts the window uses ImGui's own. Each folder's `README.md` says what
 belongs in it.
+
+## How it is built
+
+`CMakeLists.txt` lists every source once, in three static libraries and the program over them.
+
+| Target | Holds | Linked by |
+| --- | --- | --- |
+| `sushidsp_host_rig` | The rig: slots, graph, gear and preset files | The plugin and the library below |
+| `sushidsp_host_model` | The session with its files, and what the views compute without drawing | The tests, and the library below |
+| `sushidsp_host_views` | The views; needs ImGui | The program, the tests and the benchmarks |
+| `sushidsp_host_gui` | `main.cpp`, the window and the audio devices | Nothing |
+
+The first two are built in every configuration, the other two when `SUSHIDSP_BUILD_GUI` and
+`SUSHIDSP_BUILD_SDL2` are on.
 
 ## Dependencies
 
@@ -344,6 +360,11 @@ written and behind the master strip, so it reaches no recorded file and no loudn
 GLFW delivers an Explorer drop outside the ImGui frame. `HostWindow` keeps the paths until
 `take_drops()`, and `TracksView` resolves each one against the lanes as the previous frame drew them.
 
+### `audio_formats.hpp`
+
+`K_FORMATS` in `audio_formats.cpp` holds a row for each kind of file a track takes, with what decodes it. The
+file windows, the drop onto a lane and `AudioImportCache` read it, so another kind is one more row.
+
 ### `audio_import_cache.hpp`
 
 `import()` writes a partial file first and renames it into place, so a run that dies mid-decode
@@ -353,15 +374,22 @@ The entry name reads the source's size and write time through the `SourceStatRea
 `source_stat.hpp`. The cache reads the filesystem unless it is given a reader, and a test gives it an
 `InMemorySourceStatReader`.
 
+### `response_capture.hpp`
+
+`ResponseCapture` reads a tone and its recordings through `AudioFiles`, computes a response for each channel with
+`capture_responses()` and writes it beside its recording as `<recording> IR.wav`. A ready response has 24 bits, a
+raw one 32-bit floats. A name that is taken gets a number, so no file is replaced. `CaptureWorker`
+(`capture_worker.hpp`) runs it on a thread of its own and hands the result over once.
+
 ### `audio_files.hpp`, `hrtf_files.hpp` and `text_files.hpp`
 
 `AudioFiles` is the port to the session's audio files: `read` returns a take, `writer_opener` hands a
-recorder or the export the opener of a 16-bit or a 32-bit float WAV, `exists` answers whether a file
+recorder or the export the opener of a 16-bit, a 24-bit or a 32-bit float WAV, `exists` answers whether a file
 is there, and `remove` deletes one.
 `SessionTimeline` and `Session` take it as a reference that outlives them, and `SessionBounce` takes
-it through `BounceRequest::files`; each defaults to `DiskAudioFiles`, which wraps `Take::load`,
+it through `BounceRequest::files`, which an export and a freeze fill with the session's own; each defaults to `DiskAudioFiles`, which wraps `Take::load`,
 `WavWriter` and the filesystem. `InMemoryAudioFiles` keeps the files in memory, writes the 16-bit
-value a WAV file of that encoding stores, and is what a test gives a session so that
+or 24-bit value a WAV file of that encoding stores, and is what a test gives a session so that
 `place_clip`, the recorders and the export touch no file. `SlotGraph` takes the port in its
 constructor too, and `RigController` passes it on; `SlotCabinets` reads the
 responses through it and writes the exported ones.
@@ -424,7 +452,11 @@ up with. It sizes its buffer pool from the preset's own node count plus one buff
 `K_RULES` holds how many lanes a stage has and how many slots each takes, a row per chain type. Lane
 0 is the main path. It exists under every chain type and keeps its gear across every switch.
 
-### `slot_store.cpp`
+### `slot_snapshot.hpp` and `slot_store.cpp`
+
+`SlotState` holds what a person gave a slot, and both `SlotStore::Slot` and `SlotSnapshot` are built on it. What
+is added there is kept when a slot is taken out and put back, and `slot_codec.cpp` says what of it a file holds.
+`plays_stock` is no part of it: it is how the gear is heard while two states are compared.
 
 `detach()` finds a slot's one upstream and one downstream neighbor before it erases the slot's
 edges, and reconnects them around the gap, port to port. A removal from the middle of a chain never
@@ -574,7 +606,7 @@ the first track's rig, described under "Preset format", and adds the timeline an
 
 | Key | Holds |
 | --- | --- |
-| `"format_version"` | 3 |
+| `"format_version"` | 4 |
 | `"sample_rate"` | The rate the frames below count at, in Hz |
 | `"track_count"`, `"tracks"` | One row a lane: `"index"`, `"name"`, `"color"`, `"path"`, `"gain"`, `"pan"`, `"muted"`, `"soloed"`, `"clips"` and `"choices"`; `"path"` is read only when `"clips"` is absent |
 | A clip | `"path"`, `"start_frame"`, `"take_offset"`, `"length_frames"`, `"level_db"`, `"fade_in_frames"`, `"fade_out_frames"` and `"layer"` |
@@ -583,12 +615,13 @@ the first track's rig, described under "Preset format", and adds the timeline an
 | `"tempo"` | `"bpm"`, `"beats_per_bar"`, `"beat_unit"`, `"metronome_enabled"`, `"metronome_level"` and `"playback_speed"` |
 | `"take_folder"` | Where takes go; absent for the host's own folder |
 | `"track_rigs"` | One row a track: `"index"`, `"strip"`, `"preset_path"` and, from the second on, `"rig"` |
-| A `"strip"` | `"level_db"`, `"pan"`, `"muted"`, `"soloed"`, `"rig_bypassed"` and `"switched_off"` |
+| A `"strip"` | `"level_db"`, `"pan"`, `"muted"`, `"soloed"` and `"rig_bypassed"`, which is true while the rig is off |
 | `"master"` | `"equalizer"` and `"limiter"`, each `"on"` and its `"values"` by parameter id, then `"level_db"`, `"ceiling_on"` and `"ceiling_db"` |
 
 | Version | What a reader does | How it differs |
 | --- | --- | --- |
-| 3 | Reads and writes it. A document without `"master"` gets the strip of a new project | The current one |
+| 4 | Reads and writes it. A document without `"master"` gets the strip of a new project | The current one |
+| 3 | Reads it. A track that was off was silent, so its rig is off, it is muted and it is not soloed | A strip has a `"switched_off"` too |
 | 2 | Reads it with every track on | No `"switched_off"` |
 | 1, or no `"format_version"` | Reads it, its loop as the marked stretch | `"loop"` in place of `"span"`, written only while it looped; clips without a level, fades and a row |
 | Higher | Refuses it before the session is touched, naming both versions | Unknown |
@@ -601,6 +634,26 @@ a file runs through the rig.
 While it does, a copy is written to `recovery.sdproject` beside the executable once a minute, and the copy
 is deleted when the program ends in order. A copy that is there at the start was left by a run that did
 not; the window offers to bring it back or to throw it away, and writes no other until one is chosen.
+
+## Saved rooms
+
+`RoomShelf` keeps a room a person saved as a JSON file ending in `.sdroom`, in the folder `rooms` beside the
+executable. The file is named after the room, and `RoomShelf` replaces a room of the same name.
+
+| Key | Holds |
+| --- | --- |
+| `"format_version"` | 1 |
+| `"name"` | What the room is called |
+| `"room"` | The shell, its patches and furnishings, the listener's pose and the first cabinet's, as the room of a preset holds them (`room_scene_to_json`) |
+
+The microphones are not kept, and moving into a saved room takes the rig's own along as a shipped room does.
+
+| Version | What a reader does | How it differs |
+| --- | --- | --- |
+| 1 | Reads and writes it | The current one |
+| Any other | Leaves the room out of the list and logs both versions | Unknown |
+
+A file that is no room, or holds one the room node would refuse, is left out and logged as well.
 
 ## Preset format
 
@@ -616,7 +669,8 @@ it. `"format"` names the host's format. This build writes 5.
 | 1, or no `"format"` | Reads it as one path, slot by slot | No `"edges"` and no `"shape"`; a room is a slot of the chain |
 | Higher | Refuses it before the rig is touched, naming both numbers | Unknown |
 
-A slot of an older preset that finds no free place in its stage is dropped, and the log counts them.
+A slot of an older preset that finds no free place in its stage is dropped, and so is the gear of a stage no
+word names; the log counts them. An unknown chain type or tap is read as the first one, with a warning.
 
 | Key | Holds |
 | --- | --- |

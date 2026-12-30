@@ -37,6 +37,7 @@
 
 #include <imgui.h>
 
+#include <SushiDSP/nodes/microphone/polar_pattern.hpp>
 #include <SushiDSP/nodes/room/furniture.hpp>
 #include <SushiDSP/nodes/room/materials.hpp>
 #include <SushiDSP/nodes/room/microphone_model.hpp>
@@ -62,9 +63,6 @@ namespace ui
         /// @brief Lists the scattering words, in Scattering order.
         constexpr const char* K_SCATTERING = "Flat\0Textured\0Cluttered\0";
 
-        /// @brief Lists the polar patterns, in PolarPattern order.
-        constexpr const char* K_PATTERNS = "Omni\0Cardioid\0Supercardioid\0Figure eight\0";
-
         /// @brief Lists the direct sound's arrival, in the room parameter's order.
         constexpr const char* K_ARRIVALS = "At once\0After its flight\0";
 
@@ -80,7 +78,8 @@ namespace ui
             return names;
         }
 
-        /// @brief Returns the names of the faces, the materials and the furniture for combos.
+        /// @brief Returns the names of the faces, the patterns, the materials or the furniture for
+        /// a combo.
         const std::string& surface_names()
         {
             static const std::string K_NAMES = joined(SushiDSP::room::K_SURFACE_COUNT,
@@ -88,6 +87,18 @@ namespace ui
                                                       {
                                                           return K_SURFACES[index];
                                                       });
+            return K_NAMES;
+        }
+
+        /// @copydoc surface_names
+        const std::string& pattern_names()
+        {
+            static const std::string K_NAMES =
+                joined(SushiDSP::K_POLAR_PATTERN_COUNT,
+                       [](std::size_t index)
+                       {
+                           return SushiDSP::polar_pattern_names()[index];
+                       });
             return K_NAMES;
         }
 
@@ -405,7 +416,7 @@ namespace ui
         const auto slot = static_cast<SlotId>(selected.id);
         ImGui::SeparatorText("Microphone");
         bool changed = false;
-        if (choose("Pattern", microphone.pattern, K_PATTERNS))
+        if (choose("Pattern", microphone.pattern, pattern_names().c_str()))
         {
             slots.set_parameter(slot, "pattern", static_cast<float>(microphone.pattern));
             changed = true;
@@ -501,7 +512,6 @@ namespace ui
         if (changed)
         {
             arrangement.set_shell(shell);
-            keep_inside(arrangement);
         }
         return changed;
     }
@@ -535,6 +545,7 @@ namespace ui
         ImGui::PopItemWidth();
         if (changed)
         {
+            keep_inside(arrangement);
             around.rooms.arrange_room(room, arrangement);
         }
     }

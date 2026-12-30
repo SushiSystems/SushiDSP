@@ -88,6 +88,11 @@ namespace TestSupport
                 ++dropped;
             }
 
+            bool can_export(BounceFormat format) const override
+            {
+                return writes_mp3 || format != BounceFormat::Mp3;
+            }
+
             bool start_export(const ExportChoice& choice, std::string&) override
             {
                 exported = choice;
@@ -116,6 +121,7 @@ namespace TestSupport
             std::string refusal;               ///< Holds why a file is not opened or saved.
             bool is_unsaved = false;           ///< Marks the project as changed.
             bool is_left_behind = false;       ///< Marks a copy of the last run as there.
+            bool writes_mp3 = true;            ///< Holds whether an export can write an MP3.
             bool is_exporting = false;         ///< Marks an export as running.
             std::optional<std::string> result; ///< Holds how an export ended, once it did.
             int started = 0;                   ///< Counts the new projects.

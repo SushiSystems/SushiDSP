@@ -32,12 +32,10 @@
 
 #include <imgui.h>
 
-#include "audio_import_cache.hpp"
-
 namespace ui
 {
     TracksView::TracksView(const std::string& import_folder)
-        : imports_(SushiDSP::host::AudioImportCache(import_folder))
+        : import_cache_(import_folder), imports_(import_cache_)
     {
 
     }

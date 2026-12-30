@@ -29,13 +29,12 @@
 
 #include "ui/file_browser.hpp"
 
-#include <algorithm>
-#include <cctype>
 #include <filesystem>
 #include <vector>
 
 #include <imgui.h>
 
+#include "audio_formats.hpp"
 #include "ui/directory_listing.hpp"
 #include "ui/file_system_roots.hpp"
 #include "ui/theme.hpp"
@@ -70,9 +69,6 @@ namespace ui
         {
             return (std::filesystem::path(directory) / name).string();
         }
-
-        /// @brief The payload type a dragged take carries, accepted by ui::ArrangementView.
-        constexpr const char* K_TAKE_PAYLOAD = "TAKE_FILE_PATH";
 
         /// @brief Makes the row the caller has just drawn a drag source carrying a take's path.
         /// The path travels with its terminator, so the target reads it as a C string.
@@ -120,13 +116,7 @@ namespace ui
 
     bool is_take_file(const std::string& path)
     {
-        std::string carried = std::filesystem::path(path).extension().string();
-        std::transform(carried.begin(), carried.end(), carried.begin(),
-                       [](unsigned char c)
-                       {
-                           return static_cast<char>(std::tolower(c));
-                       });
-        return carried == ".wav" || carried == ".mp3";
+        return SushiDSP::host::audio_format_of(path) != nullptr;
     }
 
     std::optional<std::string> FileBrowser(const char* id, std::string& directory,

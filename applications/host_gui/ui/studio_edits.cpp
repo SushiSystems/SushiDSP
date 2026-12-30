@@ -29,20 +29,53 @@
 
 #include "ui/studio_edits.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 
 #include "ui/furnishing_list.hpp"
+#include "ui/scene_solids.hpp"
+#include "ui/studio_plan.hpp"
 
 namespace ui
 {
-    void move_into(RoomEdits& rooms, StudioSelection& selection, SushiDSP::room::RoomKind kind)
+    namespace
+    {
+        /// @brief Returns the pose of a microphone put at a point: toward the nearest cone, and no
+        /// nearer to its baffle than a hand can put it.
+        SushiDSP::Room::Pose facing_a_cone(const SushiDSP::Room::Arrangement& arrangement,
+                                           const Point3& at, double yaw_rad)
+        {
+            constexpr double K_NEAREST_M = 0.05;
+            constexpr double K_ON_CABINET_M = 0.6;
+            const SushiDSP::room::Vec3 place{at.x, at.y, at.z};
+            const std::optional<MicrophoneAim> aim = nearest_cone(arrangement, place);
+            if (!aim.has_value())
+            {
+                return {place, yaw_rad};
+            }
+            const SushiDSP::Room::SourcePlacement& source = arrangement.sources()[aim->source];
+            if (aim->in_front_m < K_NEAREST_M && aim->distance_m < K_ON_CABINET_M)
+            {
+                const double rim = source.cabinet.cone_radius_m;
+                return microphone_on_cone(source.pose, source.cabinet, aim->driver, K_NEAREST_M,
+                                          std::clamp(aim->aside_m, -rim, rim),
+                                          std::clamp(aim->above_m, -rim, rim));
+            }
+            const Point3 cone = cone_centre(source.pose, source.cabinet, aim->driver);
+            return {place, std::atan2(cone.y - at.y, cone.x - at.x)};
+        }
+    } // namespace
+
+    void move_into(RoomEdits& rooms, StudioSelection& selection,
+                   const SushiDSP::room::RoomScene& scene)
     {
         if (selection.room >= rooms.room_count())
         {
             return;
         }
         SushiDSP::Room::Arrangement arrangement = rooms.room(selection.room);
-        SushiDSP::Room::move_into(arrangement, SushiDSP::room::room_preset(kind).scene());
+        SushiDSP::Room::move_into(arrangement, scene);
         rooms.arrange_room(selection.room, arrangement);
         if (selection.item.has_value() && selection.item->kind == SceneItemKind::Furnishing)
         {
@@ -57,6 +90,17 @@ namespace ui
         {
             return;
         }
+        const SushiDSP::room::Vec3 size = rooms.room(selection.room).shell().dimensions;
+        put_furniture(rooms, selection, item, {0.5 * size.x, 0.5 * size.y, 0.0});
+    }
+
+    void put_furniture(RoomEdits& rooms, StudioSelection& selection,
+                       SushiDSP::room::FurnitureId item, const Point3& at)
+    {
+        if (selection.room >= rooms.room_count())
+        {
+            return;
+        }
         SushiDSP::Room::Arrangement arrangement = rooms.room(selection.room);
         SushiDSP::room::RoomScene shell = arrangement.shell();
         if (!add_furnishing(shell, item, default_furnishing_quantity(item)))
@@ -64,8 +108,9 @@ namespace ui
             return;
         }
         const std::uint32_t added = shell.furnishing_count - 1u;
-        place_furnishing(shell, added, 0.5 * shell.dimensions.x, 0.5 * shell.dimensions.y);
+        place_furnishing(shell, added, at.x, at.y);
         arrangement.set_shell(shell);
+        keep_inside(arrangement);
         rooms.arrange_room(selection.room, arrangement);
         selection.item = SceneItem{SceneItemKind::Furnishing, added, {}, 0.0};
     }
@@ -76,6 +121,24 @@ namespace ui
         {
             selection.item = SceneItem{SceneItemKind::Microphone, *added, {}, 0.0};
         }
+    }
+
+    void put_microphone(RoomEdits& rooms, StudioSelection& selection,
+                        SushiDSP::room::MicrophoneKind kind, const Point3& at)
+    {
+        const std::optional<SlotId> added = rooms.add_microphone(selection.room);
+        if (!added.has_value())
+        {
+            return;
+        }
+        selection.item = SceneItem{SceneItemKind::Microphone, *added, {}, 0.0};
+        SushiDSP::Room::Arrangement arrangement = rooms.room(selection.room);
+        SushiDSP::Room::MicrophonePlacement microphone = *arrangement.find_microphone(*added);
+        microphone.kind = kind;
+        microphone.pose = facing_a_cone(arrangement, at, microphone.pose.yaw_rad);
+        arrangement.update_microphone(microphone);
+        keep_inside(arrangement);
+        rooms.arrange_room(selection.room, arrangement);
     }
 
     void choose_microphone(RoomEdits& rooms, const StudioSelection& selection,

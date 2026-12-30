@@ -121,7 +121,7 @@ namespace ui
     {
         const SushiDSP::room::Vec3& size = shell.dimensions;
         const Point3 eye = painter.eye();
-        painter.box({slab_behind(Surface::Floor, size), rgba(86, 72, 62)});
+        painter.draw({slab_behind(Surface::Floor, size), rgba(86, 72, 62)});
         paint_face(painter, shell, Surface::Floor, joints);
         const std::array<std::pair<Surface, bool>, 4> walls = {
             {{Surface::MinusX, eye.x > 0.0},
@@ -132,7 +132,7 @@ namespace ui
         {
             if (wall.second)
             {
-                painter.box({slab_behind(wall.first, size), rgba(112, 96, 84)});
+                painter.draw({slab_behind(wall.first, size), rgba(112, 96, 84)});
             }
         }
         for (const std::pair<Surface, bool>& wall : walls)

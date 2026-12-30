@@ -57,6 +57,7 @@ class SessionProject final : public ProjectDesk
         bool was_left_behind() const override;
         bool bring_back(std::string& error_out) override;
         void drop_left_behind() override;
+        bool can_export(BounceFormat format) const override;
         bool start_export(const ExportChoice& choice, std::string& error_out) override;
         bool exporting() const override;
         float export_progress() const override;

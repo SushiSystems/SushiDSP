@@ -41,19 +41,24 @@ namespace
     constexpr float K_WIDTH = 830.0f;
     constexpr ui::Vec2 K_FURNITURE{K_WIDTH - 157.0f, 28.0f};
 
+    /// @brief Points at the button that saves the room, beside the room's name.
+    constexpr ui::Vec2 K_SAVE{194.0f, 28.0f};
+
     /// @brief Holds the buttons over the starter rig's room.
     class Small_StudioTools : public TestSupport::EditedRig
     {
         protected:
             ui::StudioStage stage_;
             ui::StudioSelection selection_;
+            ui::RoomSaving saving_;
             bool inspector_open_ = true;
             TestSupport::InMemoryScreen screen_{
                 [this](const ui::Canvas& canvas)
                 {
                     stage_.show({editor_.room(0)}, std::nullopt);
-                    ui::draw_studio_tools(canvas, K_WIDTH, stage_, selection_, editor_,
-                                          inspector_open_);
+                    ui::draw_studio_tools(canvas, K_WIDTH,
+                                          {stage_, selection_, editor_, saved_rooms_, saving_,
+                                           inspector_open_});
                 }};
     };
 } // namespace
@@ -74,6 +79,25 @@ TEST_F(Small_StudioTools, ARoomChosenInTheListIsMovedInto)
     screen_.click("Bathroom");
 
     EXPECT_EQ(ui::selected_room_kind(editor_, selection_), SushiDSP::room::RoomKind::Bathroom);
+}
+
+TEST_F(Small_StudioTools, TheRoomIsSavedUnderTheNameTyped)
+{
+    screen_.click(K_SAVE);
+
+    screen_.type("Attic");
+    screen_.press(ImGuiKey_Enter);
+
+    EXPECT_TRUE(shelf_files_.exists("rooms/Attic.sdroom"));
+}
+
+TEST_F(Small_StudioTools, ARoomWithoutANameIsNotSavedAndTheFieldSaysWhy)
+{
+    screen_.click(K_SAVE);
+
+    screen_.press(ImGuiKey_Enter);
+
+    EXPECT_TRUE(screen_.shows("Give it a name first."));
 }
 
 TEST_F(Small_StudioTools, FurnitureChosenInTheListIsPutInTheRoom)

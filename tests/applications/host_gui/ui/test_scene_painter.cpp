@@ -113,7 +113,7 @@ TEST(Small_ScenePainter, ABoxShowsTheThreeFacesTurnedToTheEye)
     const int count = triangles_of(
         [](ui::ScenePainter& painter)
         {
-            painter.box({ui::oriented_box({0.0, 0.0, 0.0}, 0.0, 1.0, 1.0, 1.0), K_WHITE});
+            painter.draw(ui::BoxPiece{ui::oriented_box({0.0, 0.0, 0.0}, 0.0, 1.0, 1.0, 1.0), K_WHITE});
         });
 
     EXPECT_EQ(count, 3 * 2);
@@ -126,7 +126,7 @@ TEST(Small_ScenePainter, ADecalIsSeenFromItsFrontAlone)
         return triangles_of(
             [up](ui::ScenePainter& painter)
             {
-                painter.decal({floor_square(), {0.0, 0.0, up}, K_WHITE});
+                painter.draw(ui::DecalPiece{floor_square(), {0.0, 0.0, up}, K_WHITE});
             });
     };
 

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file lane_canvas.hpp
  * @brief Declares the lanes with their clips and what the pointer does there.
@@ -76,12 +75,27 @@ namespace ui
                     LanePlace place;  ///< Holds the place on the lanes.
             };
 
+            /// @brief Names what the pointer asks the page for.
+            enum class Wish : std::uint8_t
+            {
+                None,      ///< Nothing.
+                ClipMenu,  ///< The menu of the selected clips.
+                LaneMenu,  ///< The menu of the selected track's lane.
+                ClipWindow ///< The window of the selected clips.
+            };
+
+            /// @brief Holds what the pointer did that the page carries out.
+            struct Answer
+            {
+                    std::optional<DroppedFile> dropped; ///< Holds the file dropped on a lane.
+                    Wish wish = Wish::None;             ///< Holds what is asked for.
+                    std::uint64_t frame = 0;            ///< Holds the frame it is asked for at.
+            };
+
             /// @brief Draws the lanes from the canvas's origin.
             /// @param rows Where each lane stands; one for each lane of the desk.
-            /// @return The file that was dropped on a lane this frame.
-            std::optional<DroppedFile> draw(const Canvas& canvas, Vec2 size,
-                                            const std::vector<LaneRow>& rows,
-                                            const TimelineLook& look, const Surroundings& around);
+            Answer draw(const Canvas& canvas, Vec2 size, const std::vector<LaneRow>& rows,
+                        const TimelineLook& look, const Surroundings& around);
 
         private:
             /// @brief Holds a drag from its press to its release.
@@ -129,8 +143,9 @@ namespace ui
                                                     const TimelineLook& look,
                                                     const Surroundings& around);
 
-            /// @brief Draws the menu of the clips while it is open.
-            static void draw_menu(const Surroundings& around);
+            /// @brief Reads what the pointer asks the page for and selects what it asks it of.
+            static Wish wish_of(const Press& press, const Target& target,
+                                const Surroundings& around);
 
             std::optional<Drag> drag_;
     };

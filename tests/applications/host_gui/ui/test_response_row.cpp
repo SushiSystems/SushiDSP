@@ -115,7 +115,7 @@ TEST_F(Small_ResponseRow, AClickOnAMissingFileAsksForAnother)
 
 TEST_F(Small_WholeRow, ItsLastKnobIsTheLevelOfTheCabinet)
 {
-    const ui::Vec2 level{K_WIDTH - 104.0f + 20.0f, 17.0f};
+    const ui::Vec2 level{K_WIDTH - 38.0f, 24.0f};
 
     screen_.drag(level, {level.x, level.y + 30.0f});
 

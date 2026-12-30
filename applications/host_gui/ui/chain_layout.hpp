@@ -32,6 +32,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <vector>
 
@@ -51,6 +52,10 @@ namespace ui
         Direct, /**< Where the direct path leaves. */
         Mixer  /**< Where everything meets. */
     };
+
+    /// @brief Counts the kinds of fixed box.
+    inline constexpr std::size_t K_CHAIN_BOX_KIND_COUNT =
+        static_cast<std::size_t>(ChainBoxKind::Mixer) + 1;
 
     /// @brief Names what a cable carries, which decides its colour.
     enum class CableKind : std::uint8_t
@@ -112,8 +117,12 @@ namespace ui
             float width = 0.0f;             ///< Holds the width.
     };
 
+    /// @brief Reads what gear a slot of the chain holds.
+    using KindOf = std::function<GearKind(SlotId slot)>;
+
     /// @brief Lays a rig's chain out from left to right, the lanes of a stage one above the other.
-    ChainLayout lay_out_chain(const RigTopology& topology);
+    /// @param kind_of Tells the rack units, which lie, from the pedals, which stand.
+    ChainLayout lay_out_chain(const RigTopology& topology, const KindOf& kind_of);
 
     /// @brief Finds the gear or the empty place under a point.
     /// @return The index in ChainLayout::nodes, or nullopt.
@@ -122,4 +131,7 @@ namespace ui
     /// @brief Finds the nearest open gap within reach of a point.
     /// @return The index in ChainLayout::gaps, or nullopt.
     std::optional<std::size_t> gap_at(const ChainLayout& layout, Vec2 point);
+
+    /// @brief Tells whether a point is clear of all gear and of the places beside it.
+    bool is_clear(const ChainLayout& layout, Vec2 point);
 } // namespace ui

@@ -31,5 +31,5 @@
 
 #include <type_traits>
 
-static_assert(std::is_same_v<decltype(ui::amplifier_panels()), std::vector<ui::PanelDescriptor>>,
+static_assert(std::is_same_v<decltype(ui::amplifier_panels()), std::vector<ui::HeadPanels>>,
               "the library owns a front for every amplifier");

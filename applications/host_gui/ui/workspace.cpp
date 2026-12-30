@@ -45,8 +45,8 @@ namespace ui
                          std::vector<std::string> drivers, SushiDSP::host::TextFiles& files)
         : engine_(engine), settings_(std::move(drivers), folders.settings, files),
           caretaker_(folders, files), editor_(folders.cabinet), library_(folders.presets, disk_),
-          shelf_(folders.addons, files, disk_), rig_view_(folders.responses),
-          tracks_(folders.imports), project_files_(folders.projects)
+          shelf_(folders.addons, files, disk_), saved_rooms_(folders.rooms, files, disk_),
+          rig_view_(folders.responses), tracks_(folders.imports), project_files_(folders.projects)
     {
     }
 
@@ -119,7 +119,8 @@ namespace ui
 
     RigView::Surroundings Workspace::surroundings_of(RigController& rig, bool& muted)
     {
-        return {editor_, editor_, editor_, rig, rig, rig, shelf_, notice_, tuner_, muted, page_};
+        return {editor_, editor_, editor_,      rig,     rig,    rig,
+                shelf_,  saved_rooms_, notice_, tuner_, muted, page_};
     }
 
     void Workspace::take_files(Session& session, const std::vector<SushiDSP::host::FileDrop>& drops)
@@ -239,7 +240,7 @@ namespace ui
         canvas.fill({0.0f, 0.0f, units.x, units.y}, palette().background);
         top_bar_.draw(canvas, units.x,
                       {session != nullptr ? &caretaker_.presets() : nullptr, library_, notice_,
-                       device_line(), page_, settings_.open()});
+                       device_line(), settings_.open()});
         const Rect middle{0.0f, TopBar::K_HEIGHT, units.x, bottom - TopBar::K_HEIGHT};
         if (session == nullptr)
         {

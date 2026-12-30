@@ -53,6 +53,10 @@ namespace ui
         Master          /**< The whole rig. */
     };
 
+    /// @brief Counts the kinds of strip.
+    inline constexpr std::size_t K_MIXER_STRIP_KIND_COUNT =
+        static_cast<std::size_t>(MixerStripKind::Master) + 1;
+
     /// @brief Names what a group of strips shares.
     enum class MixerGroupKind : std::uint8_t
     {
@@ -61,6 +65,10 @@ namespace ui
         Direct,   /**< The direct path. */
         Master    /**< The rig's output. */
     };
+
+    /// @brief Counts the kinds of group.
+    inline constexpr std::size_t K_MIXER_GROUP_KIND_COUNT =
+        static_cast<std::size_t>(MixerGroupKind::Master) + 1;
 
     /// @brief Names where mute and solo live: one input of one bus.
     struct MixerFlags

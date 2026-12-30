@@ -41,14 +41,20 @@ namespace ui
         /// @brief Holds the size a pedal is drawn at.
         constexpr Vec2 K_PEDAL_SIZE{36.0f, 59.0f};
 
+        /// @brief Holds the size a rack unit is drawn at: as wide as an amplifier's head.
+        constexpr Vec2 K_RACK_SIZE{132.0f, 37.0f};
+
         /// @brief Holds the size an amplifier is drawn at.
         constexpr Vec2 K_AMPLIFIER_SIZE{132.0f, 60.0f};
 
         /// @brief Holds the size a cabinet is drawn at.
         constexpr Vec2 K_CABINET_SIZE{58.0f, 58.0f};
 
-        /// @brief Holds the distance between the centres of two effects of a stage.
-        constexpr float K_PITCH = 54.0f;
+        /// @brief Holds the free width between two effects of a stage.
+        constexpr float K_SPACE = 18.0f;
+
+        /// @brief Holds how far from the middle of a gap a drop still lands in it.
+        constexpr Vec2 K_REACH{27.0f, 42.0f};
 
         /// @brief Holds the width an empty stage of effects keeps.
         constexpr float K_EMPTY_STAGE = 24.0f;
@@ -86,8 +92,8 @@ namespace ui
         {
             public:
                 /// @brief Binds the planner to the chain it lays out.
-                explicit Planner(const RigTopology& topology)
-                    : topology_(topology), type_(topology.chain_type()),
+                Planner(const RigTopology& topology, const KindOf& kind_of)
+                    : topology_(topology), kind_of_(kind_of), type_(topology.chain_type()),
                       heights_(K_HEIGHTS[static_cast<std::size_t>(type_)])
                 {
 
@@ -103,11 +109,21 @@ namespace ui
                 }
 
             private:
+                /// @brief Returns the size an effect is drawn at.
+                Vec2 size_of(SlotId slot) const
+                {
+                    return kind_of_(slot) == GearKind::Rack ? K_RACK_SIZE : K_PEDAL_SIZE;
+                }
+
                 /// @brief Returns the width one lane of effects takes.
                 float list_width(const StageAddress& address) const
                 {
-                    const float held = static_cast<float>(topology_.stage(address).size());
-                    return std::max(K_EMPTY_STAGE, 12.0f + K_PITCH * held);
+                    float width = 12.0f;
+                    for (const SlotId slot : topology_.stage(address))
+                    {
+                        width += size_of(slot).x + K_SPACE;
+                    }
+                    return std::max(K_EMPTY_STAGE, width);
                 }
 
                 /// @brief Returns the width of a stage's widest lane; 0 when the type has none.
@@ -126,16 +142,16 @@ namespace ui
                 {
                     const std::vector<SlotId>& slots = topology_.stage(address);
                     const bool open = topology_.has_room(address);
-                    const float first = slots.empty() ? left + 0.5f * K_EMPTY_STAGE : left + 6.0f;
-                    for (std::size_t index = 0; index <= slots.size(); ++index)
+                    float x = slots.empty() ? left + 0.5f * K_EMPTY_STAGE : left + 6.0f;
+                    layout_.gaps.push_back({address, 0, {x, y}, open});
+                    for (std::size_t index = 0; index < slots.size(); ++index)
                     {
-                        const float x = first + K_PITCH * static_cast<float>(index);
-                        layout_.gaps.push_back({address, index, {x, y}, open});
-                        if (index < slots.size())
-                        {
-                            layout_.nodes.push_back({slots[index], address, GearKind::Pedal,
-                                                     {x + 0.5f * K_PITCH, y}, K_PEDAL_SIZE});
-                        }
+                        const Vec2 size = size_of(slots[index]);
+                        const float width = size.x + K_SPACE;
+                        layout_.nodes.push_back({slots[index], address, kind_of_(slots[index]),
+                                                 {x + 0.5f * width, y}, size});
+                        x += width;
+                        layout_.gaps.push_back({address, index + 1, {x, y}, open});
                     }
                 }
 
@@ -261,9 +277,9 @@ namespace ui
                     const std::vector<SlotId>& loop = topology_.stage({StageKind::Loop, path});
                     if (!loop.empty())
                     {
-                        const float last = static_cast<float>(loop.size()) - 0.5f;
-                        string_cable(kind, {amplifier, {loop_x + 6.0f + K_PITCH * last,
-                                                        amplifier.y}});
+                        const float last = loop_x + list_width({StageKind::Loop, path}) - 6.0f -
+                                           0.5f * (size_of(loop.back()).x + K_SPACE);
+                        string_cable(kind, {amplifier, {last, amplifier.y}});
                     }
                     const float under = amplifier.y + K_SPEAKER_DROP;
                     string_cable(kind, {amplifier, {amplifier.x, under}, {cabinet_x, under},
@@ -282,6 +298,12 @@ namespace ui
                 /// @brief Places the mixer, the direct path and the effects behind the mixer.
                 void place_back()
                 {
+                    if (topology_.has_di())
+                    {
+                        // The effects of the direct path stand between its two ends.
+                        const float held = list_width({StageKind::DirectInput, 0});
+                        x_ = std::max(x_, direct_from_.x + held);
+                    }
                     const Vec2 mixer{x_ + 0.5f * K_BOX_COLUMN, heights_.centre};
                     const float turn = x_ - 0.4f * K_TURN;
                     // The first path is strung last, so its colour covers the line they share.
@@ -314,6 +336,7 @@ namespace ui
                 }
 
                 const RigTopology& topology_;
+                const KindOf& kind_of_;
                 const ChainType type_;
                 const Heights& heights_;
                 ChainLayout layout_;
@@ -325,9 +348,9 @@ namespace ui
         };
     } // namespace
 
-    ChainLayout lay_out_chain(const RigTopology& topology)
+    ChainLayout lay_out_chain(const RigTopology& topology, const KindOf& kind_of)
     {
-        return Planner(topology).plan();
+        return Planner(topology, kind_of).plan();
     }
 
     std::optional<std::size_t> node_at(const ChainLayout& layout, Vec2 point)
@@ -347,17 +370,34 @@ namespace ui
     std::optional<std::size_t> gap_at(const ChainLayout& layout, Vec2 point)
     {
         std::optional<std::size_t> nearest;
-        float reach = 0.5f * K_PITCH;
+        float reach = K_REACH.x;
         for (std::size_t index = 0; index < layout.gaps.size(); ++index)
         {
             const ChainGap& gap = layout.gaps[index];
             const float across = std::fabs(point.x - gap.centre.x);
-            if (gap.open && across < reach && std::fabs(point.y - gap.centre.y) <= 42.0f)
+            if (gap.open && across < reach && std::fabs(point.y - gap.centre.y) <= K_REACH.y)
             {
                 nearest = index;
                 reach = across;
             }
         }
         return nearest;
+    }
+
+    bool is_clear(const ChainLayout& layout, Vec2 point)
+    {
+        const bool beside = std::any_of(
+            layout.gaps.begin(), layout.gaps.end(),
+            [point](const ChainGap& gap)
+            {
+                return rect_around(gap.centre, {2.0f * K_REACH.x, 2.0f * K_REACH.y}).holds(point);
+            });
+        const bool on_gear =
+            std::any_of(layout.nodes.begin(), layout.nodes.end(),
+                        [point](const ChainNode& node)
+                        {
+                            return rect_around(node.centre, node.size).inset(-8.0f).holds(point);
+                        });
+        return !beside && !on_gear;
     }
 } // namespace ui

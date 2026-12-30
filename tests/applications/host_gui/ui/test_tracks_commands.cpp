@@ -21,14 +21,15 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_tracks_commands.cpp
  * @brief Tests what each command does to the session.
  * @author Mustafa Garip & Sushi Systems
  */
 
+#include <cstddef>
 #include <cstdint>
+#include <optional>
 
 #include <gtest/gtest.h>
 
@@ -152,4 +153,98 @@ TEST_F(Medium_TracksCommands, ARefusedTakeIsSaidOnTheScreen)
     ask(Command::Record);
 
     EXPECT_TRUE(screen_.shows("a take needs a name"));
+}
+
+TEST_F(Medium_TracksCommands, ATrackWithoutClipsIsRemovedWithoutAQuestion)
+{
+    session_.select(1);
+
+    ask(Command::RemoveTrack);
+
+    EXPECT_EQ(session_.track_count(), 1u);
+    EXPECT_FALSE(state_.removal.has_value());
+}
+
+TEST_F(Medium_TracksCommands, ATrackWithClipsIsAskedAboutFirst)
+{
+    place(1, "riff", 0, 9600);
+    session_.select(1);
+
+    ask(Command::RemoveTrack);
+
+    EXPECT_EQ(session_.track_count(), 2u);
+    EXPECT_EQ(state_.removal, std::optional<std::size_t>(1));
+}
+
+TEST_F(Medium_TracksCommands, CutClipsArePutDownAtAFrame)
+{
+    state_.editor.select({place(0, "riff", 0, 9600)});
+    ask(Command::Cut);
+    const std::size_t left = clips_on(0).size();
+    session_.select(1);
+
+    ui::carry_out(Command::Paste, desks(), state_, 36000u);
+
+    EXPECT_EQ(left, 0u);
+    ASSERT_EQ(clips_on(1).size(), 1u);
+    EXPECT_EQ(clips_on(1)[0].start_frame, 36000u);
+}
+
+TEST_F(Medium_TracksCommands, SelectAllTakesTheClipsOfEveryLane)
+{
+    const std::uint64_t first = place(0, "riff", 0, 9600);
+    const std::uint64_t second = place(1, "solo", 0, 9600);
+
+    ask(Command::SelectAll);
+
+    EXPECT_EQ(state_.editor.selection(), (ClipSelection{first, second}));
+}
+
+TEST_F(Medium_TracksCommands, TheStripsSwitchesWorkOnTheSelectedTrack)
+{
+    session_.select(1);
+
+    ask(Command::Mute);
+    ask(Command::Solo);
+    ask(Command::RigSwitch);
+
+    EXPECT_TRUE(session_.strip(1).muted && session_.strip(1).soloed);
+    EXPECT_TRUE(session_.strip(1).rig_bypassed);
+    EXPECT_FALSE(session_.strip(0).muted);
+}
+
+TEST_F(Medium_TracksCommands, FreezingATrackWithoutClipsSaysWhyNot)
+{
+    ask(Command::Freeze);
+
+    EXPECT_TRUE(screen_.shows("This track holds no clip to freeze."));
+}
+
+TEST_F(Medium_TracksCommands, OpeningTheRigTurnsToTheGear)
+{
+    ask(Command::OpenRig);
+
+    EXPECT_EQ(page_, ui::Page::Gear);
+}
+
+TEST_F(Medium_TracksCommands, ASwitchReadsAsItStands)
+{
+    const bool snapped = ui::state_of(Command::Snap, desks(), state_).is_on;
+
+    ask(Command::Snap);
+
+    EXPECT_TRUE(snapped);
+    EXPECT_FALSE(ui::state_of(Command::Snap, desks(), state_).is_on);
+}
+
+TEST_F(Medium_TracksCommands, WhatWouldDoNothingIsNotOffered)
+{
+    session_.remove_track(1, false, error_);
+
+    for (const Command command :
+         {Command::Undo, Command::Paste, Command::Remove, Command::Punch, Command::RemoveTrack})
+    {
+        EXPECT_FALSE(ui::state_of(command, desks(), state_).is_available)
+            << ui::name_of(command);
+    }
 }

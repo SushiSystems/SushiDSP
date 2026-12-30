@@ -21,13 +21,13 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_lane_canvas.cpp
  * @brief Tests what the pointer does to the clips on the lanes.
  * @author Mustafa Garip & Sushi Systems
  */
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
@@ -41,6 +41,8 @@
 
 namespace
 {
+    using Wish = ui::LaneCanvas::Wish;
+
     /// @brief Holds the frames of a clip 192 units wide, four beats at 48 units each.
     constexpr std::size_t K_FOUR_BEATS = 96000;
 
@@ -53,11 +55,19 @@ namespace
             {
                 SessionTimeline& timeline = session_.timeline();
                 const std::uint32_t takes = shows_takes_ ? 2 : 0;
-                lanes_.draw(canvas, {1000.0f, 600.0f}, ui::lay_out_lanes({takes, 0}, 600.0f), look_,
-                            {session_, timeline, timeline, timeline, timeline.recorder(), editor_});
+                const ui::LaneCanvas::Answer answer = lanes_.draw(
+                    canvas, {1000.0f, 600.0f}, ui::lay_out_lanes({takes, 0}, 600.0f), look_,
+                    {session_, timeline, timeline, timeline, timeline.recorder(), editor_});
+                if (answer.wish != Wish::None)
+                {
+                    wish_ = answer.wish;
+                    frame_ = answer.frame;
+                }
             }
 
             bool shows_takes_ = false;
+            Wish wish_ = Wish::None;
+            std::uint64_t frame_ = 0;
             ui::TimelineLook look_;
             ui::LaneEditor editor_;
             ui::LaneCanvas lanes_;
@@ -184,12 +194,32 @@ TEST_F(Small_LaneCanvas, ADragAlongATakeHasThatStretchOfItHeard)
     EXPECT_EQ(choices[0].layer, 0u);
 }
 
-TEST_F(Small_LaneCanvas, TheMenuTakesAClipOffItsLane)
+TEST_F(Small_LaneCanvas, TheRightButtonOnAClipSelectsItAndAsksForItsMenu)
 {
-    place(0, "riff", 0, K_FOUR_BEATS);
+    const std::uint64_t clip = place(0, "riff", 0, K_FOUR_BEATS);
+
     screen_.click(ui::Vec2{60.0f, 64.0f}, ImGuiMouseButton_Right);
 
-    screen_.click("Remove");
+    EXPECT_EQ(wish_, Wish::ClipMenu);
+    EXPECT_EQ(editor_.selection(), ClipSelection{clip});
+}
 
-    EXPECT_TRUE(clips_on(0).empty());
+TEST_F(Small_LaneCanvas, TheRightButtonOnAnEmptyLaneAsksForTheMenuOfThatPlace)
+{
+    session_.select(0);
+
+    screen_.click(ui::Vec2{96.0f, 200.0f}, ImGuiMouseButton_Right);
+
+    EXPECT_EQ(wish_, Wish::LaneMenu);
+    EXPECT_EQ(frame_, 48000u);
+    EXPECT_EQ(session_.selected(), 1u);
+}
+
+TEST_F(Small_LaneCanvas, ADoubleClickOnAClipAsksForItsWindow)
+{
+    place(0, "riff", 0, K_FOUR_BEATS);
+
+    screen_.double_click({60.0f, 64.0f});
+
+    EXPECT_EQ(wish_, Wish::ClipWindow);
 }

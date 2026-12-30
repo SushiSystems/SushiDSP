@@ -36,6 +36,7 @@
 #include <stdexcept>
 #include <string>
 
+#include <SushiDSP/nodes/microphone/polar_pattern.hpp>
 #include <SushiDSP/nodes/room/microphone_model.hpp>
 
 namespace
@@ -246,8 +247,7 @@ std::set<SlotId> microphones_at(const RoomArrangement& arrangement, SlotId cabin
 
 void read_microphone_gear(const RigController& rig, MicrophonePlacement& placement)
 {
-    const int pattern =
-        static_cast<int>(rig.get_parameter(placement.id, "pattern") + 0.5f);
-    placement.pattern = static_cast<SushiDSP::room::PolarPattern>(std::clamp(pattern, 0, 3));
+    placement.pattern =
+        SushiDSP::polar_pattern_from(rig.get_parameter(placement.id, "pattern"));
     placement.proximity = rig.get_parameter(placement.id, "proximity") >= 0.5f;
 }

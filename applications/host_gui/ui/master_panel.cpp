@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file master_panel.cpp
  * @brief Implements the panel of the master strip.
@@ -44,6 +43,7 @@
 
 #include "ui/knob_math.hpp"
 #include "ui/level_text.hpp"
+#include "ui/number_entry.hpp"
 #include "ui/theme.hpp"
 #include "ui/widgets.hpp"
 
@@ -137,8 +137,11 @@ namespace ui
                     {FontFace::Condensed, 14.0f, colors.dim, Align::Centre});
         bool changed = fader(canvas, "level", way, colors.accent, colors.edge, K_MASTER_LEVEL,
                              settings.level_db);
-        canvas.text({way.centre().x, bottom - 8.0f}, value_text(K_MASTER_LEVEL, settings.level_db),
-                    {FontFace::SemiBold, 13.0f, colors.ink, Align::Centre});
+        changed = value_reading(canvas, "level_number", {way.centre().x, bottom - 8.0f},
+                                value_text(K_MASTER_LEVEL, settings.level_db),
+                                {FontFace::SemiBold, 13.0f, colors.ink, Align::Centre},
+                                K_MASTER_LEVEL, settings.level_db) ||
+                  changed;
 
         const Rect momentary{rect.x + 76.0f, way.y, 12.0f, way.h};
         level_meter(canvas, momentary, std::pow(10.0f, loudness.momentary / 20.0f));
@@ -161,8 +164,12 @@ namespace ui
         changed = knob(canvas.faded(strength), "ceiling", {middle, rect.y + 70.0f}, 18.0f,
                        panel_knob_skin(), K_CEILING, settings.ceiling_db) ||
                   changed;
-        canvas.text({middle, rect.y + 102.0f}, value_text(K_CEILING, settings.ceiling_db),
-                    {FontFace::Regular, 13.0f, with_opacity(colors.ink, strength), Align::Centre});
+        changed = value_reading(
+                      canvas, "ceiling_number", {middle, rect.y + 102.0f},
+                      value_text(K_CEILING, settings.ceiling_db),
+                      {FontFace::Regular, 13.0f, with_opacity(colors.ink, strength), Align::Centre},
+                      K_CEILING, settings.ceiling_db) ||
+                  changed;
         const float held = reduction_.update(reduction_db);
         char text[24];
         std::snprintf(text, sizeof(text), held > 0.05f ? "-%.1f dB" : "0 dB",

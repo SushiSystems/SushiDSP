@@ -43,6 +43,7 @@ HostFolders host_folders(const char* argv0)
     folders.fonts = root + "assets/fonts";
     folders.presets = root + "presets";
     folders.addons = root + "addons";
+    folders.rooms = root + "rooms";
     folders.imports = root + "cache/imported_audio";
     folders.takes = root + "takes";
     folders.projects = root + "projects";

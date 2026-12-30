@@ -59,11 +59,21 @@ namespace
                 return {K_TYPES + point.x, point.y};
             }
 
+            /// @brief Lays the chain out as the view does.
+            ui::ChainLayout layout() const
+            {
+                return ui::lay_out_chain(editor_.topology(),
+                                         [this](SlotId slot)
+                                         {
+                                             return gear_kind_of(rig_.descriptor_id(slot));
+                                         });
+            }
+
             /// @brief Returns where a slot stands on the screen.
             ui::Vec2 place_of(SlotId slot) const
             {
-                const ui::ChainLayout layout = ui::lay_out_chain(editor_.topology());
-                return on_screen(std::find_if(layout.nodes.begin(), layout.nodes.end(),
+                const ui::ChainLayout chain = layout();
+                return on_screen(std::find_if(chain.nodes.begin(), chain.nodes.end(),
                                               [slot](const ui::ChainNode& node)
                                               {
                                                   return node.slot == slot;
@@ -74,8 +84,8 @@ namespace
             /// @brief Returns where a fixed box stands on the screen.
             ui::Vec2 place_of(ui::ChainBoxKind kind) const
             {
-                const ui::ChainLayout layout = ui::lay_out_chain(editor_.topology());
-                return on_screen(std::find_if(layout.boxes.begin(), layout.boxes.end(),
+                const ui::ChainLayout chain = layout();
+                return on_screen(std::find_if(chain.boxes.begin(), chain.boxes.end(),
                                               [kind](const ui::ChainBox& box)
                                               {
                                                   return box.kind == kind;
@@ -88,7 +98,7 @@ namespace
             TestSupport::InMemoryScreen screen_{
                 [this](const ui::Canvas& canvas)
                 {
-                    const float width = ui::lay_out_chain(editor_.topology()).width;
+                    const float width = layout().width;
                     ui::draw_chain_view(canvas, {K_TYPES + width, ui::K_CHAIN_HEIGHT}, rig_,
                                         editor_, fronts_.on(rig_), page_);
                     ui::press_area(canvas, "offer", K_OFFER);
@@ -171,7 +181,7 @@ TEST_F(Small_ChainView, TheSecondChainTypePutsASecondPathInTheRig)
 
 TEST_F(Small_ChainView, GearDroppedBetweenTwoPlacesIsPutThere)
 {
-    const std::vector<ui::ChainGap> gaps = ui::lay_out_chain(editor_.topology()).gaps;
+    const std::vector<ui::ChainGap> gaps = layout().gaps;
     const ui::ChainGap gap = *std::find_if(gaps.begin(), gaps.end(),
                                            [](const ui::ChainGap& candidate)
                                            {
@@ -184,13 +194,30 @@ TEST_F(Small_ChainView, GearDroppedBetweenTwoPlacesIsPutThere)
               "sushidsp.dt3");
 }
 
+TEST_F(Small_ChainView, GearDraggedToAnEmptyPlaceLeavesTheChain)
+{
+    const ui::Vec2 pedal = place_of(slot_in(StageKind::Preamp));
+
+    screen_.drag(pedal, {pedal.x, pedal.y - 100.0f});
+
+    EXPECT_TRUE(editor_.topology().stage({StageKind::Preamp, 0}).empty());
+}
+
+TEST_F(Small_ChainView, GearLetGoOverGearItCannotReplaceStays)
+{
+    screen_.drag(place_of(slot_in(StageKind::Preamp)), place_of(slot_in(StageKind::Amplifier)));
+
+    EXPECT_EQ(editor_.topology().stage({StageKind::Preamp, 0}).size(), 1u);
+    EXPECT_EQ(editor_.topology().stage({StageKind::Amplifier, 0}).size(), 1u);
+}
+
 TEST_F(Small_ChainView, ARefusalIsShownUntilItIsClickedAway)
 {
     editor_.place(gear("sushidsp.dt3"), {StageKind::Amplifier, 0}, 0);
     ASSERT_NE(editor_.error(), "");
     screen_.show();
 
-    screen_.click(ui::Vec2{0.5f * (K_TYPES + ui::lay_out_chain(editor_.topology()).width), 24.0f});
+    screen_.click(ui::Vec2{0.5f * (K_TYPES + layout().width), 24.0f});
 
     EXPECT_EQ(editor_.error(), "");
 }

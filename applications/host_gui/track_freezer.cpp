@@ -151,6 +151,7 @@ bool TrackFreezer::freeze(std::size_t track, std::string& error_out)
         request.path = pending_.path;
         request.hrtf_path = hrtf_path_;
         request.info = session_.info();
+        request.catalogue = &session_.catalogue();
         request.format = BounceFormat::Wav32Float;
         request.only_track = track;
         request.files = &files_;

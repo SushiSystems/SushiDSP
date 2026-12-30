@@ -33,6 +33,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <vector>
@@ -41,10 +42,12 @@
 
 #include <SushiDSP/foundation/core/node_descriptor.hpp>
 
+#include "ui/enum_table.hpp"
 #include "ui/gear_art.hpp"
 #include "ui/gear_view.hpp"
 #include "ui/knob_math.hpp"
 #include "ui/mixer_model.hpp"
+#include "ui/number_entry.hpp"
 #include "ui/region.hpp"
 #include "ui/theme.hpp"
 #include "ui/widgets.hpp"
@@ -83,64 +86,51 @@ namespace ui
                 bool rewire = false;            ///< True when a microphone changed its strip.
         };
 
-        /// @brief Returns the color a strip's name and fader carry.
-        Color strip_color(MixerStripKind kind)
+        /// @brief Holds what one kind of strip looks like.
+        struct StripRow
         {
-            const Palette& colors = palette();
-            switch (kind)
-            {
-            case MixerStripKind::Cabinet:
-            case MixerStripKind::Line:
-                return colors.first_cable;
-            case MixerStripKind::Direct:
-                return colors.direct_cable;
-            case MixerStripKind::Master:
-                return colors.accent;
-            case MixerStripKind::Microphone:
-            case MixerStripKind::FarMicrophones:
-            case MixerStripKind::Listener:
-                break;
-            }
-            return colors.ink;
-        }
+                MixerStripKind kind;    ///< Names the kind.
+                Color Palette::* color; ///< Holds the color of its name and its fader.
+                Icon icon;              ///< Holds the icon above it.
+        };
 
-        /// @brief Returns the icon above a strip.
-        Icon strip_icon(MixerStripKind kind)
-        {
-            switch (kind)
-            {
-            case MixerStripKind::Cabinet:
-                return Icon::Cabinet;
-            case MixerStripKind::Microphone:
-                return Icon::Microphone;
-            case MixerStripKind::FarMicrophones:
-            case MixerStripKind::Listener:
-                return Icon::Room;
-            case MixerStripKind::Master:
-                return Icon::Speaker;
-            case MixerStripKind::Line:
-            case MixerStripKind::Direct:
-                break;
-            }
-            return Icon::Tracks;
-        }
+        /// @brief Lists the kinds of strip in the enum's order.
+        constexpr StripRow K_STRIPS[] = {
+            {MixerStripKind::Cabinet, &Palette::first_cable, Icon::Cabinet},
+            {MixerStripKind::Line, &Palette::first_cable, Icon::Tracks},
+            {MixerStripKind::Microphone, &Palette::ink, Icon::Microphone},
+            {MixerStripKind::FarMicrophones, &Palette::ink, Icon::Room},
+            {MixerStripKind::Listener, &Palette::ink, Icon::Room},
+            {MixerStripKind::Direct, &Palette::direct_cable, Icon::Tracks},
+            {MixerStripKind::Master, &Palette::accent, Icon::Speaker},
+        };
 
-        /// @brief Names a group.
-        std::string group_name(const MixerGroup& group)
+        static_assert(is_in_enum_order(K_STRIPS, &StripRow::kind) &&
+                          std::size(K_STRIPS) == K_MIXER_STRIP_KIND_COUNT,
+                      "every kind of strip has one row, in the enum's order");
+
+        /// @brief Holds the words of one kind of group.
+        struct GroupRow
         {
-            switch (group.kind)
-            {
-            case MixerGroupKind::Cabinets:
-                return "Cabinets";
-            case MixerGroupKind::Room:
-                return "Room " + std::to_string(group.room + 1);
-            case MixerGroupKind::Direct:
-                return "Direct";
-            case MixerGroupKind::Master:
-                break;
-            }
-            return "Output";
-        }
+                MixerGroupKind kind; ///< Names the kind.
+                const char* name;    ///< Holds its name.
+                bool is_numbered;    ///< True when there can be several, told apart by a number.
+                const char* whole;   ///< Holds what its power switches.
+                const char* sound;   ///< Holds what its mute and its solo work on.
+        };
+
+        /// @brief Lists the kinds of group in the enum's order.
+        constexpr GroupRow K_GROUPS[] = {
+            {MixerGroupKind::Cabinets, "Cabinets", false, "every cabinet's own sound",
+             "every cabinet's own sound"},
+            {MixerGroupKind::Room, "Room", true, "this room", "the microphones of this room"},
+            {MixerGroupKind::Direct, "Direct", false, "the direct path", "the direct path"},
+            {MixerGroupKind::Master, "Output", false, "the output", "the output"},
+        };
+
+        static_assert(is_in_enum_order(K_GROUPS, &GroupRow::kind) &&
+                          std::size(K_GROUPS) == K_MIXER_GROUP_KIND_COUNT,
+                      "every kind of group has one row, in the enum's order");
 
         /// @brief Holds what a strip shows beside its settings.
         struct StripReading
@@ -212,25 +202,19 @@ namespace ui
             const Palette& colors = palette();
             const char* const param_id = param->id;
             float value = slots.get_parameter(slot, param_id);
-            char reading[24];
-            if (middle_out)
-            {
-                const int percent = static_cast<int>(100.0f * std::fabs(value) + 0.5f);
-                const char* const side = value < 0.0f ? "L" : "R";
-                std::snprintf(reading, sizeof(reading), percent == 0 ? "C" : "%d %s", percent,
-                              side);
-            }
-            else
-            {
-                std::snprintf(reading, sizeof(reading), "%s", value_text(*param, value).c_str());
-            }
+            const NumberForm& form = middle_out ? K_PAN_FORM : K_VALUE_FORM;
             const float text_y = rect.y + 7.0f;
             canvas.text({rect.x, text_y}, label, {FontFace::Regular, 12.5f, colors.dim});
-            canvas.text({rect.x + rect.w, text_y}, reading,
-                        {FontFace::Regular, 12.5f, colors.dim, Align::Right});
             ImGui::PushID(static_cast<int>(slot));
+            ImGui::PushID("number");
+            const bool typed = value_reading(canvas, param_id, {rect.x + rect.w, text_y},
+                                             form.write(*param, value),
+                                             {FontFace::Regular, 12.5f, colors.dim, Align::Right},
+                                             *param, value, form);
+            ImGui::PopID();
             if (slider(canvas, param_id, {rect.x, rect.y + 13.0f, rect.w, 14.0f},
-                       middle_out, *param, value))
+                       middle_out, *param, value, form) ||
+                typed)
             {
                 slots.set_parameter(slot, param_id, value);
             }
@@ -262,13 +246,17 @@ namespace ui
             level_meter(canvas, {middle + 33.0f, way.y, 6.0f, way.h}, reading.peak);
             float value = slots.get_parameter(slot, "level");
             ImGui::PushID(static_cast<int>(slot));
-            if (fader(canvas, "level", way, cap, with_opacity(colors.edge, 0.0f), *param, value))
+            const bool moved =
+                fader(canvas, "level", way, cap, with_opacity(colors.edge, 0.0f), *param, value);
+            const bool typed = value_reading(
+                canvas, "level_number", {middle, rect.y + rect.h - 8.0f},
+                value_text(*param, value),
+                {FontFace::SemiBold, 13.5f, colors.ink, Align::Centre}, *param, value);
+            ImGui::PopID();
+            if (moved || typed)
             {
                 slots.set_parameter(slot, "level", value);
             }
-            ImGui::PopID();
-            canvas.text({middle, rect.y + rect.h - 8.0f}, value_text(*param, value),
-                        {FontFace::SemiBold, 13.5f, colors.ink, Align::Centre});
         }
 
         /// @brief Draws one strip.
@@ -278,14 +266,15 @@ namespace ui
         {
             const Canvas canvas = own.faded(reading.on ? 1.0f : K_OFF_OPACITY);
             const Palette& colors = palette();
-            const Color color = strip_color(strip.kind);
+            const StripRow& row = K_STRIPS[static_cast<std::size_t>(strip.kind)];
+            const Color color = palette().*row.color;
             canvas.fill(rect, colors.background, 6.0f);
             canvas.outline(rect, colors.edge, 6.0f);
             canvas.fill({rect.x + 10.0f, rect.y, rect.w - 20.0f, 3.0f}, color, 1.5f);
 
             const Rect inner = rect.inset(12.0f);
             draw_icon(canvas.moved({inner.x + 10.0f, rect.y + 24.0f}).scaled(0.8f),
-                      strip_icon(strip.kind), {0.0f, 0.0f}, color);
+                      row.icon, {0.0f, 0.0f}, color);
             canvas.text_within({inner.x + 26.0f, rect.y + 24.0f}, inner.w - 26.0f, strip.label,
                                {FontFace::Condensed, 17.0f, color});
 
@@ -349,25 +338,26 @@ namespace ui
         void draw_group_header(const Canvas& canvas, const Rect& rect, SlotSettings& slots,
                                const MixerGroup& group, bool on, StripEdits& edits)
         {
-            const bool room = group.kind == MixerGroupKind::Room;
+            const GroupRow& row = K_GROUPS[static_cast<std::size_t>(group.kind)];
+            const std::string name =
+                row.is_numbered ? std::string(row.name) + " " + std::to_string(group.room + 1)
+                                : row.name;
             const Canvas front = canvas.faded(on ? 1.0f : K_OFF_OPACITY);
             const int buttons =
                 (group.power.has_value() ? 1 : 0) + (group.flags.has_value() ? 2 : 0);
             float x = rect.x + rect.w - static_cast<float>(buttons) * K_BUTTON_STEP + 3.0f;
-            front.text_within({rect.x, rect.centre().y}, x - 6.0f - rect.x, group_name(group),
+            front.text_within({rect.x, rect.centre().y}, x - 6.0f - rect.x, name,
                               {FontFace::Condensed, 16.0f, palette().dim});
             const float top = rect.centre().y - 0.5f * K_BUTTON - 1.0f;
             if (group.power.has_value())
             {
                 draw_power(canvas, {x, top}, *group.power, on,
-                           room ? "this room" : "every cabinet's own sound", edits);
+                           row.whole, edits);
                 x += K_BUTTON_STEP;
             }
             if (group.flags.has_value())
             {
-                draw_mute_and_solo(front, {x, top}, slots, *group.flags,
-                                   room ? "the microphones of this room"
-                                        : "every cabinet's own sound");
+                draw_mute_and_solo(front, {x, top}, slots, *group.flags, row.sound);
             }
         }
 

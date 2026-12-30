@@ -29,7 +29,11 @@
 
 #include "ui/icons.hpp"
 
+#include <cstddef>
 #include <initializer_list>
+#include <iterator>
+
+#include "ui/enum_table.hpp"
 
 namespace ui
 {
@@ -99,218 +103,261 @@ namespace ui
                 Color color_;
         };
 
-        /// @brief Draws the gear icons.
-        void draw_gear_icon(const Pen& pen, Icon icon)
+        /// @brief Holds one icon with what draws it.
+        struct IconRow
         {
-            switch (icon)
-            {
-            case Icon::Pedal:
-                pen.box(-7.0f, -11.0f, 7.0f, 11.0f);
-                pen.dot(-3.0f, -5.5f);
-                pen.dot(3.0f, -5.5f);
-                pen.dot(0.0f, 5.0f, 2.8f);
-                break;
-            case Icon::Amplifier:
-                pen.box(-13.0f, -8.0f, 13.0f, 9.0f);
-                pen.lines({{-13.0f, 2.0f}, {13.0f, 2.0f}});
-                pen.dot(-8.0f, 5.5f, 1.3f);
-                pen.dot(-3.0f, 5.5f, 1.3f);
-                pen.dot(2.0f, 5.5f, 1.3f);
-                break;
-            case Icon::Cabinet:
-                pen.box(-11.0f, -11.0f, 11.0f, 11.0f);
-                pen.ring(0.0f, 0.0f, 6.5f);
-                pen.dot(0.0f, 0.0f, 1.9f);
-                break;
-            case Icon::Rack:
-                pen.box(-13.0f, -9.0f, 13.0f, -1.0f);
-                pen.box(-13.0f, 2.0f, 13.0f, 10.0f);
-                pen.dot(-8.0f, -5.0f, 1.3f);
-                pen.dot(-8.0f, 6.0f, 1.3f);
-                pen.lines({{0.0f, -5.0f}, {8.0f, -5.0f}});
-                pen.lines({{0.0f, 6.0f}, {8.0f, 6.0f}});
-                break;
-            case Icon::Microphone:
-                pen.box(-4.0f, -11.0f, 4.0f, 2.0f);
-                pen.arc(0.0f, 0.0f, 7.5f, 0.0f, 3.1416f);
-                pen.lines({{0.0f, 7.5f}, {0.0f, 11.5f}});
-                pen.lines({{-4.0f, 11.5f}, {4.0f, 11.5f}});
-                break;
-            case Icon::Room:
-                pen.lines({{0.0f, -11.0f}, {11.0f, -5.0f}, {11.0f, 6.0f}, {0.0f, 12.0f},
-                           {-11.0f, 6.0f}, {-11.0f, -5.0f}},
-                          true);
-                pen.lines({{0.0f, 1.0f}, {0.0f, -11.0f}});
-                pen.lines({{-11.0f, 6.0f}, {0.0f, 1.0f}, {11.0f, 6.0f}});
-                break;
-            case Icon::Speaker:
-                pen.solid({{-9.0f, -4.0f}, {-4.0f, -4.0f}, {-4.0f, 4.0f}, {-9.0f, 4.0f}});
-                pen.solid({{-4.5f, -4.0f}, {2.0f, -9.0f}, {2.0f, 9.0f}, {-4.5f, 4.0f}});
-                pen.arc(1.0f, 0.0f, 7.0f, -0.8f, 0.8f);
-                break;
-            default:
-                break;
-            }
-        }
+                Icon icon;                ///< Names the icon.
+                void (*draw)(const Pen&); ///< Draws its lines round the origin.
+        };
 
-        /// @brief Draws the chain icons.
-        void draw_chain_icon(const Pen& pen, Icon icon)
-        {
-            switch (icon)
-            {
-            case Icon::ChainSingle:
-                pen.arrow(-11.0f, 11.0f, 0.0f);
-                break;
-            case Icon::ChainTwoWay:
-                pen.lines({{-11.0f, 0.0f}, {-5.0f, 0.0f}});
-                pen.lines({{-1.0f, -6.0f}, {-5.0f, 0.0f}, {-1.0f, 6.0f}});
-                pen.arrow(-1.0f, 11.0f, -6.0f);
-                pen.arrow(-1.0f, 11.0f, 6.0f);
-                break;
-            case Icon::ChainThreeWay:
-                pen.lines({{-1.0f, -9.0f}, {-5.0f, 0.0f}, {-1.0f, 9.0f}});
-                pen.arrow(-1.0f, 11.0f, -9.0f);
-                pen.arrow(-11.0f, 11.0f, 0.0f);
-                pen.arrow(-1.0f, 11.0f, 9.0f);
-                break;
-            case Icon::ChainParallel:
-                pen.arrow(-11.0f, 11.0f, -5.5f);
-                pen.arrow(-11.0f, 11.0f, 5.5f);
-                break;
-            default:
-                break;
-            }
-        }
+        /// @brief Lists the icons in the enum's order.
+        constexpr IconRow K_ICONS[] = {
+            {Icon::Pedal,
+             [](const Pen& pen)
+             {
+                 pen.box(-7.0f, -11.0f, 7.0f, 11.0f);
+                 pen.dot(-3.0f, -5.5f);
+                 pen.dot(3.0f, -5.5f);
+                 pen.dot(0.0f, 5.0f, 2.8f);
+             }},
+            {Icon::Amplifier,
+             [](const Pen& pen)
+             {
+                 pen.box(-13.0f, -8.0f, 13.0f, 9.0f);
+                 pen.lines({{-13.0f, 2.0f}, {13.0f, 2.0f}});
+                 pen.dot(-8.0f, 5.5f, 1.3f);
+                 pen.dot(-3.0f, 5.5f, 1.3f);
+                 pen.dot(2.0f, 5.5f, 1.3f);
+             }},
+            {Icon::Cabinet,
+             [](const Pen& pen)
+             {
+                 pen.box(-11.0f, -11.0f, 11.0f, 11.0f);
+                 pen.ring(0.0f, 0.0f, 6.5f);
+                 pen.dot(0.0f, 0.0f, 1.9f);
+             }},
+            {Icon::Rack,
+             [](const Pen& pen)
+             {
+                 pen.box(-13.0f, -9.0f, 13.0f, -1.0f);
+                 pen.box(-13.0f, 2.0f, 13.0f, 10.0f);
+                 pen.dot(-8.0f, -5.0f, 1.3f);
+                 pen.dot(-8.0f, 6.0f, 1.3f);
+                 pen.lines({{0.0f, -5.0f}, {8.0f, -5.0f}});
+                 pen.lines({{0.0f, 6.0f}, {8.0f, 6.0f}});
+             }},
+            {Icon::Microphone,
+             [](const Pen& pen)
+             {
+                 pen.box(-4.0f, -11.0f, 4.0f, 2.0f);
+                 pen.arc(0.0f, 0.0f, 7.5f, 0.0f, 3.1416f);
+                 pen.lines({{0.0f, 7.5f}, {0.0f, 11.5f}});
+                 pen.lines({{-4.0f, 11.5f}, {4.0f, 11.5f}});
+             }},
+            {Icon::Room,
+             [](const Pen& pen)
+             {
+                 pen.lines({{0.0f, -11.0f}, {11.0f, -5.0f}, {11.0f, 6.0f}, {0.0f, 12.0f},
+                            {-11.0f, 6.0f}, {-11.0f, -5.0f}},
+                           true);
+                 pen.lines({{0.0f, 1.0f}, {0.0f, -11.0f}});
+                 pen.lines({{-11.0f, 6.0f}, {0.0f, 1.0f}, {11.0f, 6.0f}});
+             }},
+            {Icon::ChainSingle,
+             [](const Pen& pen)
+             {
+                 pen.arrow(-11.0f, 11.0f, 0.0f);
+             }},
+            {Icon::ChainTwoWay,
+             [](const Pen& pen)
+             {
+                 pen.lines({{-11.0f, 0.0f}, {-5.0f, 0.0f}});
+                 pen.lines({{-1.0f, -6.0f}, {-5.0f, 0.0f}, {-1.0f, 6.0f}});
+                 pen.arrow(-1.0f, 11.0f, -6.0f);
+                 pen.arrow(-1.0f, 11.0f, 6.0f);
+             }},
+            {Icon::ChainThreeWay,
+             [](const Pen& pen)
+             {
+                 pen.lines({{-1.0f, -9.0f}, {-5.0f, 0.0f}, {-1.0f, 9.0f}});
+                 pen.arrow(-1.0f, 11.0f, -9.0f);
+                 pen.arrow(-11.0f, 11.0f, 0.0f);
+                 pen.arrow(-1.0f, 11.0f, 9.0f);
+             }},
+            {Icon::ChainParallel,
+             [](const Pen& pen)
+             {
+                 pen.arrow(-11.0f, 11.0f, -5.5f);
+                 pen.arrow(-11.0f, 11.0f, 5.5f);
+             }},
+            {Icon::Mixer,
+             [](const Pen& pen)
+             {
+                 pen.lines({{-7.0f, -10.0f}, {-7.0f, 10.0f}});
+                 pen.lines({{0.0f, -10.0f}, {0.0f, 10.0f}});
+                 pen.lines({{7.0f, -10.0f}, {7.0f, 10.0f}});
+                 pen.lines({{-10.0f, -3.0f}, {-4.0f, -3.0f}}, false, 4.0f);
+                 pen.lines({{-3.0f, 4.0f}, {3.0f, 4.0f}}, false, 4.0f);
+                 pen.lines({{4.0f, -1.0f}, {10.0f, -1.0f}}, false, 4.0f);
+             }},
+            {Icon::Tuner,
+             [](const Pen& pen)
+             {
+                 pen.lines({{-4.0f, -10.0f}, {-4.0f, -2.0f}});
+                 pen.lines({{4.0f, -10.0f}, {4.0f, -2.0f}});
+                 pen.arc(0.0f, -2.0f, 4.0f, 0.0f, 3.1416f);
+                 pen.lines({{0.0f, 2.0f}, {0.0f, 11.0f}});
+                 pen.lines({{-9.0f, -8.0f}, {-9.0f, -3.0f}});
+                 pen.lines({{9.0f, -8.0f}, {9.0f, -3.0f}});
+             }},
+            {Icon::Power,
+             [](const Pen& pen)
+             {
+                 pen.lines({{0.0f, -9.0f}, {0.0f, -1.0f}});
+                 pen.arc(0.0f, 1.0f, 7.5f, -0.85f, 3.99f);
+             }},
+            {Icon::Up,
+             [](const Pen& pen)
+             {
+                 pen.lines({{-4.0f, 2.0f}, {0.0f, -2.0f}, {4.0f, 2.0f}});
+             }},
+            {Icon::Down,
+             [](const Pen& pen)
+             {
+                 pen.lines({{-4.0f, -2.0f}, {0.0f, 2.0f}, {4.0f, -2.0f}});
+             }},
+            {Icon::Save,
+             [](const Pen& pen)
+             {
+                 pen.lines({{-9.0f, 1.0f}, {-9.0f, 9.0f}, {9.0f, 9.0f}, {9.0f, 1.0f}});
+                 pen.lines({{0.0f, -10.0f}, {0.0f, 3.0f}});
+                 pen.lines({{-4.0f, -1.0f}, {0.0f, 3.0f}, {4.0f, -1.0f}});
+             }},
+            {Icon::Folder,
+             [](const Pen& pen)
+             {
+                 pen.lines({{-10.0f, 8.0f}, {-10.0f, -7.0f}, {-3.0f, -7.0f}, {-1.0f, -4.0f},
+                            {10.0f, -4.0f}, {10.0f, 8.0f}},
+                           true);
+             }},
+            {Icon::Settings,
+             [](const Pen& pen)
+             {
+                 pen.lines({{-9.0f, -6.0f}, {9.0f, -6.0f}});
+                 pen.lines({{-9.0f, 0.0f}, {9.0f, 0.0f}});
+                 pen.lines({{-9.0f, 6.0f}, {9.0f, 6.0f}});
+                 pen.dot(4.0f, -6.0f, 2.8f);
+                 pen.dot(-4.0f, 0.0f, 2.8f);
+                 pen.dot(2.0f, 6.0f, 2.8f);
+             }},
+            {Icon::Tracks,
+             [](const Pen& pen)
+             {
+                 pen.lines({{-10.0f, -6.0f}, {2.0f, -6.0f}}, false, 3.6f);
+                 pen.lines({{-4.0f, 0.0f}, {10.0f, 0.0f}}, false, 3.6f);
+                 pen.lines({{-10.0f, 6.0f}, {-1.0f, 6.0f}}, false, 3.6f);
+             }},
+            {Icon::Search,
+             [](const Pen& pen)
+             {
+                 pen.ring(-2.0f, -2.0f, 6.0f);
+                 pen.lines({{2.6f, 2.6f}, {8.0f, 8.0f}});
+             }},
+            {Icon::Close,
+             [](const Pen& pen)
+             {
+                 pen.lines({{-5.0f, -5.0f}, {5.0f, 5.0f}});
+                 pen.lines({{5.0f, -5.0f}, {-5.0f, 5.0f}});
+             }},
+            {Icon::Plus,
+             [](const Pen& pen)
+             {
+                 pen.lines({{-7.0f, 0.0f}, {7.0f, 0.0f}});
+                 pen.lines({{0.0f, -7.0f}, {0.0f, 7.0f}});
+             }},
+            {Icon::Record,
+             [](const Pen& pen)
+             {
+                 pen.dot(0.0f, 0.0f, 7.5f);
+             }},
+            {Icon::Play,
+             [](const Pen& pen)
+             {
+                 pen.solid({{-5.5f, -8.5f}, {8.5f, 0.0f}, {-5.5f, 8.5f}});
+             }},
+            {Icon::Stop,
+             [](const Pen& pen)
+             {
+                 pen.solid({{-6.5f, -6.5f}, {6.5f, -6.5f}, {6.5f, 6.5f}, {-6.5f, 6.5f}});
+             }},
+            {Icon::Rewind,
+             [](const Pen& pen)
+             {
+                 pen.solid({{8.0f, -7.5f}, {8.0f, 7.5f}, {-4.0f, 0.0f}});
+                 pen.solid({{-8.0f, -7.5f}, {-5.0f, -7.5f}, {-5.0f, 7.5f}, {-8.0f, 7.5f}});
+             }},
+            {Icon::Loop,
+             [](const Pen& pen)
+             {
+                 pen.lines({{-9.0f, 1.0f}, {-9.0f, -4.5f}, {8.0f, -4.5f}});
+                 pen.lines({{5.0f, -8.0f}, {8.5f, -4.5f}, {5.0f, -1.0f}});
+                 pen.lines({{9.0f, -1.0f}, {9.0f, 4.5f}, {-8.0f, 4.5f}});
+                 pen.lines({{-5.0f, 8.0f}, {-8.5f, 4.5f}, {-5.0f, 1.0f}});
+             }},
+            {Icon::Metronome,
+             [](const Pen& pen)
+             {
+                 pen.lines({{-7.5f, 10.0f}, {-3.0f, -10.0f}, {3.0f, -10.0f}, {7.5f, 10.0f}}, true);
+                 pen.lines({{0.0f, 4.0f}, {8.0f, -8.0f}});
+             }},
+            {Icon::Speaker,
+             [](const Pen& pen)
+             {
+                 pen.solid({{-9.0f, -4.0f}, {-4.0f, -4.0f}, {-4.0f, 4.0f}, {-9.0f, 4.0f}});
+                 pen.solid({{-4.5f, -4.0f}, {2.0f, -9.0f}, {2.0f, 9.0f}, {-4.5f, 4.0f}});
+                 pen.arc(1.0f, 0.0f, 7.0f, -0.8f, 0.8f);
+             }},
+            {Icon::Undo,
+             [](const Pen& pen)
+             {
+                 pen.lines({{-4.0f, -9.0f}, {-9.0f, -4.0f}, {-4.0f, 1.0f}});
+                 pen.lines({{-9.0f, -4.0f}, {4.0f, -4.0f}});
+                 pen.arc(4.0f, 2.0f, 6.0f, -1.5708f, 1.5708f);
+             }},
+            {Icon::Redo,
+             [](const Pen& pen)
+             {
+                 pen.lines({{4.0f, -9.0f}, {9.0f, -4.0f}, {4.0f, 1.0f}});
+                 pen.lines({{9.0f, -4.0f}, {-4.0f, -4.0f}});
+                 pen.arc(-4.0f, 2.0f, 6.0f, 1.5708f, 4.7124f);
+             }},
+            {Icon::Capture,
+             [](const Pen& pen)
+             {
+                 pen.lines({{-10.0f, -5.0f}, {-10.0f, -10.0f}, {-5.0f, -10.0f}});
+                 pen.lines({{5.0f, -10.0f}, {10.0f, -10.0f}, {10.0f, -5.0f}});
+                 pen.lines({{10.0f, 5.0f}, {10.0f, 10.0f}, {5.0f, 10.0f}});
+                 pen.lines({{-5.0f, 10.0f}, {-10.0f, 10.0f}, {-10.0f, 5.0f}});
+                 pen.dot(0.0f, 0.0f, 4.0f);
+             }},
+            {Icon::Look,
+             [](const Pen& pen)
+             {
+                 pen.ring(0.0f, 0.0f, 8.5f);
+                 pen.solid({{0.0f, -8.5f}, {4.25f, -7.36f}, {7.36f, -4.25f}, {8.5f, 0.0f},
+                            {7.36f, 4.25f}, {4.25f, 7.36f}, {0.0f, 8.5f}});
+             }},
+        };
 
-        /// @brief Draws the transport icons.
-        void draw_transport_icon(const Pen& pen, Icon icon)
-        {
-            switch (icon)
-            {
-            case Icon::Record:
-                pen.dot(0.0f, 0.0f, 7.5f);
-                break;
-            case Icon::Play:
-                pen.solid({{-5.5f, -8.5f}, {8.5f, 0.0f}, {-5.5f, 8.5f}});
-                break;
-            case Icon::Stop:
-                pen.solid({{-6.5f, -6.5f}, {6.5f, -6.5f}, {6.5f, 6.5f}, {-6.5f, 6.5f}});
-                break;
-            case Icon::Rewind:
-                pen.solid({{8.0f, -7.5f}, {8.0f, 7.5f}, {-4.0f, 0.0f}});
-                pen.solid({{-8.0f, -7.5f}, {-5.0f, -7.5f}, {-5.0f, 7.5f}, {-8.0f, 7.5f}});
-                break;
-            case Icon::Loop:
-                pen.lines({{-9.0f, 1.0f}, {-9.0f, -4.5f}, {8.0f, -4.5f}});
-                pen.lines({{5.0f, -8.0f}, {8.5f, -4.5f}, {5.0f, -1.0f}});
-                pen.lines({{9.0f, -1.0f}, {9.0f, 4.5f}, {-8.0f, 4.5f}});
-                pen.lines({{-5.0f, 8.0f}, {-8.5f, 4.5f}, {-5.0f, 1.0f}});
-                break;
-            case Icon::Metronome:
-                pen.lines({{-7.5f, 10.0f}, {-3.0f, -10.0f}, {3.0f, -10.0f}, {7.5f, 10.0f}}, true);
-                pen.lines({{0.0f, 4.0f}, {8.0f, -8.0f}});
-                break;
-            default:
-                break;
-            }
-        }
-
-        /// @brief Draws the icons of the bars and the lists.
-        void draw_control_icon(const Pen& pen, Icon icon)
-        {
-            switch (icon)
-            {
-            case Icon::Mixer:
-                pen.lines({{-7.0f, -10.0f}, {-7.0f, 10.0f}});
-                pen.lines({{0.0f, -10.0f}, {0.0f, 10.0f}});
-                pen.lines({{7.0f, -10.0f}, {7.0f, 10.0f}});
-                pen.lines({{-10.0f, -3.0f}, {-4.0f, -3.0f}}, false, 4.0f);
-                pen.lines({{-3.0f, 4.0f}, {3.0f, 4.0f}}, false, 4.0f);
-                pen.lines({{4.0f, -1.0f}, {10.0f, -1.0f}}, false, 4.0f);
-                break;
-            case Icon::Tuner:
-                pen.lines({{-4.0f, -10.0f}, {-4.0f, -2.0f}});
-                pen.lines({{4.0f, -10.0f}, {4.0f, -2.0f}});
-                pen.arc(0.0f, -2.0f, 4.0f, 0.0f, 3.1416f);
-                pen.lines({{0.0f, 2.0f}, {0.0f, 11.0f}});
-                pen.lines({{-9.0f, -8.0f}, {-9.0f, -3.0f}});
-                pen.lines({{9.0f, -8.0f}, {9.0f, -3.0f}});
-                break;
-            case Icon::Power:
-                pen.lines({{0.0f, -9.0f}, {0.0f, -1.0f}});
-                pen.arc(0.0f, 1.0f, 7.5f, -0.85f, 3.99f);
-                break;
-            case Icon::Up:
-                pen.lines({{-4.0f, 2.0f}, {0.0f, -2.0f}, {4.0f, 2.0f}});
-                break;
-            case Icon::Down:
-                pen.lines({{-4.0f, -2.0f}, {0.0f, 2.0f}, {4.0f, -2.0f}});
-                break;
-            case Icon::Save:
-                pen.lines({{-9.0f, 1.0f}, {-9.0f, 9.0f}, {9.0f, 9.0f}, {9.0f, 1.0f}});
-                pen.lines({{0.0f, -10.0f}, {0.0f, 3.0f}});
-                pen.lines({{-4.0f, -1.0f}, {0.0f, 3.0f}, {4.0f, -1.0f}});
-                break;
-            case Icon::Folder:
-                pen.lines({{-10.0f, 8.0f}, {-10.0f, -7.0f}, {-3.0f, -7.0f}, {-1.0f, -4.0f},
-                           {10.0f, -4.0f}, {10.0f, 8.0f}},
-                          true);
-                break;
-            case Icon::Settings:
-                pen.lines({{-9.0f, -6.0f}, {9.0f, -6.0f}});
-                pen.lines({{-9.0f, 0.0f}, {9.0f, 0.0f}});
-                pen.lines({{-9.0f, 6.0f}, {9.0f, 6.0f}});
-                pen.dot(4.0f, -6.0f, 2.8f);
-                pen.dot(-4.0f, 0.0f, 2.8f);
-                pen.dot(2.0f, 6.0f, 2.8f);
-                break;
-            case Icon::Tracks:
-                pen.lines({{-10.0f, -6.0f}, {2.0f, -6.0f}}, false, 3.6f);
-                pen.lines({{-4.0f, 0.0f}, {10.0f, 0.0f}}, false, 3.6f);
-                pen.lines({{-10.0f, 6.0f}, {-1.0f, 6.0f}}, false, 3.6f);
-                break;
-            case Icon::Search:
-                pen.ring(-2.0f, -2.0f, 6.0f);
-                pen.lines({{2.6f, 2.6f}, {8.0f, 8.0f}});
-                break;
-            case Icon::Close:
-                pen.lines({{-5.0f, -5.0f}, {5.0f, 5.0f}});
-                pen.lines({{5.0f, -5.0f}, {-5.0f, 5.0f}});
-                break;
-            case Icon::Plus:
-                pen.lines({{-7.0f, 0.0f}, {7.0f, 0.0f}});
-                pen.lines({{0.0f, -7.0f}, {0.0f, 7.0f}});
-                break;
-            case Icon::Undo:
-                pen.lines({{-4.0f, -9.0f}, {-9.0f, -4.0f}, {-4.0f, 1.0f}});
-                pen.lines({{-9.0f, -4.0f}, {4.0f, -4.0f}});
-                pen.arc(4.0f, 2.0f, 6.0f, -1.5708f, 1.5708f);
-                break;
-            case Icon::Redo:
-                pen.lines({{4.0f, -9.0f}, {9.0f, -4.0f}, {4.0f, 1.0f}});
-                pen.lines({{9.0f, -4.0f}, {-4.0f, -4.0f}});
-                pen.arc(-4.0f, 2.0f, 6.0f, 1.5708f, 4.7124f);
-                break;
-            case Icon::Capture:
-                pen.lines({{-10.0f, -5.0f}, {-10.0f, -10.0f}, {-5.0f, -10.0f}});
-                pen.lines({{5.0f, -10.0f}, {10.0f, -10.0f}, {10.0f, -5.0f}});
-                pen.lines({{10.0f, 5.0f}, {10.0f, 10.0f}, {5.0f, 10.0f}});
-                pen.lines({{-5.0f, 10.0f}, {-10.0f, 10.0f}, {-10.0f, 5.0f}});
-                pen.dot(0.0f, 0.0f, 4.0f);
-                break;
-            default:
-                break;
-            }
-        }
+        static_assert(is_in_enum_order(K_ICONS, &IconRow::icon) &&
+                          std::size(K_ICONS) == K_ICON_COUNT,
+                      "every icon has one row, in the enum's order");
     } // namespace
 
     void draw_icon(const Canvas& canvas, Icon icon, Vec2 centre, Color color)
     {
         const Canvas at_centre = canvas.moved(centre);
         const Pen pen(at_centre, color);
-        draw_gear_icon(pen, icon);
-        draw_chain_icon(pen, icon);
-        draw_transport_icon(pen, icon);
-        draw_control_icon(pen, icon);
+        K_ICONS[static_cast<std::size_t>(icon)].draw(pen);
     }
 } // namespace ui

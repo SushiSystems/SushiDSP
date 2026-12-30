@@ -53,9 +53,20 @@ namespace
     }
 } // namespace
 
+TEST(Small_GearFilter, GearThatIsNotOfferedIsNotListed)
+{
+    std::vector<GearItem> items = gear();
+    items[1].is_offered = false;
+
+    const std::vector<ui::GearGroup> groups = ui::filter_gear(items, GearKind::Amplifier, "");
+
+    ASSERT_EQ(groups.size(), 1u);
+    EXPECT_EQ(groups[0].items, (Items{3}));
+}
+
 TEST(Small_GearFilter, ATabListsOnlyItsKindOfGear)
 {
-    const std::vector<ui::GearGroup> groups = ui::filter_gear(gear(), ui::GearTab::Amplifiers, "");
+    const std::vector<ui::GearGroup> groups = ui::filter_gear(gear(), GearKind::Amplifier, "");
 
     ASSERT_EQ(groups.size(), 1u);
     EXPECT_EQ(groups[0].name, "Amp");
@@ -64,7 +75,7 @@ TEST(Small_GearFilter, ATabListsOnlyItsKindOfGear)
 
 TEST(Small_GearFilter, TheRackTabListsRackUnitsAndNoPedals)
 {
-    const std::vector<ui::GearGroup> groups = ui::filter_gear(gear(), ui::GearTab::Racks, "");
+    const std::vector<ui::GearGroup> groups = ui::filter_gear(gear(), GearKind::Rack, "");
 
     ASSERT_EQ(groups.size(), 1u);
     EXPECT_EQ(groups[0].items, (Items{6}));
@@ -72,7 +83,7 @@ TEST(Small_GearFilter, TheRackTabListsRackUnitsAndNoPedals)
 
 TEST(Small_GearFilter, HeadingsKeepTheOrderTheyAreFirstSeenIn)
 {
-    const std::vector<ui::GearGroup> groups = ui::filter_gear(gear(), ui::GearTab::Pedals, "");
+    const std::vector<ui::GearGroup> groups = ui::filter_gear(gear(), GearKind::Pedal, "");
 
     ASSERT_EQ(groups.size(), 2u);
     EXPECT_EQ(groups[0].name, "Distortion");
@@ -82,7 +93,7 @@ TEST(Small_GearFilter, HeadingsKeepTheOrderTheyAreFirstSeenIn)
 
 TEST(Small_GearFilter, ASearchIgnoresCaseAndDropsEmptyHeadings)
 {
-    const std::vector<ui::GearGroup> groups = ui::filter_gear(gear(), ui::GearTab::Pedals, "dReAm");
+    const std::vector<ui::GearGroup> groups = ui::filter_gear(gear(), GearKind::Pedal, "dReAm");
 
     ASSERT_EQ(groups.size(), 1u);
     EXPECT_EQ(groups[0].items, (Items{0}));
@@ -90,7 +101,7 @@ TEST(Small_GearFilter, ASearchIgnoresCaseAndDropsEmptyHeadings)
 
 TEST(Small_GearFilter, ASearchStaysInsideItsTab)
 {
-    EXPECT_TRUE(ui::filter_gear(gear(), ui::GearTab::Cabinets, "jmc").empty());
+    EXPECT_TRUE(ui::filter_gear(gear(), GearKind::Cabinet, "jmc").empty());
 }
 
 TEST(Small_GearFilter, APackageIsListedWithTheProductItWasMadeFrom)
@@ -99,9 +110,9 @@ TEST(Small_GearFilter, APackageIsListedWithTheProductItWasMadeFrom)
                                                   {"b", "My drive", "", "sushidsp.tubedreamer"},
                                                   {"c", "My cabinet", "", ""}};
 
-    EXPECT_EQ(ui::filter_packages(packages, ui::GearTab::Amplifiers, ""), (Items{0}));
-    EXPECT_EQ(ui::filter_packages(packages, ui::GearTab::Pedals, ""), (Items{1}));
-    EXPECT_EQ(ui::filter_packages(packages, ui::GearTab::Cabinets, ""), (Items{2}));
+    EXPECT_EQ(ui::filter_packages(packages, GearKind::Amplifier, ""), (Items{0}));
+    EXPECT_EQ(ui::filter_packages(packages, GearKind::Pedal, ""), (Items{1}));
+    EXPECT_EQ(ui::filter_packages(packages, GearKind::Cabinet, ""), (Items{2}));
 }
 
 TEST(Small_GearFilter, ASearchOfThePackagesIgnoresCase)
@@ -109,5 +120,5 @@ TEST(Small_GearFilter, ASearchOfThePackagesIgnoresCase)
     const std::vector<ShelvedPackage> packages = {{"a", "Loud", "", "sushidsp.jmc80"},
                                                   {"b", "Quiet", "", "sushidsp.jmc80"}};
 
-    EXPECT_EQ(ui::filter_packages(packages, ui::GearTab::Amplifiers, "QUI"), (Items{1}));
+    EXPECT_EQ(ui::filter_packages(packages, GearKind::Amplifier, "QUI"), (Items{1}));
 }

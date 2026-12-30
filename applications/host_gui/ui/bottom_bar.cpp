@@ -43,8 +43,10 @@
 #include <SushiDSP/nodes/capture/musical_clock.hpp>
 #include <SushiDSP/nodes/capture/transport.hpp>
 
+#include "ui/command.hpp"
 #include "ui/field_frame.hpp"
 #include "ui/musical_time_text.hpp"
+#include "ui/number_entry.hpp"
 #include "ui/text_field.hpp"
 #include "ui/theme.hpp"
 #include "ui/widgets.hpp"
@@ -83,17 +85,18 @@ namespace ui
                                const std::function<void(float)>& set) const
     {
         const Palette& colors = palette();
-        char reading[24];
-        std::snprintf(reading, sizeof(reading), "%+.1f dB", decibels);
-        canvas.text({x, 13.0f}, name, {FontFace::Condensed, 14.0f, colors.dim});
-        canvas.text({x + 134.0f, 13.0f}, reading,
-                    {FontFace::Regular, 12.5f, colors.dim, Align::Right});
-        level_meter(canvas, {x, 23.0f, 134.0f, 8.0f}, level.update(peak));
         float value = decibels;
-        if (slider(canvas, name, {x, 36.0f, 134.0f, 18.0f}, true, K_LEVEL, value))
+        canvas.text({x, 13.0f}, name, {FontFace::Condensed, 14.0f, colors.dim});
+        ImGui::PushID(name);
+        const bool typed =
+            value_reading(canvas, "number", {x + 134.0f, 13.0f}, value_text(K_LEVEL, value),
+                          {FontFace::Regular, 12.5f, colors.dim, Align::Right}, K_LEVEL, value);
+        level_meter(canvas, {x, 23.0f, 134.0f, 8.0f}, level.update(peak));
+        if (slider(canvas, "slider", {x, 36.0f, 134.0f, 18.0f}, true, K_LEVEL, value) || typed)
         {
             set(value);
         }
+        ImGui::PopID();
     }
 
     void BottomBar::draw_tuner(const Canvas& canvas, const Surroundings& around) const
@@ -236,7 +239,8 @@ namespace ui
 
         const Rect record = place(0.0f);
         if (icon_button(canvas, "record", record, Icon::Record, recording,
-                        "Record (R). Right button: name, folder, count-in"))
+                        with_key("Record", Command::Record) +
+                            ". Right button: name, folder, count-in"))
         {
             refusal = controls.toggle_record(tape, around.takes);
         }
@@ -244,19 +248,19 @@ namespace ui
         place_popup(canvas, record, PopupSide::Over);
         draw_take_menu(around);
         if (icon_button(canvas, "play", place(1.0f), running ? Icon::Stop : Icon::Play, running,
-                        running ? "Stop (Space)" : "Play (Space)"))
+                        with_key(running ? "Stop" : "Play", Command::Play)))
         {
             refusal = controls.toggle_play(tape, around.takes);
         }
         if (icon_button(canvas, "rewind", place(2.0f), Icon::Rewind, false,
-                        "Back to the beginning (Home)"))
+                        with_key("Back to the beginning", Command::Rewind)))
         {
             TapeControls::rewind(tape);
         }
         const Rect loop = place(3.0f);
         const bool loops = tape.span().is_marked() && tape.span().looped;
         if (icon_button(canvas, "loop_switch", loop, Icon::Loop, loops,
-                        "Loop (L). Right button: which bars"))
+                        with_key("Loop", Command::Loop) + ". Right button: which bars"))
         {
             TapeControls::toggle_loop(tape, std::nullopt);
         }
@@ -298,9 +302,10 @@ namespace ui
         const float x = right - 568.0f;
         auto speed = static_cast<float>(transport.speed());
         std::snprintf(line, sizeof(line), "Speed  %.2fx", static_cast<double>(speed));
-        canvas.text({x + 53.0f, 19.0f}, line,
-                    {FontFace::Condensed, 14.0f, colors.dim, Align::Centre});
-        if (slider(canvas, "speed", {x, 28.0f, 106.0f, 20.0f}, false, K_SPEED, speed))
+        const bool typed =
+            value_reading(canvas, "speed_number", {x + 53.0f, 19.0f}, line,
+                          {FontFace::Condensed, 14.0f, colors.dim, Align::Centre}, K_SPEED, speed);
+        if (slider(canvas, "speed", {x, 28.0f, 106.0f, 20.0f}, false, K_SPEED, speed) || typed)
         {
             transport.set_speed(static_cast<double>(speed));
         }
@@ -322,7 +327,8 @@ namespace ui
         if (ImGui::BeginPopup("click"))
         {
             float level = metronome.level();
-            if (ImGui::SliderFloat("Level", &level, 0.0f, 1.0f, "%.2f"))
+            if (ImGui::DragFloat("Level", &level, 0.005f, 0.0f, 1.0f, "%.2f",
+                                 ImGuiSliderFlags_AlwaysClamp))
             {
                 metronome.set_level(level);
             }

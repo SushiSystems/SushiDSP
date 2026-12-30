@@ -38,6 +38,7 @@
 #include "ui/canvas.hpp"
 #include "ui/geometry.hpp"
 #include "ui/icons.hpp"
+#include "ui/number_text.hpp"
 
 namespace ui
 {
@@ -57,7 +58,8 @@ namespace ui
     Press press_area(const Canvas& canvas, const char* id, const Rect& rect);
 
     /// @brief Shows a parameter's name and value while the pointer is on its control.
-    void value_tip(const Press& press, const SushiDSP::ParameterDescriptor& param, float value);
+    void value_tip(const Press& press, const SushiDSP::ParameterDescriptor& param, float value,
+                   const NumberForm& form = K_VALUE_FORM);
 
     /// @brief Returns how many steps the wheel turned over a control this frame: -1, 0 or 1.
     float wheel_step(const Press& press);
@@ -124,11 +126,12 @@ namespace ui
                    const KnobSkin& skin, int marks);
 
     /// @brief Draws a knob for a parameter and lets the pointer turn it: a vertical drag or the
-    /// wheel, Shift for fine steps, a double click for the default. A Choice parameter turns the
-    /// same way and snaps from step to step, one a wheel notch.
+    /// wheel, Shift for fine steps, a double click for the default, the right button to type a
+    /// number. A Choice parameter turns the same way and snaps from step to step.
     /// @return True on the frames the value changed.
     bool knob(const Canvas& canvas, const char* id, Vec2 centre, float radius, const KnobSkin& skin,
-              const SushiDSP::ParameterDescriptor& param, float& value);
+              const SushiDSP::ParameterDescriptor& param, float& value,
+              const NumberForm& form = K_VALUE_FORM);
 
     /// @brief Returns where the middle of a fader's cap is at a position of its travel, to set
     /// marks beside it.
@@ -146,7 +149,8 @@ namespace ui
     /// @brief Draws a horizontal slider for a parameter; `middle_out` fills it from its middle.
     /// @return True on the frames the value changed.
     bool slider(const Canvas& canvas, const char* id, const Rect& rect, bool middle_out,
-                const SushiDSP::ParameterDescriptor& param, float& value);
+                const SushiDSP::ParameterDescriptor& param, float& value,
+                const NumberForm& form = K_VALUE_FORM);
 
     /// @brief Draws a rocker switch without taking the pointer.
     void draw_rocker(const Canvas& canvas, const Rect& rect, bool on);
@@ -159,8 +163,4 @@ namespace ui
     /// @brief Draws a level meter that fills along the rectangle's longer side.
     /// @param peak The linear peak; 1 is full scale.
     void level_meter(const Canvas& canvas, const Rect& rect, float peak);
-
-    /// @brief Writes a value the way its control reads: from 0 to 10 for a plain sweep, else with
-    /// its unit.
-    std::string value_text(const SushiDSP::ParameterDescriptor& param, float value);
 } // namespace ui

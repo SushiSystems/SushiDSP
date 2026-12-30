@@ -83,3 +83,10 @@ TEST(Small_GearExchange, AnAmplifierTakesOnlyAnAmplifiersPlace)
     EXPECT_FALSE(is_exchangeable(GearKind::Amplifier, GearKind::Rack));
     EXPECT_FALSE(is_exchangeable(GearKind::Cabinet, GearKind::Amplifier));
 }
+
+TEST(Small_BlankGear, OnlyTheBlankProductsAreBlank)
+{
+    EXPECT_TRUE(is_blank_gear("sushidsp.blank_pedal"));
+    EXPECT_TRUE(is_blank_gear("sushidsp.blank_amplifier"));
+    EXPECT_FALSE(is_blank_gear("sushidsp.jmc80"));
+}

@@ -37,8 +37,9 @@
 #include <SushiDSP/nodes/room/room_arrangement.hpp>
 #include <SushiDSP/session/gear_package/gear_design.hpp>
 
-/// @brief Holds everything a slot needs to be rebuilt.
-struct SlotSnapshot
+/// @brief Holds what a person gave a slot. What is added here is kept with a slot that is taken out
+/// and put back; slot_codec.hpp says what of it a file holds.
+struct SlotState
 {
         std::string descriptor_id;               ///< Holds the product's id.
         std::map<std::string, float> parameters; ///< Holds each parameter's value.
@@ -46,7 +47,11 @@ struct SlotSnapshot
         SushiDSP::CabinetDesign cabinet; ///< Holds the cabinet's recipe.
         bool bypassed = false;           ///< Marks the slot passed by.
         bool switched_off = false;       ///< Marks the signal cut at the slot.
+};
 
+/// @brief Holds everything a slot needs to be rebuilt.
+struct SlotSnapshot : SlotState
+{
         /// @brief Holds what the slot's room renders, for a slot that hosts one.
         std::optional<SushiDSP::Room::Arrangement> room_arrangement;
 };

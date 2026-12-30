@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file ruler.cpp
  * @brief Implements the ruler of the tracks page.
@@ -216,6 +215,10 @@ namespace ui
         draw_menu(tape);
         const Press numbers =
             press_area(canvas, "numbers", {0.0f, K_BAND, width, K_HEIGHT - K_BAND});
+        if (numbers.menu)
+        {
+            ImGui::OpenPopup("span");
+        }
         if (numbers.held)
         {
             const float x = canvas.from_screen(ImGui::GetIO().MousePos).x;

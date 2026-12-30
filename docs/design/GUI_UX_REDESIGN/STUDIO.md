@@ -28,7 +28,9 @@ in its material, a furnishing as its shape in its nominal box, and people stand 
 hall.
 
 - A drag moves a cabinet, a microphone, the listener or a placed furnishing over the floor. Shift
-  raises it, Alt turns it, and it stops 5 cm inside the walls.
+  raises it, Alt turns it, and its whole footprint stays inside the walls.
+- A microphone or a piece of furniture is dragged from the selector onto the floor where it is to stand. The
+  selector shows a picture of each microphone, and the one in the room has the body of its kind.
 - A cabinet that stood on the floor stands on it again when it is exchanged for one of another
   height; one that was raised keeps its height over the floor.
 - A cabinet dropped on another room's floor moves there. The Isolate button gives the cabinet on
@@ -36,9 +38,10 @@ hall.
 - A furnishing with no place absorbs evenly over the room, so the view stands it along a wall, and
   chairs and people in rows, as an illustration.
 
-## Shipped rooms and free editing
+## Shipped rooms, saved rooms and free editing
 
-A room is taken from a shelf of seven or edited by hand; both write the same `RoomScene`.
+A room is taken from a shelf of seven, edited by hand, or taken from the ones a person saved; all three write
+the same `RoomScene`.
 
 The seven are a living room, a garage, a bathroom, a rehearsal room, a studio, a club and a concert
 hall. [Shipped rooms](../ROOM/SHIPPED_ROOMS.md) says what each is built of.
@@ -48,6 +51,11 @@ moved inside when the new room is smaller (`Room::move_into`). The inspector the
 each dimension, each surface's material and scattering, the openings and coverings, the furniture,
 and the coordinates of whatever is selected. A room that still equals a shipped one shows that
 one's name; the first edit makes it a room of its own.
+
+A button beside the room's name saves it under a name, and a name that is taken asks to replace. A saved room
+keeps the shell, the furniture, the listener and the place of the first cabinet. It holds no microphones, which
+belong to the rig. The saved rooms stand under the shipped ones in the selector and in the room's menu, and a
+cross deletes one on the second click. They are files of the folder `rooms` (`RoomShelf`).
 
 ## What it does not do
 

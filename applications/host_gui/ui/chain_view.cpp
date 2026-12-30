@@ -32,12 +32,14 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <iterator>
 #include <optional>
 #include <string>
 
 #include <imgui.h>
 
 #include "ui/chain_layout.hpp"
+#include "ui/enum_table.hpp"
 #include "ui/gear_art.hpp"
 #include "ui/gear_drag.hpp"
 #include "ui/region.hpp"
@@ -162,7 +164,28 @@ namespace ui
             }
         }
 
-        /// @brief Carries out a drop.
+        /// @brief Tells whether letting a drag go at a point takes its gear out of the chain.
+        bool is_taken_out(const ChainLayout& layout, const GearDrag& drag, Vec2 point)
+        {
+            return drag.slot.has_value() && is_clear(layout, point);
+        }
+
+        /// @brief Says under the pointer that the dragged gear leaves the chain here.
+        void draw_leaving(const Canvas& drawing, Vec2 point)
+        {
+            const TextStyle style{FontFace::Condensed, 16.0f, palette().refusal, Align::Centre};
+            const std::string word = "Let go to remove";
+            const Rect box =
+                rect_around({point.x, point.y + 48.0f}, {drawing.text_width(word, style) + 20.0f,
+                                                         24.0f});
+            const Canvas over(ImGui::GetForegroundDrawList(), drawing.at({0.0f, 0.0f}),
+                              drawing.scale());
+            over.fill(box, palette().well, 5.0f);
+            over.outline(box, palette().refusal, 5.0f);
+            over.text(box.centre(), word, style);
+        }
+
+        /// @brief Carries out a drop on a place of the chain.
         void land(ChainEdits& chain, const ChainLayout& layout, const GearDrag& drag,
                   const DropTarget& target)
         {
@@ -297,10 +320,13 @@ namespace ui
             ImGui::PopID();
         }
 
+        /// @brief Names the menu of a fixed box.
+        constexpr const char* K_BOX_MENU = "box_menu";
+
         /// @brief Draws the menu that says where the direct path leaves the chain.
         void draw_direct_menu(ChainEdits& chain)
         {
-            if (!ImGui::BeginPopup("direct_menu"))
+            if (!ImGui::BeginPopup(K_BOX_MENU))
             {
                 return;
             }
@@ -316,66 +342,130 @@ namespace ui
             ImGui::EndPopup();
         }
 
+        /// @brief Draws the icon of a box that has one of its own.
+        template <Icon Shown>
+        void draw_box_icon(const Canvas& canvas, Vec2 centre, Color color, const ChainEdits&)
+        {
+            draw_icon(canvas, Shown, centre, color);
+        }
+
+        /// @brief Draws the icon of the chain's type.
+        void draw_type_icon(const Canvas& canvas, Vec2 centre, Color color,
+                            const ChainEdits& chain)
+        {
+            for (const TypeButton& type : K_TYPES)
+            {
+                if (type.type == chain.topology().chain_type())
+                {
+                    draw_icon(canvas, type.icon, centre, color);
+                }
+            }
+        }
+
+        /// @brief Draws the letters of the direct path.
+        void draw_direct_word(const Canvas& canvas, Vec2 centre, Color color, const ChainEdits&)
+        {
+            canvas.text(centre, "DI", {FontFace::Condensed, 17.0f, color, Align::Centre});
+        }
+
+        /// @brief Shows a page, or goes back from it to the gear.
+        template <Page Shown>
+        void turn_page(ChainEdits&, Page& page)
+        {
+            page = page == Shown ? Page::Gear : Shown;
+        }
+
+        /// @brief Mutes the direct path, or lets it be heard.
+        void mute_direct(ChainEdits& chain, Page&)
+        {
+            chain.toggle_direct_mute();
+        }
+
+        /// @brief Returns the color of a box that leads to a page.
+        template <Page Shown>
+        Color page_color(const ChainEdits&, Page page)
+        {
+            return page == Shown ? palette().accent : palette().ink;
+        }
+
+        /// @brief Returns the color of the direct path's box.
+        Color direct_color(const ChainEdits& chain, Page)
+        {
+            return chain.is_direct_muted() ? palette().dim : palette().direct_cable;
+        }
+
+        /// @brief Returns the color of a box that only shows something.
+        Color still_color(const ChainEdits&, Page)
+        {
+            return palette().dim;
+        }
+
+        /// @brief Holds everything one kind of fixed box looks like and does.
+        struct BoxRow
+        {
+                ChainBoxKind kind; ///< Names the kind.
+                const char* help;  ///< Holds the line shown on hover; "" for none.
+
+                /// @brief Returns the color of its frame and its sign.
+                Color (*color)(const ChainEdits& chain, Page page);
+
+                /// @brief Draws its sign.
+                void (*draw)(const Canvas& canvas, Vec2 centre, Color color,
+                             const ChainEdits& chain);
+
+                /// @brief Does what a click asks for; nullptr for a box that takes none.
+                void (*click)(ChainEdits& chain, Page& page);
+
+                /// @brief Draws the menu of the right button; nullptr for a box without one.
+                void (*menu)(ChainEdits& chain);
+        };
+
+        /// @brief Lists the fixed boxes in the enum's order.
+        constexpr BoxRow K_BOXES[] = {
+            {ChainBoxKind::Tuner, "Tuner", page_color<Page::Tuner>, draw_box_icon<Icon::Tuner>,
+             turn_page<Page::Tuner>, nullptr},
+            {ChainBoxKind::Split, "", still_color, draw_type_icon, nullptr, nullptr},
+            {ChainBoxKind::Direct,
+             "Direct path. Click to hear it or to mute it. Right button: where it leaves the "
+             "chain",
+             direct_color, draw_direct_word, mute_direct, draw_direct_menu},
+            {ChainBoxKind::Mixer, "Mixer", page_color<Page::Mixer>, draw_box_icon<Icon::Mixer>,
+             turn_page<Page::Mixer>, nullptr},
+        };
+
+        static_assert(is_in_enum_order(K_BOXES, &BoxRow::kind) &&
+                          std::size(K_BOXES) == K_CHAIN_BOX_KIND_COUNT,
+                      "every fixed box has one row, in the enum's order");
+
         /// @brief Draws one fixed box and handles its clicks.
         void draw_box(const Canvas& canvas, const ChainBox& box, ChainEdits& chain, Page& page)
         {
             const Palette& colors = palette();
+            const BoxRow& row = K_BOXES[static_cast<std::size_t>(box.kind)];
             const Rect face = rect_around(box.centre, {K_BOX, K_BOX});
             ImGui::PushID(static_cast<int>(box.kind));
             const Press press = press_area(canvas, "box", face);
-            const bool lit = (box.kind == ChainBoxKind::Tuner && page == Page::Tuner) ||
-                             (box.kind == ChainBoxKind::Mixer && page == Page::Mixer);
-            const bool works = box.kind != ChainBoxKind::Split;
-            const bool is_direct = box.kind == ChainBoxKind::Direct;
-            const bool rests = !works || (is_direct && chain.is_direct_muted());
-            const Color line = lit         ? colors.accent
-                               : rests     ? colors.dim
-                               : is_direct ? colors.direct_cable
-                                           : colors.ink;
-            canvas.fill(face, press.hovered && works ? colors.button : colors.background, 6.0f);
+            const bool is_ready = press.hovered && row.click != nullptr;
+            const Color line = row.color(chain, page);
+            canvas.fill(face, is_ready ? colors.button : colors.background, 6.0f);
             canvas.outline(face, line, 6.0f, 1.8f);
-            switch (box.kind)
+            row.draw(canvas, box.centre, line, chain);
+            if (row.help[0] != '\0')
             {
-            case ChainBoxKind::Tuner:
-                draw_icon(canvas, Icon::Tuner, box.centre, line);
-                tip("Tuner");
-                break;
-            case ChainBoxKind::Mixer:
-                draw_icon(canvas, Icon::Mixer, box.centre, line);
-                tip("Mixer");
-                break;
-            case ChainBoxKind::Direct:
-                canvas.text(box.centre, "DI", {FontFace::Condensed, 17.0f, line, Align::Centre});
-                tip("Direct path. Click to hear it or to mute it. Right button: where it leaves "
-                    "the chain");
-                break;
-            case ChainBoxKind::Split:
-                for (const TypeButton& type : K_TYPES)
+                tip(row.help);
+            }
+            if (press.clicked && row.click != nullptr)
+            {
+                row.click(chain, page);
+            }
+            if (row.menu != nullptr)
+            {
+                if (press.menu)
                 {
-                    if (type.type == chain.topology().chain_type())
-                    {
-                        draw_icon(canvas, type.icon, box.centre, line);
-                    }
+                    ImGui::OpenPopup(K_BOX_MENU);
                 }
-                break;
+                row.menu(chain);
             }
-            if (press.clicked && box.kind == ChainBoxKind::Tuner)
-            {
-                page = page == Page::Tuner ? Page::Gear : Page::Tuner;
-            }
-            if (press.clicked && box.kind == ChainBoxKind::Mixer)
-            {
-                page = page == Page::Mixer ? Page::Gear : Page::Mixer;
-            }
-            if (press.clicked && is_direct)
-            {
-                chain.toggle_direct_mute();
-            }
-            if (press.menu && is_direct)
-            {
-                ImGui::OpenPopup("direct_menu");
-            }
-            draw_direct_menu(chain);
             ImGui::PopID();
         }
 
@@ -446,7 +536,11 @@ namespace ui
                          const FrontOf& front_of, Page& page)
     {
         canvas.fill({0.0f, 0.0f, size.x, size.y}, palette().background);
-        const ChainLayout layout = lay_out_chain(chain.topology());
+        const ChainLayout layout = lay_out_chain(chain.topology(),
+                                                 [&slots](SlotId slot)
+                                                 {
+                                                     return gear_kind_of(slots.descriptor_id(slot));
+                                                 });
         const Vec2 room{size.x - K_TYPES_WIDTH, size.y};
         const float fit =
             std::clamp(std::min(room.x / layout.width, room.y / K_CHAIN_HEIGHT), K_SMALLEST, 1.25f);
@@ -483,16 +577,26 @@ namespace ui
             const std::optional<GearKind> kind = dragged_kind(slots, drag);
             if (kind.has_value())
             {
-                const std::optional<DropTarget> target =
-                    target_at(layout, drawing.from_screen(ImGui::GetIO().MousePos), *kind);
+                const Vec2 point = drawing.from_screen(ImGui::GetIO().MousePos);
+                const Rect whole{K_TYPES_WIDTH, 0.0f, room.x, room.y};
+                const std::optional<DropTarget> target = target_at(layout, point, *kind);
+                const bool leaves = whole.holds(canvas.from_screen(ImGui::GetIO().MousePos)) &&
+                                    is_taken_out(layout, *drag, point);
                 draw_targets(drawing, layout, *kind, target);
+                if (leaves)
+                {
+                    draw_leaving(drawing, point);
+                }
                 const std::optional<GearDrag> drop =
-                    take_drop(canvas, "chain_drop", {K_TYPES_WIDTH, 0.0f, room.x, room.y},
-                              target.has_value());
-                if (drop.has_value())
+                    take_drop(canvas, "chain_drop", whole, target.has_value() || leaves);
+                if (drop.has_value() && target.has_value())
                 {
                     land(chain, layout, *drop, *target);
                     page = Page::Gear;
+                }
+                else if (drop.has_value())
+                {
+                    chain.remove(*drop->slot);
                 }
             }
         }

@@ -44,7 +44,8 @@
 nlohmann::json rig_shape_to_json(const RigShape& shape, const PresetIdBySlot& ids);
 
 /// @brief Reads the "shape" object of a format 2 to 4 preset. A node id the preset does not hold is
-/// left out; a slot that finds no place in a stage is dropped with a warning.
+/// left out; a slot that finds no place in a stage, and the gear of a stage no word names, are
+/// dropped with a warning.
 /// @param format The preset's format.
 /// @param slots The slot of each node id.
 /// @param kind_of Names what a slot's gear is; read for format 2, which names no stage.

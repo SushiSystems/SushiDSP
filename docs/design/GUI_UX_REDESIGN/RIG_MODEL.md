@@ -59,8 +59,10 @@ room, because a person who plays without a room wants to be rid of all of it wit
 has none. A soloed channel that is off stays silent, as nothing of it is computed.
 
 A new rig starts with each room's listener and the direct path off. It sounds the same as it would with
-them muted, and it does not pay for a room nobody hears. The tracks of the recorder have the same power
-beside their mute.
+them muted, and it does not pay for a room nobody hears.
+
+A track of the recorder has one switch for its rig, **Rig on** or **Rig off**, beside its mute. With the rig off
+the track plays what was recorded, dry, and the rig is not computed. Silence is the mute's work.
 
 ## Edits
 
@@ -70,6 +72,8 @@ and publishes; when a step throws, the rig, the topology and the hidden slots ar
 
 - Gear dropped on a stage goes in at the place shown. Gear dropped on a slot of its own kind takes
   that slot's place.
+- Gear dragged out of the chain and let go over a clear place of it is removed. Over gear of another
+  kind it goes back.
 - An amplifier dropped on another keeps the rig around it.
 - A copied slot's settings paste onto a slot of the same product.
 - The slot that was placed is selected, so its large view opens.

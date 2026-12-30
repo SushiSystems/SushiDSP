@@ -35,11 +35,10 @@
 #include <set>
 #include <utility>
 
-#include <SushiDSP/foundation/log/log.hpp>
 #include <SushiDSP/nodes/capture/track_timeline.hpp>
 
 #include "arrangement_edits.hpp"
-#include "host_gui_log_category.hpp"
+#include "file_name.hpp"
 #include "lane_composition.hpp"
 #include "track_palette.hpp"
 
@@ -142,14 +141,6 @@ void SessionTimeline::reclaim()
         publish_lanes();
     }
     player_.reclaim();
-}
-
-std::string SessionTimeline::path_stem(const std::string& path)
-{
-    const std::size_t cut = path.find_last_of("/\\");
-    const std::string name = cut == std::string::npos ? path : path.substr(cut + 1);
-    const std::size_t dot = name.find_last_of('.');
-    return dot == std::string::npos ? name : name.substr(0, dot);
 }
 
 std::unique_ptr<SushiDSP::TrackTimeline> SessionTimeline::played_lane(std::size_t index)
@@ -287,7 +278,7 @@ bool SessionTimeline::place_clip(std::size_t track, const std::string& path,
     commit(with_clip(arrangement_, track, std::move(placement)));
     if (lanes_[track].name.empty() || lanes_[track].name == default_track_name(track))
     {
-        lanes_[track].name = path_stem(path);
+        lanes_[track].name = file_stem_of(path);
     }
     return true;
 }

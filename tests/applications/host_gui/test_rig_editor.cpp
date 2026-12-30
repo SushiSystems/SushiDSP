@@ -29,6 +29,7 @@
 
 #include <cstddef>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -180,6 +181,18 @@ TEST_F(Small_RigEditor, SteppingForwardThenBackReturnsToTheSameAmplifier)
 
     EXPECT_NE(next, K_FIRST_AMPLIFIER);
     EXPECT_EQ(product_in(K_AMPLIFIER), K_FIRST_AMPLIFIER);
+}
+
+TEST_F(Small_RigEditor, SteppingThroughEveryAmplifierPassesTheBlankOne)
+{
+    std::set<std::string> seen;
+    while (seen.insert(product_in(K_AMPLIFIER)).second)
+    {
+        editor_.step_gear(first_of(K_AMPLIFIER), 1);
+    }
+
+    EXPECT_GT(seen.size(), 2u);
+    EXPECT_EQ(seen.count("sushidsp.blank_amplifier"), 0u);
 }
 
 TEST_F(Small_RigEditor, MovingASlotBehindItsNeighbourSwapsTheirOrder)

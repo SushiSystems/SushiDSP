@@ -23,7 +23,7 @@
 
 /**
  * @file settings_window.hpp
- * @brief Declares the window that chooses the audio device and the look.
+ * @brief Declares the window that chooses the audio device.
  * @author Mustafa Garip & Sushi Systems
  */
 
@@ -58,9 +58,6 @@ namespace ui
             double extra_latency_ms() const noexcept;
 
         private:
-            /// @brief Draws the two looks.
-            void draw_look() const;
-
             /// @brief Draws the devices and the channels of an ASIO one.
             void draw_device();
 

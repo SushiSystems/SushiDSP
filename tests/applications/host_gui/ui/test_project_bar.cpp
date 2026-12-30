@@ -21,10 +21,9 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_project_bar.cpp
- * @brief Tests the buttons of the tracks page's top bar.
+ * @brief Tests the bar with the menus of the tracks page.
  * @author Mustafa Garip & Sushi Systems
  */
 
@@ -32,71 +31,88 @@
 
 #include <gtest/gtest.h>
 
-#include "applications/host_gui/ui/held_arrangement.hpp"
 #include "applications/host_gui/ui/in_memory_screen.hpp"
 #include "applications/host_gui/ui/recorded_project.hpp"
+#include "applications/host_gui/ui/tracks_page.hpp"
 #include "ui/project_bar.hpp"
 
 namespace
 {
     using ui::Command;
 
-    /// @brief Holds the middles of the switches, whose captions the test font is too wide for.
-    constexpr ui::Vec2 K_SNAP{605.0f, 22.0f};
-    constexpr ui::Vec2 K_TRIPLETS{668.0f, 22.0f};
-    constexpr ui::Vec2 K_FOLLOW{735.0f, 22.0f};
-
-    /// @brief Holds the bar and notes the last command it asked for.
-    class Small_ProjectBar : public ::testing::Test
+    /// @brief Holds the bar over a project of notes and keeps the last command it asked for.
+    class Small_ProjectBar : public TestSupport::TracksPage
     {
         protected:
-            TestSupport::RecordedProject project_;
-            TestSupport::HeldArrangement clips_;
+            /// @brief Draws the bar.
+            void draw(const ui::Canvas& canvas)
+            {
+                const ui::TracksDesks page = desks();
+                const std::optional<Command> command = ui::draw_project_bar(
+                    canvas, 1440.0f,
+                    {page.tracks, page.lanes, page.clips, page.tape, page.takes, page.master,
+                     page.freezer, recorded_, page.files, page.controls, page.notice, page.page},
+                    state_);
+                asked_ = command.has_value() ? command : asked_;
+            }
+
+            TestSupport::RecordedProject recorded_;
             ui::TracksState state_;
             std::optional<Command> asked_;
-            TestSupport::InMemoryScreen screen_{
-                [this](const ui::Canvas& canvas)
-                {
-                    const std::optional<Command> command =
-                        ui::draw_project_bar(canvas, 1440.0f, project_, clips_, state_);
-                    asked_ = command.has_value() ? command : asked_;
-                }};
+            TestSupport::InMemoryScreen screen_{[this](const ui::Canvas& canvas)
+                                                {
+                                                    draw(canvas);
+                                                }};
     };
 } // namespace
 
-TEST_F(Small_ProjectBar, TheMenuOpensAProject)
+TEST_F(Small_ProjectBar, TheMenusStandInTheUsualOrder)
 {
-    screen_.click(ui::Vec2{50.0f, 22.0f});
+    EXPECT_TRUE(screen_.shows("File Edit View Track"));
+    EXPECT_LT(screen_.place_of("Track").x, screen_.place_of("Tran").x);
+    EXPECT_LT(screen_.place_of("Tran").x, screen_.place_of("Opt").x);
+}
+
+TEST_F(Small_ProjectBar, AMenuAsksForWhatIsChosenInIt)
+{
+    screen_.click("File");
 
     screen_.click("Open...");
 
     EXPECT_EQ(asked_, std::optional<Command>(Command::Open));
 }
 
-TEST_F(Small_ProjectBar, AButtonAsksForItsCommand)
+TEST_F(Small_ProjectBar, AnOpenMenuMovesOnWithThePointer)
 {
-    screen_.click("Export");
+    const ui::Vec2 edit = screen_.place_of("Edit");
+    screen_.click("File");
 
-    EXPECT_EQ(asked_, std::optional<Command>(Command::Export));
+    screen_.point(edit);
+    screen_.show();
+
+    EXPECT_FALSE(screen_.shows("Export the mix..."));
+    EXPECT_TRUE(screen_.shows("Select every clip"));
 }
 
-TEST_F(Small_ProjectBar, TheSwitchesChangeTheLook)
+TEST_F(Small_ProjectBar, AButtonAsksForItsCommand)
 {
-    screen_.click(K_SNAP);
-    screen_.click(K_TRIPLETS);
-    screen_.click(K_FOLLOW);
-    screen_.click("Master");
+    screen_.click("Snap");
 
-    EXPECT_FALSE(state_.look.is_snapping);
-    EXPECT_EQ(state_.look.feel, ui::GridFeel::Triplet);
-    EXPECT_FALSE(state_.look.is_following);
-    EXPECT_FALSE(state_.has_master);
+    EXPECT_EQ(asked_, std::optional<Command>(Command::Snap));
+}
+
+TEST_F(Small_ProjectBar, AButtonThatWouldDoNothingAsksForNothing)
+{
+    // The first button at the right end undoes, and nothing was edited.
+    screen_.click(ui::Vec2{1440.0f - 392.0f + 17.0f, 22.0f});
+
+    EXPECT_FALSE(asked_.has_value());
 }
 
 TEST_F(Small_ProjectBar, TheProjectCarriesTheNameOfItsFile)
 {
     const bool has_none = screen_.shows("Not saved yet");
-    project_.file = "songs/evening.sdproject";
+    recorded_.file = "songs/evening.sdproject";
 
     screen_.show();
 
@@ -104,12 +120,13 @@ TEST_F(Small_ProjectBar, TheProjectCarriesTheNameOfItsFile)
     EXPECT_TRUE(screen_.shows("evening"));
 }
 
-TEST_F(Small_ProjectBar, ARunningExportStandsInPlaceOfItsButton)
+TEST_F(Small_ProjectBar, ARunningExportIsShown)
 {
-    project_.is_exporting = true;
+    const bool shown_before = screen_.shows("Exporting");
+    recorded_.is_exporting = true;
+
     screen_.show();
 
-    screen_.click("Exporting");
-
-    EXPECT_FALSE(asked_.has_value());
+    EXPECT_FALSE(shown_before);
+    EXPECT_TRUE(screen_.shows("Exporting"));
 }

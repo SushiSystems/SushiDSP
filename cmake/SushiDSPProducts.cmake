@@ -91,18 +91,19 @@ function(sushidsp_add_devices_and_hosts)
     endif()
 endfunction()
 
-# Adds the ImGui rig GUI with its GLFW, ImGui and LAME dependencies when SUSHIDSP_BUILD_GUI and
-# SUSHIDSP_BUILD_SDL2 are both on. cmake/SushiDSPLame.cmake says why LAME is a shared library.
+# Adds the host's libraries, which the plugin and the tests link, and the ImGui rig GUI over them
+# with its GLFW, ImGui and LAME dependencies when SUSHIDSP_BUILD_GUI and SUSHIDSP_BUILD_SDL2 are both
+# on. cmake/SushiDSPLame.cmake says why LAME is a shared library.
 # A macro, because that file calls enable_language(C), which CMake refuses inside a function.
-macro(sushidsp_add_gui)
+macro(sushidsp_add_host_gui)
     if(SUSHIDSP_BUILD_GUI AND NOT SUSHIDSP_BUILD_SDL2)
         message(STATUS "SUSHIDSP_BUILD_GUI needs the SDL2 device backend - GUI skipped")
     endif()
     if(SUSHIDSP_BUILD_GUI AND SUSHIDSP_BUILD_SDL2)
         sushidsp_fetch_imgui()
         include(${PROJECT_SOURCE_DIR}/cmake/SushiDSPLame.cmake)
-        add_subdirectory(applications/host_gui)
     endif()
+    add_subdirectory(applications/host_gui)
 endmacro()
 
 # Adds the CLAP plugin, and fetches CLAP for it, when SUSHIDSP_BUILD_PLUGIN is on.

@@ -54,7 +54,7 @@ namespace
         legacy.scene.source_position = {1.0, 2.0, 0.6};
         legacy.scene.listener_position = {3.5, 2.0, 1.3};
         legacy.scene.microphone_position = {2.2, 2.1, 0.7};
-        legacy.scene.microphone_pattern = SushiDSP::room::PolarPattern::Omni;
+        legacy.scene.microphone_pattern = SushiDSP::PolarPattern::Omni;
         legacy.ears = ears;
         legacy.level_db = K_LEGACY_LEVEL_DB;
         return legacy;

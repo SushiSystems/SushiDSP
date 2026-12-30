@@ -48,6 +48,9 @@ struct GearItem
 
         /// @brief Holds the box and the cones, for a cabinet.
         std::optional<SushiDSP::room::CabinetKind> cabinet;
+
+        /// @brief Says whether a list shows it; blank gear comes with a package or a preset only.
+        bool is_offered = true;
 };
 
 /// @brief Lists every piece of gear, in the registry's order; hidden elements are left out.

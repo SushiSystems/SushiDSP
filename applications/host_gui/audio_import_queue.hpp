@@ -33,13 +33,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
-#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
 
-#include "audio_import_cache.hpp"
 #include "audio_importer.hpp"
 
 namespace SushiDSP::host
@@ -64,17 +62,13 @@ namespace SushiDSP::host
             std::string error;
     };
 
-    /// @brief Runs AudioImportCache::import() on one worker thread and hands the results back to
+    /// @brief Runs an AudioImporter on one worker thread and hands the results back to
     /// the GUI frame, so a five-minute song decodes without the window stopping. Shaped like
     /// FileDropQueue: push work in, drain results out. A std::mutex is correct here because
     /// neither end runs on the audio thread.
     class AudioImportQueue
     {
         public:
-            /// @brief Starts the worker.
-            /// @param cache The cache every request is imported through.
-            explicit AudioImportQueue(AudioImportCache cache);
-
             /// @brief Starts the worker over an importer the caller owns.
             /// @param importer The importer every request goes through; it must outlive the queue
             /// and tolerate calls from the worker thread.
@@ -134,9 +128,6 @@ namespace SushiDSP::host
             /// @param job The job to import.
             /// @return The finished import.
             AudioImport execute(const Job& job) const;
-
-            /// @brief Holds the cache the first constructor was given; null when the caller owns the importer.
-            std::unique_ptr<AudioImportCache> owned_cache_;
 
             /// @brief Holds the importer every request goes through.
             const AudioImporter& importer_;

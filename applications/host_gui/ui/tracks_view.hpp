@@ -33,6 +33,7 @@
 #include <string>
 #include <vector>
 
+#include "audio_import_cache.hpp"
 #include "audio_import_queue.hpp"
 #include "clip_lanes.hpp"
 #include "file_drop_queue.hpp"
@@ -67,6 +68,7 @@ namespace ui
             std::string take_imports(ClipLanes& lanes);
 
         private:
+            SushiDSP::host::AudioImportCache import_cache_;
             SushiDSP::host::AudioImportQueue imports_;
             std::vector<SushiDSP::host::AudioImport> finished_;
             ArrangementView arrangement_;

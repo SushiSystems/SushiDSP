@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file project_format.hpp
  * @brief Declares the versions of the project document and how an older one is read.
@@ -32,9 +31,8 @@
 
 #include <nlohmann/json_fwd.hpp>
 
-/// @brief Holds the version of the project document this build writes. Version 3 names what is
-/// switched off; a version 2 document names nothing and needs no change.
-inline constexpr int K_PROJECT_FORMAT_VERSION = 3;
+/// @brief Holds the version of the project document this build writes.
+inline constexpr int K_PROJECT_FORMAT_VERSION = 4;
 
 /// @brief Brings a project document of any earlier version to K_PROJECT_FORMAT_VERSION, one
 /// version at a time. A document without "format_version" is of version 1.

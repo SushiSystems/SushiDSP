@@ -2,15 +2,15 @@
 
 **Describes:** `applications/host_gui/ui/workbench_page.cpp`, `cli/sushidsp/services/gear.py`
 
-How to change an amplifier or a pedal, put code of your own into it, or start one from nothing, and hand it to
-other people as one file. Start the editor with `sd host`.
+How to change an amplifier or a pedal, put code of your own into it, and hand it to other people as one file. Start the editor with `sd host`.
 
 ## Change a part
 
 1. Put an amplifier or a pedal into the chain, select it and press **Inside** at the upper left.
 2. The parts stand by the stage they belong to. Turn a value, or press the arrow of a tube or a diode and choose
    another. You hear it at once.
-3. **Stock** and **Mine** let you compare. A double click puts one part back, **All stock** every one.
+3. A double click on a number lets you type it, as in `47 k`.
+4. **Stock** and **Mine** let you compare. A double click on a knob puts one part back, **All stock** every one.
 
 The change belongs to this one piece in the chain. A preset keeps it.
 
@@ -38,16 +38,25 @@ sd gear build my_preamp.cpp    # Writes my_preamp.wasm
 sample stands for at each socket, and which functions there are. `programs/rack_preamp.cpp` in that module is a
 whole preamplifier with four bands.
 
-## Start from nothing
-
-Choose **Blank Pedal** or **Blank Amp** in the list of gear. It passes the sound on until you load code
-into it, and then shows a knob for each of yours, up to sixteen.
-
 ## Mix a cabinet
 
-Select a cabinet and press **Responses**. **+ Add a response** takes up to eight WAV files. Each has a level, a
+Select a cabinet; it opens on its **Responses**. **+ Add a response** takes up to eight WAV files. Each has a level, a
 delay, a start, a length and two cuts. **Align** brings them into step. **Export WAV...** writes the result as one
 response for another program.
+
+## Capture a cabinet of your own
+
+1. On **Responses**, press **Capture...**, type the tone's length in seconds, choose the sample rate you record
+   at, and press **Save the tone...**. 15 seconds suit most rooms, and a noisy one gains from 30.
+2. Play that file through a power amplifier and the cabinet, and record it with your microphones at the same sample
+   rate. Start with the volume all the way down: the tone sweeps from 20 Hz up and is loud. Leave the amplifier
+   simulation, the equalizers and the compressors off, and record until the second chirp is over.
+3. Drop the recordings on the window, or press **Add a recording...**.
+4. **Add to this cabinet** writes one WAV file beside each recording and adds it as a response. **Write WAV** only
+   writes the files. **Ready to use** suits every cabinet loader that takes 24-bit WAV files of 200 ms; **Raw** keeps the
+   whole measurement for editing elsewhere.
+
+A line under each recording says what was found: clipping, noise, a tail that was cut, or why it was refused.
 
 ## Bake it and hand it on
 

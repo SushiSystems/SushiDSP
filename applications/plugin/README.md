@@ -122,16 +122,19 @@ lists; copy the file into one of them, or add the build folder to `CLAP_PATH`.
 
 ## Host sources
 
-The plugin compiles `rig_controller.cpp`, the slot graph with its parts, the gear maker, the preset codecs and
-`rig_topology.cpp` from `applications/host_gui` by source list, the way `tests/CMakeLists.txt` does. No
-file of the timeline or the recorder is among them.
+`CMakeLists.txt` builds two targets: `sushidsp_plugin`, a static library of every source but the entry
+point, and `sushidsp_clap`, the module a host loads, which is `clap_entry.cpp` over that library. The tests
+link the library, since nothing can link a module.
+
+The library links `sushidsp_host_rig`, the library of the rig controller, the slot graph with its parts, the
+gear maker, the preset codecs and `RigTopology`. `applications/host_gui/CMakeLists.txt` lists its sources.
+No file of the timeline or the recorder is among them.
 
 ## Dependencies
 
-Links `SushiDSP::sushi_dsp`, `SushiDSP::node_registry`, `SushiDSP::rig_preset`, `SushiDSP::gear_package`,
-`SushiDSP::gear_runtime`, `SushiDSP::capture`, `SushiDSP::room` and `nlohmann_json`. The products come through the
+`sushidsp_plugin` links `sushidsp_host_rig`, `SushiDSP::sushi_dsp` and `SushiDSP::node_registry`. The products come through the
 registry. `gear_runtime` brings its engine as a static library, so the plugin stays one file. CLAP 1.2.11 is MIT and header-only;
-`cmake/SushiDSPDependencies.cmake` fetches it by tag and the plugin links its `clap` target privately. No CLAP
+`cmake/SushiDSPDependencies.cmake` fetches it by tag and `sushidsp_plugin` passes its `clap` target on to the module and the tests. No CLAP
 type appears outside `clap_plugin.hpp`, `clap_plugin.cpp`, `clap_extensions.cpp` and
 `clap_entry.cpp`.
 

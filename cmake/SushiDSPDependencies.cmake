@@ -111,8 +111,8 @@ function(sushidsp_fetch_cwasio)
     FetchContent_MakeAvailable(cwasio)
 endfunction()
 
-# Provides nlohmann::json, which the tests need whatever SUSHIDSP_BUILD_GUI says:
-# tests/CMakeLists.txt links it and compiles applications/host_gui/{RigController,Preset}.cpp.
+# Provides nlohmann::json, which the presets, the host's libraries and the tests need whatever
+# SUSHIDSP_BUILD_GUI says.
 # The installed package is the first choice (cli/sushistack.deps.toml declares it, so
 # `hub install` and `sd setup` provide it); the fetch is the fallback for a machine that has none.
 function(sushidsp_provide_json)

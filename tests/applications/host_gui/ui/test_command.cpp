@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_command.cpp
  * @brief Tests which command each key of the recorder asks for.
@@ -29,7 +28,9 @@
  */
 
 #include <array>
+#include <cstddef>
 #include <optional>
+#include <set>
 #include <string>
 
 #include <gtest/gtest.h>
@@ -42,13 +43,14 @@ namespace
 {
     using ui::Command;
 
-    /// @brief Holds a key, whether Control is held beside it, and its command.
+    /// @brief Holds a key, whether Control is held beside it, its command and how a menu writes it.
     struct KeyRow
     {
             const char* name;
             ImGuiKey key;
             bool with_control;
             Command command;
+            const char* written;
     };
 
     /// @brief Notes the last command a key asked for.
@@ -93,26 +95,38 @@ TEST_P(Small_CommandKeys, AKeyAsksForItsCommand)
     press(GetParam());
 
     EXPECT_EQ(asked_, std::optional<Command>(GetParam().command));
+    EXPECT_STREQ(ui::key_of(GetParam().command), GetParam().written);
 }
 
 INSTANTIATE_TEST_SUITE_P(
     Rows, Small_CommandKeys,
-    ::testing::Values(KeyRow{"Space", ImGuiKey_Space, false, Command::Play},
-                      KeyRow{"R", ImGuiKey_R, false, Command::Record},
-                      KeyRow{"Home", ImGuiKey_Home, false, Command::Rewind},
-                      KeyRow{"L", ImGuiKey_L, false, Command::Loop},
-                      KeyRow{"S", ImGuiKey_S, false, Command::Split},
-                      KeyRow{"ControlS", ImGuiKey_S, true, Command::Save},
-                      KeyRow{"ControlZ", ImGuiKey_Z, true, Command::Undo},
-                      KeyRow{"ControlY", ImGuiKey_Y, true, Command::Redo},
-                      KeyRow{"ControlD", ImGuiKey_D, true, Command::Duplicate},
-                      KeyRow{"ControlC", ImGuiKey_C, true, Command::Copy},
-                      KeyRow{"ControlV", ImGuiKey_V, true, Command::Paste},
-                      KeyRow{"Delete", ImGuiKey_Delete, false, Command::Remove}),
+    ::testing::Values(KeyRow{"Space", ImGuiKey_Space, false, Command::Play, "Space"},
+                      KeyRow{"R", ImGuiKey_R, false, Command::Record, "R"},
+                      KeyRow{"Home", ImGuiKey_Home, false, Command::Rewind, "Home"},
+                      KeyRow{"L", ImGuiKey_L, false, Command::Loop, "L"},
+                      KeyRow{"S", ImGuiKey_S, false, Command::Split, "S"},
+                      KeyRow{"ControlN", ImGuiKey_N, true, Command::NewProject, "Ctrl+N"},
+                      KeyRow{"ControlO", ImGuiKey_O, true, Command::Open, "Ctrl+O"},
+                      KeyRow{"ControlS", ImGuiKey_S, true, Command::Save, "Ctrl+S"},
+                      KeyRow{"ControlZ", ImGuiKey_Z, true, Command::Undo, "Ctrl+Z"},
+                      KeyRow{"ControlY", ImGuiKey_Y, true, Command::Redo, "Ctrl+Y"},
+                      KeyRow{"ControlD", ImGuiKey_D, true, Command::Duplicate, "Ctrl+D"},
+                      KeyRow{"ControlX", ImGuiKey_X, true, Command::Cut, "Ctrl+X"},
+                      KeyRow{"ControlC", ImGuiKey_C, true, Command::Copy, "Ctrl+C"},
+                      KeyRow{"ControlV", ImGuiKey_V, true, Command::Paste, "Ctrl+V"},
+                      KeyRow{"ControlA", ImGuiKey_A, true, Command::SelectAll, "Ctrl+A"},
+                      KeyRow{"ControlT", ImGuiKey_T, true, Command::AddTrack, "Ctrl+T"},
+                      KeyRow{"Delete", ImGuiKey_Delete, false, Command::Remove, "Delete"}),
     [](const ::testing::TestParamInfo<KeyRow>& info)
     {
         return std::string(info.param.name);
     });
+
+TEST(Small_CommandNames, ATipCarriesTheKeyOfACommandThatHasOne)
+{
+    EXPECT_EQ(ui::with_key("Record", Command::Record), "Record (R)");
+    EXPECT_EQ(ui::with_key("Mute this track", Command::Mute), "Mute this track");
+}
 
 TEST_F(Small_Command, AKeyTypedIntoAFieldAsksForNothing)
 {
@@ -121,6 +135,28 @@ TEST_F(Small_Command, AKeyTypedIntoAFieldAsksForNothing)
     screen_.press(ImGuiKey_Space);
 
     EXPECT_FALSE(asked_.has_value());
+}
+
+TEST_F(Small_Command, ShiftBesideControlSavesToAnotherFile)
+{
+    screen_.hold(ImGuiMod_Shift);
+    screen_.hold(ImGuiMod_Ctrl);
+
+    screen_.press(ImGuiKey_S);
+
+    EXPECT_EQ(asked_, std::optional<Command>(Command::SaveAs));
+}
+
+TEST(Small_CommandReach, EveryCommandHasANameOfItsOwn)
+{
+    std::set<std::string> names;
+    for (std::size_t index = 0; index < ui::K_COMMAND_COUNT; ++index)
+    {
+        names.insert(ui::name_of(static_cast<Command>(index)));
+    }
+
+    EXPECT_EQ(names.size(), ui::K_COMMAND_COUNT);
+    EXPECT_EQ(names.count(""), 0u);
 }
 
 TEST(Small_CommandReach, TheTapeAndTheSaveWorkOnEveryPageAndTheEditsDoNot)

@@ -31,6 +31,8 @@
 
 #include <gtest/gtest.h>
 
+#include <SushiDSP/nodes/cabinet/cabinet_design.hpp>
+
 #include "applications/host_gui/rig_products_in_memory_files.hpp"
 #include "session_file.hpp"
 #include "session_project.hpp"
@@ -135,4 +137,15 @@ TEST_F(Small_SessionProject, WhatTheLastRunLeftComesBackUnsaved)
     EXPECT_EQ(session_.track_count(), 2u);
     EXPECT_TRUE(project.has_unsaved_work());
     EXPECT_FALSE(project.was_left_behind());
+}
+
+TEST_F(Small_SessionProject, ANewTracksRigReadsTheSessionsFiles)
+{
+    files().add("memory/cabinet.wav", 48000.0, {{1.0f, 0.5f}});
+    RigController& rig = session_.rig(1);
+    const RigController::SlotId cabinet = rig.add_node("sushidsp.cabinet");
+
+    EXPECT_TRUE(
+        rig.set_cabinet_design(cabinet, SushiDSP::cabinet_of("memory/cabinet.wav"), error_))
+        << error_;
 }

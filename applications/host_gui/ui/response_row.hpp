@@ -41,6 +41,12 @@ namespace ui
     /// @brief Holds the height of a response's row, in design units.
     inline constexpr float K_RESPONSE_ROW_HEIGHT = 50.0f;
 
+    /// @brief Names the payload of a dragged response, which holds its place as a std::size_t.
+    inline constexpr const char* K_RESPONSE_PAYLOAD = "SUSHIDSP_RESPONSE";
+
+    /// @brief Holds the height of the row of the whole cabinet.
+    inline constexpr float K_WHOLE_ROW_HEIGHT = 60.0f;
+
     /// @brief Names what a person asked of a response beside turning its knobs.
     enum class ResponseAction : std::uint8_t
     {
@@ -62,7 +68,7 @@ namespace ui
     /// @brief Draws the names of the knobs over the rows.
     void draw_response_heads(const Canvas& canvas, float width);
 
-    /// @brief Draws a response's row and changes its settings.
+    /// @brief Draws a response's row and changes its settings. Its name can be dragged.
     /// @param index The response's place, which gives its number and its color.
     /// @param missing True when its file is not there.
     RowEdit draw_response_row(const Canvas& canvas, float width, std::size_t index, bool missing,

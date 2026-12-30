@@ -35,6 +35,9 @@
 
 namespace ui
 {
+    /// @brief Names what a dragged take carries: its path, with its terminator.
+    inline constexpr const char* K_TAKE_PAYLOAD = "TAKE_FILE_PATH";
+
     /// @brief Draws a directory listing the user can walk, and reports the file they picked.
     /// @param id The ImGui id, unique within the window.
     /// @param directory In/out: the directory on show, "" for the list of the drives. The browser
@@ -57,6 +60,6 @@ namespace ui
 
     /// @brief Reports whether a file may be dragged onto an arrangement lane.
     /// @param path The file's path; its extension is read case-insensitively.
-    /// @return True for a WAV or an mp3.
+    /// @return True for a kind of file audio_formats.hpp lists.
     bool is_take_file(const std::string& path);
 } // namespace ui

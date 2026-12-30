@@ -29,6 +29,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -52,6 +53,10 @@ namespace ui
         Lamp,     /**< A lamp that is a button; its size is the radius. */
         Pull      /**< The collar a knob is pulled out by; its size is the height. */
     };
+
+    /// @brief Counts the kinds of control.
+    inline constexpr std::size_t K_CONTROL_KIND_COUNT =
+        static_cast<std::size_t>(ControlKind::Pull) + 1;
 
     /// @brief Names the side the steps of a lever go towards, from its first to its last.
     enum class StepWay : std::uint8_t
@@ -80,12 +85,15 @@ namespace ui
     /// @brief Returns the width and the height a control takes on its panel, without its words.
     Vec2 control_extent(const ControlPlacement& control) noexcept;
 
+    /// @brief Returns how far under its centre a control's caption keeps clear of it.
+    float control_reach(const ControlPlacement& control) noexcept;
+
     /// @brief Names what a mark on a plate is drawn as.
     enum class MarkKind : std::uint8_t
     {
         Frame, /**< A line round a group, its word on the upper edge. */
         Bar,   /**< A dark bar with its word in it. */
-        Band,  /**< A band set into the plate, its word at the left. */
+        Arrow, /**< A dark bar with its word in it, pointed at its left end. */
         Word   /**< The word alone, on the area's centre. */
     };
 
@@ -101,9 +109,14 @@ namespace ui
     enum class PanelShape : std::uint8_t
     {
         Head,  /**< An amplifier head: cloth above, control plate below. */
+        Back,  /**< The rear of a head: the vents above, its plate below. */
         Pedal, /**< A stompbox: controls above, footswitch below. */
         Rack   /**< A rack unit: one wide plate. */
     };
+
+    /// @brief Counts the shapes.
+    inline constexpr std::size_t K_PANEL_SHAPE_COUNT =
+        static_cast<std::size_t>(PanelShape::Rack) + 1;
 
     /// @brief Holds a product's colors.
     struct PanelSkin
@@ -131,12 +144,30 @@ namespace ui
             ControlPlacement power{};
     };
 
-    /// @brief Lists every panel drawn by hand.
+    /// @brief Names the side of a head that is looked at.
+    enum class GearSide : std::uint8_t
+    {
+        Front, /**< The side with the name. */
+        Rear   /**< The side with the sockets; only a head has controls there. */
+    };
+
+    /// @brief Holds the two sides of an amplifier head.
+    struct HeadPanels
+    {
+            PanelDescriptor front; ///< Holds the front.
+            PanelDescriptor rear;  ///< Holds the rear.
+    };
+
+    /// @brief Lists every front drawn by hand.
     const std::vector<PanelDescriptor>& panel_table();
 
-    /// @brief Looks up the panel drawn by hand for a node type.
+    /// @brief Looks up the front drawn by hand for a node type.
     /// @return The panel, or nullptr when the table has none.
     const PanelDescriptor* panel_for(const std::string& descriptor_id);
+
+    /// @brief Looks up the rear of a node type.
+    /// @return The panel, or nullptr for gear without controls on its rear.
+    const PanelDescriptor* rear_panel_for(const std::string& descriptor_id);
 
     /// @brief Builds a panel for a node type with none drawn by hand: a pedal for up to six
     /// parameters, else a rack unit, its controls on an even grid.

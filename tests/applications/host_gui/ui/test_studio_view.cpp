@@ -27,6 +27,7 @@
  * @author Mustafa Garip & Sushi Systems
  */
 
+#include <cstdint>
 #include <optional>
 #include <string>
 
@@ -34,7 +35,9 @@
 
 #include "applications/host_gui/ui/edited_rig.hpp"
 #include "applications/host_gui/ui/in_memory_screen.hpp"
+#include "ui/room_drag.hpp"
 #include "ui/studio_view.hpp"
+#include "ui/widgets.hpp"
 
 namespace
 {
@@ -43,7 +46,10 @@ namespace
     /// @brief Points at the button that opens and closes the pane beside the rooms.
     constexpr ui::Vec2 K_INSPECTOR{K_VIEW.x - 300.0f - 36.0f, 28.0f};
 
-    /// @brief Holds the studio with the starter rig's cabinet selected.
+    /// @brief Holds an entry under the view that offers a chair.
+    constexpr ui::Rect K_OFFER{100.0f, 700.0f, 80.0f, 80.0f};
+
+    /// @brief Holds the studio turned to the room of the starter rig's cabinet, which is selected.
     class Small_StudioView : public TestSupport::EditedRig
     {
         protected:
@@ -51,6 +57,7 @@ namespace
             {
                 editor_.select(slot_in(StageKind::Cabinet));
                 screen_.show();
+                screen_.click("Room");
             }
 
             ui::StudioView view_{"no such folder"};
@@ -58,7 +65,10 @@ namespace
             TestSupport::InMemoryScreen screen_{
                 [this](const ui::Canvas& canvas)
                 {
-                    view_.draw(canvas, K_VIEW, {editor_, editor_, rig_, rig_, shelf_}, page_);
+                    view_.draw(canvas, K_VIEW,
+                               {editor_, editor_, rig_, rig_, shelf_, saved_rooms_}, page_);
+                    ui::press_area(canvas, "offer", K_OFFER);
+                    ui::offer_furniture(canvas, SushiDSP::room::FurnitureId::ChairUpholstered);
                 }};
     };
 } // namespace
@@ -68,6 +78,34 @@ TEST_F(Small_StudioView, TheChainsCabinetIsTheItemWorkedOn)
     ASSERT_TRUE(view_.selection().item.has_value());
     EXPECT_EQ(view_.selection().item->kind, ui::SceneItemKind::Cabinet);
     EXPECT_EQ(view_.selection().item->id, slot_in(StageKind::Cabinet));
+}
+
+TEST_F(Small_StudioView, ACabinetOpensOnItsResponses)
+{
+    view_.leave();
+    screen_.show();
+
+    EXPECT_TRUE(screen_.shows("The whole cabinet"));
+}
+
+TEST_F(Small_StudioView, AFurnishingLetGoOverTheRoomStandsInItAndIsSelected)
+{
+    const std::uint32_t before = editor_.room(0).shell().furnishing_count;
+
+    screen_.drag(K_OFFER.centre(), {0.5f * (K_VIEW.x - 300.0f), 0.55f * K_VIEW.y});
+
+    EXPECT_EQ(editor_.room(0).shell().furnishing_count, before + 1u);
+    ASSERT_TRUE(view_.selection().item.has_value());
+    EXPECT_EQ(view_.selection().item->kind, ui::SceneItemKind::Furnishing);
+}
+
+TEST_F(Small_StudioView, AFurnishingTakenUpTurnsFromTheResponsesToTheRoom)
+{
+    screen_.click("Responses");
+
+    screen_.drag(K_OFFER.centre(), {K_OFFER.x + 200.0f, K_OFFER.y});
+
+    EXPECT_FALSE(screen_.shows("The whole cabinet"));
 }
 
 TEST_F(Small_StudioView, ThePaneBesideTheRoomsIsClosedByItsButton)
@@ -95,7 +133,8 @@ TEST_F(Small_StudioView, TheResponsesTakeThePlaceOfTheRoomAndGiveItBack)
 
 TEST_F(Small_StudioView, ADroppedFileIsForTheTracksWhileTheRoomIsOnShow)
 {
-    EXPECT_EQ(view_.take_file({editor_, editor_, rig_, rig_, shelf_}, "none.wav"), std::nullopt);
+    EXPECT_EQ(view_.take_file({editor_, editor_, rig_, rig_, shelf_, saved_rooms_}, "none.wav"),
+              std::nullopt);
 }
 
 TEST_F(Small_StudioView, ADroppedFileIsForTheCabinetWhileItsResponsesAreOnShow)
@@ -103,7 +142,7 @@ TEST_F(Small_StudioView, ADroppedFileIsForTheCabinetWhileItsResponsesAreOnShow)
     screen_.click("Responses");
 
     const std::optional<std::string> answer =
-        view_.take_file({editor_, editor_, rig_, rig_, shelf_}, "none.wav");
+        view_.take_file({editor_, editor_, rig_, rig_, shelf_, saved_rooms_}, "none.wav");
 
     ASSERT_TRUE(answer.has_value());
     EXPECT_NE(*answer, "");

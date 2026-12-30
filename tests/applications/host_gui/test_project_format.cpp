@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_project_format.cpp
  * @brief Tests how an older project document is brought up to date.
@@ -59,7 +58,38 @@ TEST(Small_ProjectFormat, ADocumentOfVersionTwoChangesOnlyItsNumber)
     const nlohmann::json upgraded =
         upgraded_project({{"format_version", 2}, {"span", {{"begin_frame", 1}}}});
 
-    EXPECT_EQ(upgraded, (nlohmann::json{{"format_version", 3}, {"span", {{"begin_frame", 1}}}}));
+    EXPECT_EQ(upgraded, (nlohmann::json{{"format_version", K_PROJECT_FORMAT_VERSION},
+                                        {"span", {{"begin_frame", 1}}}}));
+}
+
+TEST(Small_ProjectFormat, ATrackVersionThreeSwitchedOffHasItsRigOffAndIsMuted)
+{
+    const nlohmann::json strip = {{"rig_bypassed", false},
+                                  {"muted", false},
+                                  {"soloed", true},
+                                  {"switched_off", true}};
+    const nlohmann::json row = {{"index", 0}, {"strip", strip}};
+
+    const nlohmann::json upgraded = upgraded_project(
+        {{"format_version", 3}, {"track_rigs", nlohmann::json::array({row})}});
+
+    EXPECT_EQ(upgraded.at("track_rigs").at(0).at("strip"),
+              (nlohmann::json{{"rig_bypassed", true}, {"muted", true}, {"soloed", false}}));
+}
+
+TEST(Small_ProjectFormat, ATrackVersionThreeLeftOnKeepsItsSwitches)
+{
+    const nlohmann::json strip = {{"rig_bypassed", false},
+                                  {"muted", false},
+                                  {"soloed", true},
+                                  {"switched_off", false}};
+    const nlohmann::json row = {{"index", 0}, {"strip", strip}};
+
+    const nlohmann::json upgraded = upgraded_project(
+        {{"format_version", 3}, {"track_rigs", nlohmann::json::array({row})}});
+
+    EXPECT_EQ(upgraded.at("track_rigs").at(0).at("strip"),
+              (nlohmann::json{{"rig_bypassed", false}, {"muted", false}, {"soloed", true}}));
 }
 
 TEST(Small_ProjectFormat, ADocumentOfTheCurrentVersionStaysAsItIs)

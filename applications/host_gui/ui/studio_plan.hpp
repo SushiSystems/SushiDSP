@@ -71,7 +71,7 @@ namespace ui
     /// @return The room's number, or nullopt for a point between the rooms.
     std::optional<std::size_t> room_at(const StudioPlan& plan, const Point3& point) noexcept;
 
-    /// @brief Brings the listener and every cabinet, microphone and placed furnishing inside the
-    /// walls, after a dimension shrank under one of them.
+    /// @brief Brings the whole of the listener and of every cabinet, microphone and placed
+    /// furnishing inside the walls.
     void keep_inside(SushiDSP::Room::Arrangement& arrangement);
 } // namespace ui

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file track_headers.hpp
  * @brief Declares the headers left of the lanes.
@@ -33,20 +32,22 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 
 #include "arrangement_desk.hpp"
 #include "clip_lanes.hpp"
 #include "freeze_desk.hpp"
 #include "track_list.hpp"
 #include "ui/canvas.hpp"
+#include "ui/command.hpp"
 #include "ui/falling_level.hpp"
 #include "ui/geometry.hpp"
 #include "ui/lane_layout.hpp"
 
 namespace ui
 {
-    /// @brief Draws the header of each lane: its number, its name, record, mute and solo, its level
-    /// and its meter.
+    /// @brief Draws the header of each lane: its number, its name, its switches, its balance, its
+    /// level and its meter, and in a lane that is high enough the ways to its rig.
     class TrackHeaders
     {
         public:
@@ -65,11 +66,21 @@ namespace ui
                     bool is_open = false;    ///< Marks them as shown.
             };
 
-            /// @brief Draws one track's header.
+            /// @brief Holds what a header was asked for. Its track is then the selected one.
+            struct Answer
+            {
+                    std::optional<Command> command; ///< Holds what a button asked for.
+                    bool wants_menu = false;        ///< Marks the track's menu as asked for.
+            };
+
+            /// @brief Holds the least height of a header that shows the ways to its rig.
+            static constexpr float K_WITH_RIG = 98.0f;
+
+            /// @brief Draws one track's header. A double click on it asks for the track's window,
+            /// the right button for its menu.
             /// @param rect Holds the header without the rows of takes under it.
             /// @param peak The track's peak, linear.
-            /// @return True on the frame its takes were asked to be shown or hidden.
-            bool draw(const Canvas& canvas, const Rect& rect, const Surroundings& around,
+            Answer draw(const Canvas& canvas, const Rect& rect, const Surroundings& around,
                       std::size_t track, float peak, const Takes& takes);
 
             /// @brief Draws the names of a lane's takes; a click has one of them heard throughout.
@@ -78,6 +89,10 @@ namespace ui
                                    ArrangementDesk& clips, std::size_t track);
 
         private:
+            /// @brief Draws the switches, the balance and the level in one row.
+            static void draw_strip(const Canvas& canvas, const Rect& rect,
+                                   const Surroundings& around, std::size_t track);
+
             /// @brief Counts the characters a name holds, the terminator included.
             static constexpr std::size_t K_NAME_CAPACITY = 64;
 

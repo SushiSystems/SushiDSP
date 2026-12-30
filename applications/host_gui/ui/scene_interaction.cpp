@@ -59,23 +59,51 @@ namespace ui
             return Point3{position.x, position.y, position.z};
         }
 
-        /// @brief Returns the box an item is taken by.
+        /// @brief Returns the pose an item stands in.
+        SushiDSP::Room::Pose pose_of(const SceneItem& item) noexcept
+        {
+            return {{item.position.x, item.position.y, item.position.z}, item.yaw_rad};
+        }
+
+        /// @brief Returns the box an item is taken by, where the item stands.
         SceneBox box_of(const SushiDSP::Room::Arrangement& arrangement, const SceneItem& item)
         {
             if (item.kind == SceneItemKind::Cabinet)
             {
-                const SushiDSP::Room::SourcePlacement& source = *arrangement.find_source(item.id);
-                return cabinet_box(source.pose, source.cabinet);
+                return cabinet_box(pose_of(item), arrangement.find_source(item.id)->cabinet);
             }
             if (item.kind == SceneItemKind::Furnishing)
             {
-                return furnishing_box(arrangement.shell().furnishings[item.id]);
+                SushiDSP::room::RoomScene::Furnishing entry =
+                    arrangement.shell().furnishings[item.id];
+                entry.x_m = item.position.x;
+                entry.y_m = item.position.y;
+                entry.yaw_rad = item.yaw_rad;
+                return furnishing_box(entry);
             }
             // A listener is a person whose ears are at the position's height.
             constexpr double K_WIDTH = 0.5;
             const double height = item.position.z / 0.93;
             return oriented_box({item.position.x, item.position.y, 0.5 * height}, item.yaw_rad,
                                 K_WIDTH, K_WIDTH, height);
+        }
+
+        /// @brief Returns how far a box is moved along one axis to stand between two walls.
+        /// @param axis The coordinate of a corner the walls bound.
+        double step_inside(const SceneBox& box, double Point3::*axis, double span) noexcept
+        {
+            const auto [low, high] = std::minmax_element(box.begin(), box.end(),
+                                                         [axis](const Point3& a, const Point3& b)
+                                                         {
+                                                             return a.*axis < b.*axis;
+                                                         });
+            const double from = (*low).*axis;
+            const double to = (*high).*axis;
+            if (to - from > span)
+            {
+                return 0.5 * (span - from - to);
+            }
+            return std::max(-from, std::min(0.0, span - to));
         }
     } // namespace
 
@@ -145,8 +173,7 @@ namespace ui
 
     void place_item(SushiDSP::Room::Arrangement& arrangement, const SceneItem& item)
     {
-        const SushiDSP::Room::Pose pose{{item.position.x, item.position.y, item.position.z},
-                                        item.yaw_rad};
+        const SushiDSP::Room::Pose pose = pose_of(item);
         switch (item.kind)
         {
         case SceneItemKind::Cabinet:
@@ -178,6 +205,29 @@ namespace ui
             break;
         }
         }
+    }
+
+    SceneItem kept_inside(const SushiDSP::Room::Arrangement& arrangement, const SceneItem& item)
+    {
+        const SushiDSP::room::Vec3& size = arrangement.shell().dimensions;
+        SceneItem kept = item;
+        if (item.kind != SceneItemKind::Microphone)
+        {
+            const SceneBox box = box_of(arrangement, item);
+            kept.position.x += step_inside(box, &Point3::x, size.x);
+            kept.position.y += step_inside(box, &Point3::y, size.y);
+            if (item.kind != SceneItemKind::Furnishing)
+            {
+                kept.position.z += step_inside(box, &Point3::z, size.z);
+            }
+        }
+        kept.position.x = inside(kept.position.x, size.x);
+        kept.position.y = inside(kept.position.y, size.y);
+        if (item.kind != SceneItemKind::Furnishing)
+        {
+            kept.position.z = inside(kept.position.z, size.z);
+        }
+        return kept;
     }
 
     std::optional<double> depth_under(const SceneCamera& camera, const SceneBox& box, Vec2 pointer)

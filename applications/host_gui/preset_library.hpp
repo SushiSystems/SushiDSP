@@ -58,11 +58,6 @@ class PresetLibrary
         /// @brief Returns the file a preset's name stands for.
         std::string path_of(const std::string& name) const;
 
-        /// @brief Creates the folder when it is not there yet.
-        /// @param error_out Receives the reason when it cannot be created.
-        /// @return False when the folder cannot be created.
-        bool make_folder(std::string& error_out) const;
-
         /// @brief Names the preset a number of steps from another, wrapping at both ends.
         /// @param name The preset on show; one the folder does not hold counts as none.
         /// @param step -1 or 1.

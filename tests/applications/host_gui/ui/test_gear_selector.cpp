@@ -23,143 +23,108 @@
 
 /**
  * @file test_gear_selector.cpp
- * @brief Checks what the list offers and what a click in it chooses.
+ * @brief Tests the tabs, the lists and the search field gear is chosen with.
  * @author Mustafa Garip & Sushi Systems
  */
 
-#include <optional>
+#include <string>
+#include <vector>
 
 #include <gtest/gtest.h>
 
 #include "applications/host_gui/ui/in_memory_screen.hpp"
-#include "gear_catalogue.hpp"
 #include "ui/gear_selector.hpp"
+#include "ui/geometry.hpp"
+#include "ui/theme.hpp"
 
 namespace
 {
-    using SushiDSP::room::MicrophoneKind;
-    using SushiDSP::room::RoomKind;
+    /// @brief Points at the first and the second of two tabs.
+    constexpr ui::Vec2 K_FIRST_TAB{84.0f, 93.0f};
+    constexpr ui::Vec2 K_SECOND_TAB{226.0f, 93.0f};
 
-    /// @brief Holds the list and the last thing chosen in it.
+    /// @brief Holds the column over a tab of one list and a tab of two, which write their names.
     class Small_GearSelector : public ::testing::Test
     {
         protected:
-            /// @brief Draws the list and keeps what was chosen.
-            void draw(const ui::Canvas& canvas)
+            /// @brief Returns a list that writes a line and keeps the search it was given.
+            ui::SelectorList list(const char* name, const std::string& line)
             {
-                const ui::SelectorChoice choice =
-                    selector_.draw(canvas, {310.0f, 848.0f}, {}, packages_);
-                gear_ = choice.gear.has_value() ? choice.gear : gear_;
-                room_ = choice.room.has_value() ? choice.room : room_;
-                microphone_ = choice.microphone.has_value() ? choice.microphone : microphone_;
-                placed_ = choice.package.placed.has_value() ? choice.package.placed : placed_;
+                return {name, [this, line](const ui::Canvas& canvas, const ui::Rect& rect,
+                                           const std::string& search)
+                        {
+                            canvas.text({rect.x, rect.y + 20.0f}, line,
+                                        {ui::FontFace::Regular, 15.0f, ui::palette().ink});
+                            search_ = search;
+                        }};
             }
 
-            /// @brief Turns to the list of one kind of gear.
-            void show(GearKind kind)
-            {
-                selector_.show(ui::tab_of(kind));
-                screen_.show();
-            }
-
+            std::string search_;
+            std::vector<ui::SelectorTab> tabs_{
+                {ui::Icon::Pedal, "First", {list("Alone", "list of drums")}},
+                {ui::Icon::Rack,
+                 "Second",
+                 {list("Horns", "list of horns"), list("Strings", "list of strings")}}};
             ui::GearSelector selector_;
-            std::optional<std::size_t> gear_;
-            std::optional<RoomKind> room_;
-            std::optional<MicrophoneKind> microphone_;
-            std::optional<std::string> placed_;
-            std::vector<ShelvedPackage> packages_;
             TestSupport::InMemoryScreen screen_{[this](const ui::Canvas& canvas)
                                                 {
-                                                    draw(canvas);
+                                                    selector_.draw(canvas, {310.0f, 848.0f}, tabs_);
                                                 }};
     };
 } // namespace
 
-TEST_F(Small_GearSelector, TheRackTabListsTheRackUnits)
+TEST_F(Small_GearSelector, ATabOfOneListShowsItWithoutAButton)
 {
-    show(GearKind::Rack);
-
-    EXPECT_TRUE(screen_.shows("Program EQ"));
-    EXPECT_TRUE(screen_.shows("FET Limiter"));
+    EXPECT_TRUE(screen_.shows("list of drums"));
+    EXPECT_FALSE(screen_.shows("Alone"));
 }
 
-TEST_F(Small_GearSelector, ASearchLeavesOnlyWhatCarriesTheText)
+TEST_F(Small_GearSelector, AClickedTabShowsItsFirstList)
 {
-    show(GearKind::Rack);
+    screen_.click(K_SECOND_TAB);
+
+    EXPECT_TRUE(screen_.shows("list of horns"));
+    EXPECT_FALSE(screen_.shows("list of drums"));
+}
+
+TEST_F(Small_GearSelector, AClickedNameTurnsToItsList)
+{
+    screen_.click(K_SECOND_TAB);
+
+    screen_.click("Strings");
+
+    EXPECT_TRUE(screen_.shows("list of strings"));
+    EXPECT_FALSE(screen_.shows("list of horns"));
+}
+
+TEST_F(Small_GearSelector, ATabClickedAgainKeepsTheListItWasLeftOn)
+{
+    screen_.click(K_SECOND_TAB);
+    screen_.click("Strings");
+    screen_.click(K_FIRST_TAB);
+
+    screen_.click(K_SECOND_TAB);
+
+    EXPECT_TRUE(screen_.shows("list of strings"));
+}
+
+TEST_F(Small_GearSelector, ATabTurnedToFromOutsideOpensOnItsFirstList)
+{
+    screen_.click(K_SECOND_TAB);
+    screen_.click("Strings");
+    screen_.click(K_FIRST_TAB);
+
+    selector_.show(1);
+    screen_.show();
+
+    EXPECT_TRUE(screen_.shows("list of horns"));
+}
+
+TEST_F(Small_GearSelector, TheListIsGivenWhatIsTyped)
+{
     screen_.click("Search gear");
 
     screen_.type("limit");
 
-    EXPECT_TRUE(screen_.shows("FET Limiter"));
-    EXPECT_FALSE(screen_.shows("Program EQ"));
-}
-
-TEST_F(Small_GearSelector, ADoubleClickChoosesTheGear)
-{
-    show(GearKind::Rack);
-
-    screen_.double_click(screen_.place_of("FET Limiter"));
-
-    EXPECT_EQ(gear_, find_gear("sushidsp.fet_limiter", std::nullopt));
-}
-
-TEST_F(Small_GearSelector, OneClickChoosesNoGear)
-{
-    show(GearKind::Rack);
-
-    screen_.click("FET Limiter");
-
-    EXPECT_FALSE(gear_.has_value());
-}
-
-TEST_F(Small_GearSelector, AClosedHeadingHidesItsGear)
-{
-    show(GearKind::Rack);
-
-    screen_.click("Dynamics");
-
-    EXPECT_FALSE(screen_.shows("FET Limiter"));
-    EXPECT_TRUE(screen_.shows("Program EQ"));
-}
-
-TEST_F(Small_GearSelector, AClickChoosesAMicrophone)
-{
-    show(GearKind::Cabinet);
-    screen_.click("Mic");
-
-    screen_.click("DM 421");
-
-    EXPECT_EQ(microphone_, MicrophoneKind::Dm421);
-}
-
-TEST_F(Small_GearSelector, AClickChoosesARoom)
-{
-    show(GearKind::Cabinet);
-    screen_.click("Room");
-
-    screen_.click("Bathroom");
-
-    EXPECT_EQ(room_, RoomKind::Bathroom);
-}
-
-TEST_F(Small_GearSelector, BakedGearIsListedUnderTheShippedGearOfItsKind)
-{
-    packages_ = {{"addons/a.sushidsp", "My limiter", "Me", "sushidsp.fet_limiter"},
-                 {"addons/b.sushidsp", "My amp", "Me", "sushidsp.jmc80"}};
-    show(GearKind::Rack);
-
-    EXPECT_TRUE(screen_.shows("Baked"));
-    EXPECT_TRUE(screen_.shows("My limiter"));
-    EXPECT_FALSE(screen_.shows("My amp"));
-}
-
-TEST_F(Small_GearSelector, ADoubleClickChoosesAPackage)
-{
-    packages_ = {{"addons/a.sushidsp", "My limiter", "Me", "sushidsp.fet_limiter"}};
-    show(GearKind::Rack);
-
-    screen_.double_click(screen_.place_of("My limiter"));
-
-    EXPECT_EQ(placed_, "addons/a.sushidsp");
-    EXPECT_FALSE(gear_.has_value());
+    EXPECT_EQ(search_, "limit");
 }

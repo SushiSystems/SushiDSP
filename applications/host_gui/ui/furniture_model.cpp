@@ -31,10 +31,13 @@
 
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <utility>
 #include <vector>
 
+#include "ui/enum_table.hpp"
 #include "ui/scene_solids.hpp"
 
 namespace ui
@@ -62,6 +65,38 @@ namespace ui
                                                     rgba(92, 74, 104),  rgba(58, 60, 66)};
         constexpr std::array<Color, 3> K_SKINS = {rgba(214, 170, 136), rgba(158, 112, 82),
                                                   rgba(110, 76, 56)};
+
+        using SushiDSP::room::MicrophoneKind;
+
+        /// @brief Holds the measures of one microphone's body, in metres, and its colors.
+        struct MicrophoneBody
+        {
+                MicrophoneKind kind; ///< Names the microphone.
+                double length;       ///< Holds the length from the capsule to the plug.
+                double thickness;    ///< Holds the body's thickness.
+                double head_length;  ///< Holds how much of the length the head takes.
+                double head_width;   ///< Holds the head's thickness.
+                Color body;          ///< Holds the body's color.
+                Color head;          ///< Holds the head's color.
+        };
+
+        /// @brief Lists the bodies in MicrophoneKind order.
+        constexpr MicrophoneBody K_MICROPHONES[] = {
+            {MicrophoneKind::FlatCondenser, 0.17, 0.034, 0.045, 0.034,
+             rgba(178, 180, 184), rgba(84, 84, 88)},
+            {MicrophoneKind::Ms57, 0.16, 0.038, 0.045, 0.048,
+             rgba(74, 72, 74), rgba(150, 150, 154)},
+            {MicrophoneKind::Dm421, 0.21, 0.056, 0.080, 0.066,
+             rgba(40, 40, 42), rgba(88, 88, 92)},
+            {MicrophoneKind::E960, 0.14, 0.052, 0.085, 0.076,
+             rgba(48, 48, 52), rgba(196, 198, 202)},
+            {MicrophoneKind::Ribbon4083, 0.15, 0.044, 0.095, 0.088,
+             rgba(178, 180, 184), rgba(136, 116, 86)},
+        };
+
+        static_assert(is_in_enum_order(K_MICROPHONES, &MicrophoneBody::kind) &&
+                          std::size(K_MICROPHONES) == SushiDSP::room::K_MICROPHONE_KIND_COUNT,
+                      "every microphone has one body, in the enum's order");
 
         /// @brief Places a box of a thing that stands on the floor and is turned.
         /// @param right How far the box's middle is to the thing's right, seen from its front's
@@ -99,7 +134,7 @@ namespace ui
         }
 
         /// @brief Lists the parts of a two-seat sofa.
-        std::vector<Part> sofa_parts()
+        std::vector<Part> sofa_parts(std::size_t)
         {
             const Color cloth = rgba(142, 64, 46);
             const Color cushion = mix(cloth, rgba(255, 255, 255), 0.10f);
@@ -112,7 +147,7 @@ namespace ui
         }
 
         /// @brief Lists the parts of a double bed.
-        std::vector<Part> bed_parts()
+        std::vector<Part> bed_parts(std::size_t)
         {
             const Color linen = rgba(226, 216, 198);
             return {{{0.0, 1.0}, {0.0, 1.0}, {0.10, 0.45}, rgba(112, 74, 46)},
@@ -124,7 +159,7 @@ namespace ui
         }
 
         /// @brief Lists the parts of a desk.
-        std::vector<Part> desk_parts()
+        std::vector<Part> desk_parts(std::size_t)
         {
             const Color wood = rgba(158, 108, 66);
             return {{{0.0, 1.0}, {0.0, 1.0}, {0.94, 1.0}, wood},
@@ -134,7 +169,7 @@ namespace ui
         }
 
         /// @brief Lists the parts of one wardrobe module.
-        std::vector<Part> wardrobe_parts()
+        std::vector<Part> wardrobe_parts(std::size_t)
         {
             const Color wood = rgba(176, 134, 92);
             return {{{0.0, 1.0}, {0.0, 0.92}, {0.0, 1.0}, wood},
@@ -153,7 +188,7 @@ namespace ui
         }
 
         /// @brief Lists the parts of a bookcase filled with books.
-        std::vector<Part> bookcase_parts()
+        std::vector<Part> bookcase_parts(std::size_t)
         {
             constexpr std::array<Color, 5> K_BOOKS = {rgba(150, 58, 44), rgba(62, 88, 118),
                                                       rgba(196, 162, 96), rgba(74, 104, 78),
@@ -187,29 +222,43 @@ namespace ui
                     {{0.33, 0.67}, {0.18, 0.88}, {0.85, 1.0}, skin}};
         }
 
-        /// @brief Lists the parts of a piece of furniture.
-        std::vector<Part> parts_of(FurnitureId item, std::size_t variant)
+        /// @brief Returns the clothes of a person, one of a few in turn.
+        Color clothes_of(std::size_t variant)
         {
-            switch (item)
-            {
-            case FurnitureId::SofaTwoSeat:
-                return sofa_parts();
-            case FurnitureId::BedDouble:
-                return bed_parts();
-            case FurnitureId::Desk:
-                return desk_parts();
-            case FurnitureId::WardrobeModule:
-                return wardrobe_parts();
-            case FurnitureId::ChairUpholstered:
-                return chair_parts(variant);
-            case FurnitureId::BookcaseFilled:
-                return bookcase_parts();
-            case FurnitureId::Person:
-                break;
-            }
-            return person_parts(K_CLOTHES[(variant * 5 + variant / 7) % K_CLOTHES.size()],
-                                K_SKINS[(variant * 7 + variant / 5) % K_SKINS.size()]);
+            return K_CLOTHES[(variant * 5 + variant / 7) % K_CLOTHES.size()];
         }
+
+        /// @brief Returns the skin of a person, one of a few in turn.
+        Color skin_of(std::size_t variant)
+        {
+            return K_SKINS[(variant * 7 + variant / 5) % K_SKINS.size()];
+        }
+
+        /// @brief Holds one piece of furniture with what lists its parts.
+        struct FurnitureRow
+        {
+                FurnitureId item;                                ///< Names the piece.
+                std::vector<Part> (*parts)(std::size_t variant); ///< Lists its parts.
+        };
+
+        /// @brief Lists the furniture in FurnitureId order.
+        constexpr FurnitureRow K_FURNITURE[] = {
+            {FurnitureId::SofaTwoSeat, sofa_parts},
+            {FurnitureId::BedDouble, bed_parts},
+            {FurnitureId::Desk, desk_parts},
+            {FurnitureId::WardrobeModule, wardrobe_parts},
+            {FurnitureId::ChairUpholstered, chair_parts},
+            {FurnitureId::BookcaseFilled, bookcase_parts},
+            {FurnitureId::Person,
+             [](std::size_t variant)
+             {
+                 return person_parts(clothes_of(variant), skin_of(variant));
+             }},
+        };
+
+        static_assert(is_in_enum_order(K_FURNITURE, &FurnitureRow::item) &&
+                          std::size(K_FURNITURE) == SushiDSP::room::K_FURNITURE_COUNT,
+                      "every piece of furniture has one row, in the enum's order");
 
         /// @brief Returns a point moved along a direction on the floor and upward.
         Point3 moved(const Point3& from, double yaw_rad, double forward, double upward)
@@ -244,16 +293,17 @@ namespace ui
 
     SceneObject furniture_object(FurnitureId item, const FloorPlace& place, std::size_t variant)
     {
-        return assemble(place, SushiDSP::room::furniture(item).box_m, parts_of(item, variant));
+        return assemble(place, SushiDSP::room::furniture(item).box_m,
+                        K_FURNITURE[static_cast<std::size_t>(item)].parts(variant));
     }
 
     SceneObject seated_person(const FloorPlace& place, std::size_t variant)
     {
-        const Color clothes = K_CLOTHES[(variant * 5 + variant / 7) % K_CLOTHES.size()];
-        const Color skin = K_SKINS[(variant * 7 + variant / 5) % K_SKINS.size()];
         SceneObject object = furniture_object(FurnitureId::ChairUpholstered, place, variant);
-        object.pieces.push_back(box_at(place, 0.0, 0.02, 0.46, {0.42, 0.26, 0.56}, clothes));
-        object.pieces.push_back(box_at(place, 0.0, 0.02, 1.06, {0.18, 0.20, 0.24}, skin));
+        object.pieces.push_back(box_at(place, 0.0, 0.02, 0.46, {0.42, 0.26, 0.56},
+                                       clothes_of(variant)));
+        object.pieces.push_back(box_at(place, 0.0, 0.02, 1.06, {0.18, 0.20, 0.24},
+                                       skin_of(variant)));
         return object;
     }
 
@@ -273,13 +323,14 @@ namespace ui
         return object;
     }
 
-    SceneObject microphone_object(const SushiDSP::Room::Pose& pose)
+    SceneObject microphone_object(const SushiDSP::Room::MicrophonePlacement& microphone)
     {
-        constexpr double K_BODY = 0.15;
+        const SushiDSP::Room::Pose& pose = microphone.pose;
+        const MicrophoneBody& look = K_MICROPHONES[static_cast<std::size_t>(microphone.kind)];
         constexpr double K_REACH = 0.55;
         const Color steel = rgba(36, 32, 32);
         const Point3 capsule{pose.position.x, pose.position.y, pose.position.z};
-        const Point3 tail = moved(capsule, pose.yaw_rad, -K_BODY, 0.0);
+        const Point3 tail = moved(capsule, pose.yaw_rad, -look.length, 0.0);
         const Point3 pole_top = moved(capsule, pose.yaw_rad, -K_REACH, 0.06);
         const Point3 foot{pole_top.x, pole_top.y, 0.0};
         SceneObject object;
@@ -293,9 +344,9 @@ namespace ui
         }
         object.pieces.push_back(RodPiece{foot, pole_top, 0.024, steel});
         object.pieces.push_back(RodPiece{pole_top, tail, 0.018, steel});
-        object.pieces.push_back(RodPiece{tail, capsule, 0.036, rgba(74, 66, 62)});
-        object.pieces.push_back(RodPiece{moved(capsule, pose.yaw_rad, -0.05, 0.0), capsule, 0.052,
-                                         rgba(206, 198, 184)});
+        object.pieces.push_back(RodPiece{tail, capsule, look.thickness, look.body});
+        object.pieces.push_back(RodPiece{moved(capsule, pose.yaw_rad, -look.head_length, 0.0),
+                                         capsule, look.head_width, look.head});
         return object;
     }
 

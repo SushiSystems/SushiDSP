@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file test_ruler.cpp
  * @brief Tests what the pointer does on the ruler over the lanes.
@@ -135,4 +134,13 @@ TEST_F(Small_Ruler, TheMenuClearsTheStretch)
 
     EXPECT_FALSE(span().is_marked());
     EXPECT_FALSE(session_.timeline().transport().has_loop());
+}
+
+TEST_F(Small_Ruler, TheRightButtonOnTheNumbersOpensTheSameMenu)
+{
+    session_.timeline().set_span({48000, 96000, true, false});
+
+    screen_.click(ui::Vec2{300.0f, K_NUMBERS}, ImGuiMouseButton_Right);
+
+    EXPECT_TRUE(screen_.shows("Clear the stretch"));
 }

@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file track_headers.cpp
  * @brief Implements the headers left of the lanes.
@@ -37,6 +36,7 @@
 
 #include "arrangement_edits.hpp"
 #include "ui/field_frame.hpp"
+#include "ui/number_entry.hpp"
 #include "ui/strip_controls.hpp"
 #include "ui/text_field.hpp"
 #include "ui/theme.hpp"
@@ -44,17 +44,25 @@
 
 namespace ui
 {
-    bool TrackHeaders::draw(const Canvas& canvas, const Rect& rect, const Surroundings& around,
-                            std::size_t track, float peak, const Takes& takes)
+    TrackHeaders::Answer TrackHeaders::draw(const Canvas& canvas, const Rect& rect,
+                                            const Surroundings& around, std::size_t track,
+                                            float peak, const Takes& takes)
     {
         const Palette& colors = palette();
+        Answer answer;
         ImGui::PushID(static_cast<int>(track));
         const bool is_selected = around.tracks.selected() == track;
         // The controls on the header lie over the area that selects it.
         ImGui::SetNextItemAllowOverlap();
-        if (press_area(canvas, "header", rect).clicked)
+        const Press press = press_area(canvas, "header", rect);
+        if (press.clicked || press.doubled || press.menu)
         {
             around.tracks.select(track);
+        }
+        answer.wants_menu = press.menu;
+        if (press.doubled)
+        {
+            answer.command = Command::TrackSettings;
         }
         canvas.fill(rect, is_selected ? colors.button : colors.panel, 4.0f);
         if (is_selected)
@@ -88,35 +96,63 @@ namespace ui
                 around.lanes.set_track_name(track, names_[track].data());
             }
         }
-        bool asked = false;
-        if (has_takes)
+        if (has_takes &&
+            text_button(canvas, "takes", {right - 34.0f, rect.y + 5.0f, 32.0f, 26.0f},
+                        (takes.is_open ? "-" : "+") + std::to_string(takes.count),
+                        takes.is_open ? std::optional<Color>(colors.first_cable) : std::nullopt,
+                        takes.is_open ? "Hide the takes" : "Show the takes of this lane"))
         {
-            asked = text_button(canvas, "takes", {right - 34.0f, rect.y + 5.0f, 32.0f, 26.0f},
-                                (takes.is_open ? "-" : "+") + std::to_string(takes.count),
-                                takes.is_open ? std::optional<Color>(colors.first_cable)
-                                              : std::nullopt,
-                                takes.is_open ? "Hide the takes" : "Show the takes of this lane");
+            answer.command = Command::ShowTakes;
         }
 
-        const float row = rect.y + 38.0f;
-        draw_track_switches(canvas, {rect.x + 4.0f, row, 84.0f, 24.0f}, around.tracks, around.lanes,
-                            track);
-        TrackStrip strip = around.tracks.strip(track);
-        if (slider(canvas, "level", {rect.x + 96.0f, row + 3.0f, right - rect.x - 104.0f, 18.0f},
-                   false, K_TRACK_LEVEL, strip.level_db))
+        draw_strip(canvas, {rect.x + 4.0f, rect.y + 37.0f, right - rect.x - 8.0f, 24.0f}, around,
+                   track);
+        if (rect.h >= K_WITH_RIG)
         {
-            around.tracks.set_strip(track, strip);
+            const std::optional<Command> asked = draw_rig_row(
+                canvas, {rect.x + 4.0f, rect.y + 67.0f, right - rect.x - 8.0f, 24.0f},
+                around.tracks, around.freezer, track);
+            answer.command = asked.has_value() ? asked : answer.command;
         }
-        if (around.freezer.freeze_state(track) != FreezeState::Live && rect.h > 84.0f)
+        if (answer.command.has_value())
         {
-            const bool is_frozen = around.freezer.freeze_state(track) == FreezeState::Frozen;
-            canvas.text({rect.x + 6.0f, rect.y + rect.h - 12.0f}, is_frozen ? "Frozen" : "Freezing",
-                        {FontFace::Condensed, 13.0f, colors.first_cable});
+            around.tracks.select(track);
         }
         level_meter(canvas, {right + 4.0f, rect.y + 5.0f, 6.0f, rect.h - 10.0f},
                     levels_[track].update(peak));
         ImGui::PopID();
-        return asked;
+        return answer;
+    }
+
+    void TrackHeaders::draw_strip(const Canvas& canvas, const Rect& rect,
+                                  const Surroundings& around, std::size_t track)
+    {
+        constexpr float K_SWITCHES = 96.0f, K_PAN = 114.0f, K_LEVEL = 164.0f, K_NUMBER = 50.0f;
+        const Palette& colors = palette();
+        const float middle = rect.centre().y;
+        draw_track_switches(canvas, {rect.x, rect.y, K_SWITCHES, rect.h}, around.tracks,
+                            around.lanes, track);
+        TrackStrip strip = around.tracks.strip(track);
+        bool changed = knob(canvas, "pan", {rect.x + K_PAN, middle}, 10.0f, panel_knob_skin(),
+                            K_TRACK_PAN, strip.pan, K_PAN_FORM);
+        changed = value_reading(canvas, "pan_number", {rect.x + K_PAN + 20.0f, middle},
+                                pan_text(K_TRACK_PAN, strip.pan),
+                                {FontFace::Condensed, 12.5f, colors.dim}, K_TRACK_PAN, strip.pan,
+                                K_PAN_FORM) ||
+                  changed;
+        changed = slider(canvas, "level",
+                         {rect.x + K_LEVEL, middle - 9.0f, rect.w - K_LEVEL - K_NUMBER, 18.0f},
+                         false, K_TRACK_LEVEL, strip.level_db) ||
+                  changed;
+        changed = value_reading(canvas, "level_number", {rect.x + rect.w, middle},
+                                value_text(K_TRACK_LEVEL, strip.level_db),
+                                {FontFace::Condensed, 12.5f, colors.ink, Align::Right},
+                                K_TRACK_LEVEL, strip.level_db) ||
+                  changed;
+        if (changed)
+        {
+            around.tracks.set_strip(track, strip);
+        }
     }
 
     void TrackHeaders::draw_takes(const Canvas& canvas, float width, const LaneRow& row,

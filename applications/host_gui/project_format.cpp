@@ -21,7 +21,6 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
-
 /**
  * @file project_format.cpp
  * @brief Implements how an older project document is read.
@@ -54,6 +53,31 @@ namespace
                             {"looped", true},
                             {"punched", false}};
     }
+
+    /// @brief Turns the power a track had in version 3 into its rig's switch: a track that was off
+    /// was silent, so its rig is off and it is muted.
+    void to_version_4(nlohmann::json& document)
+    {
+        if (!document.contains("track_rigs"))
+        {
+            return;
+        }
+        for (nlohmann::json& row : document.at("track_rigs"))
+        {
+            if (!row.contains("strip"))
+            {
+                continue;
+            }
+            nlohmann::json& strip = row.at("strip");
+            if (strip.value("switched_off", false))
+            {
+                strip["rig_bypassed"] = true;
+                strip["muted"] = true;
+                strip["soloed"] = false;
+            }
+            strip.erase("switched_off");
+        }
+    }
 } // namespace
 
 nlohmann::json upgraded_project(nlohmann::json document)
@@ -68,6 +92,11 @@ nlohmann::json upgraded_project(nlohmann::json document)
     if (version < 2)
     {
         to_version_2(document);
+    }
+    // A version 2 document names nothing that is switched off and needs no step of its own.
+    if (version < 4)
+    {
+        to_version_4(document);
     }
     document["format_version"] = K_PROJECT_FORMAT_VERSION;
     return document;

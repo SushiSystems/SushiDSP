@@ -113,16 +113,22 @@ namespace
         return nullptr;
     }
 
-    /// @brief Lists the parameter ids of a descriptor that a panel has no control for.
+    /// @brief Lists the parameter ids of a descriptor that neither a panel nor its rear has a
+    /// control for.
     std::vector<std::string> parameters_without_control(const ui::PanelDescriptor& panel,
                                                         const SushiDSP::NodeDescriptor& node)
     {
+        std::vector<ui::ControlPlacement> controls = panel.controls;
+        if (const ui::PanelDescriptor* rear = ui::rear_panel_for(node.id))
+        {
+            controls.insert(controls.end(), rear->controls.begin(), rear->controls.end());
+        }
         std::vector<std::string> missing;
         for (std::uint16_t index = 0; index < node.parameter_count; ++index)
         {
             const char* id = node.parameters[index].id;
             bool placed = false;
-            for (const ui::ControlPlacement& control : panel.controls)
+            for (const ui::ControlPlacement& control : controls)
             {
                 placed = placed || std::strcmp(control.param_id, id) == 0;
             }
@@ -275,6 +281,15 @@ namespace
          "sushidsp.hv4",
          {"ch1_bass", "ch1_gain", "ch2_gain", "gain", "ch4_gain", "deep", "presence", "master"}}};
 
+    /// @brief Holds what the rear panel in the owner's manual of an amplifier has, between the
+    /// host's trim and level.
+    struct RearRow
+    {
+            std::string name;
+            std::string id;
+            std::vector<std::string> controls;
+    };
+
     /// @brief Counts the pairs of a panel's controls that cover each other.
     std::size_t overlaps(const ui::PanelDescriptor& panel)
     {
@@ -384,6 +399,57 @@ INSTANTIATE_TEST_SUITE_P(Rows, Small_PanelLibraryFront, ::testing::ValuesIn(K_FR
 TEST(Small_PanelLibrary, AProductWithNoDrawnPanelIsNotFound)
 {
     EXPECT_EQ(ui::panel_for("sushidsp.not_a_real_node"), nullptr);
+    EXPECT_EQ(ui::rear_panel_for("sushidsp.not_a_real_node"), nullptr);
+}
+
+class Small_PanelLibraryRear : public ::testing::TestWithParam<RearRow>
+{
+};
+
+TEST_P(Small_PanelLibraryRear, ARearHasTheAmplifiersOwnControlsBetweenTheTrimAndTheLevel)
+{
+    const SushiDSP::NodeDescriptor* node = registered_descriptor(GetParam().id);
+    const ui::PanelDescriptor* rear = ui::rear_panel_for(GetParam().id);
+    ASSERT_NE(node, nullptr);
+    ASSERT_NE(rear, nullptr);
+
+    EXPECT_EQ(from_the_left(*rear, GetParam().controls), GetParam().controls);
+    EXPECT_EQ(rear->controls.size(), GetParam().controls.size());
+    EXPECT_EQ(controls_without_parameter(*rear, *node), std::vector<std::string>{});
+    EXPECT_EQ(levers_with_stray_words(*rear, *node), std::vector<std::string>{});
+    EXPECT_EQ(overlaps(*rear), 0u);
+    EXPECT_EQ(outside(*rear), 0u);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    Rows, Small_PanelLibraryRear,
+    ::testing::Values(
+        RearRow{"JCM800", "sushidsp.jmc80", {"input_trim", "output"}},
+        RearRow{"JCM900", "sushidsp.jmc90", {"input_trim", "power", "output"}},
+        RearRow{"MarkIIC", "sushidsp.mark2k", {"input_trim", "presence", "power", "output"}},
+        RearRow{"Rectifier",
+                "sushidsp.dual_rektifier",
+                {"input_trim", "ch1_rectifier", "ch2_rectifier", "ch3_rectifier", "power",
+                 "output"}},
+        RearRow{"VH4", "sushidsp.hv4", {"input_trim", "output"}}),
+    [](const ::testing::TestParamInfo<RearRow>& info)
+    {
+        return info.param.name;
+    });
+
+TEST(Small_PanelLibrary, TheHV4sChannelsAreColumnsOnOneSlant)
+{
+    const ui::PanelDescriptor* panel = ui::panel_for("sushidsp.hv4");
+    ASSERT_NE(panel, nullptr);
+    const std::vector<std::string> first{"ch1_bass", "ch1_middle", "ch1_treble", "ch1_volume",
+                                         "ch1_gain"};
+    const std::vector<std::string> fourth{"ch4_bass", "ch4_middle", "ch4_treble", "ch4_volume",
+                                          "ch4_gain"};
+
+    EXPECT_EQ(from_the_left(*panel, first), first);
+    EXPECT_EQ(from_the_left(*panel, fourth), fourth);
+    EXPECT_FLOAT_EQ(across(*panel, "ch4_gain") - across(*panel, "ch1_gain"),
+                    across(*panel, "ch4_bass") - across(*panel, "ch1_bass"));
 }
 
 class Small_PanelLibraryTableEntry : public ::testing::TestWithParam<NodeRow>

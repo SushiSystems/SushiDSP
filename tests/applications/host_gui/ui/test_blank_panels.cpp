@@ -88,13 +88,6 @@ TEST(Small_BlankPanels, AKnobCarriesTheWordOfTheCodeAndTurnsTheParameterOfItsPla
     EXPECT_STREQ(panel.controls[1].param_id, "knob_2");
 }
 
-TEST(Small_BlankPanels, OnlyTheBlankProductsAreBlank)
-{
-    EXPECT_TRUE(ui::is_blank_gear(K_PEDAL));
-    EXPECT_TRUE(ui::is_blank_gear(K_AMPLIFIER));
-    EXPECT_FALSE(ui::is_blank_gear("sushidsp.jmc80"));
-}
-
 TEST_P(Small_BlankPanel, ItsKnobsStandApartOnTheFront)
 {
     const auto& [product, count] = GetParam();

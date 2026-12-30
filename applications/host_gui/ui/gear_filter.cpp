@@ -47,26 +47,15 @@ namespace ui
                            });
             return folded;
         }
+
+        /// @brief Returns the kind of what a package was made from.
+        GearKind kind_of(const ShelvedPackage& package)
+        {
+            return package.base.empty() ? GearKind::Cabinet : gear_kind_of(package.base);
+        }
     } // namespace
 
-    GearTab tab_of(GearKind kind) noexcept
-    {
-        switch (kind)
-        {
-        case GearKind::Amplifier:
-            return GearTab::Amplifiers;
-        case GearKind::Cabinet:
-            return GearTab::Cabinets;
-        case GearKind::Rack:
-            return GearTab::Racks;
-        case GearKind::Pedal:
-        case GearKind::Hidden:
-            break;
-        }
-        return GearTab::Pedals;
-    }
-
-    std::vector<GearGroup> filter_gear(const std::vector<GearItem>& items, GearTab tab,
+    std::vector<GearGroup> filter_gear(const std::vector<GearItem>& items, GearKind kind,
                                        const std::string& search)
     {
         const std::string needle = to_lower(search);
@@ -74,7 +63,8 @@ namespace ui
         for (std::size_t index = 0; index < items.size(); ++index)
         {
             const GearItem& item = items[index];
-            if (tab_of(item.kind) != tab || to_lower(item.name).find(needle) == std::string::npos)
+            if (!item.is_offered || item.kind != kind ||
+                to_lower(item.name).find(needle) == std::string::npos)
             {
                 continue;
             }
@@ -93,19 +83,14 @@ namespace ui
         return groups;
     }
 
-    GearTab tab_of(const ShelvedPackage& package)
-    {
-        return package.base.empty() ? GearTab::Cabinets : tab_of(gear_kind_of(package.base));
-    }
-
     std::vector<std::size_t> filter_packages(const std::vector<ShelvedPackage>& packages,
-                                             GearTab tab, const std::string& search)
+                                             GearKind kind, const std::string& search)
     {
         const std::string needle = to_lower(search);
         std::vector<std::size_t> shown;
         for (std::size_t index = 0; index < packages.size(); ++index)
         {
-            if (tab_of(packages[index]) == tab &&
+            if (kind_of(packages[index]) == kind &&
                 to_lower(packages[index].name).find(needle) != std::string::npos)
             {
                 shown.push_back(index);

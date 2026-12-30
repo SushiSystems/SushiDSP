@@ -2,8 +2,8 @@
 
 Everything the host draws. The units that only do arithmetic (`chain_layout.hpp`,
 `clip_boxes.hpp`, `clip_gesture.hpp`, `furniture_model.hpp`, `gear_filter.hpp`,
-`head_front.hpp`, `knob_math.hpp`, `lane_editor.hpp`, `lane_layout.hpp`, `level_text.hpp`, `mixer_model.hpp`,
-`musical_grid.hpp`, `room_model.hpp`, `scene_camera.hpp`, `scene_interaction.hpp`,
+`head_front.hpp`, `head_rear.hpp`, `knob_math.hpp`, `lane_editor.hpp`, `lane_layout.hpp`, `level_text.hpp`,
+`mixer_model.hpp`, `musical_grid.hpp`, `number_text.hpp`, `room_drop.hpp`, `room_model.hpp`, `scene_camera.hpp`, `scene_interaction.hpp`,
 `scene_solids.hpp`, `studio_plan.hpp`, `surface_layout.hpp`, `timeline_scale.hpp`, `tap_tempo.hpp`)
 include no ImGui, so they can be tested without a window. [`../README.md`](../README.md) describes
 the host as a whole. The source comments in this directory cite the sections below.
@@ -17,17 +17,17 @@ design is
 
 | Part of the window | Unit |
 | --- | --- |
-| The bar on top: preset name, step, save, open, tracks, settings | `TopBar`, `SettingsPanel`, `SettingsWindow` |
+| The bar on top: preset name, step, save, open, look, settings | `TopBar`, `SettingsPanel`, `SettingsWindow` |
 | The middle, the chain and the selector while a rig is worked on | `RigView` |
-| The selected amplifier, rack unit or row of pedals | `draw_gear_view`, `gear_controls`, `gear_art`, `panel_library`, `GearFronts` |
+| The selected amplifier, rack unit or row of pedals | `draw_gear_view`, `gear_controls`, `gear_art`, `gear_bodies`, `panel_library`, `GearFronts` |
 | The inside of a piece of gear | `WorkbenchPage`, `part_tile`, `BakeWindow` |
 | The rooms, when a cabinet is selected | `StudioView` and its parts, `RoomInspector` |
-| The responses of a cabinet | `CabinetPage`, `response_row`, `CabinetCurves` |
+| The responses of a cabinet | `CabinetPage`, `response_list`, `response_row`, `ResponseFiles`, `CabinetCurves`, `CaptureWindow` |
 | The mixer | `mixer_groups`, `mixer_view` |
 | The tuner | `tuner_view` |
 | The recorder's tracks, over the whole middle | `TracksView` and the units under "The tracks page" |
 | The chain | `lay_out_chain`, `chain_view` |
-| The list of gear, rooms and microphones | `GearSelector`, `gear_filter.hpp`, `PackageList` |
+| The lists of gear, rooms, microphones and furniture | `RigLists`, `GearSelector`, `GearList`, `gear_filter.hpp`, `PackageList`, `RoomList`, `microphone_list.hpp`, `furniture_tiles.hpp`, `microphone_picture` |
 | The bar below: levels, tuner, transport, tempo | `BottomBar` |
 
 `Page` names which of the middle views is on show. A view reports the page it wants through the
@@ -57,13 +57,14 @@ page works on, each part through one of the interfaces of [`../README.md`](../RE
 
 | Part of the page | Unit |
 | --- | --- |
-| The bar over the lanes: project menu, undo, edits, snap, zoom, export, master | `project_bar` |
-| The selected track at the left, and the clips that are selected | `TrackInspector` |
-| A header per lane, and the names of its takes | `TrackHeaders`, `strip_controls` |
+| The bar over the lanes: the menus File to Options, the project's name, undo, split, snap, follow, zoom | `project_bar` |
+| What stands in a menu, the bar's and those of the right button | `tracks_menus` |
+| The master strip at the left | `MasterPanel` |
+| A header per lane with its strip, and the names of its takes | `TrackHeaders`, `strip_controls` |
+| The windows a double click opens: the whole strip of a track, the level and fades of the clips | `TrackWindow`, `ClipWindow`, `ToolWindow` |
 | The ruler with the marked stretch | `Ruler` |
 | The lanes and their clips | `LaneCanvas`, `clip_painter`, `lane_layout` |
 | The bar under the lanes | `scroll_bar` |
-| The master strip at the right | `MasterPanel` |
 | The windows for projects and exports | `ProjectFiles`, `FileDialog` |
 
 **What a drag does is decided without a window.** `lane_layout` says which lane and which take a height
@@ -75,11 +76,22 @@ is let go, so a drag is one step of undo however far it went.
 **The grid follows the zoom.** `musical_grid` picks the finest of bars, beats and halves of a beat down
 to a sixteenth, or their triplets, whose lines stand at least eleven units apart. Alt lifts the snap while it is held.
 
-**One command, one place.** `Command` names what a key or a button asks for. `pressed_command()` reads the
-keys and gives nothing while a person types or a popup is open; `carry_out()` does what the command says,
-so a key and a button cannot differ. `works_everywhere()` lists the commands the other pages take as
-well: play, record, rewind and save. `TapeControls` holds the transport's part, since the bottom bar works
+**One command, one place.** `Command` names what a key, a button or a menu asks for. `pressed_command()` reads
+the keys and gives nothing while a person types or a popup is open; `carry_out()` does what the command says,
+so the three cannot differ. `command.cpp` holds one row a command, with its name and its key, and
+`tracks_commands.cpp` one with what it does and how it stands. Neither compiles while a command has none.
+`name_of()` and `key_of()` give what a menu writes, `with_key()` a tip with the key in it, and `state_of()` whether the
+command would do anything and whether it is on. The bar's menus hold every command, and
+`test_tracks_menus.cpp` checks that. `works_everywhere()` lists the commands the other pages take as
+well: play, record, rewind and save. `tracks_menus.cpp` holds a row for each menu: its title and what it lists. `TapeControls` holds the transport's part, since the bottom bar works
 it too.
+
+**The right button.** `LaneCanvas` and `TrackHeaders` report that a menu is wanted, and `ArrangementView` opens
+it. Paste and Import chosen in the menu of an empty lane go to the frame under the pointer; from a key or the
+bar they go to the playhead.
+
+**The strip fits the header.** Record, mute, solo, pan and level always stand in it. The buttons to the rig appear when
+the lanes are high enough, and `TrackWindow` holds all of it at any height.
 
 **Takes.** A lane of more than one row shows how many in its header, and a click opens them under the
 lane. A click on a take's name has it heard throughout, and a drag along its row over that stretch.
@@ -93,8 +105,8 @@ another platform adds one.
 
 A dropped file goes to the lane and the grid line under it. `TracksView` resolves a drop from Explorer
 against the lanes the frame before drew, since it arrives outside the ImGui frame. A file only a decoder reads
-goes to the import queue, and its clip appears on the frame the decoding finishes. Removing a track asks
-what to do with its files every time, because one of the answers cannot be undone.
+goes to the import queue, and its clip appears on the frame the decoding finishes. Removing a track with clips
+asks what to do with their files, because one of the answers cannot be undone. A track without clips goes at once.
 
 A clip's name in ImGui is its `ClipPlacement::id`, which no edit changes and no other clip gets, so an
 open menu stays with its clip.
@@ -103,7 +115,7 @@ open menu stays with its clip.
 
 `RigView` draws one rig: the gear, the studio, the mixer or the tuner above, the chain below and the
 selector at the right. `RigView::Surroundings` names what it works on. `reset()` drops the kept slot ids
-and pictures when another rig comes on show.
+and pictures when another rig comes on show. A cabinet that is selected opens on its Responses.
 
 ## `settings_panel.hpp` and `settings_window.hpp`
 
@@ -114,8 +126,9 @@ value in it changes.
 
 
 `SettingsWindow` draws in its own window and does not block input to the windows behind it. It
-chooses the driver, the channels, the hidden delay of the converters and the look. Connect leaves the window open when the device does
-not open, so the reason stays on screen.
+chooses the driver, the channels and the hidden delay of the converters; the look is changed by a
+button of the top bar. Connect leaves the window open when the device does not open, so the reason
+stays on screen.
 
 ## `directory_listing.cpp`
 
@@ -127,17 +140,25 @@ last. A path long enough to be cut at the message limit then still shows why it 
 `InMemoryDirectorySource` serves named directories from memory and can refuse one with a given
 error, so a test reaches the ordering, the extension filter and the refusal without a disk.
 
-## `gear_selector.hpp` and `gear_filter.hpp`
+## `rig_lists.hpp` and `gear_selector.hpp`
 
-`GearSelector` lists the catalogue in tabs with a search field: amplifiers, cabinets, pedals and
-racks, and beside the rig's gear the shipped rooms and the shipped microphones. Each entry shows the
-drawing the chain and the large view use. A double click places an entry where `RigEditor::place`
-decides, and a drag carries a `GearDrag` to the chain. A rack unit is listed in the Racks tab and goes
-wherever a pedal goes. `gear_filter.hpp` groups the entries of a tab and narrows them by the search text.
+`GearSelector` draws the column beside the rig: the search field, the tabs, and a row of buttons where a tab
+has more than one list. It is handed `SelectorTab`s, each with its `SelectorList`s, and knows no kind of thing
+it lists. `RigLists` names them: a tab for each kind of gear in the table `K_GEAR_TABS`, and beside the
+cabinets the microphones, the rooms and the furniture. It marks in each list what the rig holds and carries
+out what was chosen. A new list is a unit that draws it and one entry in `RigLists::tabs()`.
 
-`PackageList` lists the packages of the shelf in front of the shipped gear, in the tab of the product each was
-made from. Its cross deletes the file on the second click. It changes nothing itself: `RigView` reads the
-`PackageChoice` and places or removes the package.
+`GearList` lists the shipped gear of a kind under its headings; `gear_filter.hpp` groups it and narrows it by
+the search text. Each entry shows the drawing the chain and the large view use. A double click places an entry
+where `RigEditor::place` decides, and a drag carries a `GearDrag` to the chain. A rack unit is listed in the
+Racks tab and goes wherever a pedal goes. The blank pedal and the blank amplifier are not listed
+(`is_offered`); a package or a preset made from one still opens. `draw_microphone_list()` and
+`draw_furniture_tiles()` list what is dragged as a `RoomLoad` onto the floor of a room, where `room_drop`
+finds its place and keeps the whole of it inside the walls.
+
+`PackageList` lists the packages of the shelf under the shipped gear, with the product each was made from. Its
+cross deletes the file on the second click. `RoomList` does the same for the rooms: the shipped ones, then the
+saved ones with a cross each. Both change nothing themselves and return a `PackageChoice` or a `RoomChoice`.
 
 ## `workbench_page.hpp`
 
@@ -152,9 +173,23 @@ workbench and the cabinet page each own one and do the baking.
 
 ## `cabinet_page.hpp`
 
-`CabinetPage` edits a cabinet's `CabinetDesign` through `CabinetDesk`: a row per response, the settings of the
-whole, and the curves over them. `CabinetCurves` computes the curves through `CabinetSound` when the recipe changes and
+`CabinetPage` lays out the page that edits a cabinet's `CabinetDesign` through `CabinetDesk`: a row per response,
+the settings of the whole, and the curves over them. `draw_response_list()` draws the rows and moves, copies and
+removes them; a row is dragged by its name or moved by its two arrows, and `move_response()` holds the order's
+arithmetic. `ResponseFiles` owns the file window that adds, replaces and exports. `CabinetCurves` computes the curves through `CabinetSound` when the recipe changes and
 not every frame.
+
+`CaptureWindow` opens over the page with **Capture...**. It saves the test tone at
+the length typed or dragged in it, 1 to 120 seconds, lists the recordings and runs `ResponseCapture`
+on a thread of its own; `draw()` picks the result up. A file dropped while it is open becomes a
+recording. It hands each written file to the page, which adds it as a response.
+
+## `number_text.hpp` and `number_entry.hpp`
+
+Every number a control shows can be typed. `value_reading()` draws the number and opens a field on a double
+click; the right button on a knob, a fader or a slider opens the same field. `NumberForm` says how a value is
+written and read, `number_text` holds that arithmetic, and a text that is no number is refused in the field. A
+double click on the knob itself still puts it back to its default.
 
 ## `gear_fronts.hpp` and `blank_panels.hpp`
 
@@ -166,22 +201,35 @@ two rows.
 ## `panel_library.cpp`, `amplifier_panels.cpp`, `effect_panels.cpp`
 
 `panel_table()` joins the fronts `amplifier_panels()` and `effect_panels()` draw by hand; a new product's
-front is a function in one of the two. `control_extent()` says how much of the panel a control takes,
-which the drawing, the pointer and the tests share.
+front is a function in one of the two. `control_extent()` says how much of the panel a control takes and
+`control_reach()` how far under it its caption stands, which the drawing, the pointer and the tests share. An amplifier has a second panel, its rear, and
+`rear_panel_for()` returns it. `GearSide` says which of the two is drawn, and a button at the left of the
+amplifier turns it.
 
-`HeadFront` (`head_front.hpp`) builds an amplifier. A front places its controls from the upper edge of
-the plate, and the builder derives the head's height, the captions and the band under the plate.
-`place_rear()` puts a control of the amplifier's rear panel on that band. `place_row()`
+`HeadFront` (`head_front.hpp`) builds the front of an amplifier. It places its controls from the upper edge of
+the plate, and the builder derives the captions. `HeadRear` (`head_rear.hpp`) builds the rear: the controls the
+amplifier has there, between the host's own Trim and Level, which stand at the two ends on every head.
+`place_row()`
 (`panel_rows.hpp`) puts controls at equal steps along a line, for the pedals, the rack units and the
 panels laid out from a product's parameters.
 
 One parameter may have more than one control: the JMC 80's two jacks both set `input`, and each
 channel's lamp sets `channel`. `ControlPlacement::step` is the step such a control stands for.
 
+## `enum_table.hpp` and `gear_bodies.hpp`
+
+Whatever differs from one kind to the next stands in one row a kind: the bodies of gear, the measures of a
+control, the icons, the fixed boxes of the chain, the strips of the mixer, the menus, the furniture, the
+microphones and the materials. `is_in_enum_order()` lets the compiler check such a table, so a kind without a
+row is an error and not a wrong drawing.
+
+`body_of()` returns the row of a `PanelShape`: what draws the body, which part of it switches the gear and
+whether gear of that shape stands in a row with its neighbours.
+
 ## `control_faces.hpp` and `panel_switches.hpp`
 
 `face_of()` returns the `ControlFace` of a `ControlKind`: `draw` paints it on any scale, and `work`
-lets the pointer change it. A new kind of control is a new face. `gear_art` and `gear_controls` ask
+lets the pointer change it. A new kind of control is a new face and a row of measures in `panel_library.cpp`. `gear_art` and `gear_controls` ask
 the face and know no kinds.
 
 | Kind | A press |
@@ -198,7 +246,8 @@ lever: `lever_tip()` places its tip at a step and `step_beside()` is the inverse
 ## `chain_layout.hpp`
 
 `lay_out_chain` places a rig from left to right in a strip 298 units high: the tuner, the stages in
-signal order, the mixer and the output. The lanes of a stage stand one above the other, and the
+signal order, the mixer and the output. A piece of gear keeps the proportions of its drawing, so a rack unit
+lies wide beside a head. A slot let go over a clear place of the chain is removed. The lanes of a stage stand one above the other, and the
 layout is symmetric about the strip's centre line. An empty amplifier or cabinet place is drawn as a
 place to drop gear, and between two effects there is a gap that opens under a dragged one. A loop's
 effects hang below their amplifier's cable. `node_at` and `gap_at` find what a pointer is over, so
@@ -231,7 +280,7 @@ or along the floor and both directions always have an answer.
 `scene_interaction.hpp` is the arithmetic of the scene's mouse: `pick_item` finds the marker
 under the pointer, the nearer one when two share a pixel; `drag_across` moves an item over the
 room at its own height; `drag_height` raises or lowers it by a vertical drag scaled by its depth;
-`drag_turn` turns it. Each keeps the item 5 cm inside the walls. Neither file includes ImGui, so
+`drag_turn` turns it. Each keeps the whole footprint inside the walls, turned as the item stands. Neither file includes ImGui, so
 `test_scene_camera.cpp` and `test_scene_interaction.cpp` in `tests/applications/host_gui/ui` check them
 against hand-computed coordinates.
 
@@ -254,6 +303,7 @@ The view itself only joins its parts:
 | `studio_edits.hpp` | The edits the buttons and lists make: another shell, another capsule, one thing more |
 | `studio_painter.hpp` | Draws the rooms, what stands in them, their names and the marks |
 | `studio_tools.hpp`, `studio_bar.hpp` | The buttons over the view and the bar under it |
+| `RoomSaving` | Asks for a name and puts the room on the `RoomShelf` under it |
 | `StudioSelection` | The room and the item being worked on |
 
 `room_objects` lists what stands in a room as `SceneObject`s, colored shapes free of ImGui, and

@@ -54,7 +54,6 @@ namespace
         object["muted"] = strip.muted;
         object["soloed"] = strip.soloed;
         object["rig_bypassed"] = strip.rig_bypassed;
-        object["switched_off"] = strip.switched_off;
         return object;
     }
 
@@ -67,7 +66,6 @@ namespace
         strip.muted = object.value("muted", strip.muted);
         strip.soloed = object.value("soloed", strip.soloed);
         strip.rig_bypassed = object.value("rig_bypassed", strip.rig_bypassed);
-        strip.switched_off = object.value("switched_off", strip.switched_off);
         return strip;
     }
 
@@ -89,9 +87,9 @@ namespace
     /// @brief Replaces the session from a document; one that throws leaves it half replaced.
     void replace_session(Session& session, const std::string& json_text)
     {
-        const nlohmann::json document = nlohmann::json::parse(json_text);
+        const nlohmann::json document = upgraded_project(nlohmann::json::parse(json_text));
         // The timeline is read before the rig is touched, so a malformed one changes nothing.
-        const TimelinePlan timeline = timeline_from_json(upgraded_project(document));
+        const TimelinePlan timeline = timeline_from_json(document);
         session.rig(0).load_rig_from_json(json_text);
         apply_timeline(timeline, session.info().sample_rate, session.timeline());
         session.match_timeline();

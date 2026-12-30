@@ -1,6 +1,6 @@
 # Host GUI/UX redesign
 
-**Status:** Open — phases 1, 3-14 to be verified
+**Status:** Open — phases 1, 3-15 to be verified
 **About:** The standalone host window: the device panel, the transport, the rig chain editor and the workspace.
 **Modules:** applications/host_gui, modules/nodes/master
 
@@ -123,6 +123,7 @@ rooms and the mixer's groups among them, and the tests read those.
 | 12 | Recorder, practice: playback speed that keeps the pitch, and transpose | planned |
 | 13 | Workshop, cabinets: the microphones page, import and export; needs SUSHIDSP phase 19 | built |
 | 14 | Workshop, gear: the inside of an amplifier, the bake and the shelf of packages; needs SUSHIDSP phases 20 and 21 | built |
+| 15 | Capturing a cabinet: a response made from a recorded sweep, or from one played and recorded in the window; see [the workshop](WORKSHOP.md) | building |
 
 ### Work
 

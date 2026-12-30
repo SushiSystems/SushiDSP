@@ -30,15 +30,27 @@
 #pragma once
 
 #include "room_edits.hpp"
+#include "room_shelf.hpp"
 #include "ui/canvas.hpp"
+#include "ui/room_saving.hpp"
 #include "ui/studio_selection.hpp"
 #include "ui/studio_stage.hpp"
 
 namespace ui
 {
-    /// @brief Draws the buttons that choose the rooms on show, move one into a shipped room, add
-    /// furniture and microphones, bring the camera back and open the inspector.
+    /// @brief Holds what the buttons over the rooms change.
+    struct StudioToolsDesk
+    {
+            StudioStage& stage;         ///< Holds the rooms on show and the camera.
+            StudioSelection& selection; ///< Holds the room and the item worked on.
+            RoomEdits& rooms;           ///< Holds the rooms.
+            RoomShelf& shelf;           ///< Holds the saved rooms.
+            RoomSaving& saving;         ///< Asks for the name a room is saved under.
+            bool& inspector_open;       ///< Holds whether the pane beside the rooms is open.
+    };
+
+    /// @brief Draws the buttons that choose the rooms on show, move one into a shipped or a saved
+    /// room, save it, add furniture and microphones, bring the camera back and open the inspector.
     /// @param width The width of the view under them.
-    void draw_studio_tools(const Canvas& canvas, float width, StudioStage& stage,
-                           StudioSelection& selection, RoomEdits& rooms, bool& inspector_open);
+    void draw_studio_tools(const Canvas& canvas, float width, const StudioToolsDesk& desk);
 } // namespace ui

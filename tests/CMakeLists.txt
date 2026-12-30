@@ -170,6 +170,7 @@ add_executable(sushidsp_tests
     nodes/routing/test_stereo_strip_node.cpp
     nodes/routing/test_bus_node.cpp
     nodes/microphone/test_microphone_node.cpp
+    nodes/microphone/test_polar_pattern.cpp
     nodes/routing/test_splitter_node.cpp
     nodes/routing/test_mixer_node.cpp
     nodes/routing/test_pan_node.cpp
@@ -286,6 +287,7 @@ add_executable(sushidsp_tests
     foundation/math/compile_resampler_design.cpp
     foundation/math/test_resampler.cpp
     foundation/math/test_smoothed_parameter.cpp
+
     # --- Deconvolution ---
     foundation/deconvolution/compile_deconvolution_log_category.cpp
     foundation/deconvolution/test_captured_response.cpp
@@ -391,6 +393,8 @@ add_executable(sushidsp_tests
     applications/host_gui/test_room_codec.cpp
     applications/host_gui/test_session_presets.cpp
     applications/host_gui/test_session_project.cpp
+    applications/host_gui/test_response_capture.cpp
+    applications/host_gui/test_capture_worker.cpp
     applications/host_gui/test_response_curve.cpp
     applications/host_gui/test_response_library.cpp
     applications/host_gui/test_slot_cabinets.cpp
@@ -416,70 +420,11 @@ add_executable(sushidsp_tests
     applications/host_gui/ui/test_studio_edits.cpp
     applications/host_gui/ui/test_studio_hand.cpp
     applications/host_gui/ui/test_studio_stage.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/arrangement.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/arrangement_edits.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/arrangement_history.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/file_name.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/input_capture.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/lane_composition.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/master_strip.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/project_format.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/project_keeper.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/recorded_takes.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/session_recorder.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/take_reader.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/take_recorder.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/take_store.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/track_freezer.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/wave_peaks.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/session_presets.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/session_project.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/host_settings.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/remembered_settings.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/track_palette.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/studio_edits.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/studio_hand.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/studio_stage.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/rig_controller.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/slot_graph.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/slot_store.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/rig_graph_builder.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/node_edges.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/silent_node.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/response_curve.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/response_library.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/slot_cabinets.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/slot_rooms.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/session_timeline.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/rig_persistence.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/preset_reader.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/slot_codec.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/preset_writer.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/room_codec.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/timeline_codec.cpp
-    applications/plugin/test_rig_adapter.cpp
-    applications/plugin/test_parameter_routing.cpp
-    applications/plugin/test_rig_parameter.cpp
-    applications/plugin/test_log_join.cpp
-    ${CMAKE_SOURCE_DIR}/applications/plugin/log_join.cpp
-    ${CMAKE_SOURCE_DIR}/applications/plugin/rig_adapter.cpp
-    ${CMAKE_SOURCE_DIR}/applications/plugin/parameter_routing.cpp
     applications/host_gui/test_session.cpp
     applications/host_gui/test_session_file.cpp
     applications/host_gui/test_master_codec.cpp
     applications/host_gui/test_session_bounce.cpp
     applications/host_gui/test_session_caretaker.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/session.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/session_renderer.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/session_file.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/master_codec.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/session_bounce.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/session_caretaker.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/file_drop_queue.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/mp3_decoder.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/channel_resampler.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/audio_import_cache.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/audio_import_queue.cpp
     applications/host_gui/test_rig_topology.cpp
     applications/host_gui/test_rig_wiring.cpp
     applications/host_gui/test_rig_shape_codec.cpp
@@ -494,80 +439,34 @@ add_executable(sushidsp_tests
     applications/host_gui/test_gear_maker.cpp
     applications/host_gui/test_package_placing.cpp
     applications/host_gui/test_package_shelf.cpp
+    applications/host_gui/test_room_shelf.cpp
     applications/host_gui/test_host_folders.cpp
     applications/host_gui/test_tuner.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/host_folders.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/gear_kind.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/gear_maker.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/package_placing.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/package_shelf.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/gear_catalogue.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/rig_shape_codec.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/rig_wiring.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/rig_editor.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/pitch_tracker.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/tuner.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/preset_library.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/audio_engine.cpp
     applications/host_gui/ui/test_mixer_model.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/mixer_model.cpp
     applications/host_gui/ui/test_scene_camera.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/scene_camera.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/scene_interaction.cpp
     applications/host_gui/ui/test_scene_solids.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/scene_solids.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/rig_topology.cpp
     applications/host_gui/test_topology_applier.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/topology_applier.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/rig_transaction.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/room_arranger.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/path_rest.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/legacy_room_migration.cpp
 
     # --- host_gui view layer ---
-    # Only the ImGui-free units are compiled here: sushidsp_tests does not link imgui, and
-    # the imgui target only exists when SUSHIDSP_BUILD_GUI is ON.
+    # These units draw nothing; the tests of the views that draw stand further down.
     applications/host_gui/ui/test_knob_math.cpp
     applications/host_gui/ui/compile_amplifier_panels.cpp
     applications/host_gui/ui/compile_effect_panels.cpp
     applications/host_gui/ui/test_blank_panels.cpp
     applications/host_gui/ui/test_head_front.cpp
+    applications/host_gui/ui/test_head_rear.cpp
     applications/host_gui/ui/test_panel_library.cpp
     applications/host_gui/ui/test_panel_rows.cpp
     applications/host_gui/ui/test_directory_listing/test_behaviour.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/knob_math.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/amplifier_panels.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/effect_panels.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/blank_panels.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/head_front.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/panel_library.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/panel_rows.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/directory_listing.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/timeline_scale.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/clip_boxes.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/clip_gesture.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/lane_editor.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/lane_layout.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/musical_grid.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/tape_controls.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/tap_tempo.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/musical_time_text.cpp
     applications/host_gui/ui/test_chain_layout.cpp
     applications/host_gui/ui/test_studio_plan.cpp
     applications/host_gui/ui/test_surface_layout.cpp
     applications/host_gui/ui/test_furniture_model.cpp
     applications/host_gui/ui/test_room_model.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/furniture_model.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/room_model.cpp
     applications/host_gui/ui/test_gear_filter.cpp
     applications/host_gui/ui/test_level_text.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/chain_layout.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/studio_plan.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/surface_layout.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/gear_filter.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/level_text.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/furnishing_list.cpp
-    ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/patch_list.cpp
+    applications/host_gui/ui/test_number_text.cpp
+    applications/host_gui/ui/test_room_drop.cpp
 
     # --- DT-3 ---
     nodes/dt3/test_dt3_analog_filters.cpp
@@ -629,6 +528,7 @@ add_executable(sushidsp_tests
     nodes/room/test_furnishing_field.cpp
     applications/host_gui/test_channel_resampler.cpp
     applications/host_gui/test_audio_import_cache.cpp
+    applications/host_gui/test_audio_formats.cpp
     applications/host_gui/test_source_stat.cpp
     applications/host_gui/test_audio_files.cpp
     applications/host_gui/test_text_files.cpp
@@ -726,9 +626,6 @@ target_include_directories(sushidsp_tests PRIVATE ${CMAKE_SOURCE_DIR}/tests)
 # The sushicore package's test support folder, so a test reaches its tolerance helper as "tolerance.hpp".
 sushi_test_support(sushidsp_tests)
 target_include_directories(sushidsp_tests PRIVATE ${CMAKE_SOURCE_DIR}/applications/host)
-target_include_directories(sushidsp_tests PRIVATE ${CMAKE_SOURCE_DIR}/applications/host_gui)
-target_include_directories(sushidsp_tests PRIVATE ${CMAKE_SOURCE_DIR}/applications/plugin)
-target_include_directories(sushidsp_tests PRIVATE ${CMAKE_SOURCE_DIR}/third_party)
 # An example program is one file a person compiles, so its test includes that file.
 target_include_directories(sushidsp_tests PRIVATE
     ${CMAKE_SOURCE_DIR}/modules/session/gear_runtime/programs)
@@ -771,13 +668,9 @@ target_link_libraries(sushidsp_tests PRIVATE
     SushiDSP::sushi_dsp_profile
     SushiDSP::room_scenes
     GTest::gtest
-    # Known limitation: nlohmann_json::nlohmann_json is only available here because
-    # enable_testing()/add_subdirectory(tests) in the root CMakeLists.txt runs after the
-    # SUSHIDSP_BUILD_GUI block, which FetchContent_MakeAvailable(json)s it. If a future
-    # developer configures with SUSHIDSP_BUILD_GUI OFF, this target fails to configure.
-    # Out of scope to fix here: every other opt-in module (SDL2, ASIO) already has the
-    # compiled unconditionally into sushidsp_tests regardless of SUSHIDSP_BUILD_SDL2.
     nlohmann_json::nlohmann_json
+    # The host's rig and session; applications/host_gui/CMakeLists.txt lists their sources.
+    sushidsp_host_model
 )
 # The SDL2 device test drives the dummy audio driver through the real backend.
 if(SUSHIDSP_BUILD_SDL2)
@@ -785,20 +678,19 @@ if(SUSHIDSP_BUILD_SDL2)
     target_link_libraries(sushidsp_tests PRIVATE SushiDSP::sushi_dsp_sdl2)
 endif()
 
-# The plug-in tests compile the plug-in's sources the way the host tests compile the host's.
+# The plug-in's library, which its module links as well; it exists when the plug-in is built.
 if(SUSHIDSP_BUILD_PLUGIN)
     target_sources(sushidsp_tests PRIVATE
+        applications/plugin/compile_plugin_log_category.cpp
         applications/plugin/test_clap_boundary.cpp
         applications/plugin/test_clap_extensions.cpp
         applications/plugin/test_clap_plugin.cpp
-        applications/plugin/compile_plugin_log_category.cpp
-        applications/plugin/test_startup_rig.cpp
-        ${CMAKE_SOURCE_DIR}/applications/plugin/clap_extensions.cpp
-        ${CMAKE_SOURCE_DIR}/applications/plugin/clap_plugin.cpp
-        ${CMAKE_SOURCE_DIR}/applications/plugin/startup_rig.cpp)
-    set_source_files_properties(${CMAKE_SOURCE_DIR}/applications/plugin/clap_plugin.cpp PROPERTIES
-        COMPILE_DEFINITIONS "SUSHIDSP_PLUGIN_VERSION=\"${PROJECT_VERSION}\"")
-    target_link_libraries(sushidsp_tests PRIVATE clap)
+        applications/plugin/test_log_join.cpp
+        applications/plugin/test_parameter_routing.cpp
+        applications/plugin/test_rig_adapter.cpp
+        applications/plugin/test_rig_parameter.cpp
+        applications/plugin/test_startup_rig.cpp)
+    target_link_libraries(sushidsp_tests PRIVATE sushidsp_plugin)
 endif()
 
 # The ASIO device is tested against a driver in memory, so these need no library and no hardware.
@@ -822,26 +714,35 @@ if(TARGET imgui)
         applications/host_gui/ui/test_bake_window.cpp
         applications/host_gui/ui/test_bottom_bar.cpp
         applications/host_gui/ui/test_canvas.cpp
+        applications/host_gui/ui/test_capture_window.cpp
         applications/host_gui/ui/test_chain_view.cpp
         applications/host_gui/ui/test_clip_painter.cpp
         applications/host_gui/ui/test_command.cpp
         applications/host_gui/ui/test_control_faces.cpp
+        applications/host_gui/ui/test_drag_payload.cpp
         applications/host_gui/ui/test_field_frame.cpp
         applications/host_gui/ui/test_file_browser.cpp
         applications/host_gui/ui/test_file_dialog.cpp
         applications/host_gui/ui/test_file_system_roots.cpp
         applications/host_gui/ui/test_fonts.cpp
+        applications/host_gui/ui/test_furniture_tiles.cpp
         applications/host_gui/ui/test_gear_art.cpp
+        applications/host_gui/ui/test_enum_table.cpp
+        applications/host_gui/ui/test_gear_bodies.cpp
         applications/host_gui/ui/test_gear_controls.cpp
         applications/host_gui/ui/test_gear_drag.cpp
         applications/host_gui/ui/test_gear_fronts.cpp
+        applications/host_gui/ui/test_gear_list.cpp
         applications/host_gui/ui/test_gear_selector.cpp
         applications/host_gui/ui/test_gear_view.cpp
         applications/host_gui/ui/test_icons.cpp
         applications/host_gui/ui/test_lane_canvas.cpp
         applications/host_gui/ui/test_master_panel.cpp
+        applications/host_gui/ui/test_microphone_list.cpp
+        applications/host_gui/ui/test_microphone_picture.cpp
         applications/host_gui/ui/test_mixer_view.cpp
         applications/host_gui/ui/test_notice.cpp
+        applications/host_gui/ui/test_number_entry.cpp
         applications/host_gui/ui/test_package_list.cpp
         applications/host_gui/ui/test_panel_switches.cpp
         applications/host_gui/ui/test_part_tile.cpp
@@ -851,12 +752,20 @@ if(TARGET imgui)
         applications/host_gui/ui/test_cabinet_curves.cpp
         applications/host_gui/ui/test_cabinet_page.cpp
         applications/host_gui/ui/test_response_row.cpp
+        applications/host_gui/ui/test_rig_lists.cpp
+        applications/host_gui/ui/test_response_list.cpp
+        applications/host_gui/ui/test_response_files.cpp
         applications/host_gui/ui/test_rig_view.cpp
+        applications/host_gui/ui/test_room_drag.cpp
         applications/host_gui/ui/test_room_inspector.cpp
+        applications/host_gui/ui/test_room_list.cpp
         applications/host_gui/ui/test_room_picture.cpp
+        applications/host_gui/ui/test_room_saving.cpp
         applications/host_gui/ui/test_ruler.cpp
         applications/host_gui/ui/test_scene_painter.cpp
         applications/host_gui/ui/test_scroll_bar.cpp
+        applications/host_gui/ui/test_selected_cabinet.cpp
+        applications/host_gui/ui/test_selector_tile.cpp
         applications/host_gui/ui/test_settings_panel.cpp
         applications/host_gui/ui/test_settings_window.cpp
         applications/host_gui/ui/test_shell_painter.cpp
@@ -869,71 +778,17 @@ if(TARGET imgui)
         applications/host_gui/ui/test_theme.cpp
         applications/host_gui/ui/test_top_bar.cpp
         applications/host_gui/ui/test_track_headers.cpp
-        applications/host_gui/ui/test_track_inspector.cpp
+        applications/host_gui/ui/test_clip_window.cpp
+        applications/host_gui/ui/test_tool_window.cpp
+        applications/host_gui/ui/test_track_window.cpp
+        applications/host_gui/ui/test_tracks_menus.cpp
         applications/host_gui/ui/test_tracks_commands.cpp
         applications/host_gui/ui/test_tracks_view.cpp
         applications/host_gui/ui/test_tuner_view.cpp
         applications/host_gui/ui/test_widgets.cpp
         applications/host_gui/ui/test_workbench_page.cpp
-        applications/host_gui/ui/test_workspace.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/arrangement_view.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/bake_window.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/bottom_bar.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/canvas.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/chain_view.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/clip_painter.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/command.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/control_faces.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/field_frame.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/file_browser.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/file_dialog.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/file_system_roots_${SUSHIDSP_PLATFORM}.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/fonts.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/gear_art.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/gear_controls.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/gear_drag.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/gear_fronts.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/gear_selector.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/gear_view.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/icons.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/lane_canvas.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/master_panel.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/mixer_view.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/notice.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/package_list.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/panel_switches.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/part_tile.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/project_bar.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/project_files.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/region.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/response_row.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/cabinet_curves.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/cabinet_page.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/rig_view.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/room_inspector.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/room_picture.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/ruler.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/scene_painter.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/scroll_bar.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/settings_panel.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/settings_window.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/shell_painter.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/strip_controls.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/studio_bar.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/studio_painter.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/studio_tools.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/studio_view.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/theme.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/top_bar.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/track_headers.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/track_inspector.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/tracks_commands.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/tracks_view.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/tuner_view.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/widgets.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/workbench_page.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/ui/workspace.cpp)
-    target_link_libraries(sushidsp_tests PRIVATE imgui)
+        applications/host_gui/ui/test_workspace.cpp)
+    target_link_libraries(sushidsp_tests PRIVATE sushidsp_host_views)
     set_source_files_properties(applications/host_gui/ui/test_fonts.cpp PROPERTIES COMPILE_DEFINITIONS
         "SUSHIDSP_FONT_DIR=\"${CMAKE_SOURCE_DIR}/assets/fonts\"")
 endif()
@@ -942,9 +797,7 @@ endif()
 if(TARGET mp3lame)
     target_sources(sushidsp_tests PRIVATE
         applications/host_gui/test_mp3_decoder.cpp
-        applications/host_gui/test_mp3_encoder.cpp
-        ${CMAKE_SOURCE_DIR}/applications/host_gui/mp3_encoder.cpp)
-    target_link_libraries(sushidsp_tests PRIVATE mp3lame)
+        applications/host_gui/test_mp3_encoder.cpp)
     add_custom_command(TARGET sushidsp_tests POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "$<TARGET_FILE:mp3lame>" "$<TARGET_FILE_DIR:sushidsp_tests>"
@@ -1083,20 +936,16 @@ target_link_libraries(sushidsp_bench PRIVATE
 )
 target_include_directories(sushidsp_bench PRIVATE
     ${CMAKE_SOURCE_DIR}/modules/session/gear_runtime/programs)
-# The host's benchmarks link the objects of the host itself, all but its main().
-if(TARGET sushidsp_host_gui)
-    find_package(OpenGL REQUIRED)
+# The host's benchmarks link the host's libraries.
+if(TARGET sushidsp_host_views)
     target_sources(sushidsp_bench PRIVATE
         applications/host_gui/benchmark_session.cpp
         applications/host_gui/benchmark_switched_off.cpp
         applications/host_gui/benchmark_take_reader.cpp
-        applications/host_gui/ui/benchmark_tracks_view.cpp
-        "$<FILTER:$<TARGET_OBJECTS:sushidsp_host_gui>,EXCLUDE,/main[.]cpp[.]>")
-    target_link_libraries(sushidsp_bench PRIVATE
-        "$<TARGET_PROPERTY:sushidsp_host_gui,LINK_LIBRARIES>")
-    target_include_directories(sushidsp_bench PRIVATE
-        ${CMAKE_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/applications/host_gui)
+        applications/host_gui/ui/benchmark_tracks_view.cpp)
+    target_link_libraries(sushidsp_bench PRIVATE sushidsp_host_views)
 endif()
+target_include_directories(sushidsp_bench PRIVATE ${CMAKE_SOURCE_DIR}/tests)
 # The folder benchmark_harness reads each case's checks file from.
 target_compile_definitions(sushidsp_bench PRIVATE SUSHIDSP_TESTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 sushidsp_apply_optimization_flags(sushidsp_bench)
