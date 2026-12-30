@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.5.0 — 2026-12-30
+
 - 2026-12-30 — deps: Raised `sushicore` to 0.32.0, whose `setup` installs intel/llvm v7.2.1 instead of a nightly (`cli/pyproject.toml`).
 - 2026-12-30 — deps: Raised GoogleTest from 1.14.0 to 1.18.0 (`tests/CMakeLists.txt`).
 - 2026-12-30 — deps: Raised CLAP from 1.2.2 to 1.2.11 (`cmake/SushiDSPDependencies.cmake`).
@@ -10,7 +12,6 @@
 - 2026-12-30 — deps: Raised nlohmann/json from 3.11.3 to 3.12.0 (`cmake/SushiDSPDependencies.cmake`).
 - 2026-12-30 — deps: Raised SDL from 2.30.0 to 2.32.10 (`cmake/SushiDSPDependencies.cmake`).
 - 2026-12-30 — deps: Raised the `sushicore` that CI installs to 0.31.1 (`.github/constraints.txt`).
-- 2026-12-27 — cli: Added `sd build --keep-going`, which goes on after an error with every step that does not need the failed one; it needs `sushicore` 0.31.1.
 - 2026-12-30 — math: Removed `NewtonRaphsonSolver`, which nothing used any more; `dk::DampedNewtonSolver` stays (breaking) (`newton_raphson_solver.hpp`).
 - 2026-12-30 — tubedreamer: Fixed the clip stage running away to hundreds of volts on a loud, fast input at full Drive (`tube_dreamer_circuits.hpp`).
 - 2026-12-30 — math: Added `starting_voltages`, by which a glue names where a DK solve starts (`dk_circuit.hpp`).
@@ -67,6 +68,7 @@
 - 2026-12-30 — host_gui: Changed a selected cabinet to open on its Responses, and gave the row of the whole cabinet more height (`ui/studio_view.cpp`, `ui/response_row.cpp`).
 - 2026-12-30 — host_gui: Moved the choice of the look from the settings window to the top bar, and removed the tracks button and the empty box there (`ui/top_bar.cpp`).
 - 2026-12-30 — host_gui: Removed the blank pedal and the blank amplifier from the list of gear; packages and presets made from them still open (`gear_catalogue.cpp`).
+- 2026-12-27 — cli: Added `sd build --keep-going`, which goes on after an error with every step that does not need the failed one; it needs `sushicore` 0.31.1.
 - 2026-12-27 — deps: Raised `sushicore` to 0.31.0, which reads both versions of a benchmark's results and leaves slowed rows out of a report (`cli/pyproject.toml`).
 - 2026-12-27 — cmake: Fixed a new version compiling every file of the plug-in and the tests again; only `clap_plugin.cpp` is given the number (`applications/plugin/CMakeLists.txt`).
 - 2026-12-27 — cmake: Removed `sushidsp_set_runtime_and_debug_info`, which nothing called (`cmake/SushiDSPCompilerFlags.cmake`).
@@ -117,14 +119,3 @@
 - 2026-12-26 — mark2k: Rebuilt the Mark IIK from its schematic's networks and added Rhythm and every pull switch; removed `Mark2kToneStack` and the setters of `Mark2k` (`modules/nodes/mark2k`).
 - 2026-12-26 — core: Added `ChainedAmplifierNode` and `ParameterBank`, the node of an amplifier with several channels (`chained_amplifier_node.hpp`, `parameter_bank.hpp`).
 - 2026-12-26 — circuits: Added the networks, stages and chain that multi-channel amplifiers are built from (`networks/`, `stages/`, `amplifier/`).
-
-## v0.4.2 — 2026-12-25
-
-- 2026-12-25 — cli: Fixed `sd build` taking an older cmake from `/usr/bin` on Linux: the folder of a compiler that `PATH` finds stays in its place (`cli/sushidsp/env.py`).
-- 2026-12-25 — cli: Raised sushicore to 0.29.3 with the other repositories of the stack (`cli/pyproject.toml`).
-- 2026-12-25 — cli: Raised sushicore to 0.29.2, whose `sd config` names the variable of a build above that chose a setting (`cli/pyproject.toml`).
-- 2026-12-25 — cli: Fixed `sd build` on Windows without ninja building with MSVC while `sd config` named the clang++ found; `sd configure` and `sd build` stop and say so (`services/project.py`).
-- 2026-12-25 — cli: Fixed `sd build` and `sd test` ignoring the `build_jobs` config key, and raised sushicore to 0.29.0 (`services/project.py`).
-- 2026-12-25 — cli: Raised sushicore to 0.28.0 and took its search for the intel/llvm bundle, which prefers `llvm-sycl` to `llvm-sycl-nightly`, the reverse of before (`cli/sushidsp/config.py`).
-- 2026-12-25 — cli: Fixed a package of SushiDSP being built with its own compiler instead of the one `SUSHISTACK_CXX` names (`cli/sushidsp/config.py`).
-- 2026-12-25 — cli: Fixed the build report missing a build when ninja had rewritten its log first (`cli/sushidsp/services/project.py`).
