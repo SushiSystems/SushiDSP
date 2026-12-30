@@ -82,9 +82,4 @@ namespace SushiDSP::Jmc90Parts
         clipper_.reset();
         tone_.reset();
     }
-
-    void BoostChannel::take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-    {
-        tone_.take_newton_tally(into);
-    }
 } // namespace SushiDSP::Jmc90Parts

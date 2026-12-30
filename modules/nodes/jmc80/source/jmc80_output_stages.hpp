@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* benchmark_antiderivative_antialiaser.cpp                               */
+/* jmc80_output_stages.hpp                                                */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiDSP                                */
@@ -22,42 +22,55 @@
 /**************************************************************************/
 
 /**
- * @file benchmark_antiderivative_antialiaser.cpp
- * @brief Times the antialiased transfer on its own, without the grid solve in front of it.
+ * @file jmc80_output_stages.hpp
+ * @brief Declares the JMC 80's V1b, tone stack and V2a.
  * @author Mustafa Garip & Sushi Systems
+ * @see modules/nodes/jmc80/README.md
  */
 
+#pragma once
+
 #include <cstdint>
-#include <vector>
 
-#include <SushiDSP/foundation/benchmark_harness/benchmark_harness.hpp>
-#include <SushiDSP/foundation/benchmark_harness/benchmark_registry.hpp>
-#include <SushiDSP/foundation/benchmark_harness/reference_tone.hpp>
-#include <SushiDSP/foundation/circuits/stages/antiderivative_antialiaser.hpp>
+#include <SushiDSP/foundation/circuits/amplifier/amplifier_bench.hpp>
+#include <SushiDSP/foundation/circuits/amplifier/panel_stage.hpp>
+#include <SushiDSP/foundation/circuits/knob_tracker.hpp>
 #include <SushiDSP/foundation/circuits/stages/triode_stage.hpp>
+#include <SushiDSP/foundation/math/biquad.hpp>
+#include <SushiDSP/nodes/jmc80/jmc_tone_stack.hpp>
 
-namespace
+namespace SushiDSP::Jmc80Parts
 {
-    using SushiDSP::bench::K_BLOCK_SIZE;
-    using SushiDSP::bench::K_SAMPLE_RATE;
+    /// @brief The preamplifier from V1b's grid to V2a's plate, where the effects loop is cut.
+    class OutputStages
+    {
+        public:
+            /// @param bench Hands out the parts and the rate the stages run at.
+            explicit OutputStages(AmplifierBench& bench);
 
-    const SushiDSP::bench::BenchmarkRegistration K_ANTIALIASER_CASE{
-        "AntiderivativeAntialiaser", []
-        {
-            // The same tube and the same tone as benchmark_triode_stage.cpp.
-            SushiDSP::AntiderivativeAntialiaser antialiaser(
-                10000.0f, 1000000.0f, -1.5f, 60.0f, SushiDSP::K_TRIODE12_AX7_GRID_CONDUCTION,
-                SushiDSP::PlateSwing{194.0f, 115.0f});
-            const std::vector<float> input = SushiDSP::bench::reference_tone(K_BLOCK_SIZE);
-            std::vector<float> output(K_BLOCK_SIZE, 0.0f);
-            SushiDSP::bench::print(SushiDSP::bench::measure(
-                "AntiderivativeAntialiaser (base rate)", K_BLOCK_SIZE, K_SAMPLE_RATE,
-                [&]
-                {
-                    for (std::uint32_t i = 0; i < K_BLOCK_SIZE; ++i)
-                    {
-                        output[i] = antialiaser.process(input[i]);
-                    }
-                }));
-        }};
-} // namespace
+            /// @brief Moves the three tone knobs.
+            void apply_knobs(const PanelValues& panel);
+
+            /// @brief Renders samples in place, in volts.
+            void process(float* samples, std::uint32_t count);
+
+            /// @brief Returns every tube and capacitor to rest.
+            void reset();
+
+        private:
+            /// @brief V1b, the cold clipper.
+            TriodeStage v1b_;
+
+            /// @brief The tone stack.
+            JmcToneStack tone_stack_;
+
+            /// @brief The positions the tone stack stands at.
+            KnobTracker bass_knob_, middle_knob_, treble_knob_;
+
+            /// @brief V2a's input capacitance.
+            Biquad v2a_grid_miller_;
+
+            /// @brief V2a.
+            TriodeStage v2a_;
+    };
+} // namespace SushiDSP::Jmc80Parts

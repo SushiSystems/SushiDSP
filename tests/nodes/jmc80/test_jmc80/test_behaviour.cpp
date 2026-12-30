@@ -107,8 +107,9 @@ namespace
     /// conversion, the product and the mean square. Characterized.
     constexpr double K_LINEAR_GAIN_ROUNDINGS = 16.0;
 
-    // unity_master_db is derived from K_MASTER_UNITY_GAIN. See tests/nodes/jmc80/test_jmc80/README.md.
-    const float unity_master_db = -SushiDSP::gain_to_decibels(SushiDSP::Jmc80::K_MASTER_UNITY_GAIN);
+    // unity_master_db is derived from the output's unity gain. See tests/nodes/jmc80/test_jmc80/README.md.
+    const float unity_master_db =
+        -SushiDSP::gain_to_decibels(SushiDSP::Jmc80Circuit{}.output_unity_gain());
 
     /// @brief A prepared node at the shared block size.
     void prepare_node(SushiDSP::Jmc80& node)
@@ -187,12 +188,12 @@ namespace
     /// @brief Sets a preamp, the master at 0 dB and every tone knob at noon.
     void set_noon_tone(SushiDSP::Jmc80& node, float preamp)
     {
-        node.set_preamp(preamp);
-        node.set_master(0.0f);
-        node.set_bass(0.5f);
-        node.set_middle(0.5f);
-        node.set_treble(0.5f);
-        node.set_presence(0.5f);
+        node.set_parameter_for_control_thread("preamp", preamp);
+        node.set_parameter_for_control_thread("master", 0.0f);
+        node.set_parameter_for_control_thread("bass", 0.5f);
+        node.set_parameter_for_control_thread("middle", 0.5f);
+        node.set_parameter_for_control_thread("treble", 0.5f);
+        node.set_parameter_for_control_thread("presence", 0.5f);
     }
 
     /// @brief The settled RMS of a 220 Hz sine through a fresh node at a preamp, after 15 blocks.
@@ -217,10 +218,10 @@ namespace
     double settled_rms_with_levels(float input_trim_db, float output_db)
     {
         SushiDSP::Jmc80 node;
-        node.set_preamp(0.6f);
-        node.set_master(0.0f);
-        node.set_input_trim(input_trim_db);
-        node.set_output(output_db);
+        node.set_parameter_for_control_thread("preamp", 0.6f);
+        node.set_parameter_for_control_thread("master", 0.0f);
+        node.set_parameter_for_control_thread("input_trim", input_trim_db);
+        node.set_parameter_for_control_thread("output", output_db);
         prepare_node(node);
         return rms_from(stream_sine(node, 220.0, 0.02, 30), 20 * K_BLOCK);
     }
@@ -229,8 +230,8 @@ namespace
     double thd_percent_at(float preamp, float amplitude, double frequency_hz)
     {
         SushiDSP::Jmc80 node;
-        node.set_preamp(preamp);
-        node.set_master(0.0f);
+        node.set_parameter_for_control_thread("preamp", preamp);
+        node.set_parameter_for_control_thread("master", 0.0f);
         const double frequency = SushiDSP::measure::bin_exact_frequency(
             frequency_hz, K_SAMPLE_RATE, SushiDSP::measure::K_FFT_SIZE);
         const std::vector<float> rendered = SushiDSP::measure::render(
@@ -258,12 +259,12 @@ namespace
     /// @brief Sets the node to the second-harmonic test's knob positions.
     void set_mismatch_test_knobs(SushiDSP::Jmc80& node)
     {
-        node.set_preamp(0.5f);
-        node.set_master(unity_master_db);
-        node.set_bass(0.5f);
-        node.set_middle(0.5f);
-        node.set_treble(0.5f);
-        node.set_presence(0.5f);
+        node.set_parameter_for_control_thread("preamp", 0.5f);
+        node.set_parameter_for_control_thread("master", unity_master_db);
+        node.set_parameter_for_control_thread("bass", 0.5f);
+        node.set_parameter_for_control_thread("middle", 0.5f);
+        node.set_parameter_for_control_thread("treble", 0.5f);
+        node.set_parameter_for_control_thread("presence", 0.5f);
     }
 
     /// @brief Names a parameter: its id and a value to set and read back, in descriptor order.
@@ -303,13 +304,13 @@ namespace
     /// @brief Sets preamp and master to their ceilings, then the row's tone knobs and output.
     void set_drive(SushiDSP::Jmc80& node, const DriveRow& row)
     {
-        node.set_preamp(1.0f);
-        node.set_master(12.0f);
-        node.set_bass(row.tone);
-        node.set_middle(row.tone);
-        node.set_treble(row.tone);
-        node.set_presence(row.tone);
-        node.set_output(row.output_db);
+        node.set_parameter_for_control_thread("preamp", 1.0f);
+        node.set_parameter_for_control_thread("master", 12.0f);
+        node.set_parameter_for_control_thread("bass", row.tone);
+        node.set_parameter_for_control_thread("middle", row.tone);
+        node.set_parameter_for_control_thread("treble", row.tone);
+        node.set_parameter_for_control_thread("presence", row.tone);
+        node.set_parameter_for_control_thread("output", row.output_db);
     }
 
     /// @brief Names a pair of preamp settings the THD must not fall between.
@@ -369,7 +370,7 @@ TEST(Medium_Jmc80, Jmc80MasterAtMinimumProducesSilenceAfterSettling)
 {
     SushiDSP::Jmc80 node;
     set_noon_tone(node, 0.6f);
-    node.set_master(-60.0f);
+    node.set_parameter_for_control_thread("master", -60.0f);
     prepare_node(node);
 
     EXPECT_LT(peak_from(stream_sine(node, 220.0, 0.3, 20), 15 * K_BLOCK),
@@ -417,7 +418,7 @@ TEST(Medium_Jmc80, Jmc80ToneChangeReachesTheSameSettledLevelAsAFreshNode)
     // The control thread stores a target and the audio thread walks to it. See tests/nodes/jmc80/test_jmc80/README.md.
     SushiDSP::Jmc80 fresh;
     set_noon_tone(fresh, 0.6f);
-    fresh.set_bass(1.0f);
+    fresh.set_parameter_for_control_thread("bass", 1.0f);
     prepare_node(fresh);
 
     SushiDSP::Jmc80 changed;
@@ -476,9 +477,9 @@ TEST(Small_Jmc80, Jmc80GenericParameterRoundTrip)
 TEST(Small_Jmc80, Jmc80DecibelParametersClampToTheirDescriptorRange)
 {
     SushiDSP::Jmc80 node;
-    node.set_master(100.0f);
-    node.set_input_trim(-100.0f);
-    node.set_output(100.0f);
+    node.set_parameter_for_control_thread("master", 100.0f);
+    node.set_parameter_for_control_thread("input_trim", -100.0f);
+    node.set_parameter_for_control_thread("output", 100.0f);
 
     EXPECT_EQ(node.get_parameter("master"), 12.0f);
     EXPECT_EQ(node.get_parameter("input_trim"), -24.0f);
@@ -511,9 +512,9 @@ TEST(Medium_Jmc80, Jmc80InputTrimDrivesTheChainHarder)
 TEST(Medium_Jmc80, Jmc80IsDcStableAcrossManyBlocksAtHighPreamp)
 {
     SushiDSP::Jmc80 node;
-    node.set_preamp(1.0f);
-    node.set_master(unity_master_db);
-    node.set_presence(1.0f);
+    node.set_parameter_for_control_thread("preamp", 1.0f);
+    node.set_parameter_for_control_thread("master", unity_master_db);
+    node.set_parameter_for_control_thread("presence", 1.0f);
     prepare_node(node);
 
     const std::vector<float> output = stream_sine(node, 220.0, 0.2, 200);
@@ -551,9 +552,8 @@ TEST(Medium_Jmc80, Jmc80PowerTubeBiasMismatchLowersTheSecondHarmonic)
     SushiDSP::Jmc80 shipped;
     set_mismatch_test_knobs(shipped);
 
-    SushiDSP::Jmc80 zeroed;
+    SushiDSP::Jmc80 zeroed{SushiDSP::Jmc80Circuit(0.0f)};
     set_mismatch_test_knobs(zeroed);
-    zeroed.set_power_tube_grid_bias_mismatch_volts(0.0f);
 
     EXPECT_LT(second_harmonic_db(shipped) - second_harmonic_db(zeroed),
               -K_MISMATCH_SECOND_HARMONIC_SHIFT_DB);

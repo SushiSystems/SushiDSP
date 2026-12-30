@@ -42,7 +42,6 @@
 #include <SushiDSP/foundation/circuits/stages/pentode_stage.hpp>
 #include <SushiDSP/foundation/circuits/stages/power_supply_sag_stage.hpp>
 #include <SushiDSP/foundation/math/biquad.hpp>
-#include <SushiDSP/foundation/math/newton_raphson_solver.hpp>
 
 namespace SushiDSP
 {
@@ -98,6 +97,9 @@ namespace SushiDSP
     class PowerAmplifier
     {
         public:
+            /// @brief What the panel moves in here.
+            using Settings = PowerAmplifierSettings;
+
             /// @brief Builds every stage. Control thread only.
             /// @param sample_rate The rate process() renders at, in hertz.
             /// @pre At least one tube pair and one supply.
@@ -112,9 +114,6 @@ namespace SushiDSP
 
             /// @brief Returns every stage to rest.
             void reset();
-
-            /// @brief Adds the Newton solves run since the last call to @p into. Audio thread.
-            void take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept;
 
             /// @brief The transformer's input at both plates' full travel, the unit every amplifier
             /// of the library drives its transformer in.

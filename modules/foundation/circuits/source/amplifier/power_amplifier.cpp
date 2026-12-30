@@ -116,14 +116,4 @@ namespace SushiDSP
         transformer_.reset();
         sag_.reset();
     }
-
-    void PowerAmplifier::take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-    {
-        inverter_.take_newton_tally(into);
-        for (Pair& pair : pairs_)
-        {
-            pair.a.take_newton_tally(into);
-            pair.b.take_newton_tally(into);
-        }
-    }
 } // namespace SushiDSP

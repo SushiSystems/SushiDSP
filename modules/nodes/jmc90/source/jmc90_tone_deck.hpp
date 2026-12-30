@@ -52,12 +52,6 @@ namespace SushiDSP::Jmc90Parts
             /// @brief Returns the deck to rest.
             void reset();
 
-            /// @brief Adds the Newton solves run since the last call to @p into. Audio thread.
-            void take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-            {
-                v1_.take_newton_tally(into);
-            }
-
         private:
             /// @brief V1a with V1b's feedback.
             PlateFeedbackTriodeStage v1_;

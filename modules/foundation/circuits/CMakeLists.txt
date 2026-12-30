@@ -13,13 +13,14 @@ add_library(sushi_dsp_circuits STATIC
     source/amplifier/drawn_triode.cpp
     source/amplifier/fitted_parts.cpp
     source/amplifier/gear_bench.cpp
+    source/amplifier/master_section.cpp
+    source/amplifier/open_loop_power_amplifier.cpp
     source/amplifier/panel_stage_selector.cpp
     source/amplifier/power_amplifier.cpp
     source/amplifier/power_tube_change.cpp
     source/amplifier/program_knobs.cpp
     source/amplifier/program_stage.cpp
     source/fmv_tone_stack.cpp
-    source/models/tabulated_soft_transition.cpp
     source/models/diode_kind.cpp
     source/models/power_tube_kind.cpp
     source/models/triode_kind.cpp
@@ -30,7 +31,7 @@ add_library(sushi_dsp_circuits STATIC
     source/slider_bus_equalizer.cpp
     source/speaker_feedback_loop.cpp
     source/stages/biased_triode_stage.cpp
-    source/stages/conducting_grid.cpp
+    source/stages/conducting_grid_transfer.cpp
     source/stages/long_tailed_pair.cpp
     source/stages/long_tailed_pair_circuit.cpp
     source/stages/output_transformer_stage.cpp
@@ -38,6 +39,7 @@ add_library(sushi_dsp_circuits STATIC
     source/stages/plate_feedback_triode_stage.cpp
     source/stages/power_supply_sag_stage.cpp
     source/stages/resonance_control.cpp
+    source/stages/tabulated_transfer.cpp
     source/stages/triode_operating_point.cpp
     source/stages/triode_stage.cpp
 )

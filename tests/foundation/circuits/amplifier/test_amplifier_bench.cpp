@@ -76,10 +76,6 @@ namespace
             void reset() override
             {
             }
-
-            void take_newton_tally(SushiDSP::NewtonRaphsonSolver::Tally&) noexcept override
-            {
-            }
     };
 
     /// @brief A network that keeps what it was built with.

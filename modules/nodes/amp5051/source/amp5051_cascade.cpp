@@ -191,7 +191,6 @@ namespace SushiDSP::Amp5051Parts
         {
             stage->reset();
         }
-        v5a_.reset();
         for (CoupledDivider* divider : {&v2a_input_, &v2b_input_, &v5b_input_})
         {
             divider->reset();
@@ -199,14 +198,5 @@ namespace SushiDSP::Amp5051Parts
         v5a_coupling_.reset();
         tone_coupling_.reset();
         tone_.reset();
-    }
-
-    void Cascade::take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-    {
-        for (BiasedTriodeStage* stage : {&v1b_, &v2a_, &v2b_, &v5b_})
-        {
-            stage->take_newton_tally(into);
-        }
-        v5a_.take_newton_tally(into);
     }
 } // namespace SushiDSP::Amp5051Parts

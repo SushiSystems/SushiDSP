@@ -50,8 +50,6 @@ namespace SushiDSP::Jmc80Parts
             void apply_knobs(const PanelValues& panel) override;
             void process(const float* input, float* output, std::uint32_t samples) override;
             void reset() override;
-            void take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept override;
-
         private:
             /// @brief V1a.
             TriodeStage v1a_;

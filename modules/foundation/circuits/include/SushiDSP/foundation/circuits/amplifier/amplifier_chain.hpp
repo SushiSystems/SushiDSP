@@ -36,10 +36,11 @@
 #include <vector>
 
 #include <SushiDSP/foundation/circuits/amplifier/amplifier_inserts.hpp>
+#include <SushiDSP/foundation/circuits/amplifier/host_rate_stage.hpp>
+#include <SushiDSP/foundation/circuits/amplifier/open_loop_power_amplifier.hpp>
 #include <SushiDSP/foundation/circuits/amplifier/panel_stage.hpp>
 #include <SushiDSP/foundation/circuits/amplifier/panel_stage_selector.hpp>
 #include <SushiDSP/foundation/circuits/amplifier/power_amplifier.hpp>
-#include <SushiDSP/foundation/math/newton_raphson_solver.hpp>
 #include <SushiDSP/foundation/math/oversampler.hpp>
 
 namespace SushiDSP
@@ -54,7 +55,9 @@ namespace SushiDSP
     /// @brief Runs an amplifier's channels, its loop return and its power amplifier inside one
     /// eight-times oversampled region. The five steps of a block are separate calls so that a
     /// node can time each.
-    class AmplifierChain
+    /// @tparam Power The power amplifier: Settings, apply(), process() and reset(), as
+    /// PowerAmplifier and OpenLoopPowerAmplifier have them.
+    template <typename Power> class BasicAmplifierChain
     {
         public:
             /// @brief How much faster than the host the stages run.
@@ -69,9 +72,11 @@ namespace SushiDSP
             /// @param power_amplifier The power amplifier.
             /// @param loop_full_scale_volts The loop voltage a full-scale sample stands for.
             /// @param inserts The programs between the parts.
-            AmplifierChain(std::uint32_t max_block, PanelStageSelector channels,
-                           PanelStageSelector loop_return, PowerAmplifier power_amplifier,
-                           float loop_full_scale_volts, AmplifierInserts inserts = {});
+            /// @param host_rate The linear parts outside the oversampled region.
+            BasicAmplifierChain(std::uint32_t max_block, PanelStageSelector channels,
+                                PanelStageSelector loop_return, Power power_amplifier,
+                                float loop_full_scale_volts, AmplifierInserts inserts = {},
+                                HostRateStages host_rate = {});
 
             /// @brief Scales a block into volts: the input's, or the loop's when no preamp runs.
             /// @param input_gain Reached at the block's end, in a straight line.
@@ -85,7 +90,7 @@ namespace SushiDSP
             /// @param channel The sounding channel's index.
             /// @param first_frame The part's first base-rate frame; parts follow one another.
             void render(std::size_t channel, const PanelValues& panel,
-                        const PowerAmplifierSettings& power, std::uint32_t first_frame,
+                        const typename Power::Settings& power, std::uint32_t first_frame,
                         std::uint32_t frames, const AmplifierHalves& halves);
 
             /// @brief Returns the rendered block to the base rate and writes it, scaled.
@@ -101,9 +106,6 @@ namespace SushiDSP
 
             /// @brief Returns every stage to rest.
             void reset();
-
-            /// @brief Returns the Newton solves run since the last call. Audio thread.
-            [[nodiscard]] NewtonRaphsonSolver::Tally take_newton_tally() noexcept;
 
             /// @brief Returns the oversampler's delay, in base-rate samples.
             [[nodiscard]] std::uint32_t latency_samples() const
@@ -122,10 +124,13 @@ namespace SushiDSP
             PanelStageSelector loop_return_;
 
             /// @brief The power amplifier.
-            PowerAmplifier power_amplifier_;
+            Power power_amplifier_;
 
             /// @brief The programs between the parts.
             AmplifierInserts inserts_;
+
+            /// @brief The linear parts outside the oversampled region.
+            HostRateStages host_rate_;
 
             /// @brief The loop voltage a full-scale sample stands for.
             float loop_full_scale_volts_;
@@ -142,4 +147,13 @@ namespace SushiDSP
             /// @brief The oversampler's own raised block, valid until its next call.
             const float* raised_ = nullptr;
     };
+
+    extern template class BasicAmplifierChain<PowerAmplifier>;
+    extern template class BasicAmplifierChain<OpenLoopPowerAmplifier>;
+
+    /// @brief The chain of an amplifier with its global feedback.
+    using AmplifierChain = BasicAmplifierChain<PowerAmplifier>;
+
+    /// @brief The chain of an amplifier modelled without its global feedback.
+    using OpenLoopAmplifierChain = BasicAmplifierChain<OpenLoopPowerAmplifier>;
 } // namespace SushiDSP

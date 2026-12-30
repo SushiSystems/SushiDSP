@@ -4,12 +4,12 @@
 
 ### `unity_master_db`
 
-`// unity_master_db is derived from K_MASTER_UNITY_GAIN.`
+`// unity_master_db is derived from the output's unity gain.`
 
 The master level whose linear multiplier is exactly 1.0. Master is a dB control whose 0 dB
-reference is K_MASTER_UNITY_GAIN, so the tests that want "master at 1.0 linear"
+reference is the circuit's output_unity_gain(), so the tests that want "master at 1.0 linear"
 ask for this and keep measuring the same signal - including across the phase 6 step 2 recalibration
-of that reference, which is why it is derived from the constant rather than written out as a
+of that reference, which is why it is derived from it rather than written out as a
 number.
 
 ### `Medium_Jmc80FullScale` and `Jmc80OutputReachesTheRailAtMaximumDrive`
@@ -66,8 +66,7 @@ The control thread stores a target and nothing else; the audio thread smooths to
 20 ms and rebuilds the filters itself. The test sets bass to 1.0 through the control-thread route
 after 40 blocks and compares the settled peak, 120 blocks later, with a node that had bass at 1.0
 from `prepare()`. The two agree within `K_TONE_CHANGE_BAND_DB` (0.5 dB, characterized): the sag
-stage carries a different history in the two runs. The earlier version read the `tone_stack_is_dirty()`
-flag, which is internal state.
+stage carries a different history in the two runs.
 
 ### `Jmc80OutputControlScalesTheSignalByItsDecibels`
 
@@ -114,13 +113,13 @@ near-zero readings: the top of the knob must read above 20 % (`K_SATURATED_THD_F
 
 `// The shipped mismatch is compared with a zeroed one.`
 
-Guards the power-tube bias mismatch (jmc80.cpp's K_POWER_TUBE_GRID_BIAS_MISMATCH_VOLTS) against being
+Guards the power-tube bias mismatch (Jmc80Circuit::K_POWER_TUBE_GRID_BIAS_MISMATCH_VOLTS) against being
 dropped or neutralized. It is asserted at the amp's output rather than at the pair because the
 pair itself is not reachable from here; what an input-referred offset does to the pair's
 composite is pinned in `tests/foundation/circuits/stages/test_pentode_stage/test_behaviour.cpp`.
 
 The claim is self-checking: the same stimulus is rendered twice, once as shipped and once with
-set_power_tube_grid_bias_mismatch_volts(0), so the gate is the comparison between the two rather
+a Jmc80Circuit(0.0f), so the gate is the comparison between the two rather
 than a hand-copied number a later change could silently invalidate.
 
 The direction has reversed twice. The corrected long-tailed-pair factor of 2026-09-07 made the
@@ -220,7 +219,7 @@ reason rather than a filtering one.
 
 `// The per-block set_high_shelf() is pure arithmetic.`
 
-This is also the trap for Jmc80::process()'s per-block set_high_shelf() call: recomputing the
+This is also the trap for the master section's per-block set_high_shelf() call: recomputing the
 presence shelf's RBJ coefficients every block looks expensive, but it is pure double arithmetic
 (pow/sin/cos/sqrt) with no heap, lock, syscall, or throw behind it, so it must not register
 here.

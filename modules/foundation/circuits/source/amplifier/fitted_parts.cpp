@@ -321,4 +321,14 @@ namespace SushiDSP
                            drawn.speaker.inductive_hz);
         return drawn;
     }
+
+    OpenLoopPowerComponents fitted(PartBench& bench, OpenLoopPowerComponents drawn)
+    {
+        // New tubes keep the scale of the drawn plates.
+        drawn.inverter = fitted(bench, drawn.inverter);
+        drawn.tubes = fitted(bench, "Power tubes", drawn.tubes, drawn.kind);
+        drawn.transformer = fitted(bench, drawn.transformer);
+        drawn.supply = fitted(bench, drawn.supply);
+        return drawn;
+    }
 } // namespace SushiDSP

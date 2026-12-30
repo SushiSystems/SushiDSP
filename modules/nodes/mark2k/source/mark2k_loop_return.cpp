@@ -143,9 +143,4 @@ namespace SushiDSP::Mark2kParts
         }
         equalizer_.reset();
     }
-
-    void LoopReturn::take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-    {
-        v2b_.take_newton_tally(into);
-    }
 } // namespace SushiDSP::Mark2kParts

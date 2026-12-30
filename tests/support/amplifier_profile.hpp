@@ -38,8 +38,8 @@
 
 namespace TestSupport
 {
-    /// @brief Runs a node for four recorded blocks and expects each zone once per block, a clamp
-    /// reading per block and solves in every block; skips in a build that records nothing.
+    /// @brief Runs a node for four recorded blocks and expects each zone and a clamp
+    /// reading once per block; skips in a build that records nothing.
     /// @tparam Node A default-constructible AudioNode.
     /// @tparam Regions A type with the five zone names.
     template <typename Node, typename Regions> void expect_a_zone_per_region_and_block()
@@ -61,11 +61,5 @@ namespace TestSupport
         const auto* const clamped = run.record.find("counter:output.clamped");
         ASSERT_NE(clamped, nullptr);
         EXPECT_EQ(clamped->samples.size(), K_ACTIVE);
-        const auto* const solves = run.record.find("counter:newton.solves");
-        ASSERT_NE(solves, nullptr);
-        for (const double count : solves->samples)
-        {
-            EXPECT_GT(count, 0.0);
-        }
     }
 } // namespace TestSupport

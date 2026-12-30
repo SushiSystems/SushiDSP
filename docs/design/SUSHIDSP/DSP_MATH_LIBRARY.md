@@ -95,8 +95,8 @@ everything the roadmap needs is solved by DK.
 | The Tube Dreamer | Its clipping stage and its tone network |
 | Program EQ | Its passive network |
 
-The tube stages of the amplifiers do not run on it: they solve their grid with `NewtonRaphsonSolver` and bound their
-plate, as [the amplifiers](AMPLIFIERS.md) say.
+The tube stages of the amplifiers do not run on it: each reads its output from a table made with the stage, as
+[the amplifiers](AMPLIFIERS.md) say.
 
 ## Fixed capacities
 

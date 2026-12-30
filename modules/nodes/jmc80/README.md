@@ -2,7 +2,9 @@
 
 One `AudioNode`, mono in and mono out, registered as `sushidsp.jmc80` with nine parameters:
 preamp, master, bass, middle, treble, presence, input trim, output and input. The input is the jack the
-guitar is in, High or Low. Cabinet convolution is
+guitar is in, High or Low. `Jmc80` is a `ChainedAmplifierNode` over `Jmc80Circuit`: the preamp behind each
+jack is a `WholePreamp`, and the power amplifier and the master section are the open-loop ones of
+[`circuits`](../../foundation/circuits/README.md). Cabinet convolution is
 not part of this node; a rig that wants one places the standalone `sushidsp.cabinet` node
 after this one (see [`modules/nodes/cabinet/README.md`](../cabinet/README.md)).
 
@@ -26,7 +28,9 @@ networks, and each one says so.
 
 The amplifier has one channel behind two jacks. High plays V1a into the preamp pot. Low goes past V1a:
 the signal enters behind its coupling capacitor and reaches the same pot through 470 kΩ beside 470 pF, so
-the pot, V1b and everything after them are the same and one gain stage is missing.
+the pot, V1b and everything after them are the same and one gain stage is missing. The model gives each jack
+its own V1b, tone stack and V2a, of which one set runs, so changing the jack fades one preamp out and the
+other in.
 
 `Jmc80Parts::HighInput` is the path the rest of this file describes, and its golden files hold it to the
 sample. `Jmc80Parts::LowInput` solves its network with the pot as a real divider, 1 nF from its top to its
@@ -113,7 +117,7 @@ used for all four before phase 10; that number matched no block's DC point.
   Its shape through the mids is not the FMV stack's: part 1's Task 4 measured it 6.35 / 8.68 /
   15.93 dB above `FmvToneStack` at MID 0.1 / 0.5 / 0.9.
 - **The Miller grid poles use a common 100 kΩ source impedance** for all three driven grids. The
-  `K_PLATE_LOAD_OHMS` comment in `jmc80.cpp` gives the real source impedance at each grid and the
+  section "The common plate load" below gives the real source impedance at each grid and the
   direction of the error.
 - **The EL34 bias mismatch is an input-referred 0.24 V grid offset** on the second tube. It was
   0.03 V in the model volts of the bias-referenced `PentodeStage`, which could not express it
@@ -124,7 +128,7 @@ used for all four before phase 10; that number matched no block's DC point.
 ## Level staging
 
 No scalar stands between the stages to keep a grid inside its solver bound. `K_PREAMP_POT_MAX_ATTENUATION` stays because it is the preamp pot,
-and `K_POWER_TUBE_TO_TRANSFORMER_ATTENUATION` stays as the output trim from the EL34 plates to the
+and `transformer_units_per_plate_volt()` stays as the output trim from the EL34 plates to the
 transformer's units: the pair's full swing, `K_EL34`'s two headrooms summed (305.778 V), lands at
 the 2.0 the transformer stage received at full clip before phase 11 part 2 (2 × 20 model volts × 0.05),
 so the transformer and the sag stage see the range they were calibrated for. What replaced the
@@ -133,7 +137,7 @@ above.
 
 ## The EL34 pair
 
-`K_EL34` (`modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/power_tube_presets.hpp`) is the Philips EL34
+`K_EL34` (`jmc80_power.cpp`) is the Philips EL34
 datasheet's operating point for the tube in the JMC 80's arrangement, and every one of its fields
 is that row or the deck. The January 1969 sheet's page 3, "Class B, two tubes in push-pull",
 first column: grid No. 2 series resistor 1000 Ω, Vg1 −38 V, Vb 425 V, Va 420 V, Ia 2 × 30 mA at
@@ -206,7 +210,7 @@ Measured 2026-09-07, all at 48 kHz with a 256-frame block:
 
 No test holds the alias-floor bound while the issue is open. The amp measures −23.4 dB at preamp 1.0 and −12 dBFS, against
 −43.4 dB before phase 10 removed the level staging. Every stage clips at the level its own circuit
-puts it at, every stage's composite transfer is antialiased (phase 11 part 4, `AntiderivativeAntialiaser`),
+puts it at, every stage's composite transfer is antialiased (phase 11 part 4, `AntialiasedTransfer`),
 and what the 8× region still folds is the 19th harmonic the later stages make of the clipped
 waveform they receive. The −33.8 dB bound stands and is not relaxed.
 
@@ -248,7 +252,7 @@ generate more distinct harmonics to fold, and the fundamental shrinks with them.
 
 ## Calibration
 
-`Jmc80::K_MASTER_UNITY_GAIN` is 0.2500494, re-measured on 2026-09-07 on the transformer whose
+`K_OUTPUT_UNITY_GAIN` of `jmc80.cpp` is 0.2500494, re-measured on 2026-09-07 on the transformer whose
 secondary carries no mean (phase 11 part 3). It puts a −12 dBFS 82 Hz sine at default knobs out at
 −6.000 dBFS, which is what `Jmc80DefaultSettingsPeakNearMinusSixDbfsForAMinusTwelveDbfsInput`
 pins; 82 Hz is the frequency all four amplifiers pin at (phase 11 spec §6). It read 0.2534701 on the
@@ -318,7 +322,7 @@ bandwidth to give away.
 
 ### The coefficient epsilon
 
-`K_COEFFICIENT_EPSILON` is the knob movement below which a recomputed tone-stack or presence
+`KnobTracker` holds the knob movement below which a recomputed tone-stack or presence
 coefficient set would be numerically indistinguishable from the one already in place, so the
 audio thread skips the rebuild. It only saves work: 1e-4 of a knob's 0..1
 travel is far finer than the ~1e-3 step a 7-bit MIDI controller can even express.
@@ -350,7 +354,7 @@ floor.
 The Miller poles are part of the oversampled chain, so like the coupling capacitor they are
 derived at the oversampled rate, each from the gain of the stage whose grid it is, through
 `miller_corner_hz()`, which reads the gain constants and so tracks them. The phase inverter's
-pole is a property of this model's inverter, which is a single triode at `K_PHASE_INVERTER.gain`.
+pole is a property of this model's inverter, which is a single triode at the gain of `K_TRIODE12_AX7_INVERTER82K_PLATE`.
 A real JMC 80's inverter is a long-tailed pair, whose driven grid sees very little Miller
 multiplication because that half runs as a grounded-grid stage with no inverting plate-to-grid
 path. Phase 7 step 4 should not inherit this pole when it replaces the inverter with the LTP.
@@ -364,11 +368,10 @@ node's latency, and because phase 7 step 4 turns it into a DK-method block whose
 
 ### Knob smoothing
 
-Every knob is smoothed at the base rate, since every one of them is read once per block in
-`process()` via `skip(frames)`. `prepare()` is a discontinuity anyway, with buffers resized and
-filters rebuilt, so the smoothers snap and do not ramp from a stale value, and the `applied_*`
-markers are invalidated so the first block builds the coefficients that match those snapped
-targets.
+Every knob is smoothed at the base rate by `ChainedAmplifierNode`, which holds the panel still for 32
+frames at a time. `prepare()` is a discontinuity anyway, with the whole chain built anew, so the values
+snap and do not ramp from a stale one, and the first part of the first block derives every filter.
+The presence and the master, behind the decimator, take the values of the block's last 32 frames.
 
 ### The transformer and the sag stage
 
@@ -382,7 +385,7 @@ harmonics back below Nyquist.
 ### Control changes on the audio thread
 
 Control changes that reach `process()` are only ever targets; the audio thread is where they take
-effect. The per-block advance is a single closed-form step, and the coefficient rebuilds are
+effect. The advance is a single closed-form step, and the coefficient rebuilds are
 plain arithmetic on stack values: no allocation, no lock, no syscall.
 
 ### Presence and master after the decimator
@@ -392,14 +395,14 @@ The presence shelf and the master volume are linear, so they generate nothing to
 
 ### The effects loop
 
-The class is a `SushiDSP::LoopedAmplifier`. The cut is at V2a's plate, ahead of the phase inverter.
+The node is a `SushiDSP::LoopedAmplifier`. The cut is at V2a's plate, ahead of the phase inverter.
 The original has no loop; this is where technicians add one. A full-scale sample in the loop stands
 for 100 V there (`K_LOOP_FULL_SCALE_VOLTS`). The preamp half carries the input trim, the bright cap,
 the gain and the tone controls. The power half carries the phase inverter, the EL34 pair, the
 transformer, the sag stage, presence, master and the output gain.
 
 Each half has its own oversampler, so the two together are one oversampler's latency later than the
-whole amplifier, and `AmplifierSection::Whole` renders as it did before the interface existed.
+whole amplifier.
 [`EFFECTS_LOOP`](../../../docs/design/GUI_UX_REDESIGN/EFFECTS_LOOP.md) holds the design.
 
 ### The output clamp
@@ -413,15 +416,15 @@ transformer stages that model it.
 
 ## Profiler regions and counters
 
-`Jmc80::process` records its regions under the group `jmc80` and its solves and clamp as per-block
+The node records its regions under the group `jmc80` and its solves and clamp as per-block
 counters; the names, the cost of a zone and why no stage inside the oversampled loop carries one are in
 [`modules/foundation/profile/README.md`](../../foundation/profile/README.md).
 
 ## Parts and sockets
 
 The amplifier implements `ModifiableGear`: it is built on an `AmplifierBench` and has the sockets listed on
-[the circuits' page](../../foundation/circuits/README.md), but for the channels' and `loop_return`: its
-two inputs share one preamp. The master and Presence stay with the amplifier, also behind a program in
+[the circuits' page](../../foundation/circuits/README.md), but for the channels' and `loop_return`: both
+jacks end in the same parts. The master and Presence stay with the amplifier, also behind a program in
 `power_amp`. A changed part scales the measured stage by what the Koren law says of the change, so with no
 change the amplifier is the measured one.
 

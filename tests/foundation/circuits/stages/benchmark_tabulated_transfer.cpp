@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* benchmark_soft_transition.cpp                                          */
+/* benchmark_tabulated_transfer.cpp                                       */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiDSP                                */
@@ -22,56 +22,43 @@
 /**************************************************************************/
 
 /**
- * @file benchmark_soft_transition.cpp
- * @brief Times the softplus pair the grid solves evaluate at every Newton step.
- * @author Mustafa Garip & Sushi Systems
+ * @file benchmark_tabulated_transfer.cpp
+ * @brief Times the building of a stage's table.
+ * @author Mustafa Garip
  */
-
-#include <cstdint>
-#include <vector>
 
 #include <SushiDSP/foundation/benchmark_harness/benchmark_harness.hpp>
 #include <SushiDSP/foundation/benchmark_harness/benchmark_registry.hpp>
-#include <SushiDSP/foundation/benchmark_harness/reference_tone.hpp>
-#include <SushiDSP/foundation/circuits/models/soft_transition.hpp>
-#include <SushiDSP/foundation/circuits/models/tabulated_soft_transition.hpp>
+#include <SushiDSP/foundation/circuits/stages/conducting_grid_transfer.hpp>
+#include <SushiDSP/foundation/circuits/stages/power_tube_presets.hpp>
+#include <SushiDSP/foundation/circuits/stages/tabulated_transfer.hpp>
+#include <SushiDSP/foundation/circuits/stages/triode_stage.hpp>
 
 namespace
 {
-    using SushiDSP::bench::K_BLOCK_SIZE;
-    using SushiDSP::bench::K_SAMPLE_RATE;
-
-    /// @brief Prints the time of one softplus pair, each on the last one's value.
-    template <typename Pair> void time_pair(const char* name, Pair pair)
+    /// @brief Prints what one build of a stage's table takes, as if it were one block.
+    void time_build(const char* name, const SushiDSP::StageTransfer& transfer)
     {
-        const std::vector<float> input = SushiDSP::bench::reference_tone(K_BLOCK_SIZE);
-        std::vector<float> output(K_BLOCK_SIZE, 0.0f);
+        volatile double read = 0.0;
         SushiDSP::bench::print(SushiDSP::bench::measure(
-            name, K_BLOCK_SIZE, K_SAMPLE_RATE,
+            name, SushiDSP::bench::K_BLOCK_SIZE, SushiDSP::bench::K_SAMPLE_RATE,
             [&]
             {
-                double softplus = 0.0;
-                double logistic = 0.0;
-                for (std::uint32_t i = 0; i < K_BLOCK_SIZE; ++i)
-                {
-                    pair(20.0 * input[i] - 1.0e-3 * softplus, softplus, logistic);
-                    output[i] = static_cast<float>(softplus + logistic);
-                }
+                const SushiDSP::TabulatedTransfer table(transfer);
+                read = table.output(0.5);
             }));
     }
 
-    const SushiDSP::bench::BenchmarkRegistration K_SOFT_TRANSITION_CASE{
-        "SoftTransition", []
+    const SushiDSP::bench::BenchmarkRegistration K_TABULATED_TRANSFER_CASE{
+        "TabulatedTransfer", []
         {
-            time_pair("softplus_and_logistic",
-                      [](double t, double& softplus, double& logistic)
-                      {
-                          SushiDSP::models::softplus_and_logistic(t, softplus, logistic);
-                      });
-            time_pair("tabulated_softplus_and_logistic",
-                      [](double t, double& softplus, double& logistic)
-                      {
-                          SushiDSP::models::tabulated_softplus_and_logistic(t, softplus, logistic);
-                      });
+            time_build("TabulatedTransfer (build, 12AX7)",
+                       SushiDSP::ConductingGridTransfer(10000.0f, 1000000.0f, -1.5f, 60.0f,
+                                                        SushiDSP::K_TRIODE12_AX7_GRID_CONDUCTION,
+                                                        SushiDSP::PlateSwing{194.0f, 115.0f}));
+            time_build("TabulatedTransfer (build, EL34)",
+                       SushiDSP::ConductingGridTransfer(33831.9f, 220000.0f, -38.0f, 6.882361f,
+                                                        SushiDSP::K_PENTODE_EL34_GRID_CONDUCTION,
+                                                        SushiDSP::PlateSwing{25.5f, 280.2777f}));
         }};
 } // namespace

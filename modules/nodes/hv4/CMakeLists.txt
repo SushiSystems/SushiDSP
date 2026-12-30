@@ -11,6 +11,7 @@ add_library(hv4 STATIC
     source/hv4_lead_stage.cpp
     source/hv4_output_deck.cpp
     source/hv4_parameters.cpp
+    source/hv4_power.cpp
     source/hv4_second_channel.cpp
     source/hv4_third_channel.cpp
     source/hv4_tone_stack.cpp

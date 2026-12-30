@@ -67,14 +67,14 @@ namespace
     std::vector<float> render_hv4(double sample_rate)
     {
         SushiDSP::Hv4 node;
-        node.set_gain(0.6f);
-        node.set_bass(0.5f);
-        node.set_middle(0.5f);
-        node.set_treble(0.6f);
-        node.set_volume(0.5f);
-        node.set_deep(0.5f);
-        node.set_presence(0.5f);
-        node.set_master(0.0f);
+        node.set_parameter_for_control_thread("gain", 0.6f);
+        node.set_parameter_for_control_thread("bass", 0.5f);
+        node.set_parameter_for_control_thread("middle", 0.5f);
+        node.set_parameter_for_control_thread("treble", 0.6f);
+        node.set_parameter_for_control_thread("volume", 0.5f);
+        node.set_parameter_for_control_thread("deep", 0.5f);
+        node.set_parameter_for_control_thread("presence", 0.5f);
+        node.set_parameter_for_control_thread("master", 0.0f);
         return SushiDSP::measure::render(node, SushiDSP::golden::stimulus(sample_rate), sample_rate,
                                          K_BLOCK);
     }

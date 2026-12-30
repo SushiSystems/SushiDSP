@@ -104,10 +104,4 @@ namespace SushiDSP::Mark2kParts
         bridge_.reset();
         send_.reset();
     }
-
-    void RhythmVoice::take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-    {
-        front_.take_newton_tally(into);
-        v2a_.take_newton_tally(into);
-    }
 } // namespace SushiDSP::Mark2kParts

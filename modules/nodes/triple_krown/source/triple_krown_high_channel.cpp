@@ -117,12 +117,4 @@ namespace SushiDSP::TripleKrownParts
         v4b_input_.reset();
         tone_stack_.reset();
     }
-
-    void HighChannel::take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-    {
-        for (BiasedTriodeStage* stage : {&v3a_, &v3b_, &v4a_, &v4b_})
-        {
-            stage->take_newton_tally(into);
-        }
-    }
 } // namespace SushiDSP::TripleKrownParts

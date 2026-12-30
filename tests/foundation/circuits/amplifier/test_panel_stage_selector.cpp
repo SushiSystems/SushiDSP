@@ -78,10 +78,6 @@ namespace
             {
             }
 
-            void take_newton_tally(SushiDSP::NewtonRaphsonSolver::Tally&) noexcept override
-            {
-            }
-
         private:
             float gain_;
             float doubling_ = 1.0f;

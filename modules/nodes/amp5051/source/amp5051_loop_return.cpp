@@ -91,9 +91,4 @@ namespace SushiDSP::Amp5051Parts
         v3a_.reset();
         inverter_input_.reset();
     }
-
-    void LoopReturn::take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-    {
-        v3a_.take_newton_tally(into);
-    }
 } // namespace SushiDSP::Amp5051Parts

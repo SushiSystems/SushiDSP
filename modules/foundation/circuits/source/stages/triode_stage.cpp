@@ -23,11 +23,13 @@
 
 /**
  * @file triode_stage.cpp
- * @brief Implements the grid solve and plate output of the triode gain stage.
+ * @brief Implements the triode gain stage over its tabulated transfer.
  * @author Mustafa Garip
  */
 
 #include <SushiDSP/foundation/circuits/stages/triode_stage.hpp>
+
+#include <SushiDSP/foundation/circuits/stages/conducting_grid_transfer.hpp>
 
 namespace SushiDSP
 {
@@ -35,26 +37,18 @@ namespace SushiDSP
                              float cathode_bias_volts, float gain,
                              const GridConductionLaw& grid_conduction,
                              const PlateSwing& plate_swing)
-        : grid_(source_resistance_ohms, grid_leak_resistance_ohms, cathode_bias_volts, gain,
-                grid_conduction, plate_swing),
-          antialiaser_(source_resistance_ohms, grid_leak_resistance_ohms, cathode_bias_volts, gain,
-                       grid_conduction, plate_swing)
+        : transfer_(ConductingGridTransfer(source_resistance_ohms, grid_leak_resistance_ohms,
+                                           cathode_bias_volts, gain, grid_conduction, plate_swing))
     {
     }
 
     float TriodeStage::process_sample(float input_voltage)
     {
-        return antialiaser_.process(grid_.process_sample(input_voltage));
-    }
-
-    void TriodeStage::take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-    {
-        grid_.take_newton_tally(into);
+        return transfer_.process(input_voltage);
     }
 
     void TriodeStage::reset()
     {
-        grid_.reset();
-        antialiaser_.reset();
+        transfer_.reset();
     }
 } // namespace SushiDSP

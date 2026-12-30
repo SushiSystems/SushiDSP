@@ -68,10 +68,6 @@ namespace TestSupport
                 blocks_ = 0.0f;
             }
 
-            void take_newton_tally(SushiDSP::NewtonRaphsonSolver::Tally&) noexcept override
-            {
-            }
-
         private:
             /// @brief The panel's first value.
             float knob_ = 0.0f;

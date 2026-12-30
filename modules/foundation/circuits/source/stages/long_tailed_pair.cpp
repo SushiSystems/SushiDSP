@@ -82,12 +82,6 @@ namespace SushiDSP
                       half_b_.process_sample(grid_b - cathode)};
     }
 
-    void LongTailedPair::take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-    {
-        half_a_.take_newton_tally(into);
-        half_b_.take_newton_tally(into);
-    }
-
     void LongTailedPair::reset()
     {
         half_a_.reset();

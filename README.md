@@ -11,7 +11,7 @@ pedals by solving their circuits' nodal equations sample by sample, in real time
     tube_dreamer->set_drive(0.7f);
     // ...
     auto jmc80 = std::make_unique<SushiDSP::Jmc80>();
-    jmc80->set_preamp(0.7f);
+    jmc80->set_parameter_for_control_thread("preamp", 0.7f);
     // ...
     const SushiDSP::NodeHandle source_handle =
         rig.add_node(std::make_unique<SushiDSP::SineToneNode>(440.0f));

@@ -63,8 +63,6 @@ namespace SushiDSP::Mark5kParts
             void apply_knobs(const PanelValues& panel) override;
             void process(const float* input, float* output, std::uint32_t samples) override;
             void reset() override;
-            void take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept override;
-
         private:
             /// @brief The four gain stages, in signal order.
             BiasedTriodeStage v1a_, v2a_, v1b_, v3a_;

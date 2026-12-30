@@ -118,6 +118,18 @@ namespace SushiDSP
                 return conductance_siemens;
             }
 
+            /// @brief Returns the voltage that drives a forward current, the inverse of current().
+            /// @param current_amps The diode current in amperes, from zero up.
+            /// @return The voltage across the diode in volts.
+            double voltage(double current_amps) const
+            {
+                if (current_amps > knee_current_)
+                {
+                    return knee_voltage_ + (current_amps - knee_current_) / knee_jacobian_;
+                }
+                return scaled_thermal_voltage_ * std::log1p(current_amps / saturation_current_);
+            }
+
         private:
             /// @brief The exponent argument beyond which the model switches to a linear extrapolation.
             static constexpr double K_MAX_EXPONENT_ARGUMENT = 40.0;

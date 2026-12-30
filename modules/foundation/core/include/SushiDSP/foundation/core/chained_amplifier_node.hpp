@@ -112,9 +112,6 @@ namespace SushiDSP
                         circuit_.render(*chain_, bank_.values(), first, part, halves);
                     }
                 }
-                const auto tally = chain_->take_newton_tally();
-                note_newton_solves(tally.solves, tally.iteration_caps, tally.non_finite_steps,
-                                   tally.worst_iterations);
                 {
                     SD_ZONE_GROUP(Regions::K_DOWNSAMPLE_ZONE, Regions::K_GROUP);
                     chain_->unload(output, frames, circuit_.output_unity_gain(), halves);

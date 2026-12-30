@@ -1,5 +1,5 @@
 /**************************************************************************/
-/* newton_overload.hpp                                                    */
+/* compile_host_rate_stage.cpp                                            */
 /**************************************************************************/
 /*                          This file is part of:                         */
 /*                                SushiDSP                                */
@@ -22,40 +22,16 @@
 /**************************************************************************/
 
 /**
- * @file newton_overload.hpp
- * @brief Counts the solves a tube stage leaves unfinished under a hard-driven grid.
+ * @file compile_host_rate_stage.cpp
+ * @brief Compiles host_rate_stage.hpp and checks that a chain can go without either stage.
  * @author Mustafa Garip & Sushi Systems
- * @see tests/foundation/circuits/stages/README.md
  */
 
-#pragma once
+#include <type_traits>
 
-#include <cmath>
-#include <cstdint>
+#include <SushiDSP/foundation/circuits/amplifier/host_rate_stage.hpp>
 
-#include <SushiDSP/foundation/math/newton_raphson_solver.hpp>
-
-namespace TestSupport
-{
-    /// @brief Drives a stage by a swelling 220 Hz tone with a 1.6 kHz overtone at eight times 48
-    /// kHz.
-    /// @tparam Stage A type with process_sample(float) and take_newton_tally().
-    /// @return The solves that stopped at their iteration cap.
-    template <typename Stage> std::uint64_t newton_caps_under_overload(Stage& stage)
-    {
-        constexpr int K_SAMPLES = 16000;
-        constexpr double K_RATE = 384000.0;
-        constexpr double K_TWO_PI = 6.283185307179586;
-        constexpr double K_PEAK_VOLTS = 400.0;
-        for (int sample = 0; sample < K_SAMPLES; ++sample)
-        {
-            const double turn = K_TWO_PI * sample / K_RATE;
-            const double level = K_PEAK_VOLTS * sample / K_SAMPLES;
-            stage.process_sample(static_cast<float>(
-                level * (std::sin(220.0 * turn) + 0.3 * std::sin(1606.0 * turn))));
-        }
-        SushiDSP::NewtonRaphsonSolver::Tally tally;
-        stage.take_newton_tally(tally);
-        return tally.iteration_caps;
-    }
-} // namespace TestSupport
+static_assert(std::is_abstract_v<SushiDSP::HostRateStage>,
+              "HostRateStage is an interface and is never instantiated");
+static_assert(std::is_default_constructible_v<SushiDSP::HostRateStages>,
+              "an amplifier without a part at the host's rate names none");

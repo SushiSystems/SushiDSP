@@ -82,13 +82,11 @@ namespace
                 names::jmc80::K_UPSAMPLE_ZONE,
                 names::jmc80::K_LOOP_ZONE,
                 names::jmc80::K_DOWNSAMPLE_ZONE,
-                names::jmc80::K_POST_ZONE,
                 names::jmc80::K_CLAMP_ZONE,
                 names::hv4::K_INPUT_ZONE,
                 names::hv4::K_UPSAMPLE_ZONE,
                 names::hv4::K_LOOP_ZONE,
                 names::hv4::K_DOWNSAMPLE_ZONE,
-                names::hv4::K_POST_ZONE,
                 names::hv4::K_CLAMP_ZONE,
                 names::jmc90::K_INPUT_ZONE,
                 names::jmc90::K_UPSAMPLE_ZONE,
@@ -136,10 +134,6 @@ namespace
                 names::K_NAN_FALLBACK_COUNTER,
                 names::K_SOLVES_COUNTER,
                 names::K_WORST_ITERATIONS_COUNTER,
-                names::K_NEWTON_SOLVES_COUNTER,
-                names::K_NEWTON_CAPS_COUNTER,
-                names::K_NEWTON_NON_FINITE_COUNTER,
-                names::K_NEWTON_WORST_ITERATIONS_COUNTER,
                 names::K_CLAMPED_COUNTER};
     }
 

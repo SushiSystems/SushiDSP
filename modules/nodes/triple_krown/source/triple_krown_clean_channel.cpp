@@ -171,12 +171,4 @@ namespace SushiDSP::TripleKrownParts
         }
         master_.reset();
     }
-
-    void CleanChannel::take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-    {
-        for (BiasedTriodeStage* stage : {&v1a_, &v1b_, &v2a_})
-        {
-            stage->take_newton_tally(into);
-        }
-    }
 } // namespace SushiDSP::TripleKrownParts

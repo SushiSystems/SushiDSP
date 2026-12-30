@@ -193,11 +193,4 @@ namespace SushiDSP::Rektifiers
         divider_.reset();
         master_.reset();
     }
-
-    void CleanVoice::take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-    {
-        v1a_.take_newton_tally(into);
-        v2a_.take_newton_tally(into);
-        v1b_.take_newton_tally(into);
-    }
 } // namespace SushiDSP::Rektifiers

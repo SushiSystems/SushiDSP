@@ -74,6 +74,11 @@ namespace SushiDSP
         return PowerAmplifier(sample_rate(), fitted(parts(), std::move(drawn)));
     }
 
+    OpenLoopPowerAmplifier AmplifierBench::power_amplifier(OpenLoopPowerComponents drawn)
+    {
+        return OpenLoopPowerAmplifier(sample_rate(), fitted(parts(), std::move(drawn)));
+    }
+
     AmplifierInserts AmplifierBench::inserts()
     {
         const float clip = PowerAmplifier::K_FULL_CLIP_UNITS;

@@ -86,13 +86,6 @@ namespace SushiDSP::Hv4Parts
                 v4a_.reset();
             }
 
-            void take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept override
-            {
-                v1a_.take_newton_tally(into);
-                channel_.take_newton_tally(into);
-                v4a_.take_newton_tally(into);
-            }
-
         private:
             /// @brief The send buffer's gain; sections 3.5 and 6 of the dossier.
             static constexpr float K_CATHODE_FOLLOWER_GAIN = 0.986f;

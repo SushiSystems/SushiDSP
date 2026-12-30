@@ -54,12 +54,12 @@ TEST(Medium_Jmc80, ProcessPerformsNoHeapAllocationWithoutCabinet)
     SushiDSP::Jmc80 node;
     SushiDSP::PrepareInfo info{48000.0, 256, 1};
     node.prepare(info);
-    node.set_preamp(0.8f);
-    node.set_master(0.0f);
-    node.set_bass(0.6f);
-    node.set_middle(0.4f);
-    node.set_treble(0.7f);
-    node.set_presence(0.9f);
+    node.set_parameter_for_control_thread("preamp", 0.8f);
+    node.set_parameter_for_control_thread("master", 0.0f);
+    node.set_parameter_for_control_thread("bass", 0.6f);
+    node.set_parameter_for_control_thread("middle", 0.4f);
+    node.set_parameter_for_control_thread("treble", 0.7f);
+    node.set_parameter_for_control_thread("presence", 0.9f);
 
     const std::vector<float> input = SushiDSP::measure::sine_stimulus(220.0, 48000.0, 256, 0.3f);
     std::vector<float> output(256, 0.0f);

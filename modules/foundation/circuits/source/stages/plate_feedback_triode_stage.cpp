@@ -30,114 +30,115 @@
 #include <SushiDSP/foundation/circuits/stages/plate_feedback_triode_stage.hpp>
 
 #include <algorithm>
-#include <cmath>
-#include <cstdint>
 
-#include <SushiDSP/foundation/circuits/models/tabulated_soft_transition.hpp>
+#include <SushiDSP/foundation/circuits/models/soft_transition.hpp>
+#include <SushiDSP/foundation/circuits/stages/plate_swing.hpp>
+#include <SushiDSP/foundation/circuits/stages/stage_transfer.hpp>
 #include <SushiDSP/foundation/circuits/stages/triode_stage.hpp>
 
 namespace SushiDSP
 {
     namespace
     {
-        /// @brief The tanh argument past which the plate ceiling reads 1.0 in float.
-        constexpr float K_PLATE_REACH = 10.0f;
+        /// @brief Solves the tube's transfer with the cathode the parts leave it.
+        TriodeTransfer transfer_of(const PlateFeedbackComponents& components)
+        {
+            return solve_triode_transfer(
+                components.circuit, solve_triode_operating_point(components.circuit),
+                components.cathode_bypassed ? 0.0 : components.circuit.cathode_resistor_ohms);
+        }
 
-        /// @brief The most iterations one sample takes from the previous sample's root.
-        constexpr std::uint32_t K_NEWTON_ITERATIONS = 16;
+        /// @brief The stage over its grid's excursion: Kirchhoff's current law at the grid gives
+        /// the source's voltage in closed form.
+        class PlateFeedbackTransfer final : public StageTransfer
+        {
+            public:
+                explicit PlateFeedbackTransfer(const PlateFeedbackComponents& components)
+                    : input_ohms_(components.input_ohms),
+                      leak_siemens_(1.0 / components.grid_leak_ohms),
+                      feedback_siemens_(1.0 / components.feedback_ohms),
+                      transfer_(transfer_of(components))
+                {
+                }
 
-        /// @brief The grid step under which the solve has converged; the plate moves by it times
-        /// the stage's gain.
-        constexpr float K_STEP_TOLERANCE_VOLTS = 1.0e-5f;
+                StagePoint at(double excursion_volts) const override
+                {
+                    const GridConductionLaw& law = K_TRIODE12_AX7_GRID_CONDUCTION;
+                    double softplus = 0.0;
+                    double logistic = 0.0;
+                    models::softplus_and_logistic((excursion_volts +
+                                                   transfer_.conduction_bias_volts -
+                                                   law.threshold_volts) /
+                                                      law.transition_volts,
+                                                  softplus, logistic);
+                    const double unbounded = -transfer_.gain * excursion_volts;
+                    const double plate = transfer_.plate_swing.bound(unbounded);
+                    const double plate_slope =
+                        -transfer_.gain * transfer_.plate_swing.bound_slope(unbounded);
+                    const double amps = excursion_volts * leak_siemens_ +
+                                        (excursion_volts - plate) * feedback_siemens_ +
+                                        law.scale_amps * softplus;
+                    const double siemens =
+                        leak_siemens_ + (1.0 - plate_slope) * feedback_siemens_ +
+                        static_cast<double>(law.scale_amps) / law.transition_volts * logistic;
+                    const double input_slope = 1.0 + input_ohms_ * siemens;
+                    return {excursion_volts + input_ohms_ * amps, input_slope, plate,
+                            plate_slope / input_slope};
+                }
+
+                double lowest_excursion_volts() const override
+                {
+                    return -PlateSwing::K_REACH * transfer_.plate_swing.headroom_to_supply_volts /
+                           transfer_.gain;
+                }
+
+                double highest_excursion_volts() const override
+                {
+                    return PlateSwing::K_REACH * transfer_.plate_swing.headroom_to_bottom_volts /
+                           transfer_.gain;
+                }
+
+                double bend_volts() const override
+                {
+                    return std::min({K_TRIODE12_AX7_GRID_CONDUCTION.transition_volts,
+                                     transfer_.plate_swing.headroom_to_supply_volts / transfer_.gain,
+                                     transfer_.plate_swing.headroom_to_bottom_volts /
+                                         transfer_.gain});
+                }
+
+            private:
+                /// @brief The resistor from the driving source to the grid.
+                double input_ohms_;
+
+                /// @brief The conductances from the grid to ground and to the plate.
+                double leak_siemens_, feedback_siemens_;
+
+                /// @brief The tube's transfer from grid to plate.
+                TriodeTransfer transfer_;
+        };
+
+        /// @brief Returns the closed loop's small-signal gain with the grid cold.
+        double closed_loop_gain_of(const PlateFeedbackComponents& components)
+        {
+            const double gain = transfer_of(components).gain;
+            return gain / (1.0 + components.input_ohms / components.grid_leak_ohms +
+                           (1.0 + gain) * components.input_ohms / components.feedback_ohms);
+        }
     } // namespace
 
     PlateFeedbackTriodeStage::PlateFeedbackTriodeStage(const PlateFeedbackComponents& components)
-        : input_siemens_(static_cast<float>(1.0 / components.input_ohms)),
-          leak_siemens_(static_cast<float>(1.0 / components.grid_leak_ohms)),
-          feedback_siemens_(static_cast<float>(1.0 / components.feedback_ohms)),
-          transfer_(solve_triode_transfer(
-              components.circuit, solve_triode_operating_point(components.circuit),
-              components.cathode_bypassed ? 0.0 : components.circuit.cathode_resistor_ohms)),
-          lowest_excursion_(-K_PLATE_REACH * transfer_.plate_swing.headroom_to_supply_volts /
-                            transfer_.gain),
-          highest_excursion_(K_PLATE_REACH * transfer_.plate_swing.headroom_to_bottom_volts /
-                             transfer_.gain)
+        : closed_loop_gain_(closed_loop_gain_of(components)),
+          table_(PlateFeedbackTransfer(components))
     {
     }
 
-    PlateFeedbackTriodeStage::Residual
-    PlateFeedbackTriodeStage::grid_current(float excursion, float source_volts) const
+    float PlateFeedbackTriodeStage::process_sample(float source_volts) const
     {
-        const GridConductionLaw& law = K_TRIODE12_AX7_GRID_CONDUCTION;
-        const float unbounded = -transfer_.gain * excursion;
-        const float headroom = unbounded > 0.0f ? transfer_.plate_swing.headroom_to_supply_volts
-                                                : transfer_.plate_swing.headroom_to_bottom_volts;
-        const float saturation = std::tanh(unbounded / headroom);
-
-        double softplus = 0.0;
-        double logistic = 0.0;
-        models::tabulated_softplus_and_logistic((static_cast<double>(excursion) +
-                                                 transfer_.conduction_bias_volts -
-                                                 law.threshold_volts) /
-                                                    law.transition_volts,
-                                                softplus, logistic);
-        return Residual{(excursion - source_volts) * input_siemens_ + excursion * leak_siemens_ +
-                            (excursion - headroom * saturation) * feedback_siemens_ +
-                            static_cast<float>(law.scale_amps * softplus),
-                        input_siemens_ + leak_siemens_ +
-                            (1.0f + transfer_.gain * (1.0f - saturation * saturation)) *
-                                feedback_siemens_ +
-                            static_cast<float>(law.scale_amps / law.transition_volts * logistic)};
-    }
-
-    float PlateFeedbackTriodeStage::process_sample(float source_volts)
-    {
-        // The residual rises with the excursion, so its sign at each trial narrows the bracket.
-        float low = lowest_excursion_;
-        float high = highest_excursion_;
-        float excursion = previous_excursion_;
-        float last_step = 0.0f;
-        NewtonRaphsonSolver::Report report;
-        while (report.iterations < K_NEWTON_ITERATIONS)
-        {
-            const Residual residual = grid_current(excursion, source_volts);
-            ++report.iterations;
-            (residual.amps < 0.0f ? low : high) = excursion;
-            const float next = std::clamp(excursion - residual.amps / residual.siemens,
-                                          lowest_excursion_, highest_excursion_);
-            const float step = next - excursion;
-            if (std::fabs(step) <= K_STEP_TOLERANCE_VOLTS)
-            {
-                excursion = next;
-                report.ending = NewtonRaphsonSolver::Ending::FixedPoint;
-                break;
-            }
-            // Steps that turn back without halving would go round the root between two flat ends.
-            const bool turns_round = step * last_step < -0.5f * last_step * last_step;
-            const float trial =
-                next >= low && next <= high && !turns_round ? next : 0.5f * (low + high);
-            last_step = trial - excursion;
-            excursion = trial;
-        }
-        newton_tally_.note(report);
-        previous_excursion_ = excursion;
-        return transfer_.plate_swing.bound(-transfer_.gain * excursion);
+        return static_cast<float>(table_.output(source_volts));
     }
 
     double PlateFeedbackTriodeStage::closed_loop_gain() const
     {
-        const double gain = transfer_.gain;
-        return gain * input_siemens_ /
-               (input_siemens_ + leak_siemens_ + (1.0 + gain) * feedback_siemens_);
-    }
-
-    void PlateFeedbackTriodeStage::take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-    {
-        into.take(newton_tally_);
-    }
-
-    void PlateFeedbackTriodeStage::reset()
-    {
-        previous_excursion_ = 0.0f;
+        return closed_loop_gain_;
     }
 } // namespace SushiDSP

@@ -7,7 +7,9 @@ add_library(jmc80 STATIC
     source/jmc80.cpp
     source/jmc80_high_input.cpp
     source/jmc80_low_input.cpp
+    source/jmc80_output_stages.cpp
     source/jmc80_parameters.cpp
+    source/jmc80_power.cpp
     source/jmc_tone_stack.cpp
 )
 add_library(SushiDSP::jmc80 ALIAS jmc80)

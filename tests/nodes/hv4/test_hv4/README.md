@@ -65,7 +65,7 @@ proves only that the amp has headroom.
 
 `// A -12 dBFS 82 Hz sine comes out at about -6 dBFS.`
 
-The shipped calibration point, and the test that pins Hv4::K_MASTER_UNITY_GAIN: a -12 dBFS 82
+The shipped calibration point, and the test that pins the circuit's K_OUTPUT_UNITY_GAIN: a -12 dBFS 82
 Hz sine into an untouched amp comes back out at about -6 dBFS, the frequency all four amplifiers
 pin at (phase 11 spec section 6).
 
@@ -175,14 +175,14 @@ the inverter, grid divider 1M/(1M+10k), gain 61.927402  x61.3143  -> 4.90620 V
                                                product to the EL34 grids  x49062
 ```
 
-The EL34 pair differenced, K_POWER_TUBE_TO_TRANSFORMER_ATTENUATION, the transformer and the sag stage
+The EL34 pair differenced, the scale to the transformer's units, the transformer and the sag stage
 are the one block left unwritten, and they are worth x0.09225 here: 49062 x 0.09225 is the 4526
 the assertion pins, 73.114 dB on 2026-09-07, with the input at 1e-6 rather than the 1e-4 the
 rows above are written for. The grids, measured the same day, corroborate the table at that
 level: it predicts 0.000229 V on V3a's grid against a measured 0.000244, and 0.000792 V on the
 inverter's against 0.000853.
 
-K_MASTER_UNITY_GAIN is absent on purpose: the knob is set to unity_master_db, which is its
+K_OUTPUT_UNITY_GAIN is absent on purpose: the knob is set to unity_master_db, which is its
 reciprocal, so the two cancel and the master contributes x1.
 
 ### `ToneStackDoesNotAmplifyItsInputAtMidband`

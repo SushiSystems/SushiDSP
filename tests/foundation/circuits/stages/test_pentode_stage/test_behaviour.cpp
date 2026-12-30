@@ -37,8 +37,6 @@
 
 #include <SushiDSP/foundation/circuits/stages/pentode_stage.hpp>
 
-#include "foundation/circuits/stages/newton_overload.hpp"
-
 namespace
 {
     constexpr double K_PI = 3.14159265358979323846;
@@ -170,15 +168,6 @@ namespace
         return outputs;
     }
 
-    /// @brief Drives @p stage with a ramp from -50 V to +50 V, through cutoff and grid conduction.
-    template <typename Stage> void drive_ramp_through_conduction(Stage& stage)
-    {
-        for (int sample = 0; sample <= 1000; ++sample)
-        {
-            static_cast<void>(stage.process_sample(-50.0f + 0.1f * static_cast<float>(sample)));
-        }
-    }
-
     /// @brief The even part of the push-pull composite at a drive: (c(u) + c(-u)) / 2 with c(u) = a(u) - b(-u).
     float even_part_of_pair(float bias_a, float bias_b, float drive)
     {
@@ -219,7 +208,7 @@ TEST_P(Small_PentodeStageSaturation, PlateReachesItsOwnHeadroomAndNeverPastIt)
 
     EXPECT_LE(std::fabs(plate), headroom);
     EXPECT_EQ(std::signbit(plate), std::signbit(row.signed_headroom_volts));
-    // The solver's grid bounds keep the tanh argument at 10 or more on either side, where the ceiling sits 2 H e^(-20) inside the headroom.
+    // The table reaches a tanh argument of 10 on either side, where the ceiling sits 2 H e^(-20) inside the headroom.
     const double ceiling_gap = 2.0 * headroom * std::exp(-20.0) + 4.0 * kU * headroom;
     EXPECT_TRUE(TestSupport::is_within(
         TestSupport::measure_error(plate, row.signed_headroom_volts, ceiling_gap)));
@@ -297,7 +286,7 @@ TEST(Small_PentodeStage, PentodeStageGridConductsOnceTheInputCarriesItPastTheCat
               plate_bound(-20.0f, 30.0, expected) + plate_bound(-20.0f, 30.0, through_tanh));
 }
 
-TEST(Small_PentodeStage, PentodeStageResetClearsWarmStartState)
+TEST(Small_PentodeStage, PentodeStageResetForgetsThePreviousSample)
 {
     SushiDSP::PentodeStage stage_a(K_REFERENCE_PENTODE);
     SushiDSP::PentodeStage stage_b(K_REFERENCE_PENTODE);
@@ -341,35 +330,4 @@ TEST(Small_PentodeStage, PentodeStagePresetConstructorMatchesTheSixArgumentOne)
     const std::vector<float> inputs = loud_sine();
 
     EXPECT_EQ(run(from_preset, inputs), run(from_fields, inputs));
-}
-
-TEST(Small_PentodeStage, PentodeStageHandsOverTheNewtonSolvesItRan)
-{
-    SushiDSP::PentodeStage stage(K_REFERENCE_PENTODE);
-    drive_ramp_through_conduction(stage);
-    SushiDSP::NewtonRaphsonSolver::Tally tally;
-
-    stage.take_newton_tally(tally);
-
-    EXPECT_GT(tally.solves, 0U);
-}
-
-TEST(Small_PentodeStage, EverySolveOfAHardDrivenGridReachesItsRoot)
-{
-    SushiDSP::PentodeStage stage(K_REFERENCE_PENTODE);
-
-    EXPECT_EQ(TestSupport::newton_caps_under_overload(stage), 0U);
-}
-
-TEST(Small_PentodeStage, PentodeStageClearsItsNewtonSolvesOnceItHandsThemOver)
-{
-    SushiDSP::PentodeStage stage(K_REFERENCE_PENTODE);
-    drive_ramp_through_conduction(stage);
-    SushiDSP::NewtonRaphsonSolver::Tally first;
-    stage.take_newton_tally(first);
-    SushiDSP::NewtonRaphsonSolver::Tally second;
-
-    stage.take_newton_tally(second);
-
-    EXPECT_EQ(second.solves, 0U);
 }

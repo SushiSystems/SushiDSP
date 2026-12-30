@@ -108,7 +108,8 @@ namespace
     constexpr double K_SMALL_SIGNAL_GAIN_BAND_DB = 0.5;
 
     // unity_master_db is derived from the calibration constant. See tests/nodes/hv4/test_hv4/README.md.
-    const float unity_master_db = -SushiDSP::gain_to_decibels(SushiDSP::Hv4::K_MASTER_UNITY_GAIN);
+    const float unity_master_db =
+        -SushiDSP::gain_to_decibels(SushiDSP::Hv4Circuit{}.output_unity_gain());
 
     /// @brief Reads one frequency out of a magnitude response.
     /// @param points The response frequency_response() returned.
@@ -194,8 +195,8 @@ namespace
     double thd_percent_at(float gain, float amplitude)
     {
         SushiDSP::Hv4 node;
-        node.set_gain(gain);
-        node.set_master(unity_master_db);
+        node.set_parameter_for_control_thread("gain", gain);
+        node.set_parameter_for_control_thread("master", unity_master_db);
         const double frequency = SushiDSP::measure::bin_exact_frequency(
             220.0, K_SAMPLE_RATE, SushiDSP::measure::K_FFT_SIZE);
         const std::vector<float> rendered = SushiDSP::measure::render(
@@ -267,8 +268,8 @@ TEST(Medium_Hv4, Hv4ProducesOnlyFiniteOutputOverManyBlocks)
 {
     SushiDSP::Hv4 node;
     prepare_node(node);
-    node.set_gain(0.6f);
-    node.set_master(0.0f);
+    node.set_parameter_for_control_thread("gain", 0.6f);
+    node.set_parameter_for_control_thread("master", 0.0f);
     expect_all_finite(stream_sine(node, 220.0, 0.2, 20));
 }
 
@@ -335,9 +336,9 @@ TEST(Small_Hv4, Hv4IndexOutOfRangeChangesNoParameter)
 TEST(Small_Hv4, Hv4DecibelParametersClampToTheirDescriptorRange)
 {
     SushiDSP::Hv4 node;
-    node.set_master(100.0f);
-    node.set_input_trim(-100.0f);
-    node.set_output(100.0f);
+    node.set_parameter_for_control_thread("master", 100.0f);
+    node.set_parameter_for_control_thread("input_trim", -100.0f);
+    node.set_parameter_for_control_thread("output", 100.0f);
 
     EXPECT_EQ(node.get_parameter("master"), 12.0f);
     EXPECT_EQ(node.get_parameter("input_trim"), -24.0f);
@@ -374,7 +375,7 @@ TEST_P(Medium_Hv4Settled, IsDcStableAcrossManyBlocksAtHighGain)
     const KnobExtreme& row = GetParam();
     SushiDSP::Hv4 node;
     node.set_parameter_for_control_thread(row.knob, row.value);
-    node.set_master(unity_master_db);
+    node.set_parameter_for_control_thread("master", unity_master_db);
     prepare_node(node);
 
     const std::vector<float> output = stream_sine(node, 220.0, 0.2, 200);
@@ -447,8 +448,8 @@ TEST(Medium_Hv4, Hv4GainKnobMovesTheInputHighPassCorner)
     auto response_for = [](float gain)
     {
         SushiDSP::Hv4 node;
-        node.set_gain(gain);
-        node.set_master(unity_master_db);
+        node.set_parameter_for_control_thread("gain", gain);
+        node.set_parameter_for_control_thread("master", unity_master_db);
         return SushiDSP::measure::frequency_response(node, K_SAMPLE_RATE, {300.0, 1000.0});
     };
 
@@ -468,8 +469,8 @@ TEST(Medium_Hv4, Hv4DeepAtMaximumIsATenDecibelShelfAtEightyHertz)
     auto response_for = [](float deep)
     {
         SushiDSP::Hv4 node;
-        node.set_deep(deep);
-        node.set_master(unity_master_db - 20.0f);
+        node.set_parameter_for_control_thread("deep", deep);
+        node.set_parameter_for_control_thread("master", unity_master_db - 20.0f);
         return SushiDSP::measure::frequency_response(node, K_SAMPLE_RATE, {80.0});
     };
 
@@ -482,14 +483,14 @@ TEST(Medium_Hv4Characterization, MixBusAttenuationIsApplied)
 {
     // The chain is linear end to end at -120 dBFS; the power block has no derivation yet. See tests/nodes/hv4/test_hv4/README.md.
     SushiDSP::Hv4 node;
-    node.set_gain(0.5f);
-    node.set_bass(0.5f);
-    node.set_middle(0.5f);
-    node.set_treble(0.5f);
-    node.set_volume(0.5f);
-    node.set_deep(0.0f);
-    node.set_presence(0.5f);
-    node.set_master(unity_master_db);
+    node.set_parameter_for_control_thread("gain", 0.5f);
+    node.set_parameter_for_control_thread("bass", 0.5f);
+    node.set_parameter_for_control_thread("middle", 0.5f);
+    node.set_parameter_for_control_thread("treble", 0.5f);
+    node.set_parameter_for_control_thread("volume", 0.5f);
+    node.set_parameter_for_control_thread("deep", 0.0f);
+    node.set_parameter_for_control_thread("presence", 0.5f);
+    node.set_parameter_for_control_thread("master", unity_master_db);
 
     const double frequency = SushiDSP::measure::bin_exact_frequency(1000.0, K_SAMPLE_RATE,
                                                                     SushiDSP::measure::K_FFT_SIZE);

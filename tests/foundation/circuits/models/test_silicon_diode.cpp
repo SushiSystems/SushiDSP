@@ -202,6 +202,25 @@ TEST(Small_SiliconDiode, SiliconDiodeCurrentIsZeroAtZeroVolts)
     EXPECT_EQ(diode.current(0.0), 0.0);
 }
 
+class Small_SiliconDiodeVoltage : public ::testing::TestWithParam<Voltage>
+{
+};
+
+TEST_P(Small_SiliconDiodeVoltage, VoltageOfACurrentIsTheVoltageThatDrivesIt)
+{
+    // The current rounds by a few u of itself and of Is, which the voltage reads through 1 / conductance.
+    const SushiDSP::SiliconDiode diode;
+    const double volts = GetParam().volts;
+    const double amps = diode.current(volts);
+    const double bound = 8.0 * kU * (volts + (amps * (1.0 + volts / K_SCALED_THERMAL_VOLTAGE) + K_SATURATION) / diode.jacobian(volts));
+
+    EXPECT_TRUE(TestSupport::is_within(TestSupport::measure_error(diode.voltage(amps), volts, bound)));
+}
+
+INSTANTIATE_TEST_SUITE_P(Points, Small_SiliconDiodeVoltage,
+                         ::testing::Values(Voltage{"Zero", 0.0}, Voltage{"OneTenth", 0.1}, Voltage{"SixTenths", 0.6}, Voltage{"PastTheKnee", 2.0}),
+                         row_name);
+
 class Small_SiliconDiodeReverse : public ::testing::TestWithParam<ReverseRow>
 {
 };

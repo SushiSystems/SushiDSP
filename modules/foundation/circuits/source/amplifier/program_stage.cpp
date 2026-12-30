@@ -112,8 +112,4 @@ namespace SushiDSP
             running_->reset();
         }
     }
-
-    void ProgramStage::take_newton_tally(NewtonRaphsonSolver::Tally&) noexcept
-    {
-    }
 } // namespace SushiDSP

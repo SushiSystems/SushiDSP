@@ -69,9 +69,6 @@ namespace SushiDSP::Mark2kParts
             /// @brief Returns every stage to rest.
             void reset();
 
-            /// @brief Adds the Newton solves run since the last call to @p into. Audio thread.
-            void take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept;
-
         private:
             /// @brief The two gain stages.
             BiasedTriodeStage v1a_, v1b_;

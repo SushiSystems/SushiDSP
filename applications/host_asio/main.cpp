@@ -179,12 +179,12 @@ int main(int argc, char** argv)
     tube_dreamer->set_level(0.0f); // Level is in dB; 0 dB is the pedal's unity-ish output
 
     auto jmc80 = std::make_unique<SushiDSP::Jmc80>();
-    jmc80->set_preamp(0.6f);
-    jmc80->set_master(0.0f);
-    jmc80->set_bass(0.5f);
-    jmc80->set_middle(0.5f);
-    jmc80->set_treble(0.6f);
-    jmc80->set_presence(0.5f);
+    jmc80->set_parameter_for_control_thread("preamp", 0.6f);
+    jmc80->set_parameter_for_control_thread("master", 0.0f);
+    jmc80->set_parameter_for_control_thread("bass", 0.5f);
+    jmc80->set_parameter_for_control_thread("middle", 0.5f);
+    jmc80->set_parameter_for_control_thread("treble", 0.6f);
+    jmc80->set_parameter_for_control_thread("presence", 0.5f);
 
     // With no upstream edge, tube_dreamer_handle takes live input; see applications/host_asio/README.md.
     const SushiDSP::NodeHandle tube_dreamer_handle = rig.add_node(std::move(tube_dreamer));

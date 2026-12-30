@@ -81,17 +81,15 @@ port argument behave as before.
 ## The amplifiers and the tube dreamer
 
 Each amplifier writes its zones under a group of its own, named after its module: `<module>.input`,
-`.upsample`, `.oversampled_loop`, `.downsample` and `.clamp`. `jmc80` and `hv4` also write `.post`, around
-the linear stages after their decimator. The others have none there.
+`.upsample`, `.oversampled_loop`, `.downsample` and `.clamp`. The linear stages in front of the upsampler
+and behind the decimator count to `.input` and `.downsample`.
 The tube dreamer writes `tubedreamer.input`, `.upsample`, `.oversampled_loop`, `.downsample` and
 `.output`. A stage inside the oversampled loop carries no zone: 14 stages over 2048 oversampled
 samples would write 28,672 events a block and cost more than the stage, so per-stage cost stays
 with the isolated stage benchmarks.
 
-At the end of each block an amplifier adds the Newton solves its tube stages ran to the counters
-`newton.solves`, `newton.iteration_caps`, `newton.non_finite_steps` and `newton.worst_iterations`,
-and the samples its output clamp cut or found not a number to `output.clamped`. The tube
-dreamer adds its clip circuit's statistics to `solver.solves`, `solver.non_converged`,
+At the end of each block an amplifier adds the samples its output clamp cut or found not a number to
+`output.clamped`. The tube dreamer adds its clip circuit's statistics to `solver.solves`, `solver.non_converged`,
 `solver.nan_fallback` and `solver.worst_iterations`. Each counter is recorded in every block, as 0
 when nothing happened.
 

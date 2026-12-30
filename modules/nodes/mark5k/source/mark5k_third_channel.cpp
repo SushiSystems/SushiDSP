@@ -256,12 +256,4 @@ namespace SushiDSP::Mark5kParts
         master_.reset();
         equalizer_.reset();
     }
-
-    void ThirdChannel::take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-    {
-        for (BiasedTriodeStage* stage : {&v1a_, &v1b_, &v5a_, &v4b_, &v3a_, &v6a_})
-        {
-            stage->take_newton_tally(into);
-        }
-    }
 } // namespace SushiDSP::Mark5kParts

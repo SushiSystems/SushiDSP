@@ -124,9 +124,4 @@ namespace SushiDSP::Hv4Parts
         }
         deck_.reset();
     }
-
-    void FirstChannel::take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-    {
-        deck_.take_newton_tally(into);
-    }
 } // namespace SushiDSP::Hv4Parts

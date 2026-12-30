@@ -95,7 +95,6 @@ namespace SushiDSP::Jmc90Parts
 
     void ToneDeck::reset()
     {
-        v1_.reset();
         tone_.reset();
     }
 } // namespace SushiDSP::Jmc90Parts

@@ -31,6 +31,7 @@
 
 #include <string>
 
+#include <SushiDSP/foundation/circuits/amplifier/open_loop_power_amplifier.hpp>
 #include <SushiDSP/foundation/circuits/amplifier/power_amplifier.hpp>
 #include <SushiDSP/foundation/circuits/fmv_tone_stack.hpp>
 #include <SushiDSP/foundation/circuits/networks/coupled_divider.hpp>
@@ -78,4 +79,8 @@ namespace SushiDSP
     /// groups "Phase inverter", "Power tubes", "Output transformer", "Power supply" and
     /// "Speaker".
     [[nodiscard]] PowerAmplifierComponents fitted(PartBench& bench, PowerAmplifierComponents drawn);
+
+    /// @brief Returns an open-loop power amplifier's components with a person's changes, noted under
+    /// the same groups but "Speaker".
+    [[nodiscard]] OpenLoopPowerComponents fitted(PartBench& bench, OpenLoopPowerComponents drawn);
 } // namespace SushiDSP

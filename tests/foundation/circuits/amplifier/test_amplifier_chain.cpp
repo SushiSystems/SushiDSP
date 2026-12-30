@@ -33,6 +33,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
+#include <utility>
 #include <vector>
 
 #include <SushiDSP/foundation/circuits/amplifier/amplifier_chain.hpp>
@@ -52,6 +54,38 @@ namespace
                                         SushiDSP::PanelStageSelector(rate, {}),
                                         SushiDSP::PowerAmplifier(rate, TestSupport::power_parts(1)),
                                         K_LOOP_VOLTS);
+    }
+
+    /// @brief A part behind the power amplifier that writes the panel's first value.
+    class PanelWriter final : public SushiDSP::HostRateStage
+    {
+        public:
+            void apply_knobs(const SushiDSP::PanelValues& panel) override
+            {
+                level_ = panel[0];
+            }
+
+            void process(float* samples, std::uint32_t count) override
+            {
+                std::fill_n(samples, count, level_);
+            }
+
+            void reset() override
+            {
+            }
+
+        private:
+            float level_ = 0.0f; ///< What the panel stood at.
+    };
+
+    /// @brief Returns a wire chain with parts outside its oversampled region.
+    SushiDSP::AmplifierChain chain_with(SushiDSP::HostRateStages host_rate)
+    {
+        const double rate = 48000.0 * SushiDSP::AmplifierChain::K_OVERSAMPLING_FACTOR;
+        return SushiDSP::AmplifierChain(K_FRAMES, SushiDSP::PanelStageSelector(rate, {}),
+                                        SushiDSP::PanelStageSelector(rate, {}),
+                                        SushiDSP::PowerAmplifier(rate, TestSupport::power_parts(1)),
+                                        K_LOOP_VOLTS, {}, std::move(host_rate));
     }
 
     /// @brief Runs one block of a chain's preamplifier half.
@@ -107,4 +141,36 @@ TEST(Small_AmplifierChain, TheLimitCutsAndCountsWhatPassesFullScale)
 
     EXPECT_EQ(cut, 2u);
     EXPECT_EQ(samples, (std::vector<float>{0.125f, 1.0f, -1.0f}));
+}
+
+TEST(Small_AmplifierChain, TheInputFilterStandsInFrontOfThePreamplifier)
+{
+    SushiDSP::HostRateStages host_rate;
+    host_rate.input_filter.emplace();
+    host_rate.input_filter->set_high_pass(48000.0, 2000.0, 0.707);
+    SushiDSP::AmplifierChain chain = chain_with(std::move(host_rate));
+    const std::vector<float> steady(K_FRAMES, 1.0f);
+
+    preamp_block(chain, steady, 1.0f);
+
+    EXPECT_NEAR(preamp_block(chain, steady, 1.0f).back(), 0.0f, 1.0e-3f);
+}
+
+TEST(Small_AmplifierChain, TheMasterSectionStandsBehindThePowerAmplifierAlone)
+{
+    SushiDSP::HostRateStages host_rate;
+    host_rate.master_section = std::make_unique<PanelWriter>();
+    SushiDSP::AmplifierChain chain = chain_with(std::move(host_rate));
+    constexpr SushiDSP::AmplifierHalves K_POWER_AMP{false, true};
+    const std::vector<float> silence(K_FRAMES, 0.0f);
+    const float panel = 0.25f;
+    std::vector<float> output(K_FRAMES);
+
+    chain.load(silence.data(), K_FRAMES, 1.0f, K_POWER_AMP);
+    chain.upsample(K_FRAMES);
+    chain.render(0, SushiDSP::PanelValues(&panel), {}, 0, K_FRAMES, K_POWER_AMP);
+    chain.unload(output.data(), K_FRAMES, 2.0f, K_POWER_AMP);
+
+    EXPECT_EQ(output, std::vector<float>(K_FRAMES, 0.5f));
+    EXPECT_NEAR(preamp_block(chain, silence, 1.0f).back(), 0.0f, 1.0e-3f);
 }

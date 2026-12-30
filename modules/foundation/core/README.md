@@ -84,15 +84,13 @@ and `InMemoryPollClock` in a test, which grants each period by hand.
 `RigGraph::counters()` counts the parameter changes dropped because their node was removed and
 the blocks longer than `block_size`, which `process()` now runs in pieces of `block_size`.
 `node_counters()` holds what the amplifiers and the tube dreamer count at the end of a block: the
-samples their output clamp cut, the DK solves that did not converge or fell back, and the Newton
-solves of the tube stages that stopped at their cap. These counters are shared by every graph and
+samples their output clamp cut and the DK solves that did not converge or fell back. These counters are shared by every graph and
 node of the process, because a host replaces graphs and nodes and a reporter must hold one object
 whose count survives the swap. Each is also recorded in every block as a profiler counter, as 0
 when nothing happened, so a `counter:` check always has samples.
 
 Each process-wide set has a seam that takes another set in its place: `RigGraph` has a constructor
-that takes a `RigGraph::Counters&`, `note_output_clamp`, `note_newton_solves` and
-`flush_dk_statistics` have overloads that take a `NodeCounters&`, and `CoreCounterReport` has a
+that takes a `RigGraph::Counters&`, `note_output_clamp` and `flush_dk_statistics` have overloads that take a `NodeCounters&`, and `CoreCounterReport` has a
 constructor that takes both. A host uses the process-wide sets; a test passes its own, so no two
 tests share a count.
 
@@ -128,11 +126,11 @@ time, so a render does not depend on the host's block size. The circuit is a val
 | `K_PARAMETER_COUNT`, `K_INPUT_TRIM`, `K_OUTPUT` | The panel's size and the rows of the two levels |
 | `descriptors()` | The panel's rows, in index order |
 | `Regions` | The zone names of [`profile`](../profile/README.md) |
-| `Chain` | The chain's type, `AmplifierChain` of [`circuits`](../circuits/README.md) or one of its shape |
+| `Chain` | The chain's type, `AmplifierChain` or `OpenLoopAmplifierChain` of [`circuits`](../circuits/README.md), or one of their shape |
 | `Bench`, `K_LOOP_FULL_SCALE_VOLTS` | What the chain is built on, `AmplifierBench` of `circuits` or one of its shape |
 | `make_chain(info, bench)` | Builds the chain from the bench's parts at a rate and a block size; it may allocate |
 | `render(chain, panel, first, frames, halves)` | Reads the panel and renders part of a block; it may not |
-| `output_unity_gain()` | The gain from the transformer to the reference level |
+| `output_unity_gain()` | The gain from the chain's end to the reference level |
 | `type_id()` | The id of the descriptor |
 
 `core` names no type of `circuits`: the template asks for the members above, and the modules meet in the

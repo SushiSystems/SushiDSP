@@ -11,8 +11,21 @@
 - 2026-12-30 — deps: Raised SDL from 2.30.0 to 2.32.10 (`cmake/SushiDSPDependencies.cmake`).
 - 2026-12-30 — deps: Raised the `sushicore` that CI installs to 0.31.1 (`.github/constraints.txt`).
 - 2026-12-27 — cli: Added `sd build --keep-going`, which goes on after an error with every step that does not need the failed one; it needs `sushicore` 0.31.1.
+- 2026-12-30 — circuits: Added `SiliconDiode::voltage()`, the inverse of its current (`silicon_diode.hpp`).
+- 2026-12-30 — hv4: Changed the goldens of channels 3 and 4 at 48 kHz to the corrected mean of a hard-driven stage (`tests/nodes/hv4/goldens`).
+- 2026-12-30 — circuits: Changed the triode, pentode and plate-feedback stages to read their output from a table made with the stage; a sample costs 5 ns where it took 38 to 140 (`tabulated_transfer.hpp`).
+- 2026-12-30 — circuits: Fixed a hard-driven tube stage averaging only the part of a step its plate could follow; the whole step counts (`antialiased_transfer.hpp`).
+- 2026-12-30 — circuits: Removed `ConductingGrid` and `AntiderivativeAntialiaser`; use `ConductingGridTransfer` and `AntialiasedTransfer` (breaking) (`antialiased_transfer.hpp`).
+- 2026-12-30 — circuits: Removed the tabulated softplus and the antiderivative of the plate's bound (breaking) (`plate_swing.hpp`).
+- 2026-12-30 — circuits: Removed `take_newton_tally()` from every stage and amplifier, and `PlateFeedbackTriodeStage::reset()`; the stages solve nothing while they run (breaking) (`amplifier_chain.hpp`).
+- 2026-12-30 — core: Removed the counters `newton_iteration_cap` and `newton_non_finite` with `note_newton_solves()` (breaking) (`node_counters.hpp`).
+- 2026-12-30 — profile: Removed the four `newton.*` counters (breaking) (`sushidsp_profile_names.hpp`).
 - 2026-12-30 — capture: Removed `TrackPlayer::process()`; a host mixes the lanes `process_lane()` adds (breaking) (`track_player.hpp`).
 - 2026-12-30 — microphone: Removed `MicrophoneNode::is_room_microphone()` (breaking) (`microphone_node.hpp`).
+- 2026-12-30 — circuits: Added the open-loop power amplifier with its master section, and `OpenLoopAmplifierChain` over them (`open_loop_power_amplifier.hpp`).
+- 2026-12-30 — jmc80: Changed `Jmc80` to a `ChainedAmplifierNode` over `Jmc80Circuit`, without setters or constants of its own (breaking) (`jmc80.hpp`).
+- 2026-12-30 — hv4: Changed `Hv4` to a `ChainedAmplifierNode` over `Hv4Circuit`, without setters or constants of its own (breaking) (`hv4.hpp`).
+- 2026-12-30 — profile: Removed the `.post` zones of the JMC 80 and the HV-4 (breaking) (`sushidsp_profile_names.hpp`).
 - 2026-12-30 — microphone: Added `PolarPattern`, the one list of the polar patterns, in place of the enumerations of the node and the room (breaking) (`polar_pattern.hpp`).
 - 2026-12-30 — room: Removed `room::PolarPattern` and `pattern_pressure_share()`; use `polar_pattern.hpp` (breaking) (`microphone_model.hpp`).
 - 2026-12-30 — room: Removed `RoomHost::set_scene()` and `RoomHost::scene()`; a host sets the arrangement (breaking) (`room_host.hpp`).

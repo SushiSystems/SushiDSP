@@ -118,9 +118,9 @@ add_executable(sushidsp_tests
     foundation/signal_measure/test_null_test.cpp
     # --- Unit tests written for the units that had none ---
     foundation/circuits/models/test_soft_transition.cpp
-    foundation/circuits/models/test_tabulated_soft_transition.cpp
     foundation/circuits/stages/test_plate_swing.cpp
-    foundation/circuits/stages/test_antiderivative_antialiaser.cpp
+    foundation/circuits/stages/test_antialiased_transfer.cpp
+    foundation/circuits/stages/test_tabulated_transfer.cpp
     foundation/circuits/stages/test_power_tube_presets.cpp
     # --- Unit tests written for the units that had none ---
     foundation/math/dk/test_dense_lu.cpp
@@ -237,7 +237,7 @@ add_executable(sushidsp_tests
     nodes/tubedreamer/test_tube_dreamer_circuits/test_tone_stage.cpp
 
     # --- Circuits: stages ---
-    foundation/circuits/stages/test_conducting_grid.cpp
+    foundation/circuits/stages/test_conducting_grid_transfer.cpp
     foundation/circuits/stages/test_triode_stage/test_behaviour.cpp
     foundation/circuits/stages/test_pentode_stage/test_behaviour.cpp
     foundation/circuits/stages/test_output_transformer_stage.cpp
@@ -245,6 +245,7 @@ add_executable(sushidsp_tests
     foundation/circuits/stages/test_resonance_control.cpp
     foundation/circuits/test_fmv_tone_stack.cpp
     foundation/circuits/stages/compile_grid_conduction_law.cpp
+    foundation/circuits/stages/compile_stage_transfer.cpp
     foundation/circuits/compile_circuits_log_category.cpp
     foundation/circuits/stages/test_long_tailed_pair.cpp
     foundation/circuits/stages/test_miller_input_capacitance.cpp
@@ -630,6 +631,7 @@ add_executable(sushidsp_tests
     applications/host_gui/ui/test_tap_tempo.cpp
     applications/host_gui/ui/test_musical_time_text.cpp
     nodes/dt3/test_dt3_delay/test_acceptance.cpp
+    foundation/circuits/test_knob_tracker.cpp
     foundation/circuits/test_potentiometer_taper.cpp
     foundation/circuits/test_stepped_network.cpp
     foundation/circuits/compile_linear_network.cpp
@@ -652,11 +654,14 @@ add_executable(sushidsp_tests
     foundation/circuits/models/test_koren_triode.cpp
     foundation/circuits/models/test_power_tube_kind.cpp
     foundation/circuits/models/test_triode_kind.cpp
+    foundation/circuits/amplifier/compile_host_rate_stage.cpp
     foundation/circuits/amplifier/test_drawn_triode.cpp
     foundation/circuits/amplifier/test_amplifier_bench.cpp
     foundation/circuits/amplifier/test_amplifier_inserts.cpp
     foundation/circuits/amplifier/test_fitted_parts.cpp
     foundation/circuits/amplifier/test_gear_bench.cpp
+    foundation/circuits/amplifier/test_master_section.cpp
+    foundation/circuits/amplifier/test_open_loop_power_amplifier.cpp
     foundation/circuits/amplifier/test_program_slot.cpp
     foundation/circuits/amplifier/test_program_stage.cpp
     foundation/circuits/amplifier/test_power_tube_change.cpp
@@ -764,7 +769,6 @@ target_link_libraries(sushidsp_tests PRIVATE
     # SUSHIDSP_BUILD_GUI block, which FetchContent_MakeAvailable(json)s it. If a future
     # developer configures with SUSHIDSP_BUILD_GUI OFF, this target fails to configure.
     # Out of scope to fix here: every other opt-in module (SDL2, ASIO) already has the
-    # same "tests assume it's on" characteristic, e.g. applications/host/sine_tone_node.cpp being
     # compiled unconditionally into sushidsp_tests regardless of SUSHIDSP_BUILD_SDL2.
     nlohmann_json::nlohmann_json
 )
@@ -1018,10 +1022,10 @@ sushi_precompile_headers(sushidsp_tests
 # runs them.
 add_executable(sushidsp_bench
     benchmark_main.cpp
-    foundation/circuits/models/benchmark_soft_transition.cpp
     foundation/circuits/stages/benchmark_triode_stage.cpp
     foundation/circuits/networks/benchmark_linear_network.cpp
-    foundation/circuits/stages/benchmark_antiderivative_antialiaser.cpp
+    foundation/circuits/stages/benchmark_plate_feedback_triode_stage.cpp
+    foundation/circuits/stages/benchmark_tabulated_transfer.cpp
     foundation/circuits/stages/benchmark_biased_triode_stage.cpp
     foundation/math/benchmark_oversampler.cpp
     foundation/math/benchmark_partitioned_convolution.cpp

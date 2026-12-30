@@ -121,9 +121,4 @@ namespace SushiDSP::Jmc80Parts
         treble_peaker_.reset();
         grid_miller_.reset();
     }
-
-    void HighInput::take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-    {
-        v1a_.take_newton_tally(into);
-    }
 } // namespace SushiDSP::Jmc80Parts

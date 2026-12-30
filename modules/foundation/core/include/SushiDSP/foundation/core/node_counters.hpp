@@ -57,20 +57,12 @@ namespace SushiDSP
             /// finite.
             RtCounter dk_nan_fallback;
 
-            /// @brief Newton solves of the tube stages that stopped at their iteration cap.
-            RtCounter newton_iteration_cap;
-
-            /// @brief Newton solves of the tube stages that met a non-finite step.
-            RtCounter newton_non_finite;
-
             /// @brief Adds every counter to @p reporter under its name.
             void add_to(RtCounterReporter& reporter) const
             {
                 reporter.add("output_clamped", output_clamped);
                 reporter.add("dk_non_converged", dk_non_converged);
                 reporter.add("dk_nan_fallback", dk_nan_fallback);
-                reporter.add("newton_iteration_cap", newton_iteration_cap);
-                reporter.add("newton_non_finite", newton_non_finite);
             }
     };
 
@@ -100,39 +92,6 @@ namespace SushiDSP
     inline void note_output_clamp(std::uint32_t samples) noexcept
     {
         note_output_clamp(node_counters(), samples);
-    }
-
-    /**
-     * @brief Counts one block's tube-stage Newton solves into @p counters and the record.
-     * @param counters The counters raised.
-     * @param solves The solves run.
-     * @param iteration_caps The solves that stopped at their iteration cap.
-     * @param non_finite_steps The solves that met a non-finite step.
-     * @param worst_iterations The most iterations any one solve took.
-     */
-    inline void note_newton_solves(NodeCounters& counters, std::uint64_t solves, std::uint64_t iteration_caps,
-                                   std::uint64_t non_finite_steps, std::uint32_t worst_iterations) noexcept
-    {
-        if (iteration_caps != 0U)
-            counters.newton_iteration_cap.increment(iteration_caps);
-        if (non_finite_steps != 0U)
-            counters.newton_non_finite.increment(non_finite_steps);
-        SD_COUNTER(profile::names::K_NEWTON_SOLVES_COUNTER, profile::names::K_COUNT_UNIT, Add,
-                   static_cast<double>(solves));
-        SD_COUNTER(profile::names::K_NEWTON_CAPS_COUNTER, profile::names::K_COUNT_UNIT, Add,
-                   static_cast<double>(iteration_caps));
-        SD_COUNTER(profile::names::K_NEWTON_NON_FINITE_COUNTER, profile::names::K_COUNT_UNIT, Add,
-                   static_cast<double>(non_finite_steps));
-        SD_COUNTER(profile::names::K_NEWTON_WORST_ITERATIONS_COUNTER, profile::names::K_COUNT_UNIT,
-                   Max, static_cast<double>(worst_iterations));
-    }
-
-    /// @brief Counts one block's Newton solves into node_counters(); see the overload.
-    inline void note_newton_solves(std::uint64_t solves, std::uint64_t iteration_caps,
-                                   std::uint64_t non_finite_steps,
-                                   std::uint32_t worst_iterations) noexcept
-    {
-        note_newton_solves(node_counters(), solves, iteration_caps, non_finite_steps, worst_iterations);
     }
 
     /**

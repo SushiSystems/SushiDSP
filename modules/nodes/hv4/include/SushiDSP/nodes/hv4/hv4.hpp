@@ -23,215 +23,73 @@
 
 /**
  * @file hv4.hpp
- * @brief The HV-4 four-channel amplifier node and its descriptor.
+ * @brief Declares the HV-4's circuit and the node that runs it.
  * @author Mustafa Garip & Sushi Systems
+ * @see modules/nodes/hv4/README.md
  */
 
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <vector>
 
-#include <SushiDSP/foundation/core/calibration.hpp>
-#include <SushiDSP/foundation/core/audio_node.hpp>
-#include <SushiDSP/foundation/core/bench_built_gear.hpp>
-#include <SushiDSP/foundation/core/looped_amplifier.hpp>
+#include <SushiDSP/foundation/circuits/amplifier/amplifier_bench.hpp>
+#include <SushiDSP/foundation/circuits/amplifier/amplifier_chain.hpp>
+#include <SushiDSP/foundation/core/chained_amplifier_node.hpp>
 #include <SushiDSP/foundation/core/node_descriptor.hpp>
-#include <SushiDSP/foundation/core/parameter_bank.hpp>
-#include <SushiDSP/foundation/core/parameter_table.hpp>
-#include <SushiDSP/foundation/circuits/amplifier/amplifier_inserts.hpp>
-#include <SushiDSP/foundation/circuits/amplifier/panel_stage_selector.hpp>
-#include <SushiDSP/foundation/circuits/stages/output_transformer_stage.hpp>
-#include <SushiDSP/foundation/circuits/stages/pentode_stage.hpp>
-#include <SushiDSP/foundation/circuits/stages/power_supply_sag_stage.hpp>
-#include <SushiDSP/foundation/circuits/stages/resonance_control.hpp>
-#include <SushiDSP/foundation/circuits/stages/triode_stage.hpp>
-#include <SushiDSP/foundation/math/biquad.hpp>
-#include <SushiDSP/foundation/math/oversampler.hpp>
+#include <SushiDSP/foundation/profile/sushidsp_profile_names.hpp>
 
 namespace SushiDSP
 {
-    class AmplifierBench;
-
-    /// @brief Models the HV-4's four channels from V1a to a full-scale clamp.
+    /// @brief The four-channel HV-4's circuit, from V1a to its speaker tap.
     /// @see modules/nodes/hv4/README.md, "What the class models"
-    class Hv4 : public AudioNode, public LoopedAmplifier, public BenchBuiltGear
+    class Hv4Circuit
     {
         public:
-            Hv4();
+            using Chain = OpenLoopAmplifierChain;
+            using Bench = AmplifierBench;
 
-            /// @brief Sizes every scratch buffer and rebuilds every sample-rate-dependent filter.
-            /// @param info Sample rate, max block size, and channel count for this node's lifetime.
-            void prepare(const PrepareInfo& info) override;
+            /// @brief The size of the panel, and the two controls outside the circuit.
+            static constexpr std::size_t K_PARAMETER_COUNT = 28, K_INPUT_TRIM = 8, K_OUTPUT = 9;
 
-            /// @brief Chooses the part of the amplifier this node runs; see LoopedAmplifier.
-            /// @pre Called before prepare().
-            void set_section(AmplifierSection section) override;
-
-            /// @brief Reads the part this node runs.
-            AmplifierSection section() const override;
-
-            /// @brief Runs one block through the full amp chain. Allocation-free.
-            /// @param context The per-block input/output buffers and frame count.
-            void process(ProcessContext& context) override;
-
-            /// @brief Returns this node's fixed input/output channel counts.
-            /// @return Mono in, mono out.
-            PortLayout ports() const override;
-
-            /// @brief Clears every stage's state for a click-free restart.
-            void reset() override;
-
-            /// @brief Reports the delay this node adds from input to output.
-            /// @return The single oversampled region's latency.
-            std::uint32_t latency_samples() const override;
-
-            /// @brief This amp's registered type id.
-            /// @return "sushidsp.hv4".
-            const char* type_id() const override;
-
-            /// @brief The voltage at the send buffer's cathode that a full-scale sample stands for
-            /// in the effects loop; pinned by the loop's calibration test.
+            /// @brief The voltage at the send buffer's cathode a full-scale sample stands for in
+            /// the effects loop.
             static constexpr float K_LOOP_FULL_SCALE_VOLTS = 100.0f;
 
-            /// @brief Linear gain the power section is scaled by when the master knob reads 0 dB.
-            /// @see modules/nodes/hv4/README.md, "The master unity gain"
-            static constexpr float K_MASTER_UNITY_GAIN = 0.2319680f;
-
-            /// @brief Sets the channel-3 GAIN control, the 250 kOhm pot of dossier section 3.2.
-            /// @param normalized Gain amount in [0, 1]; it moves the input high-pass corner as well as
-            /// the level, which is what voices this channel.
-            void set_gain(float normalized);
-
-            /// @brief Sets the tone stack's bass control.
-            /// @param normalized Bass pot position in [0, 1].
-            void set_bass(float normalized);
-
-            /// @brief Sets the tone stack's middle control.
-            /// @param normalized Middle pot position in [0, 1].
-            void set_middle(float normalized);
-
-            /// @brief Sets the tone stack's treble control.
-            /// @param normalized Treble pot position in [0, 1].
-            void set_treble(float normalized);
-
-            /// @brief Sets the channel volume, the 470 kOhm pot feeding the mix bus.
-            /// @param normalized Volume amount in [0, 1].
-            void set_volume(float normalized);
-
-            /// @brief Sets the master section's Deep control.
-            /// @param normalized Deep amount in [0, 1]; 0 is flat and 1 is the full low-shelf lift.
-            void set_deep(float normalized);
-
-            /// @brief Sets the master section's Presence control.
-            /// @param normalized Presence amount in [0, 1]; 0.5 is flat.
-            void set_presence(float normalized);
-
-            /// @brief Sets the master volume.
-            /// @param decibels Master level in [-60, +12] dB; 0 dB is the amp's reference loudness.
-            void set_master(float decibels);
-
-            /// @brief Sets the input trim applied ahead of the input network.
-            /// @param decibels Trim in [-24, +24] dB; 0 dB passes the host's level through unchanged.
-            void set_input_trim(float decibels);
-
-            /// @brief Sets the output level applied after the power section, this node's final trim before
-            /// handing the dry signal to the standalone cabinet node.
-            /// @param decibels Output level in [-60, +12] dB; 0 dB is unity.
-            void set_output(float decibels);
-
-            /// @brief Reports whether channel 3's gain or tone, Deep or Presence still moves to its
-            /// target. A diagnostic hook.
-            bool tone_stack_is_dirty() const;
-
-            float get_parameter(const char* id) const override;
-            void set_parameter_for_control_thread(const char* id, float value) override;
-
-            /// @brief Sets one parameter by its descriptor index. Audio-thread safe.
-            /// @param index Index into hv4_descriptor()'s parameter array.
-            /// @param value The new value, in the descriptor's units.
-            void set_parameter_for_audio_thread(std::uint16_t index, float value) override;
-
-            /// @brief The size of the panel.
-            static constexpr std::size_t K_PARAMETER_COUNT = 28;
-
-            /// @brief Returns the panel's rows, built once on first use.
-            static const ParameterTable<Hv4, K_PARAMETER_COUNT>& parameters();
-
-        private:
-            friend class BankedParameters<Hv4, K_PARAMETER_COUNT>;
-
-            /// @brief Returns the panel's store.
-            ParameterBank<K_PARAMETER_COUNT>& parameter_bank()
+            /// @brief The names the node's zones are recorded under.
+            struct Regions
             {
-                return bank_;
-            }
+                    static constexpr auto K_GROUP = profile::names::hv4::K_GROUP;
+                    static constexpr auto K_INPUT_ZONE = profile::names::hv4::K_INPUT_ZONE;
+                    static constexpr auto K_UPSAMPLE_ZONE = profile::names::hv4::K_UPSAMPLE_ZONE;
+                    static constexpr auto K_LOOP_ZONE = profile::names::hv4::K_LOOP_ZONE;
+                    static constexpr auto K_DOWNSAMPLE_ZONE =
+                        profile::names::hv4::K_DOWNSAMPLE_ZONE;
+                    static constexpr auto K_CLAMP_ZONE = profile::names::hv4::K_CLAMP_ZONE;
+            };
 
-            /// @brief Returns the panel's store.
-            const ParameterBank<K_PARAMETER_COUNT>& parameter_bank() const
-            {
-                return bank_;
-            }
+            /// @brief Returns the panel's descriptors, in index order.
+            static const std::array<ParameterDescriptor, K_PARAMETER_COUNT>& descriptors();
 
-            /// @brief Renders oversampled samples from the input to the loop's send into
-            /// scratch_oversampled_, in the send buffer's volts.
-            void render_preamp(const float* input, std::uint32_t samples);
+            /// @brief Builds every stage on a bench. Control thread only.
+            std::unique_ptr<Chain> make_chain(const PrepareInfo& info, Bench& bench) const;
 
-            /// @brief Renders scratch_oversampled_ in place from the loop's return, in the send
-            /// buffer's volts, to the transformer.
-            void render_power_amp(std::uint32_t samples);
+            /// @brief Renders a part of the loaded block under one panel. Audio thread.
+            void render(Chain& chain, const float* panel, std::uint32_t first_frame,
+                        std::uint32_t frames, const Chain::Halves& halves) const;
 
-            /// @brief Runs one oversampled sample through the stock power amplifier.
-            float power_amp_sample(float loop_return);
+            /// @brief Returns the gain that puts the default panel at the library's level.
+            float output_unity_gain() const;
 
-            /// @brief Builds every stage up to the loop's send on a bench. Control thread only.
-            void build_preamp(AmplifierBench& bench);
-
-            /// @brief Builds every stage from the loop's return on a bench. Control thread only.
-            void build_power_amp(AmplifierBench& bench);
-
-            /// @brief Holds the part of the amplifier this node runs.
-            AmplifierSection section_ = AmplifierSection::Whole;
-
-            static constexpr std::uint32_t K_OVERSAMPLING_FACTOR = 8;
-
-            double sample_rate_ = 48000.0;
-
-            /// @brief The panel.
-            ParameterBank<K_PARAMETER_COUNT> bank_;
-
-            float applied_deep_ = -1.0f, applied_presence_ = -1.0f;
-
-            /// @brief Where the presence shelf turns, in hertz.
-            float presence_hz_;
-
-            Biquad presence_shelf_;
-
-            /// @brief The channels from the jack to the loop's send; prepare() builds them.
-            std::unique_ptr<PanelStageSelector> channels_;
-
-            /// @brief The programs between the parts.
-            AmplifierInserts inserts_;
-
-            /// @brief What the phase inverter's shared cathode divides its input by.
-            float inverter_degeneration_ = 1.0f;
-
-            TriodeStage phase_inverter_;
-            PentodeStage el34_a_;
-            PentodeStage el34_b_;
-            OutputTransformerStage output_transformer_;
-            PowerSupplySagStage sag_;
-            ResonanceControl deep_shelf_;
-
-            std::unique_ptr<Oversampler8x> oversampler_; // spans V1a -> sag
-
-            std::vector<float> scratch_base_;
-            std::vector<float> scratch_oversampled_;
+            /// @brief Returns "sushidsp.hv4".
+            const char* type_id() const;
     };
 
-    /// @brief The HV-4 product registration entry point.
-    /// @return The static NodeDescriptor for "sushidsp.hv4".
+    /// @brief The node that runs the HV-4.
+    using Hv4 = ChainedAmplifierNode<Hv4Circuit>;
+
+    /// @brief Returns the descriptor of "sushidsp.hv4".
     const NodeDescriptor& hv4_descriptor();
 } // namespace SushiDSP

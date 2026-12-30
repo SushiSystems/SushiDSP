@@ -72,9 +72,6 @@ namespace SushiDSP::Amp5051Parts
             /// @brief Returns every stage to rest.
             void reset();
 
-            /// @brief Adds the Newton solves run since the last call to @p into. Audio thread.
-            void take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept;
-
         private:
             /// @brief The four open stages, in signal order.
             BiasedTriodeStage v1b_, v2a_, v2b_, v5b_;

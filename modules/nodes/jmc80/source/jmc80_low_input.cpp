@@ -88,8 +88,4 @@ namespace SushiDSP::Jmc80Parts
     {
         network_.reset();
     }
-
-    void LowInput::take_newton_tally(NewtonRaphsonSolver::Tally&) noexcept
-    {
-    }
 } // namespace SushiDSP::Jmc80Parts

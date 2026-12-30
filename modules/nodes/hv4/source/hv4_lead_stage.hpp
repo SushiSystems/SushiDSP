@@ -54,12 +54,6 @@ namespace SushiDSP::Hv4Parts
             /// @brief Returns the stage to rest.
             void reset();
 
-            /// @brief Adds the Newton solves run since the last call to @p into. Audio thread.
-            void take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-            {
-                v2a_.take_newton_tally(into);
-            }
-
         private:
             /// @brief The corners ahead of V2a.
             GridFilter grid_;

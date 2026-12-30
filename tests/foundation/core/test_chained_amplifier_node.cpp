@@ -73,15 +73,6 @@ namespace
                     bool power_amp; ///< The power amplifier.
             };
 
-            /// @brief What the node counts its solves from.
-            struct Tally
-            {
-                    std::uint32_t solves = 0;           ///< None are run.
-                    std::uint32_t iteration_caps = 0;   ///< None are run.
-                    std::uint32_t non_finite_steps = 0; ///< None are run.
-                    std::uint32_t worst_iterations = 0; ///< None are run.
-            };
-
             explicit RecordingChain(Record& record) : record_(record)
             {
             }
@@ -108,11 +99,6 @@ namespace
             {
                 record_.limit_gain = gain;
                 return 0;
-            }
-
-            Tally take_newton_tally() noexcept
-            {
-                return {};
             }
 
             void reset()

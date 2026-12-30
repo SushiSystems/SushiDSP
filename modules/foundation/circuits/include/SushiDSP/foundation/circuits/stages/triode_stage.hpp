@@ -29,10 +29,8 @@
 
 #pragma once
 
-#include <SushiDSP/foundation/math/newton_raphson_solver.hpp>
 #include <SushiDSP/foundation/circuits/models/triode12_ax7.hpp>
-#include <SushiDSP/foundation/circuits/stages/antiderivative_antialiaser.hpp>
-#include <SushiDSP/foundation/circuits/stages/conducting_grid.hpp>
+#include <SushiDSP/foundation/circuits/stages/antialiased_transfer.hpp>
 #include <SushiDSP/foundation/circuits/stages/grid_conduction_law.hpp>
 #include <SushiDSP/foundation/circuits/stages/plate_swing.hpp>
 
@@ -44,17 +42,16 @@ namespace SushiDSP
         static_cast<float>(Triode12AX7::K_GRID_THRESHOLD_VOLTS),
         static_cast<float>(Triode12AX7::K_GRID_TRANSITION_VOLTS)};
 
-    /// @brief A common-cathode triode gain stage: the grid node solved by Newton-Raphson against
-    /// a Norman grid-conduction law referenced to the cathode, an inverting linear plate gain,
-    /// and a two-sided tanh plate ceiling from the stage's PlateSwing, the composite transfer
-    /// antialiased by an AntiderivativeAntialiaser. Specified by
+    /// @brief A common-cathode triode gain stage: a grid that conducts on a Norman law referenced to
+    /// the cathode, an inverting linear plate gain and a two-sided tanh plate ceiling from the
+    /// stage's PlateSwing, the transfer from input to plate antialiased as a whole. Specified by
     /// the triode plate swing design spec in the version history section 3 and
     /// the grid knee antialiasing design spec in the version history sections 3 and 15.
     class TriodeStage
     {
         public:
             /// @brief Builds a stage whose plate is bounded by its swing and whose grid conducts on
-            /// the given law, referenced to the cathode.
+            /// the given law, referenced to the cathode. Control thread only; allocates.
             /// @param source_resistance_ohms Effective source resistance feeding the grid.
             /// @param grid_leak_resistance_ohms The grid-leak resistor to the cathode-bias voltage.
             /// @param cathode_bias_volts The stage's DC operating point, Vgk at rest.
@@ -72,19 +69,11 @@ namespace SushiDSP
             /// over the interval from the previous sample. Always finite.
             float process_sample(float input_voltage);
 
-            /// @brief Adds the Newton solves run since the last call to @p into and clears them.
-            /// Audio thread; an amplifier calls it once per block for each stage it owns.
-            void take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept;
-
-            /// @brief Resets the Newton-Raphson warm start to the bias point and drops the
-            /// antialiaser's previous sample.
+            /// @brief Drops the previous sample, so the next one is the plain transfer.
             void reset();
 
         private:
-            /// @brief The grid node.
-            ConductingGrid grid_;
-
-            /// @brief The antialiaser of the composite grid-and-plate transfer.
-            AntiderivativeAntialiaser antialiaser_;
+            /// @brief The transfer from the input to the plate.
+            AntialiasedTransfer transfer_;
     };
 } // namespace SushiDSP

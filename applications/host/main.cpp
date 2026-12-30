@@ -74,12 +74,12 @@ int main()
 
     // The rig ends at the amplifier with no cabinet node; see applications/host/README.md.
     auto jmc80 = std::make_unique<SushiDSP::Jmc80>();
-    jmc80->set_preamp(0.7f);
-    jmc80->set_master(0.0f);
-    jmc80->set_bass(0.5f);
-    jmc80->set_middle(0.4f);
-    jmc80->set_treble(0.7f);
-    jmc80->set_presence(0.6f);
+    jmc80->set_parameter_for_control_thread("preamp", 0.7f);
+    jmc80->set_parameter_for_control_thread("master", 0.0f);
+    jmc80->set_parameter_for_control_thread("bass", 0.5f);
+    jmc80->set_parameter_for_control_thread("middle", 0.4f);
+    jmc80->set_parameter_for_control_thread("treble", 0.7f);
+    jmc80->set_parameter_for_control_thread("presence", 0.6f);
 
     const SushiDSP::NodeHandle source_handle =
         rig.add_node(std::make_unique<SushiDSP::SineToneNode>(440.0f));

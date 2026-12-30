@@ -8,8 +8,8 @@ amplifier with several channels is put together, [gear packages](GEAR_PACKAGES.m
 
 | Module | Models | Built from |
 | --- | --- | --- |
-| `jmc80` | One channel behind two inputs | `Jmc80`, stages with measured figures |
-| `hv4` | Four channels | `Hv4`; channel 3 has stages with measured figures, the others are drawn circuits |
+| `jmc80` | One channel behind two inputs | `ChainedAmplifierNode`, stages with measured figures |
+| `hv4` | Four channels | `ChainedAmplifierNode`; channel 3 has stages with measured figures, the others are drawn circuits |
 | `amp5051` | Rhythm and Lead | `ChainedAmplifierNode`, drawn circuits |
 | `mark2k` | Rhythm and Lead, the graphic equalizer | `ChainedAmplifierNode`, drawn circuits |
 | `jmc90`, `mark5k`, `triple_krown` | Every channel of each | `ChainedAmplifierNode`, drawn circuits |
@@ -33,8 +33,8 @@ that. An amplifier whose effects loop is in use runs as two nodes with a region 
 
 - **The grid** conducts on the Norman law, `Ig = IG0 · softplus((Vgk − VGAMMA) / VTG)`, with IG0 1 µA, VGAMMA
   0.5 V and VTG 0.15 V for a 12AX7. `TriodeStage` and the DK model read it from one place. It is referenced to the
-  cathode, so the clean swing of a stage is its bias voltage. A Newton-Raphson solve finds the grid's voltage in
-  each sample.
+  cathode, so the clean swing of a stage is its bias voltage. The plate of a stage depends on its input alone, so
+  the grid and the plate are solved once, when the stage is made, into a table over the input.
 - **The plate** is bounded by a `PlateSwing`: a tanh with one ceiling toward the supply and another toward the
   bottom of the load line, both in volts.
 - **The Miller capacitance** of a driven grid follows from the gain of its stage. In a drawn circuit it is a
@@ -44,13 +44,17 @@ that. An amplifier whose effects loop is in use runs as two nodes with a region 
 - **Volts run through.** No constant stands between two stages to keep a grid inside a bound. A loss is that of
   the parts on the drawing.
 
-`TriodeStage` and `PentodeStage` return the output of an `AntiderivativeAntialiaser`: first-order antiderivative
-antialiasing of the grid and the plate together, evaluated in the grid's coordinate. `Biquad` holds its state in
+`TriodeStage` and `PentodeStage` return the output of an `AntialiasedTransfer`: first-order antiderivative
+antialiasing of the grid and the plate together, read from the integral that table holds. `Biquad` holds its state in
 double, because in float its rounding was the noise floor of a clean setting.
 
 ## The power stage
 
-`PowerAmplifier` holds what is the same in the amplifiers built as chains: the phase inverter, the output pairs, the
+The JMC 80 and the HV-4 were modelled without their global feedback. Theirs is an `OpenLoopPowerAmplifier`, one
+triode for the inverter and a pair of tubes, with a `MasterSection` of shelves behind it in place of the
+feedback's controls. The two are one class each, and the amplifiers give the component values.
+
+`PowerAmplifier` holds what is the same in the other amplifiers: the phase inverter, the output pairs, the
 transformer, the supply and the feedback around them, which `SpeakerFeedbackLoop` solves on the sample it leaves.
 
 - The inverter is a `LongTailedPair` with two plates and a second grid for the feedback.

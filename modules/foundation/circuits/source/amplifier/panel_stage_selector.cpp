@@ -134,12 +134,4 @@ namespace SushiDSP
         level_ = 1.0f;
         started_ = false;
     }
-
-    void PanelStageSelector::take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-    {
-        for (const std::unique_ptr<PanelStage>& stage : stages_)
-        {
-            stage->take_newton_tally(into);
-        }
-    }
 } // namespace SushiDSP

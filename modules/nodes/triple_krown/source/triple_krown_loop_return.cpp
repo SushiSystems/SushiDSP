@@ -90,9 +90,4 @@ namespace SushiDSP::TripleKrownParts
         v5b_.reset();
         output_.reset();
     }
-
-    void LoopReturn::take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-    {
-        v5b_.take_newton_tally(into);
-    }
 } // namespace SushiDSP::TripleKrownParts

@@ -70,24 +70,6 @@ TEST_P(Small_NodeCountersClamp, AClampedBlockRaisesTheOutputCounterByItsSamples)
 INSTANTIATE_TEST_SUITE_P(Rows, Small_NodeCountersClamp, ::testing::Values<std::size_t>(0, 1),
                          [](const ::testing::TestParamInfo<std::size_t>& info) { return std::string(K_CLAMP_ROWS[info.param].name); });
 
-TEST(Small_NodeCounters, NewtonSolvesRaiseTheCapCounterByTheCappedSolves)
-{
-    SushiDSP::NodeCounters counters;
-
-    SushiDSP::note_newton_solves(counters, 500U, 4U, 1U, 4U);
-
-    EXPECT_EQ(counters.newton_iteration_cap.value(), 4U);
-}
-
-TEST(Small_NodeCounters, NewtonSolvesRaiseTheNonFiniteCounterByTheNonFiniteSteps)
-{
-    SushiDSP::NodeCounters counters;
-
-    SushiDSP::note_newton_solves(counters, 500U, 4U, 1U, 4U);
-
-    EXPECT_EQ(counters.newton_non_finite.value(), 1U);
-}
-
 TEST(Small_NodeCounters, ADkFlushMovesTheStatisticsIntoTheCounters)
 {
     SushiDSP::NodeCounters counters;

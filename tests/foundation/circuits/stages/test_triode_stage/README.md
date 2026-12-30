@@ -90,58 +90,10 @@ tanh(453 / 115) is -114.99 V. The two sides differ by the swing alone.
 
 ### `TriodeStageCutoffIsThePlateCeiling`
 
-`// No solver fence holds the grid short of the ceiling.`
+`// Nothing holds the grid short of the ceiling.`
 
-No solver fence holds the grid short of the ceiling: at -30 V in, the 5051's V5A stage reaches
-its 90.742 V headroom to the supply, where a 4.136 V fence held it at 74.3 V
-(the grid knee antialiasing design spec in the version history section 3).
-
-### `AntiderivativeAntialiaserInputMapInvertsTheGridSolve`
-
-`// g(u) composed with the bisected solve is the identity.`
-
-g(u) is the input the KCL says puts the grid at u, so composing it with the bisected solve of
-that KCL returns the input: the map the divided difference divides by is the stage's own.
-
-### `AntiderivativeAntialiaserAntiderivativeDifferentiatesBackToTheTransfer`
-
-`// dG/du equals bound(-gain u) times dg/du everywhere.`
-
-G is the antiderivative of the plate output with respect to the input, so dG/du equals
-bound(-gain u) times dg/du at every excursion, across the knee and past both plate ceilings. The
-bound is the table's cubic Hermite error, measured at 7e-9 of the swing.
-
-### `AntiderivativeAntialiaserTransferMatchesThePlateBoundBetweenKnots`
-
-`// Between knots only the Hermite slope error remains.`
-
-G'(u) / g'(u) is what the ill-conditioned branch returns; between the table's knots it may
-differ from bound(-gain u) only by the Hermite interpolant's slope error.
-
-### `AntiderivativeAntialiaserDividedDifferenceIsTheMeanOfTheCompositeTransfer`
-
-`// The divided difference of G is the mean transfer.`
-
-Over an input interval the divided difference of G equals the mean of the composite transfer,
-checked against Simpson's rule on the bisected transfer for intervals that sit inside the knee,
-cross it, and cross both plate ceilings.
-
-### `AntiderivativeAntialiaserRepeatedExcursionReturnsThePlateBound`, `AntiderivativeAntialiaserSamplesOneUlpApartReturnThePlateBound` and `AntiderivativeAntialiaserOutputIsContinuousAcrossTheFallbackThreshold`
-
-`// Near-equal samples fall back to the midpoint transfer.`
-
-The divided difference loses its precision as g(u1) - g(u0) shrinks, so under
-K_MINIMUM_INPUT_DIFFERENCE_VOLTS it gives way to the transfer at the midpoint. Two identical samples
-and two a float ulp apart must return the plate bound, and sweeping the difference through the
-threshold must leave no step larger than the float output's own quantisation.
-
-### `TriodeStageOutputIsTheAntialiaserOfItsOwnGridSolve`
-
-`// The stage's output is its antialiaser's output.`
-
-The stage's plate output is its antialiaser fed with the grid excursion its solver found: the
-same excursions through a bare antialiaser reproduce the stage sample for sample, to what a
-settled Newton step leaves.
+Nothing holds the grid short of the ceiling: at -30 V in, the 5051's V5A stage reaches its 90.742 V
+headroom to the supply.
 
 ## `test_output.cpp`
 

@@ -114,18 +114,6 @@ namespace SushiDSP::profile::names
     /// @brief The counter of the most iterations one solve took.
     inline constexpr const char* K_WORST_ITERATIONS_COUNTER = "solver.worst_iterations";
 
-    /// @brief The counter of Newton solves of the tube stages.
-    inline constexpr const char* K_NEWTON_SOLVES_COUNTER = "newton.solves";
-
-    /// @brief The counter of Newton solves that stopped at their iteration cap.
-    inline constexpr const char* K_NEWTON_CAPS_COUNTER = "newton.iteration_caps";
-
-    /// @brief The counter of Newton solves that met a non-finite step.
-    inline constexpr const char* K_NEWTON_NON_FINITE_COUNTER = "newton.non_finite_steps";
-
-    /// @brief The counter of the most iterations one Newton solve took.
-    inline constexpr const char* K_NEWTON_WORST_ITERATIONS_COUNTER = "newton.worst_iterations";
-
     /// @brief The counter of samples an output clamp cut or found non-finite.
     inline constexpr const char* K_CLAMPED_COUNTER = "output.clamped";
     /// @brief Holds the names of the regions of the JMC 80 node.
@@ -145,9 +133,6 @@ namespace SushiDSP::profile::names
 
         /// @brief The zone around the decimator.
         inline constexpr const char* K_DOWNSAMPLE_ZONE = "jmc80.downsample";
-
-        /// @brief The zone around the linear stages after the decimator.
-        inline constexpr const char* K_POST_ZONE = "jmc80.post";
 
         /// @brief The zone around the output clamp.
         inline constexpr const char* K_CLAMP_ZONE = "jmc80.clamp";
@@ -214,9 +199,6 @@ namespace SushiDSP::profile::names
 
         /// @brief The zone around the decimator.
         inline constexpr const char* K_DOWNSAMPLE_ZONE = "hv4.downsample";
-
-        /// @brief The zone around the linear stages after the decimator.
-        inline constexpr const char* K_POST_ZONE = "hv4.post";
 
         /// @brief The zone around the output clamp.
         inline constexpr const char* K_CLAMP_ZONE = "hv4.clamp";

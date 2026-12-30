@@ -56,6 +56,7 @@ rule: `golden_file.hpp`. Tolerance: RMS residual <= -80 dB.
 | triple_krown_clean_48k, triple_krown_lo_48k, triple_krown_hi_48k/96k | SUSHIDSP phase 18, 2026-12-26 | first pin; the Triple Krown's channels |
 | jmc90_a_48k, jmc90_b_48k/96k | SUSHIDSP phase 18, 2026-12-26 | first pin; the JMC 90's channels |
 | hv4_ch1_48k, hv4_ch2_48k, hv4_ch4_48k | SUSHIDSP phase 18, 2026-12-26 | first pin; the HV-4's channels 1, 2 and 4 |
+| hv4_48k, hv4_ch4_48k | tabulated tube stages, 2026-12-30 | the mean of a hard-driven stage counts the whole step past the plate's reach; residual against the old files -72.0 and -63.4 dB |
 
 Regenerate one node with `SUSHIDSP_REGENERATE_GOLDEN=1 sd test --filter '*<Suite>*Golden*'`, or
 every node with `--label medium`, and add a row here. An amplifier with a case per file regenerates one with

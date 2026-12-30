@@ -70,12 +70,6 @@ namespace SushiDSP::Amp5051Parts
                 v1a_.reset();
             }
 
-            /// @brief Adds the Newton solves run since the last call to @p into. Audio thread.
-            void take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-            {
-                v1a_.take_newton_tally(into);
-            }
-
         private:
             /// @brief The stoppers against the grid.
             Biquad stopper_;

@@ -59,9 +59,6 @@ namespace SushiDSP
             /// @brief Returns every part to rest; the next process() starts without a fade.
             void reset();
 
-            /// @brief Adds the Newton solves of every part since the last call to @p into.
-            void take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept;
-
             /// @brief Reports whether the sounding part and its switches are the ones the panel
             /// asks for, so nothing is fading out.
             [[nodiscard]] bool has_settled(std::size_t wanted, const PanelValues& panel) const;

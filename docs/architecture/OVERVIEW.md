@@ -67,7 +67,8 @@ module pulls kernels down from here, never the reverse.
 
 Each amplifier, pedal and rack unit is a library that composes `math`/`circuits` kernels behind one
 `AudioNode` implementation and exposes one `NodeDescriptor`; `rektifier` exposes two, for its two
-models. An amplifier with several channels is a `ChainedAmplifierNode` over an `AmplifierChain`. The amplifiers and the
+models. An amplifier is a `ChainedAmplifierNode` over an `AmplifierChain`, or over an `OpenLoopAmplifierChain` where it
+is modelled without its feedback. The amplifiers and the
 Tube Dreamer are built on a bench (`GearBench`), where a person's parts and programs take the place of the
 drawing's; a host reaches that through `ModifiableGear`, and `blank_gear` has no drawing at all. `cabinet` is the impulse-response convolution, a node of its
 own that follows the amplifier. `routing` supplies the rig graph's own

@@ -47,8 +47,8 @@ next. That costs memory and saves every question of what a filter should do whil
 
 ### What keeps its sound
 
-The JMC 80 and channel 3 of the HV-4 were right, so their code paths stay as they were, moved into a
-`PanelStage` each, and their golden files hold them. The JMC 80 has one channel behind two inputs; the
+The JMC 80 and channel 3 of the HV-4 were right, so their arithmetic stays as it was, moved into a
+`PanelStage` each and into the shared open-loop power amplifier, and their golden files hold them. The JMC 80 has one channel behind two inputs; the
 Low input is the second way in.
 
 Channel 3 of the HV-4 drives V3a 11.8 dB below its drawing. The other three channels carry the same offset,

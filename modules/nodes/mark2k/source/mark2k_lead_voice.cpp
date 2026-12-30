@@ -194,13 +194,4 @@ namespace SushiDSP::Mark2kParts
         }
         lead_master_.reset();
     }
-
-    void LeadVoice::take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-    {
-        front_.take_newton_tally(into);
-        for (BiasedTriodeStage* stage : {&v3b_, &v4a_, &v2a_})
-        {
-            stage->take_newton_tally(into);
-        }
-    }
 } // namespace SushiDSP::Mark2kParts

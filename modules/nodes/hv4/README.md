@@ -195,7 +195,7 @@ whichever plays, so the divider of each is written down as one number (`Hv4Parts
 
 `TriodeStage` has the plate ceiling the table above lists, so the dossier's own dividers (×0.4996, the
 volume divider, ×0.0660 and the two follower scalars) are the only interstage factors in the chain.
-`K_POWER_TUBE_TO_TRANSFORMER_ATTENUATION` is this chain's one output trim to full scale. Between the
+`transformer_units_per_plate_volt()` gives this chain's one output trim to full scale. Between the
 inverter and the output tubes stand the two figures below.
 
 ### The phase inverter's tail
@@ -323,7 +323,7 @@ and it carries none. What that leaves unpinned, in the dossier's own words:
 
 So the phase inverter here is one `TriodeStage` on the JMC 80's four long-tailed-pair constants,
 and the output transformer and the sag stage carry the JMC 80's constants unchanged.
-`K_POWER_TUBE_TO_TRANSFORMER_ATTENUATION` maps the pair's full swing, `K_HV4_POWER_EL34`'s two
+`transformer_units_per_plate_volt()` maps the pair's full swing, `K_HV4_POWER_EL34`'s two
 headrooms summed (374.166 V), onto the 2.2222 the transformer stage received at full clip before
 Phase 11 part 2 (2 × 22.222 model volts × 0.05). All of it is a modelling choice with nothing HV-4-specific
 behind it.
@@ -354,7 +354,7 @@ is a high shelf at 4 kHz, which is the maker's figure (S2), at the JMC 80's ±9 
 
 ### The power tube is an EL34
 
-`K_HV4_POWER_EL34` (`modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/power_tube_presets.hpp`) is that row of the
+`K_HV4_POWER_EL34` (`hv4_power.cpp`) is that row of the
 Philips EL34 datasheet in full, since phase 11 part 2 made `PentodeStage` volt-true: page 3, "Class B,
 two tubes in push-pull", the Vba 500 V column, Va 495 V, Vg2 400 V, Vg1 −36 V, Ia 2 × 30 mA at
 zero signal, Raa 4 kΩ, Vi 25.8 Vrms, Wo 70 W. The HV-4 runs ~500 V on the OT primary (S7) and
@@ -391,7 +391,7 @@ is the corpus's Norman law, the same for every tube in it.
 
 ## Calibration
 
-`Hv4::K_MASTER_UNITY_GAIN` uses the calibration point all four amplifiers share (phase 11 spec §6):
+`K_OUTPUT_UNITY_GAIN` of `hv4.cpp` uses the calibration point all four amplifiers share (phase 11 spec §6):
 with every knob at its default and a −12 dBFS 82 Hz sine in, the output peaks at −6.00 dBFS.
 `Hv4DefaultSettingsPeakNearMinusSixDbfsForAMinusTwelveDbfsInput` is the test that reads it.
 
@@ -467,11 +467,12 @@ Presence, followed by a full-scale clamp. Cabinet convolution lives in the stand
 `sushidsp.cabinet` node. The class is a documented approximation, not a white-box model: the gain
 chain comes from one reverse-engineering drawing, the tone stack's interconnection is a
 reconstruction and the power section is built from prose alone. The sections above say which is
-which. The class exposes `hv4_descriptor()`.
+which. `Hv4` is a `ChainedAmplifierNode` over `Hv4Circuit`; the power amplifier and the master section
+are the open-loop ones of [`circuits`](../../foundation/circuits/README.md).
 
-### The master unity gain
+### The output's unity gain
 
-`K_MASTER_UNITY_GAIN` multiplies the signal after the last nonlinearity, so it scales the output and
+`K_OUTPUT_UNITY_GAIN` multiplies the signal after the last nonlinearity, so it scales the output and
 nothing else. The calibration point is the one all four amplifiers share: every knob at its
 default and a -12 dBFS 82 Hz input peaks at -6.00 dBFS
 (the grid knee antialiasing design spec in the version history, section 6), pinned
@@ -482,19 +483,19 @@ and 0.627263, the last pinned at 1 kHz. "Calibration" above carries the derivati
 
 ### The effects loop
 
-The class is a `SushiDSP::LoopedAmplifier`. The cut is at the V4a send buffer's cathode. A
+The node is a `SushiDSP::LoopedAmplifier`. The cut is at the V4a send buffer's cathode. A
 full-scale sample in the loop stands for 100 V there (`K_LOOP_FULL_SCALE_VOLTS`). The preamp half
 carries the input trim, the gain, the tone controls and the channel volume. The power half carries
 the phase inverter, the EL34 pair, the transformer, the sag stage, deep, presence, master and the
 output gain.
 
 Each half has its own oversampler, so the two together are one oversampler's latency later than the
-whole amplifier, and `AmplifierSection::Whole` renders as it did before the interface existed.
+whole amplifier.
 [`EFFECTS_LOOP`](../../../docs/design/GUI_UX_REDESIGN/EFFECTS_LOOP.md) holds the design.
 
 ### Dossier citations
 
-Every constant in `hv4.cpp` cites the section of
+Every constant in `source/` cites the section of
 the hv4 design dossier research note in the version history it comes from. A constant the
 dossier marks "not established", or that this module chose for itself, says so on its own line and
 is listed again in this README.
@@ -552,7 +553,7 @@ loop.
 ### Rates
 
 Everything from the gain pot's coupling capacitor to the sag stage sits inside the single
-oversampled region, so `prepare()` derives every one of those corners at 8x the host rate.
+oversampled region, so `make_chain()` derives every one of those corners at 8x the host rate.
 
 Deep and Presence are the two shelves inside the power amp's global feedback loop
 (section 5), so they sit after the output stage. Both are linear and generate nothing to alias,
@@ -561,7 +562,7 @@ which is why they run on the host-rate side of the decimator with the master vol
 ### The output clamp
 
 Nothing upstream of the output is normalized to the DAC's range, so a hot combination of gain,
-master and output can still land outside [-1, 1]. The clamp at the end of `process()` is a safety
+master and output can still land outside [-1, 1]. The clamp at the end of the block is a safety
 rail.
 
 ### Parameter order
@@ -583,7 +584,7 @@ Vgk -1.02 V, and Rk 680 Ohm with C19 2.2 uF.
 
 ## Profiler regions and counters
 
-`Hv4::process` records its regions under the group `hv4` and its solves and clamp as per-block
+The node records its regions under the group `hv4` and its solves and clamp as per-block
 counters; the names, the cost of a zone and why no stage inside the oversampled loop carries one are in
 [`modules/foundation/profile/README.md`](../../foundation/profile/README.md).
 

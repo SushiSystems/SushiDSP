@@ -33,7 +33,6 @@
 #include <cstddef>
 #include <cstdint>
 
-#include <SushiDSP/foundation/math/newton_raphson_solver.hpp>
 
 namespace SushiDSP
 {
@@ -94,7 +93,5 @@ namespace SushiDSP
             /// @brief Returns every tube and capacitor to rest.
             virtual void reset() = 0;
 
-            /// @brief Adds the Newton solves run since the last call to @p into.
-            virtual void take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept = 0;
     };
 } // namespace SushiDSP

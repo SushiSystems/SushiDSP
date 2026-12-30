@@ -35,6 +35,7 @@
 
 #include <SushiDSP/foundation/circuits/amplifier/fitted_parts.hpp>
 
+#include "open_loop_parts.hpp"
 #include "power_parts.hpp"
 
 namespace
@@ -114,6 +115,15 @@ TEST(Small_FittedParts, APowerAmplifierIsListedByItsPlaces)
     EXPECT_EQ(places(bench),
               (std::vector<std::string>{"Phase inverter", "Power tubes", "Output transformer",
                                         "Power supply", "Speaker"}));
+}
+
+TEST(Small_FittedParts, AnOpenLoopPowerAmplifierIsListedByItsPlaces)
+{
+    PartBench bench;
+    static_cast<void>(SushiDSP::fitted(bench, TestSupport::open_loop_parts()));
+
+    EXPECT_EQ(places(bench), (std::vector<std::string>{"Phase inverter", "Power tubes",
+                                                       "Output transformer", "Power supply"}));
 }
 
 TEST(Small_FittedParts, NewPowerTubesKeepTheOutputsVoltsPerVoltAtThePlate)

@@ -197,12 +197,4 @@ namespace SushiDSP::Rektifiers
         v3a_input_.reset();
         tone_stack_.reset();
     }
-
-    void LeadVoice::take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-    {
-        v1a_.take_newton_tally(into);
-        v2a_.take_newton_tally(into);
-        v2b_.take_newton_tally(into);
-        v3a_.take_newton_tally(into);
-    }
 } // namespace SushiDSP::Rektifiers

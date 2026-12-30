@@ -10,6 +10,7 @@ a person's parts and programs take the place of the drawing's.
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/circuits_log_category.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/diode_clipped_network.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/fmv_tone_stack.hpp`
+- `modules/foundation/circuits/include/SushiDSP/foundation/circuits/knob_tracker.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/linear_network.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/output_safety_clamp.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/potentiometer_taper.hpp`
@@ -22,6 +23,9 @@ a person's parts and programs take the place of the drawing's.
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/amplifier/drawn_triode.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/amplifier/fitted_parts.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/amplifier/gear_bench.hpp`
+- `modules/foundation/circuits/include/SushiDSP/foundation/circuits/amplifier/host_rate_stage.hpp`
+- `modules/foundation/circuits/include/SushiDSP/foundation/circuits/amplifier/master_section.hpp`
+- `modules/foundation/circuits/include/SushiDSP/foundation/circuits/amplifier/open_loop_power_amplifier.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/amplifier/panel_stage.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/amplifier/panel_stage_selector.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/amplifier/power_amplifier.hpp`
@@ -35,7 +39,6 @@ a person's parts and programs take the place of the drawing's.
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/models/power_tube_kind.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/models/silicon_diode.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/models/soft_transition.hpp`
-- `modules/foundation/circuits/include/SushiDSP/foundation/circuits/models/tabulated_soft_transition.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/models/triode12_ax7.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/models/triode_kind.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/networks/absent_parts.hpp`
@@ -45,10 +48,10 @@ a person's parts and programs take the place of the drawing's.
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/networks/loaded_tone_stack.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/networks/master_control.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/networks/series_impedance.hpp`
-- `modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/antiderivative_antialiaser.hpp`
+- `modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/antialiased_transfer.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/biased_triode_stage.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/cathode_follower.hpp`
-- `modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/conducting_grid.hpp`
+- `modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/conducting_grid_transfer.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/grid_conduction_law.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/long_tailed_pair.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/long_tailed_pair_circuit.hpp`
@@ -61,6 +64,8 @@ a person's parts and programs take the place of the drawing's.
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/power_supply_sag_stage.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/power_tube_presets.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/resonance_control.hpp`
+- `modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/stage_transfer.hpp`
+- `modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/tabulated_transfer.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/triode_operating_point.hpp`
 - `modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/triode_stage.hpp`
 
@@ -83,9 +88,17 @@ fails writes one `ERROR` under `K_CIRCUITS_LOG_CATEGORY` naming the rate and thr
 | `PanelStage` | One channel, or whatever else the panel's switches exchange: knobs, switches, a block of samples |
 | `PanelStageSelector` | Holds the stages a selector chooses between and fades from one to the next; only the sounding one runs |
 | `PowerAmplifier` | The phase inverter, the output pairs, the transformer, the supply and the feedback around them |
-| `AmplifierChain` | Selector, effects loop, selector and power amplifier in one oversampled region |
+| `OpenLoopPowerAmplifier` | A phase inverter of one triode, one output pair, the transformer and the supply, without the feedback |
+| `MasterSection` | The presence, the deep control and the master volume behind an open-loop power amplifier, at the host's rate |
+| `AmplifierChain` | Selector, effects loop, selector and `PowerAmplifier` in one oversampled region |
+| `OpenLoopAmplifierChain` | The same chain over an `OpenLoopPowerAmplifier` |
 
 `ChainedAmplifierNode` in [`core`](../core/README.md) puts such a chain behind the node interface.
+
+Both chains are one template, `BasicAmplifierChain<Power>`. What an amplifier has outside the oversampled
+region comes in `HostRateStages`: a filter in front of the preamplifier, which runs with it, and a
+`HostRateStage` behind the power amplifier, which runs with that. `KnobTracker` keeps such a stage from
+deriving a filter for a knob at rest.
 
 A channel is made of stages and of the networks between them. A stage (`BiasedTriodeStage`,
 `PlateFeedbackTriodeStage`) takes its resistors and its supply, solves its own resting point on the Koren
@@ -267,50 +280,49 @@ carries the law and `current()` and `jacobian()` forward to it.
 `t = 30` and falls from there, so the linear branch is exact to double precision and keeps
 `exp(t)` away from its overflow near 709.
 
-### `modules/foundation/circuits/include/SushiDSP/foundation/circuits/models/tabulated_soft_transition.hpp`
-
-The grid solves of the tube stages and the antialiaser read softplus from a table of quintics, eight to a
-unit of the argument. Neighbours meet in value, slope and curvature, so the error is `h^6 / 46080` times the
-largest sixth derivative, 2e-11 at a spacing of 1/8. The slope comes from the same polynomial, which keeps
-Newton quadratic. The table is a compile-time constant, so no object depends on when it is built.
-
-The closed form costs one `exp` and one `log1p` per call. With it `TriodeStage` took 72 to 84 ns a sample and
-with the table 44 to 47 ns, medians of release builds on a Ryzen 7600X.
-
 ### `modules/foundation/circuits/source/fmv_tone_stack.cpp`
 
 The treble pot's a-to-wiper section grows as the knob closes, so its DK position is one minus the
 panel position. The bass and middle controls are rheostats: the wiper carries the section's
 current, and the dead wiper-to-b section stamps nothing because its two terminals are one node.
 
-### `modules/foundation/circuits/source/stages/conducting_grid.cpp`
+### `modules/foundation/circuits/source/stages/conducting_grid_transfer.cpp`
 
-`TriodeStage` and `PentodeStage` hold one `ConductingGrid` each and add the plate. With every branch current leaving the node and Vg referenced
-to the cathode, Kirchhoff's current law reads
+A tube stage without memory gives one plate voltage for one input, so nothing has to be solved per sample.
+`TriodeStage` and `PentodeStage` hold that transfer as a table, made once in the constructor. With every
+branch current leaving the node and Vg referenced to the cathode, Kirchhoff's current law at the grid reads
 
 ```
 (Vg - Vk - Vin) / Rs + (Vg - Vk) / Rg + IG0 * softplus((Vg - VGAMMA) / VTG) = 0
 ```
 
-The residual is convex and increasing in Vg, so Newton converges from either side. The two grid
-bounds handed to the solver mark where the plate ceiling has already saturated.
+which gives Vin for a chosen Vg in closed form. A `StageTransfer` therefore describes a stage over its
+grid's excursion: the input that puts the grid there, the plate it gives, and both slopes. It names the
+two excursions past which the plate stands at its headroom.
 
-A solve ends on a step of at most 1e-4 V. The residual's curvature is at most IG0 / (4 VTG²) and its
-slope at least 1 / Rs, so the root is then nearer than Rs · IG0 · 1e-8 / (8 VTG²), 4e-8 V for a 12AX7 behind
-670 kΩ, which is under the float spacing of the source voltage.
+### `modules/foundation/circuits/source/stages/tabulated_transfer.cpp`
 
-`root_stays_on_bound` skips the solve when the warm start sits on a bound and would stay there.
-Newton's first step from a bound leaves the iterate on it whenever the residual there has the sign
-that points past the bound. The conduction current is never negative, which settles the cutoff
-bound from the linear part alone, and at the conduction bound softplus equals its argument.
+`TabulatedTransfer` holds the integral of the output over the input in quintics. Two neighbours meet in the
+integral, the output and the output's slope; the output is the quintic's derivative. The inputs fall into
+128 cells of one width, so a place is found by one multiplication, and a cell is halved until its quintics
+stay within `K_RELATIVE_ERROR` of the stage at three places between their knots. The integral over an
+interval comes from Gauss-Legendre quadrature over the excursion, where the input's slope is known, and not
+from differences of the output. A preamp triode takes some 150 intervals and 0.2 to 0.3 ms to build, a power
+tube 200 and 1 ms.
+
+`AntialiasedTransfer` returns the mean of the output between two samples: the integral's difference over the
+step. Both ends of the table continue as straight lines, so a step that begins or ends far past the plate's
+reach counts all of its way. Under a step of 1e-4 V the difference would lose its places, and the
+transfer at the midpoint takes over.
+
+A sample costs 5 ns, whatever the level, where a Newton solve per sample took 38 to 88 ns: medians of 15
+runs over 131 072 samples of a tone and of noise, release build on a Ryzen 5 7640HS.
 
 ### `modules/foundation/circuits/source/stages/plate_feedback_triode_stage.cpp`
 
-The feedback adds the plate's tanh to the residual, so it rises steeply near rest and runs almost flat
-towards both ends of the swing. A Newton step from one flat end lands on the other. The solve
-therefore holds the bracket its trials have drawn, and halves that bracket when a step turns back
-without being half as long as the one before. A step past a bound of the grid lands on the bound,
-where the solve ends when the residual points further out.
+The feedback resistor adds a term in the plate's voltage to the current law, and the plate follows from the
+grid, so the source's voltage has a closed form here as well. The stage reads its table without
+antialiasing.
 
 ## Designs
 

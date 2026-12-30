@@ -35,7 +35,6 @@
 
 #include <cstdint>
 #include <optional>
-#include <vector>
 
 namespace
 {
@@ -44,15 +43,6 @@ namespace
 
     /// @brief Holds the active periods of the run below.
     constexpr std::uint32_t K_ACTIVE = 4;
-
-    /// @brief Fails for every count that is not above zero.
-    void expect_all_positive(const std::vector<double>& counts)
-    {
-        for (const double count : counts)
-        {
-            EXPECT_GT(count, 0.0);
-        }
-    }
 } // namespace
 
 /// @brief Runs the profiled node once for a test and skips the test in a build that records nothing.
@@ -86,8 +76,4 @@ TEST_F(Medium_Hv4Profile, ProcessWritesEachRegionZoneOncePerBlockAndItsCounters)
         run.record.find("counter:output.clamped");
     ASSERT_NE(clamped, nullptr);
     EXPECT_EQ(clamped->samples.size(), K_ACTIVE);
-    const SushiDSP::profile::ProfileSubject* const solves =
-        run.record.find("counter:newton.solves");
-    ASSERT_NE(solves, nullptr);
-    expect_all_positive(solves->samples);
 }

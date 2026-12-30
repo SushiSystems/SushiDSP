@@ -95,10 +95,4 @@ namespace SushiDSP::Amp5051Parts
             gain.reset();
         }
     }
-
-    void RhythmVoice::take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-    {
-        input_.take_newton_tally(into);
-        cascade_.take_newton_tally(into);
-    }
 } // namespace SushiDSP::Amp5051Parts

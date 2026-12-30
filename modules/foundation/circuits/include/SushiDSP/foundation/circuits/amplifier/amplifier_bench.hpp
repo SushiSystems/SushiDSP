@@ -38,6 +38,7 @@
 #include <SushiDSP/foundation/circuits/amplifier/amplifier_inserts.hpp>
 #include <SushiDSP/foundation/circuits/amplifier/fitted_parts.hpp>
 #include <SushiDSP/foundation/circuits/amplifier/gear_bench.hpp>
+#include <SushiDSP/foundation/circuits/amplifier/open_loop_power_amplifier.hpp>
 #include <SushiDSP/foundation/circuits/amplifier/panel_stage.hpp>
 #include <SushiDSP/foundation/circuits/amplifier/panel_stage_selector.hpp>
 #include <SushiDSP/foundation/circuits/amplifier/power_amplifier.hpp>
@@ -105,6 +106,9 @@ namespace SushiDSP
 
             /// @brief Builds the power amplifier from the drawing's components.
             [[nodiscard]] PowerAmplifier power_amplifier(PowerAmplifierComponents drawn);
+
+            /// @brief Builds the power amplifier of a model without its global feedback.
+            [[nodiscard]] OpenLoopPowerAmplifier power_amplifier(OpenLoopPowerComponents drawn);
 
             /// @brief Returns the programs between the amplifier's parts.
             [[nodiscard]] AmplifierInserts inserts();

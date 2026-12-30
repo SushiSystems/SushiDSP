@@ -34,7 +34,6 @@
 #include <SushiDSP/foundation/circuits/stages/triode_operating_point.hpp>
 #include <SushiDSP/foundation/circuits/stages/triode_stage.hpp>
 #include <SushiDSP/foundation/math/biquad.hpp>
-#include <SushiDSP/foundation/math/newton_raphson_solver.hpp>
 
 namespace SushiDSP
 {
@@ -111,12 +110,6 @@ namespace SushiDSP
             [[nodiscard]] const TriodeOperatingPoint& operating_point() const
             {
                 return point_;
-            }
-
-            /// @brief Adds the Newton solves run since the last call to @p into. Audio thread.
-            void take_newton_tally(NewtonRaphsonSolver::Tally& into) noexcept
-            {
-                stage_.take_newton_tally(into);
             }
 
             /// @brief Returns the stage to rest.

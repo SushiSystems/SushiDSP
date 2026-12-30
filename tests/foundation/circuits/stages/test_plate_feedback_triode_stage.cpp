@@ -36,7 +36,7 @@
 #include <SushiDSP/foundation/circuits/stages/plate_feedback_triode_stage.hpp>
 
 #include "../sine_gain.hpp"
-#include "foundation/circuits/stages/newton_overload.hpp"
+#include "foundation/circuits/stages/grid_reference.hpp"
 
 namespace
 {
@@ -53,10 +53,32 @@ namespace
             K_PARTS.circuit, SushiDSP::solve_triode_operating_point(K_PARTS.circuit), 0.0);
     }
 
+    /// @brief Solves the grid and the plate for one input by bisection, in double.
+    double reference_plate(double source_volts)
+    {
+        const SushiDSP::GridConductionLaw& law = SushiDSP::K_TRIODE12_AX7_GRID_CONDUCTION;
+        const SushiDSP::TriodeTransfer tube = open_transfer();
+        double low = -1000.0;
+        double high = 1000.0;
+        for (int step = 0; step < 64; ++step)
+        {
+            const double grid = 0.5 * (low + high);
+            const double plate = tube.plate_swing.bound(-static_cast<double>(tube.gain) * grid);
+            const double amps =
+                (grid - source_volts) / K_PARTS.input_ohms + grid / K_PARTS.grid_leak_ohms +
+                (grid - plate) / K_PARTS.feedback_ohms +
+                law.scale_amps * TestSupport::softplus((grid + tube.conduction_bias_volts -
+                                                        law.threshold_volts) /
+                                                       law.transition_volts);
+            (amps > 0.0 ? high : low) = grid;
+        }
+        return tube.plate_swing.bound(-static_cast<double>(tube.gain) * 0.5 * (low + high));
+    }
+
     /// @brief Returns the plate's lowest and highest voltage under a 400 V triangle.
     std::pair<float, float> extremes_under_overload()
     {
-        SushiDSP::PlateFeedbackTriodeStage stage(K_PARTS);
+        const SushiDSP::PlateFeedbackTriodeStage stage(K_PARTS);
         std::pair<float, float> seen{0.0f, 0.0f};
         for (int step = 0; step < 4000; ++step)
         {
@@ -99,30 +121,23 @@ TEST(Small_PlateFeedbackTriodeStage, AnOverloadedPlateStaysInsideItsSwingAndReac
     EXPECT_GT(highest, 0.95f * swing.headroom_to_supply_volts);
 }
 
-TEST(Small_PlateFeedbackTriodeStage, EverySolveOfAHardDrivenGridReachesItsRoot)
+class Small_PlateFeedbackTriodeStageInput : public ::testing::TestWithParam<float>
 {
-    SushiDSP::PlateFeedbackTriodeStage stage(K_PARTS);
+};
 
-    EXPECT_EQ(TestSupport::newton_caps_under_overload(stage), 0U);
+TEST_P(Small_PlateFeedbackTriodeStageInput, ThePlateSolvesKirchhoffsLawAtTheGrid)
+{
+    const SushiDSP::PlateFeedbackTriodeStage stage(K_PARTS);
+    const double expected = reference_plate(GetParam());
+
+    // The table's own error, twice what it is held to between its knots, and the output's cast.
+    const SushiDSP::PlateSwing swing = open_transfer().plate_swing;
+    const double bound =
+        2.0 * SushiDSP::TabulatedTransfer::K_RELATIVE_ERROR *
+            std::min(swing.headroom_to_supply_volts, swing.headroom_to_bottom_volts) +
+        2.0 * TestSupport::kU * std::fabs(expected);
+    EXPECT_NEAR(stage.process_sample(GetParam()), expected, bound);
 }
 
-TEST(Small_PlateFeedbackTriodeStage, AJumpFromOneEndOfTheSwingLandsWhereASettledStageStands)
-{
-    SushiDSP::PlateFeedbackTriodeStage jumped(K_PARTS);
-    SushiDSP::PlateFeedbackTriodeStage settled(K_PARTS);
-    jumped.process_sample(-400.0f);
-    settled.process_sample(1.9f);
-
-    EXPECT_NEAR(jumped.process_sample(2.0f), settled.process_sample(2.0f), 2.0e-3f);
-}
-
-TEST(Small_PlateFeedbackTriodeStage, SilenceStaysNearRestAfterReset)
-{
-    SushiDSP::PlateFeedbackTriodeStage stage(K_PARTS);
-    SushiDSP::PlateFeedbackTriodeStage fresh(K_PARTS);
-    stage.process_sample(200.0f);
-
-    stage.reset();
-
-    EXPECT_EQ(stage.process_sample(0.0f), fresh.process_sample(0.0f));
-}
+INSTANTIATE_TEST_SUITE_P(Inputs, Small_PlateFeedbackTriodeStageInput,
+                         ::testing::Values(-300.0f, -20.0f, -2.0f, 0.0f, 0.5f, 2.0f, 20.0f, 300.0f));
