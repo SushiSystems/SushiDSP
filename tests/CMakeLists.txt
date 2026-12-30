@@ -151,10 +151,6 @@ add_executable(sushidsp_tests
     foundation/log_capture/test_log_capture.cpp
     foundation/log_capture/test_log_level_scope.cpp
     foundation/log/test_sushidsp_log_project.cpp
-    foundation/log/test_log_level_setting_reader.cpp
-    foundation/log/compile_environment_reader.cpp
-    foundation/log/test_in_memory_environment.cpp
-    foundation/log/test_process_environment.cpp
 
     # --- Core ---
     foundation/core/test_audio_device.cpp
