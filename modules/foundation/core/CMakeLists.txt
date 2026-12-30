@@ -13,7 +13,6 @@ add_library(sushi_dsp_core STATIC
     source/part_bench.cpp
     source/rig_graph.cpp
     source/rt_counter_report.cpp
-    source/rt_graph_slot.cpp
 )
 add_library(SushiDSP::sushi_dsp_core ALIAS sushi_dsp_core)
 sushidsp_apply_optimization_flags(sushi_dsp_core)

@@ -144,6 +144,18 @@ TEST(Small_RtGraphSlot, RtGraphSlotReclaimKeepsAGraphTheAudioThreadIsStillOn)
     EXPECT_EQ(first_record.destroyed, 0u);
 }
 
+TEST(Small_RtGraphSlot, RtGraphSlotReclaimFreesReplacedGraphsBeforeAudioStarts)
+{
+    SushiDSP::InMemoryNodeRecord first_record;
+    SushiDSP::RtGraphSlot slot;
+    slot.publish(make_counted_graph(first_record));
+    slot.publish(std::make_unique<SushiDSP::RigGraph>(256, 4));
+
+    slot.reclaim();
+
+    EXPECT_EQ(first_record.destroyed, 1u);
+}
+
 TEST(Medium_RtGraphSlot, RtGraphSlotConcurrentPublishAndAcquireDoesNotRace)
 {
     constexpr int K_PUBLISHES = 20000;

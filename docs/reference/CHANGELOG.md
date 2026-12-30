@@ -17,6 +17,7 @@
 - 2026-12-30 — room: Removed `room::PolarPattern` and `pattern_pressure_share()`; use `polar_pattern.hpp` (breaking) (`microphone_model.hpp`).
 - 2026-12-30 — room: Removed `RoomHost::set_scene()` and `RoomHost::scene()`; a host sets the arrangement (breaking) (`room_host.hpp`).
 - 2026-12-30 — log: Removed the unused readers of environment variables (breaking) (`modules/foundation/log`).
+- 2026-12-30 — core: Fixed graphs published before the audio starts staying in memory until it does; `RtGraphSlot` is now an `RtSwapSlot<RigGraph>` (`rt_graph_slot.hpp`).
 - 2026-12-27 — deps: Raised `sushicore` to 0.31.0, which reads both versions of a benchmark's results and leaves slowed rows out of a report (`cli/pyproject.toml`).
 - 2026-12-27 — cmake: Fixed a new version compiling every file of the plug-in and the tests again; only `clap_plugin.cpp` is given the number (`applications/plugin/CMakeLists.txt`).
 - 2026-12-27 — cmake: Removed `sushidsp_set_runtime_and_debug_info`, which nothing called (`cmake/SushiDSPCompilerFlags.cmake`).

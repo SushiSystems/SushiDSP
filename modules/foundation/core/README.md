@@ -202,8 +202,7 @@ samples where 1.0 is the amplifier's own full-scale loop voltage. The design is
 
 ### `modules/foundation/core/include/SushiDSP/foundation/core/rt_swap_slot.hpp` and `modules/foundation/core/include/SushiDSP/foundation/core/rt_graph_slot.hpp`
 
-`RtGraphSlot` is the same mechanism as `RtSwapSlot<T>` with `RigGraph` in place of `T`; its
-functions are defined in `modules/foundation/core/source/rt_graph_slot.cpp` and the notes below cover both.
+`RtGraphSlot` is `RtSwapSlot<RigGraph>` under its own name, so the notes below cover both.
 
 A non-RT thread builds a whole new object and publishes it. The audio thread reads the active
 object with one atomic load per callback. `reclaim()`, on the non-RT thread, frees a retired object
@@ -240,7 +239,7 @@ to k, the value read, has already had its `active_` store land. Reading `active_
 always observes an object whose generation is at least k, and `reclaim()`, bounded to generations
 below k, can never free the object this call is about to return.
 
-In `RtSwapSlot::reclaim()` a zero watermark means `acquire_for_audio_thread()` has never returned
+In `reclaim()` a zero watermark means `acquire_for_audio_thread()` has never returned
 a non-null object. No retired entry can then be held by the audio thread, and every entry but the
 active object is past.
 
