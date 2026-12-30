@@ -2,7 +2,7 @@
 
 One `AudioNode`, mono in and mono out, registered as `sushidsp.tubedreamer` with four
 parameters: drive, tone, level, input trim.
-It is an op-amp soft-clipping stage with a diode pair in its feedback and a passive tone network, both
+It is an op-amp soft-clipping stage with a diode pair in its feedback and an op-amp tone stage, both
 solved by the DK method at 4x oversampling.
 [`docs/design/SUSHIDSP/TUBE_DREAMER.md`](../../../docs/design/SUSHIDSP/TUBE_DREAMER.md) holds the design;
 this file records what the code in this directory does.
@@ -18,7 +18,7 @@ meaningless.
 | Block | Class | What it does |
 | --- | --- | --- |
 | Clip stage | `tube_dreamer_circuits::ClipCircuit` + `DiodePairPort` | Op-amp clipper with a diode feedback pair; `kClipNodeFeedbackMiddle` splits the feedback resistor into its fixed 51 kΩ part and the 500 kΩ Drive-pot part, since `DkNetlist::potentiometer` is three-terminal and the real feedback element is a two-terminal variable resistor |
-| Tone stage | `tube_dreamer_circuits::ToneCircuit` + `LinearPort` | Passive tone/output network |
+| Tone stage | `tube_dreamer_circuits::ToneCircuit` + `LinearPort` | Op-amp tone stage and the output network |
 | Port adapter | `tube_dreamer_circuits::StiffDiodePairPort` | The clip stage's port with a diode nine times stiffer than a 1N914 (`stiff_diode_pair_port.hpp`), which records where it was evaluated; tests use it to make a solve fail |
 
 Both blocks run inside one 4x-oversampled region (`Oversampler4x`), built once in `prepare()`
@@ -103,8 +103,8 @@ it once per block would make the audible smoothing time a function of the host's
 
 ### Reset
 
-Zeroing the state vectors is the whole of `reset()`. A pedal has no bias point to settle, so
-unlike `JmcV1aStageNode::reset()` there is no warm-up loop to run.
+`reset()` clears the state of the two circuits, the four program slots and the oversampler. A pedal has no
+bias point to settle, so there is no warm-up loop to run.
 
 ## Profiler regions and counters
 

@@ -25,7 +25,6 @@ docs/
   design/                        live intent, one document per topic, plus the map
   backlog/                       the view `sd backlog` writes of the backlog
   agent/                         one folder per piece of agent work
-  archive/                       frozen
 modules/<tier>/<module>/README.md
 applications/host_gui/  cli/  assets/<name>/  tools/  tools/<name>/  modules/foundation/golden_compare/  each with a README.md
 ```

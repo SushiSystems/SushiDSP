@@ -9,7 +9,8 @@ gives it a narrower meaning than a reader would assume, not because it is unfami
 product exposes, so a host builds the node without naming its class.
 
 **arrangement**: a `Room::Arrangement`: everything placed in one room, which is its shell, its
-listener, its cabinets and its microphones. The room node holds it; a host keeps no second copy.
+listener, its cabinets and its microphones. The room node renders it; the standalone host
+keeps each slot's arrangement for the next node it builds there.
 
 **cabinet lane**: the place of one cabinet in a rig, with its own effects, its strip in the mixer and
 the room it stands in. A single path feeds two of them.
@@ -19,10 +20,10 @@ Other rig editors call it a channel. A **stereo strip** is the same for a source
 stereo, with balance and width in place of pan.
 
 **node**: an `AudioNode`: one processing block with `prepare()`, `process()`, `ports()` and
-`reset()`. A product, a routing block and the graph itself are all nodes.
+`reset()`. A product and a routing block are nodes; the graph that runs them is not.
 
-**product**: a module that models one piece of gear and exposes exactly one descriptor, such
-as `sushidsp.jmc80`. `routing`, `cabinet` and `room` register nodes the same way without
+**product**: a module that models one piece of gear and exposes one descriptor for each model it holds,
+most often a single one such as `sushidsp.jmc80`. `routing`, `cabinet` and `room` register nodes the same way without
 modelling a circuit.
 
 **rig**: the user's chain of nodes, held as a `RigGraph` that sorts them topologically and

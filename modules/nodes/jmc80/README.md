@@ -38,7 +38,7 @@ wiper. It does not carry the ceiling of 1/16, `K_PREAMP_POT_MAX_ATTENUATION`, of
 
 ## The stages and their plate swings
 
-Every triode runs on `TriodeStage`'s seven-argument constructor. The bias and swing figures come
+Every triode runs on `TriodeStage`'s six-argument constructor. The bias and swing figures come
 from the Koren 12AX7 model in `modules/foundation/circuits/include/SushiDSP/foundation/circuits/models/triode12_ax7.hpp` solved on each
 block's own load line at B+ 360 V: the idle point from `Vk = Rk·Ia` with the grid at DC ground,
 and the plate bottom from `Va = 360 − Ra·Ia` at `Vgk = 0` with the cathode held at its idle
@@ -80,7 +80,7 @@ used for all four before phase 10; that number matched no block's DC point.
   share, `jmc_ltp`'s 470 Ω and 10 kΩ in series to ground, both in the tail, so neither goes in
   the shunt branch. The undriven grid's return to the same junction is not in the factor; it
   keeps the plain form the 5051's pair uses.
-- **`K_PHASE_INVERTER.gain`, 61.927402.** One triode's full load-line gain,
+- **`K_TRIODE12_AX7_INVERTER82K_PLATE.gain`, 61.927402.** One triode's full load-line gain,
   `µ·R_a/(r_a + R_a)` = 94.443529 × 82000/125055.615. It is the whole single-triode gain: the
   pair's split already lives in the degeneration factor, and halving it here would count that
   split twice. It was 22.426327 on the deck's grounded grid leaks and 40 in phase 7 step 1.
@@ -416,8 +416,8 @@ transformer stages that model it.
 
 ## Profiler regions and counters
 
-The node records its regions under the group `jmc80` and its solves and clamp as per-block
-counters; the names, the cost of a zone and why no stage inside the oversampled loop carries one are in
+The node records its regions under the group `jmc80` and its clamp as a per-block
+counter; the names, the cost of a zone and why no stage inside the oversampled loop carries one are in
 [`modules/foundation/profile/README.md`](../../foundation/profile/README.md).
 
 ## Parts and sockets

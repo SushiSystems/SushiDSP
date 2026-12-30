@@ -24,8 +24,8 @@ and `build/tsan-<type>`. A configure refuses a tree that holds another type, and
 A build is made for this machine unless you say otherwise. `--runs-on any-machine` makes one that may be
 given away, in `build/any-machine-<type>`: it leaves out the Steinberg ASIO SDK and the profiler, and
 fetches SDL2, GLFW, Dear ImGui and nlohmann/json at their pinned versions instead of taking an installed copy.
-The tree you work in is never reconfigured for it. `sd configure`, `build`, `test`, `bench`, `run`, `host`
-and `ship` take the option; `SUSHI_RUNS_ON` in the environment and `runs_on` in `config.local.toml` set it for
+The tree you work in is never reconfigured for it. `sd setup`, `configure`, `build`, `test`, `bench`, `run`,
+`host` and `ship` take the option; `SUSHI_RUNS_ON` in the environment and `runs_on` in `config.local.toml` set it for
 all of them, and the option wins over both.
 
 Every compile and link of a tree runs through sushicore's memory gate, which admits an edge only
@@ -191,7 +191,7 @@ help, and says so once on a terminal; it is removed after 2027-03-25.
 ## `sd check`
 
 Runs `python -m sushicore.tools check .` from the checkout root: every shared checker of the
-installed sushicore, the repository's own checkers under `tools/` and the checker tests. The
+installed sushicore and the repository's own checker tests under `tools/tests/`. The
 command exits with that check's exit code.
 
 - `--report` / `-r`, runs each shared checker through its module with `--report` instead, so it
@@ -252,6 +252,8 @@ doctor report.
 
 - `--dry-run`, reports what is missing and what would be written, and changes nothing.
 - `--yes`, skips the confirmation prompt before the intel/llvm download.
+- `--accept-licences`, accepts the third-party licences setup names, for an unattended run.
+- `--runs-on this-machine|any-machine`, sets up for a build of that kind.
 - `--toolchain <name>`, also installs that toolchain. SushiDSP marks intel/llvm optional, so
   it downloads only with `--toolchain intel-llvm`. Repeatable.
 

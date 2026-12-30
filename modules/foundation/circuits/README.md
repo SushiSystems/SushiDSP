@@ -203,8 +203,8 @@ plate and screen fixes `P`.
 | 6V6GT | -12.5 V | 45 mA | 9.8 |
 
 The screen supply and the idle current of 35 mA stay the drawing's, as a technician biases a new pair. The
-gain follows the transconductance at that point and the swing towards the supply follows the current the tube
-can draw. The swing towards the bottom shrinks with a weaker tube and never grows, because the load line ends at
+gain follows the transconductance at that point and the swing towards the supply follows the idle current
+there. The swing towards the bottom shrinks with a weaker tube and never grows, because the load line ends at
 the knee. A bias ratio over 1 is a colder pair, and the coldest leaves half a volt of drive.
 
 ## The diodes

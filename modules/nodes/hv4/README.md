@@ -189,7 +189,8 @@ of source impedance against the maker's stated 4.7 kΩ, and 420 Ω at the follow
 
 Channel 3 reaches V4a's grid through R43's 680 k into the 48.1 kΩ the other three grounded legs
 make, which is ×0.0660, or −23.6 dB (§6). That shunt exists because all four channels hang on the node
-whichever plays, so the divider of each is written down as one number (`Hv4Parts::MixLeg`).
+whichever plays, so the divider of each is written down as one number in
+`modules/nodes/hv4/source/hv4_output_deck.cpp`.
 
 ### Level staging is gone
 
@@ -210,7 +211,7 @@ The HV-4's inverter is not established (§5), so it stands in for the JMC 80's p
 `K_TRIODE12_AX7_INVERTER82K_PLATE` in `modules/foundation/circuits/include/SushiDSP/foundation/circuits/stages/phase_inverter_presets.hpp`, whose
 `cathode_bias_volts` is −1.346012 V, `plate_swing` { 117.418041, 89.548144 }, `gain` 61.927402, one
 triode's full load-line gain, not half of it, because the pair's split is already in the factor , 
-and `input_degeneration` **1.888775**, which `hv4.cpp` divides the inverter's input by. Its tail is the 10.47 kΩ both
+and `input_degeneration` **1.888775**, which `OpenLoopPowerAmplifier` divides the inverter's input by. Its tail is the 10.47 kΩ both
 cathodes share, `jmc_ltp`'s 470 Ω and 10 kΩ in series to ground, and its grid leaks return to
 their junction as the JMC 80's do, which is what puts the pair at 1.432 mA per half with 117.4 V of
 plate headroom where the deck's grounded leaks gave 0.188 mA and 15.4 V (phase 11 part 2). A product
@@ -483,7 +484,7 @@ and 0.627263, the last pinned at 1 kHz. "Calibration" above carries the derivati
 
 ### The effects loop
 
-The node is a `SushiDSP::LoopedAmplifier`. The cut is at the V4a send buffer's cathode. A
+The node is a `SushiDSP::LoopedAmplifier`. The cut is at the V4b send buffer's cathode. A
 full-scale sample in the loop stands for 100 V there (`K_LOOP_FULL_SCALE_VOLTS`). The preamp half
 carries the input trim, the gain, the tone controls and the channel volume. The power half carries
 the phase inverter, the EL34 pair, the transformer, the sag stage, deep, presence, master and the
@@ -584,8 +585,8 @@ Vgk -1.02 V, and Rk 680 Ohm with C19 2.2 uF.
 
 ## Profiler regions and counters
 
-The node records its regions under the group `hv4` and its solves and clamp as per-block
-counters; the names, the cost of a zone and why no stage inside the oversampled loop carries one are in
+The node records its regions under the group `hv4` and its clamp as a per-block
+counter; the names, the cost of a zone and why no stage inside the oversampled loop carries one are in
 [`modules/foundation/profile/README.md`](../../foundation/profile/README.md).
 
 ## Parts and sockets

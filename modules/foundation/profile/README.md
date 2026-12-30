@@ -27,8 +27,8 @@ links the shared `SushiProfiler::SushiProfiler`, so a process has one collector.
 
 ## The switch
 
-`SD_ENABLE_PROFILER` is defined by the generated `profile_config.hpp`, with `SD_PROFILE_LEVEL`: 1 in
-every build but a plug-in package that ships into other people's hosts. With it 0 a zone, a counter and a lane are statements that
+`SD_ENABLE_PROFILER` is defined by the generated `profile_config.hpp`, with `SD_PROFILE_LEVEL`: 1
+unless `SD_ENABLE_PROFILER` is off, as it is in every build made for any machine. With it 0 a zone, a counter and a lane are statements that
 do nothing and do not evaluate their arguments, and no SushiProfiler header is included.
 `ProfileSession` then refuses to start with `NotBuilt`, and a benchmark times itself under the
 steady clock. `SD_PROFILE_LEVEL`, 1 by default, is the level a translation unit compiles in.

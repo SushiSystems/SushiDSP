@@ -35,14 +35,15 @@ edges `cmake/SushiDSPLayers.cmake` lists: `core/` on `io/`, `log/` and `profile/
 `profile/`. A lower tier never includes a higher one.
 
 `log/` is the library's front over SushiLog: the `SD_LOG` macros and the `sushidsp` log project.
-`profile/` is its front over SushiProfiler. Every module and host may include them. The audio thread never
-logs; [`modules/foundation/README.md`](../../modules/foundation/README.md) says what it does instead.
+`profile/` is its front over SushiProfiler. Every host and every module above the
+foundation may include them, and a foundation module where `cmake/SushiDSPLayers.cmake` lists the edge. The audio
+thread never logs; [`modules/foundation/log/README.md`](../../modules/foundation/log/README.md) says what it does instead.
 
 ## Core interfaces (`modules/foundation/core/include/SushiDSP/foundation/core/`)
 
 `audio_node.hpp` declares `prepare()`/`process()`/`ports()`/`reset()`, the one interface every
-processing block in the tree implements, a product module, a routing node, or the graph
-itself. `rig_graph.hpp` holds a `std::vector` of nodes and topologically sorts and replays them
+processing block in the tree implements, a product module or a routing
+node. `rig_graph.hpp` holds a `std::vector` of nodes and topologically sorts and replays them
 per block; `node_descriptor.hpp` is the POD factory contract (id, name, parameters, ports,
 `make()`) a product exposes so a host can instantiate it without knowing its concrete type.
 `audio_device.hpp` is the device seam `modules/foundation/device/include/SushiDSP/foundation/device/asio_audio_device.hpp` and
@@ -67,7 +68,7 @@ module pulls kernels down from here, never the reverse.
 
 Each amplifier, pedal and rack unit is a library that composes `math`/`circuits` kernels behind one
 `AudioNode` implementation and exposes one `NodeDescriptor`; `rektifier` exposes two, for its two
-models. An amplifier is a `ChainedAmplifierNode` over an `AmplifierChain`, or over an `OpenLoopAmplifierChain` where it
+models, and `blank_gear` two, for a pedal and an amplifier. An amplifier with a drawing is a `ChainedAmplifierNode` over an `AmplifierChain`, or over an `OpenLoopAmplifierChain` where it
 is modelled without its feedback. The amplifiers and the
 Tube Dreamer are built on a bench (`GearBench`), where a person's parts and programs take the place of the
 drawing's; a host reaches that through `ModifiableGear`, and `blank_gear` has no drawing at all. `cabinet` is the impulse-response convolution, a node of its
@@ -77,8 +78,9 @@ cases; `capture` and `room` (phases 12 and 14) are phase modules the same way. `
 stereo mix ends in and registers no node. `node_registry` is the one
 module allowed to depend on every product at once, `node_registry()` and `make_node()` are
 the id-to-instance catalog the host GUI and the plugin build a rig from. Adding a product
-adds one entry there; the host GUI still names products by id in
-`applications/host_gui/ui/panel_library.cpp`, `gear_catalogue.cpp` and `topology_applier.cpp`. The plugin in `applications/plugin`
+adds one entry there; the host GUI still names products by their descriptors, for their fronts in
+`applications/host_gui/ui/amplifier_panels.cpp`, `effect_panels.cpp` and `blank_panels.cpp`, and for their role in
+`applications/host_gui/gear_kind.cpp`, `rig_editor.cpp`, `master_strip.cpp` and `topology_applier.cpp`. The plugin in `applications/plugin`
 draws from the same catalog through the host's `RigController`. `rig_preset` serializes
 a rig (descriptor id plus parameter values) to and from JSON, and `gear_package` does the same for what a person changed
 in a piece of gear, in a preset or in a `.sushidsp` file. `gear_runtime` makes their code run. This is the dependency rule

@@ -182,7 +182,8 @@ not every frame.
 `CaptureWindow` opens over the page with **Capture...**. It saves the test tone at
 the length typed or dragged in it, 1 to 120 seconds, lists the recordings and runs `ResponseCapture`
 on a thread of its own; `draw()` picks the result up. A file dropped while it is open becomes a
-recording. It hands each written file to the page, which adds it as a response.
+recording. **Write WAV** only writes the files; **Add to this cabinet** also hands them to the page,
+which adds each as a response, and is off for a raw one.
 
 ## `number_text.hpp` and `number_entry.hpp`
 
@@ -359,8 +360,8 @@ zero, so `Workspace` hands the rig to the editor again and no view keeps a `Slot
 ## `bottom_bar.hpp`
 
 `BottomBar` holds the input's and the output's level with their meters, the tuner's note, record,
-capture, play, stop and rewind, the loop switch, the position, the metronome, the tempo, the
-time signature, TAP and the playback speed. The record button's menu holds the take's name, its folder and
+capture, play, stop and rewind, the button of the Tracks page and one for each track, the loop switch, the
+position, the metronome, the tempo, the time signature, TAP and the playback speed. The record button's menu holds the take's name, its folder and
 the count-in, and the position shows the beats left while bars are counted. A tempo typed by hand ends
 whatever tap run was in progress, so the next tap opens a run of its own and does not average across the
 change.

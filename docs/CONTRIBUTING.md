@@ -5,7 +5,7 @@ discussion as an issue is the way in. SushiDSP is open source
 under the Apache License 2.0 (see [`LICENSE`](../LICENSE)).
 
 The rules this repository follows are the SushiSkills skills named in
-[`CLAUDE.md`](../CLAUDE.md). This page holds what is particular to SushiDSP and does not
+[`AGENTS.md`](../AGENTS.md). This page holds what is particular to SushiDSP and does not
 restate them.
 
 ## 1. Getting set up
@@ -51,9 +51,10 @@ side of them.
   and hard to revert.
 - Keep the layer boundaries. The foundation tier under `modules/foundation/` depends on the
   C++17 standard library, SIMD intrinsics, SushiLog and SushiProfiler, plus the same-tier edges in
-  `cmake/SushiDSPLayers.cmake`; an edge that table does not list fails to configure. A module
-  under `modules/nodes/` depends on the foundation and on no other node, device or host;
-  `room_scenes`, which only tests and the benchmark link, is the one exception.
+  `cmake/SushiDSPLayers.cmake`; an edge that table does not list fails to configure. `device/` also links SDL2
+  and cwASIO. A module under `modules/nodes/` depends on the foundation and on no other node, device
+  or host, with two exceptions: `room` depends on `microphone`, and `room_scenes`, which only tests
+  and the benchmark link, on `room`.
   `sushicore.tools.layering.check_layering` checks the order of the four tiers under `modules/`.
 - A decision that narrows scope is written down in the design document or the work folder's
   plan.
@@ -92,7 +93,7 @@ All tests build into one binary, `sushidsp_tests`, from `tests/CMakeLists.txt`.
 | `tests/<tier>/<module>/`, `tests/applications/<app>/` | One `test_<snake_case_name>.cpp` per unit, at the path of the unit's header |
 | `tests/<tier>/<module>/goldens/` | The pinned `.f32` renders, one folder per unit; the record of each regeneration is in `modules/foundation/golden_compare/README.md` |
 | `tests/nodes/room/fixtures/built_room_loss/` | Reference data from measured rooms, each with its own README |
-| `modules/foundation/{signal_measure,spice_reference,circuit_blocks,golden_compare,regression_test,allocation_trap,benchmark_harness}/`, `modules/nodes/room_scenes/` | Shared test code, each an internal module: measurement, SPICE comparison, circuit blocks, golden comparison, the regression macro, the allocation trap, the benchmark harness, the room scenes |
+| `modules/foundation/{signal_measure,spice_reference,circuit_blocks,golden_compare,regression_test,allocation_trap,benchmark_harness,log_capture}/`, `modules/nodes/room_scenes/` | Shared test code, each an internal module: measurement, SPICE comparison, circuit blocks, golden comparison, the regression macro, the allocation trap, the benchmark harness, the log capture, the room scenes |
 | `tests/` | `main.cpp`, the entry point of `sushidsp_tests`; `README.md` |
 | `tests/benchmark_main.cpp`, `tests/<owner>/benchmark_<name>.cpp` | The benchmark program `sushidsp_bench`, run by `sd bench` and never by `sd test` |
 

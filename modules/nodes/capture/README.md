@@ -1,7 +1,7 @@
 # `modules/nodes/capture`, recording and playing back takes
 
 A product-independent module: it models no pedal and no amplifier, and depends only on
-`SushiDSP::sushi_dsp`. It moves audio between the rig and the filesystem. Nothing here is an
+the `core`, `io`, `log` and `math` modules of the foundation. It moves audio between the rig and the filesystem. Nothing here is an
 `AudioNode`.
 
 Intent and the acceptance list live in
@@ -30,9 +30,9 @@ of what was played. This file records what the code in this directory does.
 | The last minutes of the input, kept in memory | `InputHistory` |
 | Rendering up to eight clip timelines, a lane at a time, at that position and speed | `TrackPlayer` |
 | Reading a take at a playback speed other than 1.0 | `VariRateReader` |
-| Interleaving and the RIFF header | `SushiDSP::WavWriter`, in the core's `io/` |
+| Interleaving and the RIFF header | `SushiDSP::WavWriter`, in the foundation's `io` |
 | The file a recorder writes through, replaceable in a test | `SushiDSP::AudioFileWriter` and `InMemoryAudioFileStore`, in `io/` |
-| Parsing a WAV file back into samples | `SushiDSP::WavFile`, in the core's `io/` |
+| Parsing a WAV file back into samples | `SushiDSP::WavFile`, in the foundation's `io` |
 
 `TrackRecorder` knows nothing about takes, folders or naming; `RecordingBus` is the only class
 here that knows a recording comes in two files, which is why renaming them touches one file.
@@ -108,7 +108,7 @@ with no syscall: at 48 kHz, stereo float, five minutes is 115 MB. `Take::load(pa
 control thread and reads the channels apart, so a stereo file stays stereo.
 
 `TrackPlayer::set_timeline` publishes a lane's clips into its `RtSwapSlot<TrackTimeline>`, which
-swaps a pointer and retires the old object instead of freeing it. `process()` acquires the active
+swaps a pointer and retires the old object instead of freeing it. `process_lane()` acquires the active
 timeline for the block and records the generation it read, so the clips under a playing lane can be
 replaced mid-block without the audio thread ever touching freed memory. `TrackPlayer::set_take`
 still exists for a host that plays one whole recording: it hands the take to `takes()` and
@@ -120,10 +120,8 @@ A clip that plays a take from its own frame 0 to its own last frame at a level o
 is what keeps a whole recording sample for sample against the file it was loaded from. Every other gain
 of a clip is `TrackTimeline::gain_at`, described under "Edges and cross-fades".
 
-`process()` adds into the output rather than overwriting it, so the caller fills or clears the
-buffer first. It mixes the soloed tracks when any track is soloed and the unmuted ones otherwise,
-folding each track's gain and its constant-power pan into one gain per output channel before the
-run. It reads the position out of the `Transport` and honours the loop range, so a block crossing
+`process_lane()` adds one lane into the output rather than overwriting it, so the caller fills or
+clears the buffer first. It reads the position out of the `Transport` and honours the loop range, so a block crossing
 the loop end continues from the loop begin exactly where `Transport::advance()` will put the next
 one.
 
@@ -143,7 +141,7 @@ cost is that a loop must lie inside the first 2^32 frames, 24.8 hours at 48 kHz,
 clears the loop rather than setting a bad one when its arguments do not fit or do not increase.
 `seek()` concurrent with `advance()` can be overwritten by that block's store; the host serialises
 the two, and the header says so as a `@pre` rather than paying for a generation counter no caller
-needs. `tests/nodes/capture/test_track_player.cpp` covers the mix, and its
+needs. `tests/nodes/capture/test_track_player.cpp` covers the lanes, and its
 `ProcessPerformsNoHeapAllocation` and `TimelineSwapPerformsNoHeapAllocationOnTheAudioThread`
 hold the RT bar.
 
@@ -170,7 +168,7 @@ push of one input frame and a smallest ratio of `1 / K_MAX_SPEED`. `read()` clam
 the exact block the caller asked for, zero-filling past the take's last frame. Every output costs
 `speed` take frames, so the push loop is bounded by `output_frames * K_MAX_SPEED` plus the kernel's
 half span, and it allocates nothing;
-`Small_VariRateReader.ReadPerformsNoHeapAllocation` in `tests/nodes/capture/test_vari_rate_reader.cpp`
+`Medium_VariRateReader.ReadPerformsNoHeapAllocation` in `tests/nodes/capture/test_vari_rate_reader.cpp`
 holds that bar.
 
 `read()` returns the take frame the next call should start at, so the caller carries the cursor

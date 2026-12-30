@@ -39,7 +39,6 @@ rule: `golden_file.hpp`. Tolerance: RMS residual <= -80 dB.
 | jmc80_48k/96k | phase 7 step 1 Task 5 fix, 2026-08-26 | 12AX7 Miller input capacitance on the V1b/V2a/PI grids, the interstage bandwidth the single 8x region exposed as missing; Jmc80 alias floor -20.4 -> -43.4 dB |
 | mark2k_48k/96k | phase 9 step 2 Task 5, 2026-09-06 | first pin; Mark IIK lead mode after fix round 1 (`8c1ef6b`) |
 | hv4_48k/96k | phase 9 step 2 Task 6, 2026-09-06 | first pin; HV-4 channel 3 after fix round 2 (`c75f393`) |
-| dt3_48k/96k | phase 15 step 2 Task 2.6, 2026-09-07 | first pin; DT-3 variable-rate loop with the 8x-substepped NE570 rectifier (`9ba392a`), mode M / TIME 0.4 / F.BACK 0.45 |
 | amp5051_48k/96k | phase 9 step 2 Task 4, 2026-09-06 | first pin; 5051 lead after fix round 2 (`d877855`) |
 | hv4_48k/96k | phase 9 step 3 final fix, 2026-09-06 | input low-pass removed (`9c7c66d`); default peak -6.159 -> -6.044 dBFS |
 | dt3_48k/96k | phase 15 step 2 Task 2.6, 2026-09-07 | first pin; DT-3 variable-rate loop with the 8x-substepped NE570 rectifier (`9ba392a`), mode M / TIME 0.4 / F.BACK 0.45 |

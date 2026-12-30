@@ -24,6 +24,8 @@ code in this directory does.
 | Which stretch of which clip a lane sounds | `sounding_clips()` in `lane_composition.hpp` |
 | One take and one picture per file, read by a worker | `TakeStore`, `TakeReader`, `WavePeaks` |
 | Recording: the count-in, the take, the punch, the capture of what was played | `SessionRecorder`, `TakeRecorder`, `InputCapture`, `takes_of()` |
+| Bringing a dropped file in: the drop, the decoding on a worker, the kept copy | `FileDropQueue`, `AudioImportQueue`, `AudioImportCache`, `audio_formats.hpp` |
+| Making responses from recordings of a test tone | `ResponseCapture`, `CaptureWorker` |
 | The end of the mix | `MasterStrip` |
 | Rendering a track into a file and playing that file | `TrackFreezer` |
 | The colours of a track | `track_palette.hpp` |
@@ -147,7 +149,7 @@ A clip names its file, the frame it starts at, the stretch of the file it plays,
 a `layer`, its row. A recording over a clip goes on a row of its own above it and the clip stays where it
 was. `sounding_clips()` works out what is heard: at each frame the row a person chose there, or else the
 topmost with a clip, and on one row the clip that starts last. Two rows are faded across each other over
-10 ms where the heard one changes, and two clips dragged over each other on one row fade across all they
+480 frames, 10 ms at 48 kHz, where the heard one changes, and two clips dragged over each other on one row fade across all they
 share. The result is handed to `SushiDSP::TrackTimeline`, which takes neither a clip inside another nor
 three at one frame; a stretch between two joints gives each of them half of itself, so neither occurs.
 
@@ -268,7 +270,7 @@ registry.
 A WAV dropped on the window becomes a clip at once and is read by the session's worker. Any other song
 is decoded first. `FileDropQueue` carries GLFW's paths
 into the frame, `AudioImportQueue` runs the decode on a worker, `decode_mp3()` and
-`resample_channels()` turn the file into the rig's own rate and channel count, and
+`resample_channels()` turn the file into the rig's own rate with the channels it has, and
 `AudioImportCache` keeps the result as a WAV beside the executable so the same drop decodes once.
 The frame loop collects finished imports and places them as clips. A `.sushidsp` file is copied onto the shelf.
 
@@ -377,7 +379,8 @@ The entry name reads the source's size and write time through the `SourceStatRea
 ### `response_capture.hpp`
 
 `ResponseCapture` reads a tone and its recordings through `AudioFiles`, computes a response for each channel with
-`capture_responses()` and writes it beside its recording as `<recording> IR.wav`. A ready response has 24 bits, a
+`capture_responses()` and writes it beside its recording as `<recording> IR.wav`, or as
+`<recording> ch 1 IR.wav` and on when the recording has several channels. A ready response has 24 bits, a
 raw one 32-bit floats. A name that is taken gets a number, so no file is replaced. `CaptureWorker`
 (`capture_worker.hpp`) runs it on a thread of its own and hands the result over once.
 
@@ -444,8 +447,8 @@ document is refused. Half a project on show could be saved over the file it came
 ### `preset_reader.cpp`
 
 `ScratchRig` builds a preset's nodes apart from the rig on show, to read the values each node ends
-up with. It sizes its buffer pool from the preset's own node count plus one buffer, because
-`RigGraph::compile()` only asserts the pool's capacity.
+up with. It sizes its buffer pool from the preset's own node count plus one buffer, and
+`RigGraph::compile()` grows the pool when the graph needs more.
 
 ### `rig_topology.cpp`
 
@@ -580,7 +583,7 @@ levels, pans and flags.
 
 `settings.json` stands beside the executable and holds what the host remembers between two runs.
 `RememberedSettings` reads it once at the start and writes it when a value in it changes. A file that
-cannot be read costs one `WARN`, and the host starts with its defaults.
+does not parse costs one `WARN`, and the host starts with its defaults, as it does without a file.
 
 | Key | Holds |
 | --- | --- |
@@ -679,6 +682,7 @@ word names; the log counts them. An unknown chain type or tap is read as the fir
 | A node's `"gear"` | What a person changed inside it, as [`gear_package`](../../modules/session/gear_package/README.md) writes it, the code included |
 | A node's `"cabinet"` | The cabinet's recipe, as the same module writes it: `"responses"`, each with its `"file"` and `"hash"`, and the settings of the whole |
 | `"edges"` | Every edge as `{"from", "to", "port", "to_port"}`, because a node's own `"inputs"` carries no port. `"to_port"` 1 on an amplifier is its loop's return. |
+| `"ir_folder"` | The folder the browser of impulse responses opens in; absent when none was chosen |
 | `"shape"."chain_type"` | `"single"`, `"two_way"`, `"three_way"` or `"parallel"` |
 | `"shape"."di_tap"` | `"input"` or `"effects"` |
 | `"shape"."cabinet_rooms"` | The room number of each of the three cabinet lanes |

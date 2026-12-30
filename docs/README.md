@@ -1,8 +1,7 @@
 # SushiDSP manual
 
 The manual index. The root [README.md](../README.md) says what SushiDSP is; this page reaches
-every document under `docs/` outside `agent/` and `archive/`, and leads to the READMEs kept
-beside the code.
+every document under `docs/` outside `agent/`, and leads to the main READMEs kept beside the code.
 
 ## Manual
 
@@ -34,18 +33,20 @@ beside the code.
 
 ## Beside the code
 
-Each module's README is linked from [Modules](architecture/MODULES.md). The other READMEs:
+Each module's README is linked from [Modules](architecture/MODULES.md). The other main
+READMEs:
 
 | README | Holds |
 | --- | --- |
 | [`applications/host_gui`](../applications/host_gui/README.md) | The standalone host: its classes, its files and what it looks for at startup |
+| [`applications/host_gui/ui`](../applications/host_gui/ui/README.md) | The window of the standalone host: its views and what draws them |
 | [`applications/host`](../applications/host/README.md) | The device check: three seconds of a sine through two models |
 | [`applications/host_asio`](../applications/host_asio/README.md) | The command line host that plays a guitar on an ASIO driver |
 | [`applications/plugin`](../applications/plugin/README.md) | The CLAP plugin: the rig adapter, the shell and how its rig is chosen |
 | [`cli`](../cli/README.md) | The `sd` package: install, layout, configuration and tests |
 | [`assets/hrtf`](../assets/hrtf/README.md) | The bundled HRTF set, its source and its licence |
 | [`assets/ir`](../assets/ir/README.md) | What a bundled cabinet impulse response must be |
-| [`tools`](../tools/README.md) | The checkers, the license block writer and their tests |
+| [`tools`](../tools/README.md) | The checkers' settings and accepted findings, the commit hook and the test of the layering table |
 | [`tools/dsp`](../tools/dsp/README.md) | The scripts that generate filter tables, the HRTF asset and the room fixtures |
 | [`tools/spice`](../tools/spice/README.md) | The exporter that turns an LTspice run into the corpus CSVs |
 | [`golden_compare`](../modules/foundation/golden_compare/README.md) | The golden files and every regeneration of one |
@@ -57,9 +58,6 @@ Each module's README is linked from [Modules](architecture/MODULES.md). The othe
 The [code of conduct](../.github/CODE_OF_CONDUCT.md) and the
 [security policy](../.github/SECURITY.md) are in `.github/`, where GitHub reads them.
 
-## Agent work and the archive
+## Agent work
 
-Agent work folders are under `agent/`, one per piece of work. Finished material is under
-`archive/` and is not edited. `archive/agent/` holds closed work folders; `archive/superpowers/`,
-`archive/research/` and `archive/notes/` hold the plans, specs and dossiers written before the
-work-folder shape existed.
+Agent work folders are under `agent/`, one per piece of work.

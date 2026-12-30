@@ -91,7 +91,7 @@
 - 2026-12-26 — circuits: Added four more preamp tubes, four power tubes and three clipping diodes to choose from (`models/triode_kind.hpp`, `models/power_tube_kind.hpp`, `models/diode_kind.hpp`).
 - 2026-12-26 — tubedreamer: Changed `DiodePairPort` to hold one `SiliconDiode` for each direction (breaking) (`tube_dreamer_circuits.hpp`).
 - 2026-12-26 — cabinet: Added `CabinetDesign`, up to eight responses rendered into one, and a change of response that keeps the sound going (`cabinet_design.hpp`, `cabinet_convolver.hpp`).
-- 2026-12-26 — circuits: Moved the grid solve `TriodeStage` and `PentodeStage` each had a copy of into `ConductingGrid`, and removed their grid probes (breaking) (`stages/conducting_grid.hpp`).
+- 2026-12-26 — circuits: Removed the grid probes of `TriodeStage` and `PentodeStage` (breaking) (`triode_stage.hpp`, `pentode_stage.hpp`).
 - 2026-12-26 — io: Added SHA-256 and Base64, and one `response_conditioning` for the loader and the cabinet (`sha256.hpp`, `base64.hpp`).
 - 2026-12-26 — math: Removed `StreamingConvolution` (breaking); `CabinetConvolver` of the cabinet module streams a response (`streaming_convolution.hpp`).
 - 2026-12-26 — math: Removed the WDF one-ports (breaking), which no circuit used (`wdf.hpp`).
@@ -103,8 +103,6 @@
 - 2026-12-26 — cli: Removed `sd setup --no-gpu` (breaking), which changed nothing: SushiDSP declares no GPU dependency (`docs/guides/COMMAND_LINE_INTERFACE.md`).
 - 2026-12-26 — host_gui: Rebuilt every amplifier's, pedal's and rack unit's front with its controls placed as on the gear, with levers, buttons, jacks, lamps and pull collars (`ui/amplifier_panels.cpp`, `ui/control_faces.cpp`).
 - 2026-12-26 — host_gui: Changed every selector knob to a drag that stops at each choice, in place of a click per choice (`ui/widgets.cpp`).
-- 2026-12-26 — math: Fixed the `newton_iteration_cap` warnings of hard-driven tubes: `solve_joint` takes a `settled_step`, and the plate-feedback stage brackets its root (`newton_raphson_solver.hpp`, `plate_feedback_triode_stage.cpp`).
-- 2026-12-26 — circuits: Cut the time of the tube stages by reading softplus from a table: the HV-4 from 4.19 to 2.82 us a sample, the JMC 80 from 2.64 to 2.01 (`models/tabulated_soft_transition.hpp`).
 - 2026-12-26 — math: Cut the state update of `DkCircuit` by holding its matrices by columns: the Mark IIK from 5.85 to 5.28 us a sample (`dk_circuit.hpp`).
 - 2026-12-26 — tests: Fixed `sd bench` judging no checks file, as the build did not name the tests folder (`tests/CMakeLists.txt`).
 - 2026-12-26 — nodes: Added the Pitch Shifter pedal, up to an octave either way at 17 samples of latency (`modules/nodes/pitch_shifter`).

@@ -394,8 +394,8 @@ time constant of 83 frames, so a zero-started tap settles inside the 512-frame f
 the taps leave of the field, a move steps the cascade's coefficients on the network's running
 state, 3 % in the second section here, and the residual is -45.8 dBFS
 (the backlog's Room area). The three cases are
-`RoomNodeCrossfadesAPublishWithoutAStep`, `RoomNodeCrossfadesAPublishWithoutAStep` and
-`RoomNodeRepublishesTheSameSceneWithoutAResidual`, bounded at -44, -58 and -120 dBFS. The
+`RoomNodeCrossfadesAPublishToTheBlendOfTheTwoRenders` for each move, bounded at -44 and -58 dBFS, and
+`RoomNodeRepublishesTheSameSceneWithoutAResidual`, bounded at two float roundings of the peak. The
 residual column is measured through the seam of the next section, whose high half feeds the
 taps: before the wave layer landed the same two moves read -53.9 and -60.2 dBFS. The
 step bound of the same cases, no sample-to-sample step beyond the steady signal's own, measures
@@ -416,7 +416,7 @@ finds the outputs equal sample for sample.
 
 The split sits at the input, not on the ear sums, so that every filter stays upstream of the
 crossfade. A high-pass after the fade does not commute with the raised cosine, and measured the
-0.36 m microphone move of `RoomNodeCrossfadesAPublishWithoutAStep` at -41.9 dBFS against the
+0.36 m microphone move of `RoomNodeCrossfadesAPublishToTheBlendOfTheTwoRenders` at -41.9 dBFS against the
 blend of the two steady renders, where the input split measured -52.1 dBFS with the tail as it
 then stood.
 
