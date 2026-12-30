@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-30 — deps: Raised `sushicore` to 0.32.0, whose `setup` installs intel/llvm v7.2.1 instead of a nightly (`cli/pyproject.toml`).
 - 2026-12-30 — deps: Raised GoogleTest from 1.14.0 to 1.18.0 (`tests/CMakeLists.txt`).
 - 2026-12-30 — deps: Raised CLAP from 1.2.2 to 1.2.11 (`cmake/SushiDSPDependencies.cmake`).
 - 2026-12-30 — deps: Raised Dear ImGui from 1.90.9 to 1.93.1 (`cmake/SushiDSPDependencies.cmake`).
