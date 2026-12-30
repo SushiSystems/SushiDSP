@@ -45,18 +45,22 @@ namespace SushiDSP::tube_dreamer_circuits
     {
             SiliconDiode diode{2.52e-9, 1.0, 5.0e-3};
 
-            std::array<double, 2> last_voltage{};     ///< Port voltage of the most recent call.
-            std::array<double, 2> previous_voltage{}; ///< Port voltage of the call before that.
+            std::array<double, 1> last_voltage{};     ///< Port voltage of the most recent call.
+            std::array<double, 1> previous_voltage{}; ///< Port voltage of the call before that.
 
-            /// @brief Evaluates both diode currents and the diagonal Jacobian, recording the trail.
-            /// @param v Branch voltages in volts: v[0] across D1, v[1] across D2.
-            /// @param i Receives the branch currents in amperes.
-            /// @param j Receives the 2x2 Jacobian in siemens; only the diagonal is written.
-            void currents_and_jacobian(const std::array<double, 2>& v, std::array<double, 2>& i,
-                                       std::array<std::array<double, 2>, 2>& j)
+            /// @brief Evaluates the pair's current and conductance, recording the trail.
+            /// @param v The voltage across the first diode, anode to cathode, in volts.
+            /// @param i Receives the first diode's current less the second's, in amperes.
+            /// @param j Receives the sum of the two conductances, in siemens.
+            void currents_and_jacobian(const std::array<double, 1>& v, std::array<double, 1>& i,
+                                       std::array<std::array<double, 1>, 1>& j)
             {
+                double reverse_amps = 0.0;
+                double reverse_siemens = 0.0;
                 diode.current_and_jacobian(v[0], i[0], j[0][0]);
-                diode.current_and_jacobian(v[1], i[1], j[1][1]);
+                diode.current_and_jacobian(-v[0], reverse_amps, reverse_siemens);
+                i[0] -= reverse_amps;
+                j[0][0] += reverse_siemens;
                 previous_voltage = last_voltage;
                 last_voltage = v;
             }

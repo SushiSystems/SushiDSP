@@ -8,7 +8,8 @@ in ─▶ input trim ─▶ │4×│ ─▶ clipping stage: op-amp with a diode
                         ─▶ tone stage: passive network with one pot, Tone ─▶ │1×│ ─▶ Level ─▶ out
 ```
 
-- **Clipping stage.** `ClipCircuit` is a `DkCircuit` whose nonlinear port is the antiparallel diode pair. Drive is
+- **Clipping stage.** `ClipCircuit` is a `DkCircuit` whose nonlinear port is the antiparallel diode pair,
+  one equation for the two diodes, because one voltage drives both. Drive is
   the rheostat in the feedback, 51 kΩ to 551 kΩ, so it sets the gain and with it the drive into the diodes.
 - **Tone stage.** `ToneCircuit` is the passive network of the drawing, solved with the pot in it.
 - **The input and output buffers** of the pedal are not modelled: they are linear and have a gain of one.

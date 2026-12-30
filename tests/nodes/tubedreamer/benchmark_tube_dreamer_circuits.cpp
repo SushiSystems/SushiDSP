@@ -69,6 +69,7 @@ namespace
             std::printf("td_clip prepare failed; case skipped\n");
             return {"TubeDreamerBlock clip @8x", 0.0, 0.0};
         }
+        circuit.set_step_tolerance(K_CLIP_STEP_TOLERANCE);
         circuit.set_potentiometer(pot, drive_to_position(0.7));
         circuit.update_matrices_if_dirty();
         circuit.reset_statistics();

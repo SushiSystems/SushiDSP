@@ -39,6 +39,7 @@
 #include <string>
 #include <vector>
 
+#include <SushiDSP/foundation/circuits/models/diode_kind.hpp>
 #include <SushiDSP/foundation/circuits/models/silicon_diode.hpp>
 #include <SushiDSP/foundation/core/calibration.hpp>
 #include <SushiDSP/foundation/core/audio_node.hpp>
@@ -391,12 +392,12 @@ namespace
             bool prepared = false;
             std::uint64_t failures = 0;
             std::uint64_t discriminating = 0;
-            std::vector<std::array<double, 2>> currents;
-            std::vector<std::array<double, 2>> oracle_currents;
+            std::vector<double> currents;
+            std::vector<double> oracle_currents;
     };
 
     /// @brief Drives a flipping 2 V input through the stiff port and records the currents after each
-    /// failed solve beside what the diode gives at the voltages the circuit reports.
+    /// failed solve beside what the pair gives at the voltage the circuit reports.
     ///
     /// A stiff diode and a flipping input exhaust the iteration budget. See
     /// tests/nodes/tubedreamer/test_tube_dreamer_circuits/README.md.
@@ -426,23 +427,21 @@ namespace
             {
                 trail.failures = circuit.non_converged_samples();
                 trail.discriminating += port.previous_voltage != port.last_voltage ? 1u : 0u;
-                trail.currents.push_back({circuit.nonlinear_currents()[0], circuit.nonlinear_currents()[1]});
-                trail.oracle_currents.push_back({oracle.current(circuit.nonlinear_voltages()[0]), oracle.current(circuit.nonlinear_voltages()[1])});
+                const double volts = circuit.nonlinear_voltages()[0];
+                trail.currents.push_back(circuit.nonlinear_currents()[0]);
+                trail.oracle_currents.push_back(oracle.current(volts) - oracle.current(-volts));
             }
         }
         return trail;
     }
 
-    /// @brief Fails for every failed solve whose currents differ from the diode's at its voltages.
+    /// @brief Fails for every failed solve whose current differs from the pair's at its voltage.
     void expect_currents_in_step_with_voltages(const FailedSolveTrail& trail)
     {
         for (std::size_t solve = 0; solve < trail.currents.size(); ++solve)
         {
-            for (std::size_t branch = 0; branch < 2; ++branch)
-            {
-                EXPECT_DOUBLE_EQ(trail.currents[solve][branch], trail.oracle_currents[solve][branch])
-                    << "failed solve " << solve << " branch " << branch;
-            }
+            EXPECT_DOUBLE_EQ(trail.currents[solve], trail.oracle_currents[solve])
+                << "failed solve " << solve;
         }
     }
 
@@ -616,6 +615,99 @@ namespace
         return std::vector<float>(signal.begin() + static_cast<std::ptrdiff_t>(K_DECIMATION_SETTLE), signal.end());
     }
 
+    /// @brief The largest distance, in volts, the shipping step tolerance may put between the
+    /// block's output and that of a solve carried to the solver's default. Characterized: 64 nV at
+    /// 384 kHz, where one solve alone leaves 4 nV (README).
+    constexpr double K_STEP_TOLERANCE_MISS_VOLTS = 1.0e-6;
+
+    /// @brief Returns the largest distance between the outputs of two blocks, one at the solver's
+    /// default tolerance and one at the shipping one, over 20 ms of a 0.5 V, 1 kHz sine; NaN when
+    /// a block does not prepare.
+    double largest_step_tolerance_miss_volts()
+    {
+        constexpr double K_RUN_RATE = 384000.0;
+        ClipNetlist netlist;
+        const std::size_t pot = build_clip_block(netlist);
+        ClipCircuit settled;
+        ClipCircuit shipping;
+        if (!settled.prepare(netlist, K_RUN_RATE) || !shipping.prepare(netlist, K_RUN_RATE))
+        {
+            return std::numeric_limits<double>::quiet_NaN();
+        }
+        shipping.set_step_tolerance(K_CLIP_STEP_TOLERANCE);
+        for (ClipCircuit* circuit : {&settled, &shipping})
+        {
+            circuit->set_potentiometer(pot, drive_to_position(1.0));
+            circuit->update_matrices_if_dirty();
+        }
+
+        DiodePairPort port;
+        double largest = 0.0;
+        for (std::size_t index = 0; index < 7680; ++index)
+        {
+            const double phase = 2.0 * K_PI * 1000.0 * static_cast<double>(index) / K_RUN_RATE;
+            const std::array<double, 1> input{0.5 * std::sin(phase)};
+            std::array<double, 1> expected{};
+            std::array<double, 1> actual{};
+            settled.process_sample(port, input, expected);
+            shipping.process_sample(port, input, actual);
+            largest = std::max(largest, std::abs(actual[0] - expected[0]));
+        }
+        return largest;
+    }
+
+    /// @brief Names a loud sine and the pair it drives.
+    struct LoudRow
+    {
+            const char* name;
+            double frequency_hz;
+            SushiDSP::DiodeKind first;
+            SushiDSP::DiodeKind second;
+    };
+
+    /// @brief What the block did under a loud sine.
+    struct LoudRun
+    {
+            bool prepared = false;
+            double peak_volts = 0.0;
+            std::uint64_t non_converged = 0;
+    };
+
+    constexpr double K_LOUD_VOLTS = 5.0;
+
+    /// @brief Runs 50 ms of a loud sine through the block at 192 kHz with Drive all the way up.
+    LoudRun run_loud_sine(const LoudRow& row)
+    {
+        constexpr double K_RUN_RATE = 192000.0;
+        LoudRun run;
+        ClipNetlist netlist;
+        const std::size_t pot = build_clip_block(netlist);
+        ClipCircuit circuit;
+        run.prepared = circuit.prepare(netlist, K_RUN_RATE);
+        circuit.set_step_tolerance(K_CLIP_STEP_TOLERANCE);
+        circuit.set_potentiometer(pot, drive_to_position(1.0));
+        circuit.update_matrices_if_dirty();
+
+        const DiodePairPort port{SushiDSP::diode_of(row.first), SushiDSP::diode_of(row.second)};
+        std::array<double, 1> outputs{};
+        for (std::size_t index = 0; index < 9600; ++index)
+        {
+            const double phase =
+                2.0 * K_PI * row.frequency_hz * static_cast<double>(index) / K_RUN_RATE;
+            circuit.process_sample(port, {K_LOUD_VOLTS * std::sin(phase)}, outputs);
+            run.peak_volts = std::max(run.peak_volts, std::abs(outputs[0]));
+        }
+        run.non_converged = circuit.non_converged_samples();
+        return run;
+    }
+
+    /// @brief Names a port voltage.
+    struct PortRow
+    {
+            const char* name;
+            double volts;
+    };
+
     /// @brief Names a drive and a frequency of the small-signal sweep.
     struct SmallSignalRow
     {
@@ -653,6 +745,63 @@ namespace
         return std::string(info.param.name);
     }
 } // namespace
+
+class Small_TubeDreamerCircuitsLoudClip : public ::testing::TestWithParam<LoudRow>
+{
+};
+
+TEST_P(Small_TubeDreamerCircuitsLoudClip, ALoudFastInputStaysWithinADiodeOfTheInput)
+{
+    // The output is the input plus the pair's voltage. See tests/nodes/tubedreamer/test_tube_dreamer_circuits/README.md.
+    const LoudRun run = run_loud_sine(GetParam());
+
+    ASSERT_TRUE(run.prepared);
+    EXPECT_EQ(run.non_converged, 0u);
+    EXPECT_LT(run.peak_volts, K_LOUD_VOLTS + 2.0);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    Rows, Small_TubeDreamerCircuitsLoudClip,
+    ::testing::Values(
+        LoudRow{"At10kHz", 10000.0, SushiDSP::DiodeKind::Type1N914, SushiDSP::DiodeKind::Type1N914},
+        LoudRow{"At15kHz", 15000.0, SushiDSP::DiodeKind::Type1N914, SushiDSP::DiodeKind::Type1N914},
+        LoudRow{"UnevenPairAt10kHz", 10000.0, SushiDSP::DiodeKind::Type1N34A, SushiDSP::DiodeKind::RedLed}),
+    row_name<LoudRow>);
+
+class Small_TubeDreamerCircuitsUnevenPair : public ::testing::TestWithParam<PortRow>
+{
+};
+
+TEST_P(Small_TubeDreamerCircuitsUnevenPair, DiodePairPortConductsEachWayThroughItsOwnDiode)
+{
+    // The oracle is Shockley's law of each diode, typed again; the second one is a germanium part.
+    constexpr double K_FIRST_VOLTS = 1.752 * 0.025864;
+    constexpr double K_SECOND_VOLTS = 1.3 * 0.025864;
+    const double volts = GetParam().volts;
+    const double first = 2.52e-9 * std::exp(volts / K_FIRST_VOLTS);
+    const double second = 2.0e-7 * std::exp(-volts / K_SECOND_VOLTS);
+    const DiodePairPort port{SushiDSP::SiliconDiode{2.52e-9, 1.752, 0.025864},
+                             SushiDSP::SiliconDiode{2.0e-7, 1.3, 0.025864}};
+    std::array<double, 1> current{};
+    std::array<std::array<double, 1>, 1> conductance{};
+
+    port.currents_and_jacobian({volts}, current, conductance);
+
+    const double expected = (first - 2.52e-9) - (second - 2.0e-7);
+    EXPECT_NEAR(current[0], expected, 1.0e-12 * (first + second));
+    EXPECT_NEAR(conductance[0][0], first / K_FIRST_VOLTS + second / K_SECOND_VOLTS,
+                1.0e-12 * (first / K_FIRST_VOLTS + second / K_SECOND_VOLTS));
+}
+
+INSTANTIATE_TEST_SUITE_P(Rows, Small_TubeDreamerCircuitsUnevenPair,
+                         ::testing::Values(PortRow{"ThroughTheFirst", 0.5}, PortRow{"AtRest", 0.0},
+                                           PortRow{"ThroughTheSecond", -0.3}),
+                         row_name<PortRow>);
+
+TEST(Small_TubeDreamerCircuits, TheShippingStepToleranceLeavesTheClipOutputWhereAFullSolvePutsIt)
+{
+    EXPECT_LT(largest_step_tolerance_miss_volts(), K_STEP_TOLERANCE_MISS_VOLTS);
+}
 
 class Small_TubeDreamerCircuitsClipPosition : public ::testing::TestWithParam<PositionRow>
 {

@@ -38,15 +38,15 @@ namespace
 {
     using SushiDSP::tube_dreamer_circuits::StiffDiodePairPort;
 
-    constexpr std::array<double, 2> K_FIRST_VOLTAGE{0.30, -0.30};
-    constexpr std::array<double, 2> K_SECOND_VOLTAGE{0.45, -0.45};
+    constexpr std::array<double, 1> K_FIRST_VOLTAGE{0.30};
+    constexpr std::array<double, 1> K_SECOND_VOLTAGE{0.45};
 }
 
 TEST(Small_StiffDiodePairPort, KeepsTheVoltagesOfItsLastTwoEvaluations)
 {
     StiffDiodePairPort port;
-    std::array<double, 2> currents{};
-    std::array<std::array<double, 2>, 2> jacobian{};
+    std::array<double, 1> currents{};
+    std::array<std::array<double, 1>, 1> jacobian{};
 
     port.currents_and_jacobian(K_FIRST_VOLTAGE, currents, jacobian);
     port.currents_and_jacobian(K_SECOND_VOLTAGE, currents, jacobian);
@@ -55,15 +55,15 @@ TEST(Small_StiffDiodePairPort, KeepsTheVoltagesOfItsLastTwoEvaluations)
     EXPECT_EQ(port.last_voltage, K_SECOND_VOLTAGE);
 }
 
-TEST(Small_StiffDiodePairPort, ReturnsTheCurrentsOfADiodeNineTimesStifferThanA1N914)
+TEST(Small_StiffDiodePairPort, ReturnsTheCurrentOfAPairNineTimesStifferThanA1N914)
 {
     const SushiDSP::SiliconDiode stiff{2.52e-9, 1.0, 5.0e-3};
     StiffDiodePairPort port;
-    std::array<double, 2> currents{};
-    std::array<std::array<double, 2>, 2> jacobian{};
+    std::array<double, 1> currents{};
+    std::array<std::array<double, 1>, 1> jacobian{};
 
     port.currents_and_jacobian(K_SECOND_VOLTAGE, currents, jacobian);
 
-    EXPECT_DOUBLE_EQ(currents[0], stiff.current(K_SECOND_VOLTAGE[0]));
-    EXPECT_DOUBLE_EQ(currents[1], stiff.current(K_SECOND_VOLTAGE[1]));
+    EXPECT_DOUBLE_EQ(currents[0],
+                     stiff.current(K_SECOND_VOLTAGE[0]) - stiff.current(-K_SECOND_VOLTAGE[0]));
 }

@@ -12,6 +12,7 @@
 - 2026-12-30 — deps: Raised the `sushicore` that CI installs to 0.31.1 (`.github/constraints.txt`).
 - 2026-12-27 — cli: Added `sd build --keep-going`, which goes on after an error with every step that does not need the failed one; it needs `sushicore` 0.31.1.
 - 2026-12-30 — math: Removed `NewtonRaphsonSolver`, which nothing used any more; `dk::DampedNewtonSolver` stays (breaking) (`newton_raphson_solver.hpp`).
+- 2026-12-30 — tubedreamer: Fixed the clip stage running away to hundreds of volts on a loud, fast input at full Drive (`tube_dreamer_circuits.hpp`).
 - 2026-12-30 — math: Added `starting_voltages`, by which a glue names where a DK solve starts (`dk_circuit.hpp`).
 - 2026-12-30 — circuits: Added `SiliconDiode::voltage()`, the inverse of its current (`silicon_diode.hpp`).
 - 2026-12-30 — hv4: Changed the goldens of channels 3 and 4 at 48 kHz to the corrected mean of a hard-driven stage (`tests/nodes/hv4/goldens`).
@@ -23,6 +24,7 @@
 - 2026-12-30 — core: Removed the counters `newton_iteration_cap` and `newton_non_finite` with `note_newton_solves()` (breaking) (`node_counters.hpp`).
 - 2026-12-30 — profile: Removed the four `newton.*` counters (breaking) (`sushidsp_profile_names.hpp`).
 - 2026-12-30 — math: Added `DkCircuit::set_step_tolerance()` (`dk_circuit.hpp`).
+- 2026-12-30 — tubedreamer: Changed the clip stage's diode pair to one branch, `ClipCircuit` to `DkCircuit<3, 1, 1, 1>`, and its solves to end at a step of 1e-5 (breaking) (`tube_dreamer_circuits.hpp`).
 - 2026-12-30 — capture: Removed `TrackPlayer::process()`; a host mixes the lanes `process_lane()` adds (breaking) (`track_player.hpp`).
 - 2026-12-30 — microphone: Removed `MicrophoneNode::is_room_microphone()` (breaking) (`microphone_node.hpp`).
 - 2026-12-30 — circuits: Added the open-loop power amplifier with its master section, and `OpenLoopAmplifierChain` over them (`open_loop_power_amplifier.hpp`).

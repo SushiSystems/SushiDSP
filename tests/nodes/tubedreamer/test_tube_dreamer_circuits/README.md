@@ -43,9 +43,21 @@ at 384 kHz with the drive pot wide open, which is the hardest setting.
 
 The phase 7 step 3 plan instrumented this block at 2.7 Newton iterations per solve on average and 4 worst
 case, but it did that on a 0.5 V stimulus, and the 5 V burst is harder than anything the plan
-measured. One run before the session was interrupted saw the eight-iteration budget exhausted on
-57 of 1 056 000 samples, 0.0054 %, inside the spec's 0.01 % but past the plan's "4 worst case".
-That figure is unverified since; the deferred sd test run confirms or corrects it.
+measured.
+
+### `ALoudFastInputStaysWithinADiodeOfTheInput`
+
+The op-amp holds its two inputs together, so the output is the input plus the voltage across the
+pair. At 5 V the ground leg draws about 1 mA, which every diode of the list carries under 2 V. A solve
+that gives up leaves the feedback capacitor on a wrong current: the block read 344 V on the 10 kHz row
+and 272 V on the 15 kHz row while a solve started from the last sample's voltage.
+
+### `TheShippingStepToleranceLeavesTheClipOutputWhereAFullSolvePutsIt`
+
+Two blocks take the same 0.5 V, 1 kHz sine, one at the solver's default step tolerance of 1e-9 and
+one at `K_CLIP_STEP_TOLERANCE`. A solve that ends at a step s leaves about s^2 / (2 n Vt), 4 nV for the
+2e-5 V step a port at 1 V allows, and the feedback network holds a miss for some 12 samples at
+384 kHz. The largest distance measured was 64 nV on 2026-12-30; the bound of 1 uV is a regression floor.
 
 ### `clip_transient_null_residual_db`
 

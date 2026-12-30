@@ -29,7 +29,9 @@
 
 #pragma once
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 
 #include <SushiDSP/foundation/circuits/models/silicon_diode.hpp>
@@ -140,32 +142,58 @@ namespace SushiDSP::tube_dreamer_circuits
             double level_pot_ohms = K_LEVEL_POT_OHMS;         ///< The level pot.
     };
 
-    using ClipNetlist = dk::DkNetlist<3, 2, 1, 1>;
-    using ClipCircuit = dk::DkCircuit<3, 2, 1, 1>;
+    using ClipNetlist = dk::DkNetlist<3, 1, 1, 1>;
+    using ClipCircuit = dk::DkCircuit<3, 1, 1, 1>;
     using ToneNetlist = dk::DkNetlist<3, 0, 1, 1>;
     using ToneCircuit = dk::DkCircuit<3, 0, 1, 1>;
 
-    /// @brief The clip stage's nonlinear port: an antiparallel 1N914 pair across the feedback.
+    /// @brief The step, relative to one volt plus the port voltage, that ends a solve of the clip
+    /// stage; modules/nodes/tubedreamer/README.md holds what it leaves in the output.
+    inline constexpr double K_CLIP_STEP_TOLERANCE = 1.0e-5;
+
+    /// @brief The clip stage's nonlinear port: an antiparallel diode pair across the feedback.
     ///
-    /// Branch 0 is D1 (anode at the op-amp output, cathode at the summing junction) and branch 1
-    /// is D2, wired the other way, so v[1] is always -v[0] and the two branches are independent
-    /// one-ports. The Jacobian is therefore diagonal, and DkCircuit zeroes the buffer before every
-    /// call, so the off-diagonal entries are left alone. The pair is two branches rather than one
-    /// antiparallel branch so an asymmetric pair stays a value change (spec phase 7 step 3).
+    /// Both diodes stand across the same two nodes, so one voltage drives them and the port is one
+    /// branch, whether the two are alike or not.
     struct DiodePairPort
     {
-            SiliconDiode diode{};   ///< D1.
-            SiliconDiode reverse{}; ///< D2.
+            SiliconDiode diode{};   ///< D1, its anode at the op-amp output.
+            SiliconDiode reverse{}; ///< D2, its anode at the summing junction.
 
-            /// @brief Evaluates both diode currents and the diagonal Jacobian at one port voltage.
-            /// @param v Branch voltages in volts: v[0] across D1, v[1] across D2.
-            /// @param i Receives the branch currents in amperes.
-            /// @param j Receives the 2x2 Jacobian in siemens; only the diagonal is written.
-            void currents_and_jacobian(const std::array<double, 2>& v, std::array<double, 2>& i,
-                                       std::array<std::array<double, 2>, 2>& j) const
+            /// @brief Evaluates the pair's current and conductance at one port voltage.
+            /// @param v The voltage across D1, anode to cathode, in volts.
+            /// @param i Receives D1's current less D2's, in amperes.
+            /// @param j Receives the sum of the two conductances, in siemens.
+            void currents_and_jacobian(const std::array<double, 1>& v, std::array<double, 1>& i,
+                                       std::array<std::array<double, 1>, 1>& j) const
             {
+                double reverse_amps = 0.0;
+                double reverse_siemens = 0.0;
                 diode.current_and_jacobian(v[0], i[0], j[0][0]);
-                reverse.current_and_jacobian(v[1], i[1], j[1][1]);
+                reverse.current_and_jacobian(-v[0], reverse_amps, reverse_siemens);
+                i[0] -= reverse_amps;
+                j[0][0] += reverse_siemens;
+            }
+
+            /// @brief Moves the last sample's port voltage to where Newton reaches the next root in
+            /// a few steps, however far the circuit has moved (modules/nodes/tubedreamer/README.md).
+            /// @param open_circuit The port's voltage while no current flows, in volts.
+            /// @param feedback The port voltage one ampere through the pair adds, below zero.
+            /// @param v In: the last sample's port voltage. Out: the voltage to start from.
+            void starting_voltages(const std::array<double, 1>& open_circuit,
+                                   const std::array<std::array<double, 1>, 1>& feedback,
+                                   std::array<double, 1>& v) const
+            {
+                const double reach = std::fabs(open_circuit[0]);
+                if (!(reach > 0.0))
+                {
+                    return;
+                }
+                const bool forward = open_circuit[0] > 0.0;
+                const double held = std::clamp(forward ? v[0] : -v[0], 0.0, 0.5 * reach);
+                const double amps = (reach - held) / -feedback[0][0];
+                const double start = std::min(reach, (forward ? diode : reverse).voltage(amps));
+                v[0] = forward ? start : -start;
             }
     };
 
@@ -193,7 +221,6 @@ namespace SushiDSP::tube_dreamer_circuits
         netlist.capacitor(kClipNodeOutput, kClipNodeInverting,
                           parts.feedback_farads + 2.0 * K_DIODE_JUNCTION_FARADS);
         netlist.nonlinear(kClipNodeOutput, kClipNodeInverting);
-        netlist.nonlinear(kClipNodeInverting, kClipNodeOutput);
 
         netlist.resistor(kClipNodeInverting, kClipNodeGroundLeg, parts.ground_leg_ohms);
         netlist.capacitor(kClipNodeGroundLeg, 0, parts.ground_leg_farads);

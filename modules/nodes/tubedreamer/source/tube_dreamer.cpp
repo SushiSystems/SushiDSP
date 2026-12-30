@@ -84,6 +84,7 @@ namespace SushiDSP
                          bench.sample_rate());
             throw std::runtime_error("TubeDreamer::prepare: the DK derivation failed");
         }
+        clip_circuit_.set_step_tolerance(K_CLIP_STEP_TOLERANCE);
         tone_circuit_.set_potentiometer(tone_pots.level, K_LEVEL_POT_POSITION);
 
         const ProgramLevels volts{K_FULL_SCALE_VOLTS, K_FULL_SCALE_VOLTS};

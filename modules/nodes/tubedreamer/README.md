@@ -51,6 +51,23 @@ hand. Four times is where the diode pair's aliasing products fall below the
 noise floor of the committed halfbands, and the DK solve costs too much to spend eight (approved
 C1).
 
+### The solve of the diode pair
+
+The two diodes of the clip stage stand across the same two nodes, so one voltage drives both and the
+port is one Newton equation: its current is the first diode's at `v` less the second's at `-v`. That
+holds for an uneven pair too. A solve ends at a step under `K_CLIP_STEP_TOLERANCE`, 1e-5 of one volt
+plus the port voltage. The error Newton leaves behind such a step is about the step squared over
+twice the diode's 45.3 mV, a few nV. Over sines of 110 Hz to 15 kHz at up to 0.5 V the output differs
+from that of a solve carried to the solver's default of 1e-9 by 140 dB under the signal or less.
+
+A solve starts at a voltage the conducting diode's own law gives, not at the last sample's root. A
+loud, fast input turns the pair over between two samples, and from the far side Newton moves one
+`n Vt` a step, so eight steps did not reach the root and the feedback capacitor charged on a wrong
+current. `starting_voltages` takes the current that would flow with the pair at its last voltage, but
+at no more than half the open-circuit voltage, and asks the diode for the voltage that drives it. The
+start then lies past the root or at most `n Vt ln 2` short of it. Over 5760 runs, every pair of the
+four diodes at three Drive settings, up to 32 V and 20 kHz, no solve took more than six steps.
+
 ### A failed derivation
 
 When a DK derivation fails in `prepare()`, the node writes one `ERROR` under
