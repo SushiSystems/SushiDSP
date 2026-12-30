@@ -9,6 +9,7 @@ on it, and it depends on nothing above itself.
 | [`audio_format/`](audio_format/README.md) | Hardware sample formats, device channel selection |
 | [`circuits/`](circuits/README.md) | Circuit blocks: tone stack, equaliser, feedback, clamp, tube stages, device models |
 | [`core/`](core/README.md) | The node and device interfaces, `RigGraph`, the real-time slots, the buffer pool |
+| [`deconvolution/`](deconvolution/README.md) | Impulse responses from recordings of a test tone |
 | [`device/`](device/README.md) | The ASIO and SDL2 audio devices |
 | [`io/`](io/README.md) | Impulse responses and WAV files |
 | [`log/`](log/README.md) | The `SD_LOG` macros over SushiLog and the `sushidsp` log project |

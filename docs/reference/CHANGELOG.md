@@ -36,6 +36,7 @@
 - 2026-12-30 — room: Removed `RoomHost::set_scene()` and `RoomHost::scene()`; a host sets the arrangement (breaking) (`room_host.hpp`).
 - 2026-12-30 — log: Removed the unused readers of environment variables (breaking) (`modules/foundation/log`).
 - 2026-12-30 — core: Fixed graphs published before the audio starts staying in memory until it does; `RtGraphSlot` is now an `RtSwapSlot<RigGraph>` (`rt_graph_slot.hpp`).
+- 2026-12-30 — deconvolution: Added the module that makes impulse responses from recordings of a test tone, with clock drift taken out and files ready to load (`captured_response.hpp`).
 - 2026-12-30 — io: Added 24-bit WAV files to `WavWriter` (`wav_writer.hpp`).
 - 2026-12-30 — math: Added `exponential_sweep()`, which `signal_measure` now uses too (`exponential_sweep.hpp`).
 - 2026-12-27 — deps: Raised `sushicore` to 0.31.0, which reads both versions of a benchmark's results and leaves slowed rows out of a report (`cli/pyproject.toml`).

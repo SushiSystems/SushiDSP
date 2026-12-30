@@ -286,6 +286,13 @@ add_executable(sushidsp_tests
     foundation/math/compile_resampler_design.cpp
     foundation/math/test_resampler.cpp
     foundation/math/test_smoothed_parameter.cpp
+    # --- Deconvolution ---
+    foundation/deconvolution/compile_deconvolution_log_category.cpp
+    foundation/deconvolution/test_captured_response.cpp
+    foundation/deconvolution/test_deconvolver.cpp
+    foundation/deconvolution/test_recording_alignment.cpp
+    foundation/deconvolution/test_response_finish.cpp
+    foundation/deconvolution/test_test_tone.cpp
 
     # --- IO ---
     foundation/audio_format/test_asio_sample_converter.cpp
@@ -1027,6 +1034,7 @@ add_executable(sushidsp_bench
     foundation/circuits/stages/benchmark_plate_feedback_triode_stage.cpp
     foundation/circuits/stages/benchmark_tabulated_transfer.cpp
     foundation/circuits/stages/benchmark_biased_triode_stage.cpp
+    foundation/deconvolution/benchmark_deconvolver.cpp
     foundation/math/benchmark_oversampler.cpp
     foundation/math/benchmark_partitioned_convolution.cpp
     foundation/math/benchmark_resampler.cpp

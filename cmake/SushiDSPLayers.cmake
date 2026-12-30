@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 
 # The tier order, lowest first, and the dependencies between modules of one tier. The order is
-# stated once here; tools/layering/check_layering.py keeps a copy, and
+# stated once here; tools/settings.py keeps a copy, and
 # tools/tests/test_layering_table.py fails when the two disagree.
 set(SUSHIDSP_TIER_ORDER foundation nodes catalog session)
 
@@ -13,6 +13,9 @@ set(SUSHIDSP_TIER_ORDER foundation nodes catalog session)
 set(SUSHIDSP_SAME_TIER_EDGES
     circuits:math
     io:math
+    deconvolution:io
+    deconvolution:log
+    deconvolution:math
     core:io
     core:log
     core:profile

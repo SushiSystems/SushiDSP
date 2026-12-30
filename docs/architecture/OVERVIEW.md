@@ -31,7 +31,7 @@ modules/foundation/    core/     AudioNode, RigGraph, NodeDescriptor, BufferPool
 (`asio_sample_converter.hpp`, `channel_selection.hpp`) supply device- and cabinet-adjacent
 utilities that products and hosts both use. Modules of this tier may depend on each other only along the
 edges `cmake/SushiDSPLayers.cmake` lists: `core/` on `io/`, `log/` and `profile/`, `io/` on `math/` and
-`log/`, `circuits/` on `core/`, `math/` and `log/`, and `device/` on `core/`, `audio_format/`, `log/` and
+`log/`, `deconvolution/` on `io/`, `log/` and `math/`, `circuits/` on `core/`, `math/` and `log/`, and `device/` on `core/`, `audio_format/`, `log/` and
 `profile/`. A lower tier never includes a higher one.
 
 `log/` is the library's front over SushiLog: the `SD_LOG` macros and the `sushidsp` log project.

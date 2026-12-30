@@ -13,6 +13,7 @@ function(sushidsp_add_foundation)
     add_subdirectory(modules/foundation/audio_format)
     add_subdirectory(modules/foundation/circuits)
     add_subdirectory(modules/foundation/core)
+    add_subdirectory(modules/foundation/deconvolution)
     add_subdirectory(modules/foundation/io)
     add_subdirectory(modules/foundation/log)
     add_subdirectory(modules/foundation/log_capture)
@@ -32,6 +33,7 @@ function(sushidsp_add_foundation)
         SushiDSP::sushi_dsp_audio_format
         SushiDSP::sushi_dsp_circuits
         SushiDSP::sushi_dsp_core
+        SushiDSP::sushi_dsp_deconvolution
         SushiDSP::sushi_dsp_io
         SushiDSP::sushi_dsp_log
         SushiDSP::sushi_dsp_math

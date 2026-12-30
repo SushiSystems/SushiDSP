@@ -11,6 +11,9 @@ K_DOMAIN_TIERS: tuple[str, ...] = ()
 K_SAME_TIER_EDGES: frozenset[tuple[str, str]] = frozenset({
     ("circuits", "math"),
     ("io", "math"),
+    ("deconvolution", "io"),
+    ("deconvolution", "log"),
+    ("deconvolution", "math"),
     ("core", "io"),
     ("device", "core"),
     ("device", "audio_format"),
