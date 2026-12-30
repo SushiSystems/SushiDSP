@@ -35,6 +35,7 @@
 #include <vector>
 
 #include <SushiDSP/foundation/core/audio_node.hpp>
+#include <SushiDSP/foundation/math/exponential_sweep.hpp>
 #include <SushiDSP/foundation/math/fft.hpp>
 #include <SushiDSP/foundation/signal_measure/render.hpp>
 
@@ -67,14 +68,9 @@ namespace SushiDSP::measure
         const double rate = std::log(f2 / f1);
         constexpr float amplitude = 0.01f; // -40 dBFS
 
-        std::vector<float> sweep(total_length, 0.0f);
-        for (std::size_t n = 0; n < sweep_length; ++n)
-        {
-            const double t = static_cast<double>(n) / sample_rate;
-            sweep[n] = amplitude *
-                       static_cast<float>(std::sin(2.0 * M_PI * f1 * sweep_seconds / rate *
-                                                   (std::exp(t * rate / sweep_seconds) - 1.0)));
-        }
+        std::vector<float> sweep =
+            exponential_sweep(sample_rate, f1, f2, sweep_seconds, amplitude);
+        sweep.resize(total_length, 0.0f);
 
         std::uint32_t fft_size = 1;
         while (fft_size < 2 * total_length)

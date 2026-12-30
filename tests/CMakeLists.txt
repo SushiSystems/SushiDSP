@@ -274,11 +274,11 @@ add_executable(sushidsp_tests
     # --- Math ---
     foundation/math/test_biquad.cpp
     foundation/math/test_fft.cpp
-    foundation/math/test_newton_raphson_solver.cpp
     foundation/math/dk/test_damped_newton_solver.cpp
     foundation/math/test_oversampler.cpp
     foundation/spice_reference/test_spice_csv.cpp
     foundation/math/test_input_spectra.cpp
+    foundation/math/test_exponential_sweep.cpp
     foundation/math/test_partitioned_convolution.cpp
     foundation/math/test_response_spectra.cpp
     foundation/math/test_fractional_delay.cpp

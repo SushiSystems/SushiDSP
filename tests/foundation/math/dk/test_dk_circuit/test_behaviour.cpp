@@ -103,6 +103,35 @@ namespace
             }
     };
 
+    /// The voltage the port below asks a solve to start at.
+    constexpr double K_NAMED_START_VOLTS = 0.125;
+
+    /// @brief A linear branch that names where its solve starts and keeps where it was first read.
+    struct StartingPort
+    {
+            double first_read_volts = std::numeric_limits<double>::quiet_NaN();
+
+            /// @brief Moves the start to K_NAMED_START_VOLTS.
+            void starting_voltages(const std::array<double, 1>&,
+                                   const std::array<std::array<double, 1>, 1>&,
+                                   std::array<double, 1>& v) const
+            {
+                v[0] = K_NAMED_START_VOLTS;
+            }
+
+            /// @brief Evaluates the linear branch.
+            void currents_and_jacobian(const std::array<double, 1>& v, std::array<double, 1>& i,
+                                       std::array<std::array<double, 1>, 1>& j)
+            {
+                if (std::isnan(first_read_volts))
+                {
+                    first_read_volts = v[0];
+                }
+                i[0] = K_LINEAR_BRANCH_SIEMENS * v[0];
+                j[0][0] = K_LINEAR_BRANCH_SIEMENS;
+            }
+    };
+
     /// @brief Builds source - R - node - nonlinear - ground, the diode-clipper shape.
     void build_clipper_shape(SushiDSP::dk::DkNetlist<0, 1, 1, 1>& netlist)
     {
@@ -406,6 +435,7 @@ namespace
             bool prepared = false;
             double worst_ratio = 0.0;
             std::uint64_t non_converged = 0;
+            std::uint32_t worst_iterations = 0;
     };
 
     /// @brief Steps the antiparallel-diode clipper over a rising sweep and returns the worst distance to the root.
@@ -413,9 +443,10 @@ namespace
     /// The output is v - r, with r the solver's residual in volts, so the error is bounded by the solver's
     /// residual exit (1e-12 V) or by g'(w) step^2 / (2 Vt) after a full step. See
     /// tests/foundation/math/dk/test_dk_circuit/README.md.
-    /// @return Whether the circuit prepared, the largest ratio of an error to its bound, and the number of
-    /// samples whose solve did not converge.
-    ClipperSweep measure_clipper_sweep()
+    /// @param step_tolerance The step tolerance the circuit runs at, and the one the bound takes.
+    /// @return Whether the circuit prepared, the largest ratio of an error to its bound, the number of
+    /// samples whose solve did not converge, and the most iterations one solve took.
+    ClipperSweep measure_clipper_sweep(double step_tolerance)
     {
         SushiDSP::dk::DkNetlist<0, 2, 1, 1> netlist;
         netlist.node_count = 2;
@@ -428,6 +459,7 @@ namespace
         SushiDSP::dk::DkCircuit<0, 2, 1, 1> circuit;
         ClipperSweep sweep;
         sweep.prepared = circuit.prepare(netlist, K_SAMPLE_RATE);
+        circuit.set_step_tolerance(step_tolerance);
         AntiparallelDiodePort port{SushiDSP::SiliconDiode(K_SATURATION_CURRENT, 1.0, K_THERMAL_VOLTAGE)};
 
         auto residual = [&](double v, double source)
@@ -452,7 +484,7 @@ namespace
             std::array<double, 1> outputs{};
             circuit.process_sample(port, std::array<double, 1>{source}, outputs);
 
-            const double step = K_SOLVER_STEP_TOLERANCE * (1.0 + std::fabs(outputs[0]));
+            const double step = step_tolerance * (1.0 + std::fabs(outputs[0]));
             const double error = std::fabs(residual(outputs[0], source)) / slope(outputs[0]);
             const double bound = K_SOLVER_RESIDUAL_TOLERANCE * (1.0 + K_SOLVER_RESIDUAL_TOLERANCE / (2.0 * K_THERMAL_VOLTAGE)) +
                                  slope(outputs[0]) * step * step / (2.0 * K_THERMAL_VOLTAGE) +
@@ -460,6 +492,7 @@ namespace
             sweep.worst_ratio = std::max(sweep.worst_ratio, TestSupport::measure_error(error, 0.0, bound).ratio);
         }
         sweep.non_converged = circuit.non_converged_samples();
+        sweep.worst_iterations = circuit.maximum_iterations_seen();
         return sweep;
     }
 
@@ -804,10 +837,39 @@ TEST(Small_DkCircuit, SeriesRlcPeakHasTheAnalogueMagnitude)
 TEST(Small_DkCircuit, DiodeClipperReachesTheTrueRootOfTheDiodeEquation)
 {
     // The oracle is the bisected root of the diode equation. See tests/foundation/math/dk/test_dk_circuit/README.md.
-    const ClipperSweep sweep = measure_clipper_sweep();
+    const ClipperSweep sweep = measure_clipper_sweep(K_SOLVER_STEP_TOLERANCE);
     ASSERT_TRUE(sweep.prepared);
     EXPECT_EQ(sweep.non_converged, 0u);
     EXPECT_LE(sweep.worst_ratio, TestSupport::K_DEFAULT_THRESHOLD);
+}
+
+TEST(Small_DkCircuit, AGlueThatNamesAStartingVoltageIsFirstReadThere)
+{
+    SushiDSP::dk::DkNetlist<0, 1, 1, 1> netlist;
+    build_clipper_shape(netlist);
+    SushiDSP::dk::DkCircuit<0, 1, 1, 1> circuit;
+    ASSERT_TRUE(circuit.prepare(netlist, K_SAMPLE_RATE));
+    StartingPort port;
+    std::array<double, 1> outputs{};
+
+    circuit.process_sample(port, {1.0}, outputs);
+
+    EXPECT_EQ(port.first_read_volts, K_NAMED_START_VOLTS);
+}
+
+TEST(Small_DkCircuit, AWiderStepToleranceLeavesNoMoreThanNewtonsSquareOfIt)
+{
+    // The bound is the one of the test above, taken at the wider step.
+    const ClipperSweep sweep = measure_clipper_sweep(1.0e-5);
+    ASSERT_TRUE(sweep.prepared);
+    EXPECT_EQ(sweep.non_converged, 0u);
+    EXPECT_LE(sweep.worst_ratio, TestSupport::K_DEFAULT_THRESHOLD);
+}
+
+TEST(Small_DkCircuit, AWiderStepToleranceEndsTheHardestSolveSooner)
+{
+    EXPECT_LT(measure_clipper_sweep(1.0e-2).worst_iterations,
+              measure_clipper_sweep(K_SOLVER_STEP_TOLERANCE).worst_iterations);
 }
 
 class Small_DkCircuitPotentiometer : public ::testing::TestWithParam<PotRow>

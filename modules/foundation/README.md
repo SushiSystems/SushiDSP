@@ -12,7 +12,7 @@ on it, and it depends on nothing above itself.
 | [`device/`](device/README.md) | The ASIO and SDL2 audio devices |
 | [`io/`](io/README.md) | Impulse responses and WAV files |
 | [`log/`](log/README.md) | The `SD_LOG` macros over SushiLog and the `sushidsp` log project |
-| [`math/`](math/README.md) | Filters, FFT, convolution, resampling, oversampling, the scalar and nodal solvers |
+| [`math/`](math/README.md) | Filters, FFT, convolution, resampling, oversampling, the nodal solver |
 | [`profile/`](profile/README.md) | The `SD_ZONE` macros over SushiProfiler, the profiling session and the names of the timelines, zones and counters |
 
 Eight more modules serve the tests and the benchmarks, and no product links them;

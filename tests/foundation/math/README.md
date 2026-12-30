@@ -84,15 +84,6 @@ the inverse; the (P + 2) u is the float sum of the P spectra. The product error
 is taken against the larger spectrum, whose sup norm is at most the slice's l1 norm. A sample's
 error is at most its block's 2-norm error.
 
-## `test_newton_raphson_solver.cpp`
-
-### `JointOverloadMatchesSplitOverloadBitForBit`
-
-`// Both overloads must walk identical iterates.`
-
-The circuit stages moved to the joint form to share one exp() between residual and derivative;
-that must be a pure cost change, so both forms must walk identical iterates.
-
 ## `test_oversampler.cpp`
 
 The rejection and droop limits are the spec levels of phase 7 step 1, named in the file

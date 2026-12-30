@@ -11,6 +11,8 @@
 - 2026-12-30 — deps: Raised SDL from 2.30.0 to 2.32.10 (`cmake/SushiDSPDependencies.cmake`).
 - 2026-12-30 — deps: Raised the `sushicore` that CI installs to 0.31.1 (`.github/constraints.txt`).
 - 2026-12-27 — cli: Added `sd build --keep-going`, which goes on after an error with every step that does not need the failed one; it needs `sushicore` 0.31.1.
+- 2026-12-30 — math: Removed `NewtonRaphsonSolver`, which nothing used any more; `dk::DampedNewtonSolver` stays (breaking) (`newton_raphson_solver.hpp`).
+- 2026-12-30 — math: Added `starting_voltages`, by which a glue names where a DK solve starts (`dk_circuit.hpp`).
 - 2026-12-30 — circuits: Added `SiliconDiode::voltage()`, the inverse of its current (`silicon_diode.hpp`).
 - 2026-12-30 — hv4: Changed the goldens of channels 3 and 4 at 48 kHz to the corrected mean of a hard-driven stage (`tests/nodes/hv4/goldens`).
 - 2026-12-30 — circuits: Changed the triode, pentode and plate-feedback stages to read their output from a table made with the stage; a sample costs 5 ns where it took 38 to 140 (`tabulated_transfer.hpp`).
@@ -20,6 +22,7 @@
 - 2026-12-30 — circuits: Removed `take_newton_tally()` from every stage and amplifier, and `PlateFeedbackTriodeStage::reset()`; the stages solve nothing while they run (breaking) (`amplifier_chain.hpp`).
 - 2026-12-30 — core: Removed the counters `newton_iteration_cap` and `newton_non_finite` with `note_newton_solves()` (breaking) (`node_counters.hpp`).
 - 2026-12-30 — profile: Removed the four `newton.*` counters (breaking) (`sushidsp_profile_names.hpp`).
+- 2026-12-30 — math: Added `DkCircuit::set_step_tolerance()` (`dk_circuit.hpp`).
 - 2026-12-30 — capture: Removed `TrackPlayer::process()`; a host mixes the lanes `process_lane()` adds (breaking) (`track_player.hpp`).
 - 2026-12-30 — microphone: Removed `MicrophoneNode::is_room_microphone()` (breaking) (`microphone_node.hpp`).
 - 2026-12-30 — circuits: Added the open-loop power amplifier with its master section, and `OpenLoopAmplifierChain` over them (`open_loop_power_amplifier.hpp`).
@@ -31,6 +34,7 @@
 - 2026-12-30 — room: Removed `RoomHost::set_scene()` and `RoomHost::scene()`; a host sets the arrangement (breaking) (`room_host.hpp`).
 - 2026-12-30 — log: Removed the unused readers of environment variables (breaking) (`modules/foundation/log`).
 - 2026-12-30 — core: Fixed graphs published before the audio starts staying in memory until it does; `RtGraphSlot` is now an `RtSwapSlot<RigGraph>` (`rt_graph_slot.hpp`).
+- 2026-12-30 — math: Added `exponential_sweep()`, which `signal_measure` now uses too (`exponential_sweep.hpp`).
 - 2026-12-27 — deps: Raised `sushicore` to 0.31.0, which reads both versions of a benchmark's results and leaves slowed rows out of a report (`cli/pyproject.toml`).
 - 2026-12-27 — cmake: Fixed a new version compiling every file of the plug-in and the tests again; only `clap_plugin.cpp` is given the number (`applications/plugin/CMakeLists.txt`).
 - 2026-12-27 — cmake: Removed `sushidsp_set_runtime_and_debug_info`, which nothing called (`cmake/SushiDSPCompilerFlags.cmake`).

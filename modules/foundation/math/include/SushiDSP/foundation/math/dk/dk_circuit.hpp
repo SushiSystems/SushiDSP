@@ -33,6 +33,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <type_traits>
+#include <utility>
 
 #include <SushiDSP/foundation/math/dk/damped_newton_solver.hpp>
 #include <SushiDSP/foundation/math/dk/dense_lu.hpp>
@@ -47,6 +49,25 @@ namespace SushiDSP::dk
     /// magnitude below any real pot's wiper contact resistance, so the floor is inaudible while
     /// it keeps the derivation well posed.
     inline constexpr double K_MINIMUM_POT_OHMS = 1.0;
+
+    namespace Detail
+    {
+        /// @brief Says whether a glue of N branches answers `starting_voltages`.
+        template <typename System, std::size_t N, typename = void>
+        struct StartsItsSolves : std::false_type
+        {
+        };
+
+        /// @brief The case of a glue that answers it.
+        template <typename System, std::size_t N>
+        struct StartsItsSolves<System, N,
+                               std::void_t<decltype(std::declval<const System&>().starting_voltages(
+                                   std::declval<const std::array<double, N>&>(),
+                                   std::declval<const std::array<std::array<double, N>, N>&>(),
+                                   std::declval<std::array<double, N>&>()))>> : std::true_type
+        {
+        };
+    } // namespace Detail
 
     /// @brief Solves one discretised nonlinear circuit block by damped Newton per sample, on the
     /// nodal DK method with the trapezoidal rule (modules/foundation/math/README.md).
@@ -171,11 +192,10 @@ namespace SushiDSP::dk
                 return derived;
             }
 
-            /// @brief Advances the circuit by one sample, warm-starting Newton from the previous
-            /// sample's port voltages.
+            /// @brief Advances the circuit by one sample. Newton starts from the previous sample's
+            /// port voltages, or from what the glue's `starting_voltages` makes of them.
             ///
-            /// Allocation-free, lock-free, syscall-free and throw-free, provided the supplied models
-            /// are.
+            /// Allocation-free, lock-free, syscall-free and throw-free, provided the models are.
             /// @param nonlinear The model glue instance; referenced, never stored.
             /// @param inputs Source voltages u[n], in the order the sources were added.
             /// @param outputs Probe voltages y[n], overwritten; always finite.
@@ -201,6 +221,11 @@ namespace SushiDSP::dk
                             accumulator += matrix_e_[row][column] * inputs[column];
                         }
                         open_circuit_voltage_[row] = accumulator;
+                    }
+                    if constexpr (Detail::StartsItsSolves<NonlinearSystem, N>::value)
+                    {
+                        nonlinear.starting_voltages(open_circuit_voltage_, matrix_f_,
+                                                    nonlinear_voltage_);
                     }
 
                     // The adapter holds five references and nothing else, so it allocates nothing.
@@ -445,6 +470,19 @@ namespace SushiDSP::dk
                 if (limit > 0.0)
                 {
                     state_limit_ = limit;
+                }
+            }
+
+            /// @brief Sets the step that ends a solve, relative to one volt plus the port voltage.
+            ///
+            /// Newton's error after a step goes with the square of that step, so a step of 1e-5 leaves
+            /// far less than 1e-5. The solver's own default holds until this is called.
+            /// @param tolerance The relative step, above zero; other values are ignored.
+            void set_step_tolerance(double tolerance)
+            {
+                if (tolerance > 0.0)
+                {
+                    solver_.set_relative_tolerance(tolerance);
                 }
             }
 

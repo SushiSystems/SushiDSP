@@ -5,6 +5,7 @@
 
 add_library(sushi_dsp_math STATIC
     source/biquad.cpp
+    source/exponential_sweep.cpp
     source/fft.cpp
     source/oversampler.cpp
     source/fractional_delay.cpp

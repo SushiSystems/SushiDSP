@@ -12,7 +12,6 @@ library alone. [Its README](../../../modules/foundation/math/README.md) has the 
 | `Oversampler4x`, `Oversampler8x` | A fixed ratio through a cascade of polyphase halfbands |
 | `Resampler` | Any ratio, which may move in every block |
 | `SincResampler`, `FractionalDelay` | Whole signals off the audio thread: a file's rate, a response's delay |
-| `NewtonRaphsonSolver` | The root of one equation, for the grid of a tube stage |
 | `dk/` | Circuits solved whole by the DK method |
 
 The compiler vectorizes the loops, for AVX2 unless `SUSHIDSP_ENABLE_AVX2` is off. There is no SIMD layer.
