@@ -50,6 +50,8 @@
 #include <SushiDSP/nodes/room/spherical_head_cache.hpp>
 #include <SushiDSP/nodes/room_scenes/room_fixtures.hpp>
 
+#include "nodes/room/room_host_scene.hpp"
+
 namespace SushiDSP::test::room_node_rig
 {
     /// @brief Holds pi.
@@ -112,7 +114,7 @@ namespace SushiDSP::test::room_node_rig
         SushiDSP::room::RoomScene scene = SushiDSP::test::garage_scene();
         scene.source_position = {1.5, 2.0, 0.5};
         scene.microphone_position = {4.0, 2.0, 1.2};
-        scene.microphone_pattern = SushiDSP::room::PolarPattern::Omni;
+        scene.microphone_pattern = SushiDSP::PolarPattern::Omni;
         return scene;
     }
 
@@ -126,7 +128,7 @@ namespace SushiDSP::test::room_node_rig
         scene.source_position = {0.4, 0.5, 0.5};
         scene.listener_position = {5.4, 3.4, 2.0};
         scene.microphone_position = {5.4, 3.4, 2.0};
-        scene.microphone_pattern = SushiDSP::room::PolarPattern::Omni;
+        scene.microphone_pattern = SushiDSP::PolarPattern::Omni;
         return scene;
     }
 
@@ -149,7 +151,7 @@ namespace SushiDSP::test::room_node_rig
         scene.source_position = {3.0, 4.0, 1.0};
         scene.listener_position = {7.0, 5.0, 1.5};
         scene.microphone_position = {7.0, 5.0, 1.5};
-        scene.microphone_pattern = SushiDSP::room::PolarPattern::Omni;
+        scene.microphone_pattern = SushiDSP::PolarPattern::Omni;
         return scene;
     }
 
@@ -164,7 +166,7 @@ namespace SushiDSP::test::room_node_rig
         scene.listener_position = {8.0, 6.0, 6.0};
         scene.microphone_position = {9.0, 6.0, 6.0};
         scene.microphone_yaw_rad = K_PI;
-        scene.microphone_pattern = SushiDSP::room::PolarPattern::Cardioid;
+        scene.microphone_pattern = SushiDSP::PolarPattern::Cardioid;
         return scene;
     }
 
@@ -180,7 +182,7 @@ namespace SushiDSP::test::room_node_rig
         scene.source_position = {0.3, 0.3, 0.3};
         scene.listener_position = {1.5, 1.25, 1.2};
         scene.microphone_position = {1.5, 1.25, 1.2};
-        scene.microphone_pattern = SushiDSP::room::PolarPattern::Omni;
+        scene.microphone_pattern = SushiDSP::PolarPattern::Omni;
         return scene;
     }
 
@@ -210,7 +212,7 @@ namespace SushiDSP::test::room_node_rig
         SushiDSP::Room::Arrangement arrangement = node.arrangement();
         if (arrangement.microphones().empty())
         {
-            return node.set_scene(scene, reason);
+            return SushiDSP::test::place_scene(node, scene, reason);
         }
         if (!scene.is_valid(reason))
         {
@@ -245,7 +247,7 @@ namespace SushiDSP::test::room_node_rig
         }
         else
         {
-            EXPECT_TRUE(node->set_scene(scene, reason)) << reason;
+            EXPECT_TRUE(SushiDSP::test::place_scene(*node, scene, reason)) << reason;
         }
         return node;
     }

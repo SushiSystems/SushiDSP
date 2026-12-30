@@ -7,6 +7,7 @@ Headers only the tests of this folder include, as `"nodes/room/<name>.hpp"`.
 | Helper | Does |
 | --- | --- |
 | `axis_hrtf.hpp` | Builds an HRTF set of six directions, the head the render set edit tests hand to `build_render_set` |
+| `room_host_scene.hpp` | Publishes one scene's shell, listener and cabinet through `RoomHost::set_arrangement` and reads them back |
 
 ## `test_ambisonic_encoder.cpp`
 
@@ -190,9 +191,8 @@ that `prepare` builds, against 0.1 s for a `Small_` case. Three rules follow.
 
 1. `prepared()` sets the arrangement before `prepare`, so the first publish solves the pairs and no
    second one does. A case that renders twice resets one node between the renders and builds one head.
-2. A case that reads an arrangement back or refuses one (`RoomEnvironmentSetScene...`,
-   `RoomEnvironmentRefusesAnArrangementOutsideTheShellAndKeepsTheOldOne`) holds it on a node that is not
-   prepared (`unprepared_holding()`): `set_scene` and `set_arrangement` build and validate the new
+2. A case that reads an arrangement back or refuses one (`RoomEnvironmentRefusesAnArrangementOutsideTheShellAndKeepsTheOldOne`) holds it on a node that is not
+   prepared (`unprepared_holding()`): `set_arrangement` validates the new
    arrangement before any publish, so the case keeps its whole promise and solves nothing. It is
    `Small_`.
 3. A case that renders is `Medium_`. Cases that read different assertions of one render share it from
@@ -539,10 +539,6 @@ incidence and distance.
 The coloured cardioid reads the curve's decibels above the flat one in each band, at 0.3 rad
 off axis and at three distances. The error is held to the float roundoff of the two gains and of
 the difference.
-
-### `PressureShareIsTheDocumentedOne`
-
-The shares 1, 0.5, 0.366 and 0 of the header, compared exactly.
 
 ### `FindsEveryRowByItsOwnKey`
 

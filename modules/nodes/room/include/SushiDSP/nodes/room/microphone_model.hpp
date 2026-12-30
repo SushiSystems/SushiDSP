@@ -33,23 +33,11 @@
 #include <cstddef>
 #include <cstdint>
 
+#include <SushiDSP/nodes/microphone/polar_pattern.hpp>
 #include <SushiDSP/nodes/room/band_response.hpp>
 
 namespace SushiDSP::room
 {
-    /// @brief Names the first-order polar patterns the model evaluates. Spec §8.
-    enum class PolarPattern : std::uint8_t
-    {
-        Omni = 0,
-        Cardioid,
-        Supercardioid,
-        FigureEight
-    };
-
-    /// @brief Returns the pressure share a of P(theta) = a + (1 - a) cos(theta): 1, 0.5, 0.366,
-    /// 0.
-    double pattern_pressure_share(PolarPattern pattern) noexcept;
-
     /// @brief Names each microphone the module ships, in the order of the table in
     /// microphone_model.cpp. A new microphone is one more name here and one more row there.
     enum class MicrophoneKind : std::uint8_t

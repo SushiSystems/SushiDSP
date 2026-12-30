@@ -54,9 +54,6 @@ namespace SushiDSP::room
             MicrophonePreset{"4083 Ribbon", PolarPattern::FigureEight,
                              {0.0f, 0.5f, -0.5f, 0.0f, 1.0f, 1.0f}, K_CHART, "ribbon4083",
                              "ribbon"}};
-
-        /// @brief Holds the pressure share of each PolarPattern in enumeration order.
-        constexpr std::array<double, 4> K_PRESSURE_SHARE = {1.0, 0.5, 0.366, 0.0};
     } // namespace
 
     const MicrophonePreset& microphone_preset(MicrophoneKind kind) noexcept
@@ -78,15 +75,10 @@ namespace SushiDSP::room
         return false;
     }
 
-    double pattern_pressure_share(PolarPattern pattern) noexcept
-    {
-        return K_PRESSURE_SHARE[static_cast<std::size_t>(pattern)];
-    }
-
     MicrophoneModel::MicrophoneModel(PolarPattern pattern,
                                      const std::array<float, K_BAND_COUNT>& on_axis_db,
                                      bool proximity) noexcept
-        : pressure_share_(pattern_pressure_share(pattern)), proximity_(proximity),
+        : pressure_share_(polar_pattern_figures(pattern).pressure_share), proximity_(proximity),
           on_axis_(BandResponse::from_decibels(on_axis_db))
     {
     }

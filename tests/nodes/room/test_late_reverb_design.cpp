@@ -778,9 +778,9 @@ class Small_LateReverbDesignMicrophone : public ::testing::Test
         {
             omni_scene = SushiDSP::test::garage_scene();
             omni_scene.microphone_position = omni_scene.listener_position;
-            omni_scene.microphone_pattern = SushiDSP::room::PolarPattern::Omni;
+            omni_scene.microphone_pattern = SushiDSP::PolarPattern::Omni;
             cardioid_scene = omni_scene;
-            cardioid_scene.microphone_pattern = SushiDSP::room::PolarPattern::Cardioid;
+            cardioid_scene.microphone_pattern = SushiDSP::PolarPattern::Cardioid;
             const SushiDSP::room::ImageSourceSolver::Options options{4u, ListenerKind::Microphone,
                                                                      K_SAMPLE_RATE};
             omni_early = SushiDSP::room::ImageSourceSolver::solve(omni_scene, options);

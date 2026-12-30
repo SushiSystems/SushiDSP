@@ -93,16 +93,6 @@ namespace SushiDSP::room
             /// @return The arrangement.
             virtual Room::Arrangement arrangement() const = 0;
 
-            /// @brief Replaces the shell, the listener's pose and the first cabinet's pose from one
-            /// scene, the bare room's whole description, and publishes. A room with no cabinet
-            /// gains one under identity 0. Microphones are left as they are. Control thread only.
-            /// @return False and fills reason_out when the scene is refused; nothing is published
-            /// and the previous arrangement stays in place.
-            virtual bool set_scene(const RoomScene& scene, std::string& reason_out) = 0;
-
-            /// @brief Returns the shell with the listener's pose and the first cabinet's.
-            virtual RoomScene scene() const = 0;
-
             /// @brief Installs a measured set and republishes. An empty set restores the
             /// spherical-head fallback. Control thread only.
             /// @return Installed, or the reason the set is refused, and then the previous set stays

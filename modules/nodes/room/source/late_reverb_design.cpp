@@ -182,7 +182,7 @@ namespace SushiDSP::room
             {
                 return 1.0;
             }
-            const double a = pattern_pressure_share(scene.microphone_pattern);
+            const double a = polar_pattern_figures(scene.microphone_pattern).pressure_share;
             return a * a + (1.0 - a) * (1.0 - a) / 3.0;
         }
 

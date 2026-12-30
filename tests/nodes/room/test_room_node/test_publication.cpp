@@ -40,6 +40,7 @@
 #include <SushiDSP/foundation/core/audio_node.hpp>
 #include <SushiDSP/nodes/room/room_node.hpp>
 
+#include "nodes/room/room_host_scene.hpp"
 #include "nodes/room/test_room_node/room_node_rig.hpp"
 
 namespace
@@ -94,11 +95,11 @@ TEST(Small_RoomNodeScenePublication, RoomNodeRefusesAnInvalidSceneBeforePrepare)
     SushiDSP::room::RoomScene invalid = microphone_scene();
     invalid.dimensions.x = 41.0;
     SushiDSP::room::RoomNode fresh;
-    const double dimension_before = fresh.scene().dimensions.x;
+    const double dimension_before = SushiDSP::test::placed_scene(fresh).dimensions.x;
     std::string reason;
     EXPECT_FALSE(publish_scene(fresh, invalid, reason));
     EXPECT_FALSE(reason.empty());
-    EXPECT_EQ(fresh.scene().dimensions.x, dimension_before);
+    EXPECT_EQ(SushiDSP::test::placed_scene(fresh).dimensions.x, dimension_before);
 }
 
 TEST(Medium_RoomNodeScenePublication, RoomNodeRefusesAnInvalidSceneAndKeepsTheOldOne)
@@ -111,8 +112,8 @@ TEST(Medium_RoomNodeScenePublication, RoomNodeRefusesAnInvalidSceneAndKeepsTheOl
     std::string reason;
     EXPECT_FALSE(publish_scene(*node, invalid, reason));
     EXPECT_FALSE(reason.empty());
-    EXPECT_EQ(node->scene().dimensions.x, valid.dimensions.x);
-    EXPECT_EQ(node->scene().microphone_position.x, valid.microphone_position.x);
+    EXPECT_EQ(SushiDSP::test::placed_scene(*node).dimensions.x, valid.dimensions.x);
+    EXPECT_EQ(SushiDSP::test::placed_scene(*node).microphone_position.x, valid.microphone_position.x);
 }
 
 TEST(Medium_RoomNodeScenePublication, RoomNodeKeepsRenderingTheOldSetWhileASetIsBuilt)
@@ -177,5 +178,5 @@ TEST(Medium_RoomNodeSetReclaim, RoomNodeRendersFiniteAudioAfterEachReclaimOfARet
     EXPECT_TRUE(all_finite(first_block));
     EXPECT_TRUE(all_finite(after_reclaim));
     EXPECT_TRUE(all_finite(settled));
-    EXPECT_EQ(node->scene().microphone_position.x, third.microphone_position.x);
+    EXPECT_EQ(SushiDSP::test::placed_scene(*node).microphone_position.x, third.microphone_position.x);
 }

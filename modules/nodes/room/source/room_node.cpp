@@ -533,42 +533,6 @@ namespace SushiDSP::room
         return arrangement_;
     }
 
-    bool RoomNode::set_scene(const RoomScene& scene, std::string& reason_out)
-    {
-        if (!scene.is_valid(reason_out))
-        {
-            return false;
-        }
-        Room::Arrangement next = arrangement_;
-        next.set_shell(scene);
-        next.set_listener(Room::Pose{scene.listener_position, scene.listener_yaw_rad});
-        const Room::Pose cabinet{scene.source_position, scene.source_yaw_rad};
-        if (next.sources().empty())
-        {
-            next.add_source(Room::SourcePlacement{0u, cabinet, scene.cabinet}, reason_out);
-        }
-        else
-        {
-            next.move_source(next.sources().front().id, cabinet);
-            next.set_source_cabinet(next.sources().front().id, scene.cabinet);
-        }
-        return set_arrangement(next, reason_out);
-    }
-
-    RoomScene RoomNode::scene() const
-    {
-        RoomScene scene = arrangement_.shell();
-        scene.listener_position = arrangement_.listener().position;
-        scene.listener_yaw_rad = arrangement_.listener().yaw_rad;
-        if (!arrangement_.sources().empty())
-        {
-            scene.source_position = arrangement_.sources().front().pose.position;
-            scene.source_yaw_rad = arrangement_.sources().front().pose.yaw_rad;
-            scene.cabinet = arrangement_.sources().front().cabinet;
-        }
-        return scene;
-    }
-
     HrtfStatus RoomNode::set_hrtf(HrtfSet set)
     {
         if (set.empty())

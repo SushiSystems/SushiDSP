@@ -34,6 +34,7 @@
 #include <SushiDSP/foundation/core/audio_node.hpp>
 #include <SushiDSP/foundation/core/node_descriptor.hpp>
 #include <SushiDSP/foundation/core/parameter_table.hpp>
+#include <SushiDSP/nodes/microphone/polar_pattern.hpp>
 
 namespace SushiDSP
 {
@@ -46,16 +47,6 @@ namespace SushiDSP
     class MicrophoneNode final : public AudioNode
     {
         public:
-            /// @brief Names the capsule's first-order polar pattern, in the order the "pattern"
-            /// parameter counts them.
-            enum class Pattern : std::uint8_t
-            {
-                Omni = 0,
-                Cardioid,
-                Supercardioid,
-                FigureEight
-            };
-
             /// @brief Constructs a cardioid with its proximity effect on, normal polarity and no
             /// room flag.
             MicrophoneNode();
@@ -100,19 +91,15 @@ namespace SushiDSP
 
             /// @brief Reads the capsule's polar pattern.
             /// @return The pattern.
-            Pattern pattern() const noexcept;
+            PolarPattern pattern() const noexcept;
 
             /// @brief Reports whether the capsule's gradient share takes the proximity effect.
             /// @return True when proximity is on.
             bool proximity() const noexcept;
 
-            /// @brief Reports whether this microphone is an overhead (room) microphone.
-            /// @return True when the room flag is set.
-            bool is_room_microphone() const noexcept;
-
         private:
             /// @brief Stores the capsule's polar pattern.
-            Pattern pattern_ = Pattern::Cardioid;
+            PolarPattern pattern_ = PolarPattern::Cardioid;
 
             /// @brief True when the capsule's gradient share takes the proximity effect.
             bool proximity_ = true;

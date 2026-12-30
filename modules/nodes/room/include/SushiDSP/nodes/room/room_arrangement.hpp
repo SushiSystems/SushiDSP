@@ -73,7 +73,7 @@ namespace SushiDSP::Room
             Pose pose;
 
             /// @brief Stores the capsule's polar pattern.
-            room::PolarPattern pattern = room::PolarPattern::Cardioid;
+            PolarPattern pattern = PolarPattern::Cardioid;
 
             /// @brief Records that the capsule's gradient share takes the proximity effect.
             bool proximity = true;

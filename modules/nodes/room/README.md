@@ -5,8 +5,8 @@ One `AudioNode`, registered as `sushidsp.room` under the `Room` category with on
 shoebox room. Each cabinet is an input slot; the listener's two ears leave on output port 0 and
 microphone `m` leaves, mono, on port `1 + m`. The node solves the room on the control thread
 and renders its standing waves, its direct sound, its early reflections and its late tail on the
-audio thread, for every cabinet at every receiver. The module depends on `SushiDSP::sushi_dsp`
-alone.
+audio thread, for every cabinet at every receiver. Of the other nodes the module depends on
+[`microphone`](../microphone/README.md) alone, for the polar patterns.
 
 "The room as an environment" below describes how the node is put together; the sections after it
 describe each layer of one cabinet heard at one receiver, which is what every pair of the
@@ -54,7 +54,7 @@ left open.
 | Everything the audio thread reads for one cabinet at one receiver | `RoomRenderSet`, `build_render_set` |
 | The shell, the listener, the cabinets and the microphones, with the limits checked on every edit | `Room::Arrangement` |
 | Every pair's render set, built as one and published as one | `Room::EnvironmentRenderSet`, `Room::EnvironmentBuilder` |
-| What a host calls to install an arrangement, a scene or an HRTF | `RoomHost` |
+| What a host calls to install an arrangement or an HRTF | `RoomHost` |
 | Up to 128 fractional taps read from a ring it is handed, two biquad state banks, sixteen channels out | `EarlyReflectionRenderer` |
 | The 16-line Hadamard feedback delay network | `LateReverb` |
 | What one cabinet puts into the room: the split at the seam, the tail's network, the modal bank | `Room::SourceStage` |
@@ -102,8 +102,6 @@ that holds a `RoomRenderSet` per (cabinet, receiver) pair, and publishes it thro
 the new arrangement beside others of the old. `Room::EnvironmentBuilder` keeps the scene each pair
 was built from, so a pair whose cabinet, receiver and shell did not change is copied from the set
 in place and not solved again: dragging one microphone solves one pair per cabinet.
-`RoomHost::set_scene` stays for the bare room. It replaces the shell, the listener's pose and the
-first cabinet's pose, and leaves the microphones as they are.
 
 On the audio thread the work is split by what each piece of state is a function of.
 

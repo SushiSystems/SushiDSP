@@ -182,7 +182,7 @@ namespace
     double direct_level_db(double distance_m)
     {
         RoomScene scene = point_dead_room(6.0 + distance_m);
-        scene.microphone_pattern = SushiDSP::room::PolarPattern::Omni;
+        scene.microphone_pattern = SushiDSP::PolarPattern::Omni;
         const std::vector<float> out = render(*prepared_node(scene, K_LISTENER_MICROPHONE),
                                               impulse(K_DIRECT_WINDOW_BLOCKS * K_BLOCK));
         return 10.0 * std::log10(std::max(energy(out, 0, K_DIRECT_WINDOW), 1e-30));
@@ -194,7 +194,7 @@ TEST(Medium_RoomNodeMicrophone, RoomNodeMicrophoneIgnoresAListenerMovedMidRender
     // A moved listener changes nothing the microphone hears, so the two ports agree bit for bit.
     RoomScene scene = wave_scene();
     scene.listener_position = {2.0, 1.0, 1.0};
-    scene.microphone_pattern = SushiDSP::room::PolarPattern::Cardioid;
+    scene.microphone_pattern = SushiDSP::PolarPattern::Cardioid;
     RoomScene listener_moved = scene;
     listener_moved.listener_position = {4.0, 3.0, 1.5};
     std::vector<float> input = tone(K_LISTENER_MOVE_BLOCKS * K_BLOCK);
@@ -240,7 +240,7 @@ TEST(Medium_RoomNodeMicrophoneRoom, RoomNodeMicrophoneHearsLessRoomThanTheEars)
     scene.source_position = {1.5, 2.0, 0.5};
     scene.microphone_position = {1.55, 2.0, 0.5};
     scene.microphone_yaw_rad = K_PI;
-    scene.microphone_pattern = SushiDSP::room::PolarPattern::Cardioid;
+    scene.microphone_pattern = SushiDSP::PolarPattern::Cardioid;
     scene.listener_position = {3.5, 2.0, 1.2};
 
     const std::vector<float> input = impulse(K_RATIO_BLOCKS * K_BLOCK);

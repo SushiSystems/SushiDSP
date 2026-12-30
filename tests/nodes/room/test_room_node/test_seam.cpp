@@ -174,7 +174,7 @@ namespace
             scene.source_position = {pose[0] * length.x, pose[1] * length.y, pose[2] * length.z};
             scene.listener_position = {pose[3] * length.x, pose[4] * length.y, pose[5] * length.z};
             scene.microphone_position = scene.listener_position;
-            scene.microphone_pattern = SushiDSP::room::PolarPattern::Omni;
+            scene.microphone_pattern = SushiDSP::PolarPattern::Omni;
             const auto design =
                 std::make_unique<SushiDSP::room::ModalDesign>(SushiDSP::room::ModalSolver::design(
                     scene, K_SAMPLE_RATE, eyring_hz, SushiDSP::room::ListenerKind::Microphone));

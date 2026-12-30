@@ -452,7 +452,7 @@ trapped block is the one that adopts it, a copy into the node's own bank.
 
 `// Only the audio thread's half of a publish is trapped.`
 
-Only the audio thread's half of a publish is trapped: set_scene solves and allocates on the
+Only the audio thread's half of a publish is trapped: a new arrangement solves and allocates on the
 control thread, so the trap closes around it and opens around the blocks that pick the new set
 up, start the crossfade and run it to its end. The node renders the microphone, and the four
 publishes walk the modal bank through each of its paths: a moved microphone ramps the gains read
@@ -464,7 +464,7 @@ spare bank in from zero.
 `// The ears render every binaural path inside the trap.`
 
 The ears render every binaural path: the direct pair, the decoder, the diffuse pair and the
-alignment delays. set_scene, the direct_delay switch and the fallback's re-install each publish
+alignment delays. A new arrangement, the direct_delay switch and the fallback's re-install each publish
 on the control thread outside the trap; the blocks that adopt each set, fade it in and decode it
 run inside, and the index path stores the delay choice alone.
 

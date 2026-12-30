@@ -5,6 +5,7 @@
 
 add_library(microphone STATIC
     source/microphone_node.cpp
+    source/polar_pattern.cpp
 )
 add_library(SushiDSP::microphone ALIAS microphone)
 target_link_libraries(microphone PUBLIC SushiDSP::sushi_dsp_core)

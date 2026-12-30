@@ -143,8 +143,8 @@ namespace SushiDSP::test
             const double across = (1.0 + static_cast<double>(microphone)) / 9.0;
             placement.pose = {{0.3 * size.x + 0.05 * microphone, across * size.y, 0.4 * size.z},
                               3.14159265358979};
-            placement.pattern = microphone % 2 == 0 ? SushiDSP::room::PolarPattern::Cardioid
-                                                    : SushiDSP::room::PolarPattern::Omni;
+            placement.pattern = microphone % 2 == 0 ? SushiDSP::PolarPattern::Cardioid
+                                                    : SushiDSP::PolarPattern::Omni;
             arrangement.add_microphone(placement, reason);
         }
         return arrangement;

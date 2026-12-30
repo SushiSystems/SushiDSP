@@ -3,6 +3,8 @@
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 
+sushidsp_require_same_tier_edge(room microphone)
+
 add_library(room STATIC
     source/materials.cpp
     source/furniture.cpp
@@ -45,7 +47,7 @@ add_library(room STATIC
     source/room_node.cpp
 )
 add_library(SushiDSP::room ALIAS room)
-target_link_libraries(room PUBLIC SushiDSP::sushi_dsp_core SushiDSP::sushi_dsp_log SushiDSP::sushi_dsp_math SushiDSP::sushi_dsp_profile)
+target_link_libraries(room PUBLIC SushiDSP::microphone SushiDSP::sushi_dsp_core SushiDSP::sushi_dsp_log SushiDSP::sushi_dsp_math SushiDSP::sushi_dsp_profile)
 sushidsp_apply_optimization_flags(room)
 sushidsp_apply_lto(room)
 sushidsp_apply_sanitizers(room)

@@ -46,7 +46,7 @@ namespace
     using SushiDSP::room::BandResponse;
     using SushiDSP::room::MicrophoneKind;
     using SushiDSP::room::MicrophoneModel;
-    using SushiDSP::room::PolarPattern;
+    using SushiDSP::PolarPattern;
 
     /// @brief Holds pi.
     constexpr double K_PI = 3.14159265358979323846;
@@ -206,27 +206,6 @@ namespace
         return info.param.name;
     }
 
-    /// @brief Holds one pattern and the pressure share a of P(theta) = a + (1 - a) cos(theta) it
-    /// is documented with.
-    struct PatternShare
-    {
-            const char* name;
-            PolarPattern pattern;
-            double share;
-    };
-
-    /// @brief Holds the shares the header documents: 1, 0.5, 0.366 and 0.
-    const std::array<PatternShare, 4> kPatternShares = {{{"Omni", PolarPattern::Omni, 1.0},
-                                                         {"Cardioid", PolarPattern::Cardioid, 0.5},
-                                                         {"Supercardioid", PolarPattern::Supercardioid, 0.366},
-                                                         {"FigureEight", PolarPattern::FigureEight, 0.0}}};
-
-    /// @brief Names a pattern share after its pattern.
-    std::string share_name(const ::testing::TestParamInfo<PatternShare>& info)
-    {
-        return info.param.name;
-    }
-
     /// @brief Returns every shipped microphone kind.
     std::vector<MicrophoneKind> all_kinds()
     {
@@ -281,10 +260,6 @@ class Small_MicrophoneModelOmni : public ::testing::TestWithParam<OmniReading>
 };
 
 class Small_MicrophoneModelCurve : public ::testing::TestWithParam<CurveDistance>
-{
-};
-
-class Small_MicrophoneModelShare : public ::testing::TestWithParam<PatternShare>
 {
 };
 
@@ -394,14 +369,6 @@ TEST_P(Small_MicrophoneModelCurve, AppliesItsOnAxisCurveAtEveryDistanceOffAxis)
 
 INSTANTIATE_TEST_SUITE_P(Distances, Small_MicrophoneModelCurve, ::testing::ValuesIn(kCurveDistances),
                          curve_name);
-
-TEST_P(Small_MicrophoneModelShare, PressureShareIsTheDocumentedOne)
-{
-    EXPECT_EQ(SushiDSP::room::pattern_pressure_share(GetParam().pattern), GetParam().share);
-}
-
-INSTANTIATE_TEST_SUITE_P(Patterns, Small_MicrophoneModelShare, ::testing::ValuesIn(kPatternShares),
-                         share_name);
 
 TEST_P(Small_MicrophoneTable, FindsEveryRowByItsOwnKey)
 {

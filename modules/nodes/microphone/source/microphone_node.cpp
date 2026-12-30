@@ -29,23 +29,11 @@
 
 #include <SushiDSP/nodes/microphone/microphone_node.hpp>
 
-#include <algorithm>
-#include <cmath>
 #include <cstdint>
 #include <memory>
 
 namespace SushiDSP
 {
-    namespace
-    {
-        /// @brief Holds the index of the last pattern the "pattern" parameter counts.
-        constexpr float K_LAST_PATTERN = 3.0f;
-
-        /// @brief Names the patterns, in the order the parameter counts them.
-        constexpr const char* K_PATTERN_NAMES[] = {"Omni", "Cardioid", "Supercardioid",
-                                                   "Figure eight"};
-    } // namespace
-
     MicrophoneNode::MicrophoneNode()
     {
     }
@@ -77,12 +65,12 @@ namespace SushiDSP
     const ParameterTable<MicrophoneNode, 4>& MicrophoneNode::parameters()
     {
         static const ParameterTable<MicrophoneNode, 4> table{{{
-            {{"pattern", "Pattern", 0.0f, K_LAST_PATTERN, 1.0f, ParamKind::Choice, "",
-              K_PATTERN_NAMES},
+            {{"pattern", "Pattern", 0.0f, static_cast<float>(K_POLAR_PATTERN_COUNT - 1),
+              static_cast<float>(PolarPattern::Cardioid), ParamKind::Choice, "",
+              polar_pattern_names()},
              [](MicrophoneNode& n, float v)
              {
-                 n.pattern_ = static_cast<Pattern>(
-                     static_cast<std::uint8_t>(std::clamp(std::round(v), 0.0f, K_LAST_PATTERN)));
+                 n.pattern_ = polar_pattern_from(v);
              },
              [](const MicrophoneNode& n)
              {
@@ -139,7 +127,7 @@ namespace SushiDSP
         return "sushidsp.microphone";
     }
 
-    MicrophoneNode::Pattern MicrophoneNode::pattern() const noexcept
+    PolarPattern MicrophoneNode::pattern() const noexcept
     {
         return pattern_;
     }
@@ -147,11 +135,6 @@ namespace SushiDSP
     bool MicrophoneNode::proximity() const noexcept
     {
         return proximity_;
-    }
-
-    bool MicrophoneNode::is_room_microphone() const noexcept
-    {
-        return room_;
     }
 
     namespace

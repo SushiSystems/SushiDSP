@@ -31,6 +31,7 @@ set(SUSHIDSP_SAME_TIER_EDGES
     circuit_blocks:math
     circuit_blocks:circuits
     benchmark_harness:core
+    room:microphone
     room_scenes:room
     gear_runtime:gear_package
     golden_compare:log

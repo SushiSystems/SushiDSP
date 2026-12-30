@@ -43,7 +43,7 @@ namespace SushiDSP::test
         scene.source_position = {0.4, 0.5, 0.5};
         scene.listener_position = {5.4, 3.4, 2.0};
         scene.microphone_position = {5.4, 3.4, 2.0};
-        scene.microphone_pattern = room::PolarPattern::Omni;
+        scene.microphone_pattern = PolarPattern::Omni;
         return scene;
     }
 } // namespace SushiDSP::test

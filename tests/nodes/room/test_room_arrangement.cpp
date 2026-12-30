@@ -143,9 +143,9 @@ namespace
         {"MicrophonePattern",
          [](SushiDSP::room::RoomScene& scene)
          {
-             scene.microphone_pattern = scene.microphone_pattern == SushiDSP::room::PolarPattern::Omni
-                                            ? SushiDSP::room::PolarPattern::Cardioid
-                                            : SushiDSP::room::PolarPattern::Omni;
+             scene.microphone_pattern = scene.microphone_pattern == SushiDSP::PolarPattern::Omni
+                                            ? SushiDSP::PolarPattern::Cardioid
+                                            : SushiDSP::PolarPattern::Omni;
          }},
         {"MicrophoneProximity",
          [](SushiDSP::room::RoomScene& scene)
@@ -260,11 +260,11 @@ TEST_F(Small_RoomArrangementPlaced, MoveSourceRefusesAnUnknownIdentity)
 TEST_F(Small_RoomArrangementPlaced, UpdateMicrophoneReplacesTheMicrophoneOfThatIdentity)
 {
     MicrophonePlacement changed = microphone_at(6, 1.4);
-    changed.pattern = SushiDSP::room::PolarPattern::FigureEight;
+    changed.pattern = SushiDSP::PolarPattern::FigureEight;
     changed.proximity = false;
     EXPECT_TRUE(arrangement.update_microphone(changed));
     EXPECT_EQ(arrangement.find_microphone(6)->pose.position.z, 1.4);
-    EXPECT_EQ(arrangement.find_microphone(6)->pattern, SushiDSP::room::PolarPattern::FigureEight);
+    EXPECT_EQ(arrangement.find_microphone(6)->pattern, SushiDSP::PolarPattern::FigureEight);
     EXPECT_FALSE(arrangement.find_microphone(6)->proximity);
 }
 
@@ -325,7 +325,7 @@ class Small_RoomArrangementPairs : public ::testing::Test
             ASSERT_TRUE(
                 arrangement.add_source(SourcePlacement{2, Pose{{1.0, 3.0, 0.5}, 0.2}}, reason));
             MicrophonePlacement microphone = microphone_at(5, 1.0);
-            microphone.pattern = SushiDSP::room::PolarPattern::Omni;
+            microphone.pattern = SushiDSP::PolarPattern::Omni;
             microphone.proximity = false;
             ASSERT_TRUE(arrangement.add_microphone(microphone, reason));
         }
@@ -351,7 +351,7 @@ TEST_F(Small_RoomArrangementPairs, CapsulePairSceneTakesTheFirstCabinetAndTheMic
 
     EXPECT_EQ(capsule.source_position.y, 1.0);
     EXPECT_EQ(capsule.microphone_position.z, 1.0);
-    EXPECT_EQ(capsule.microphone_pattern, SushiDSP::room::PolarPattern::Omni);
+    EXPECT_EQ(capsule.microphone_pattern, SushiDSP::PolarPattern::Omni);
     EXPECT_FALSE(capsule.microphone_proximity);
 }
 

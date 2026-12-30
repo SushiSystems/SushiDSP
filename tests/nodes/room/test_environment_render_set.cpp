@@ -263,18 +263,6 @@ namespace
         return renders;
     }
 
-    /// @brief Returns the room node after set_scene moved its first cabinet and its listener.
-    Arrangement arrangement_after_set_scene(const Arrangement& before)
-    {
-        std::unique_ptr<RoomNode> node = unprepared_holding(before);
-        SushiDSP::room::RoomScene scene = node->scene();
-        scene.source_position = {2.5, 1.0, 0.6};
-        scene.listener_position = {5.0, 3.0, 1.3};
-        std::string reason;
-        EXPECT_TRUE(node->set_scene(scene, reason)) << reason;
-        return node->arrangement();
-    }
-
     /// @brief A source of one constant level, for the graph test.
     class LevelSourceNode : public SushiDSP::AudioNode
     {
@@ -579,57 +567,6 @@ TEST(Small_EnvironmentRenderSet, RoomEnvironmentRefusesAnArrangementOutsideTheSh
     EXPECT_FALSE(node->set_arrangement(arrangement, reason));
     EXPECT_FALSE(reason.empty());
     EXPECT_LT(node->arrangement().microphones()[0].pose.position.z, 3.0);
-}
-
-TEST(Small_EnvironmentRenderSet, RoomEnvironmentSetSceneMovesTheFirstCabinet)
-{
-    const Arrangement before = SushiDSP::test::spread_arrangement(SushiDSP::test::garage_scene(), 2, 2);
-
-    const Arrangement after = arrangement_after_set_scene(before);
-
-    ASSERT_EQ(after.sources().size(), 2u);
-    EXPECT_EQ(after.sources()[0].pose.position.x, 2.5);
-}
-
-TEST(Small_EnvironmentRenderSet, RoomEnvironmentSetSceneKeepsTheSecondCabinet)
-{
-    const Arrangement before = SushiDSP::test::spread_arrangement(SushiDSP::test::garage_scene(), 2, 2);
-
-    const Arrangement after = arrangement_after_set_scene(before);
-
-    ASSERT_EQ(after.sources().size(), 2u);
-    EXPECT_EQ(after.sources()[1].pose.position.y, before.sources()[1].pose.position.y);
-}
-
-TEST(Small_EnvironmentRenderSet, RoomEnvironmentSetSceneKeepsTheMicrophones)
-{
-    const Arrangement before = SushiDSP::test::spread_arrangement(SushiDSP::test::garage_scene(), 2, 2);
-
-    const Arrangement after = arrangement_after_set_scene(before);
-
-    EXPECT_EQ(after.microphones().size(), 2u);
-}
-
-TEST(Small_EnvironmentRenderSet, RoomEnvironmentSetSceneMovesTheListener)
-{
-    const Arrangement before = SushiDSP::test::spread_arrangement(SushiDSP::test::garage_scene(), 2, 2);
-
-    const Arrangement after = arrangement_after_set_scene(before);
-
-    EXPECT_EQ(after.listener().position.x, 5.0);
-}
-
-TEST(Small_EnvironmentRenderSet, RoomEnvironmentSetSceneReadsBackTheFirstCabinetInTheScene)
-{
-    const Arrangement arrangement =
-        SushiDSP::test::spread_arrangement(SushiDSP::test::garage_scene(), 2, 2);
-    std::unique_ptr<RoomNode> node = unprepared_holding(arrangement);
-    SushiDSP::room::RoomScene scene = node->scene();
-    scene.source_position = {2.5, 1.0, 0.6};
-    std::string reason;
-    ASSERT_TRUE(node->set_scene(scene, reason)) << reason;
-
-    EXPECT_EQ(node->scene().source_position.x, 2.5);
 }
 
 TEST_F(Medium_EnvironmentRenderSetRigGraph, RoomEnvironmentRendersTheListenerPortThroughARigGraph)

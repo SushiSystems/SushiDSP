@@ -165,8 +165,6 @@ namespace SushiDSP::room
             bool set_arrangement(const Room::Arrangement& arrangement,
                                  std::string& reason_out) override;
             Room::Arrangement arrangement() const override;
-            bool set_scene(const RoomScene& scene, std::string& reason_out) override;
-            RoomScene scene() const override;
             HrtfStatus set_hrtf(HrtfSet set) override;
             HrtfSource hrtf_source() const override;
             double schroeder_frequency_hz() const override;

@@ -62,14 +62,14 @@ namespace
     {
             const char* name;
             float written;
-            MicrophoneNode::Pattern expected;
+            SushiDSP::PolarPattern expected;
     };
 
     // The parameter rounds to the nearest choice and clamps to the four patterns.
     const PatternRow kPatternRows[] = {
-        {"InRange", 3.0f, MicrophoneNode::Pattern::FigureEight},
-        {"AboveTheLastPattern", 9.0f, MicrophoneNode::Pattern::FigureEight},
-        {"BelowTheFirstPattern", -2.0f, MicrophoneNode::Pattern::Omni},
+        {"InRange", 3.0f, SushiDSP::PolarPattern::FigureEight},
+        {"AboveTheLastPattern", 9.0f, SushiDSP::PolarPattern::FigureEight},
+        {"BelowTheFirstPattern", -2.0f, SushiDSP::PolarPattern::Omni},
     };
 
     std::string pattern_name(const ::testing::TestParamInfo<PatternRow>& info)
@@ -104,14 +104,13 @@ TEST(Small_MicrophoneNode, MicrophonePolarityInvertsItsOutput)
     EXPECT_FLOAT_EQ(output[0], -0.5f);
 }
 
-TEST(Small_MicrophoneNode, MicrophoneRoomFlagReadsBackAndMarksAnOverhead)
+TEST(Small_MicrophoneNode, MicrophoneRoomFlagReadsBack)
 {
     MicrophoneNode mic;
-    EXPECT_FALSE(mic.is_room_microphone());
+    EXPECT_FLOAT_EQ(mic.get_parameter("room"), 0.0f);
 
     mic.set_parameter_for_control_thread("room", 1.0f);
 
-    EXPECT_TRUE(mic.is_room_microphone());
     EXPECT_FLOAT_EQ(mic.get_parameter("room"), 1.0f);
 }
 
@@ -119,7 +118,7 @@ TEST(Small_MicrophoneNode, MicrophoneDefaultsToACardioid)
 {
     MicrophoneNode mic;
 
-    EXPECT_EQ(mic.pattern(), MicrophoneNode::Pattern::Cardioid);
+    EXPECT_EQ(mic.pattern(), SushiDSP::PolarPattern::Cardioid);
     EXPECT_FLOAT_EQ(mic.get_parameter("pattern"), 1.0f);
 }
 

@@ -49,6 +49,8 @@
 #include <SushiDSP/nodes/room_scenes/room_fixtures.hpp>
 #include <SushiDSP/nodes/room_scenes/room_ports.hpp>
 
+#include "nodes/room/room_host_scene.hpp"
+
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
 #endif
@@ -70,7 +72,7 @@ namespace
         RoomScene scene = SushiDSP::test::garage_scene();
         scene.source_position = {1.5, 2.0, 0.5};
         scene.microphone_position = {microphone_x, 2.0, 1.2};
-        scene.microphone_pattern = SushiDSP::room::PolarPattern::Omni;
+        scene.microphone_pattern = SushiDSP::PolarPattern::Omni;
         return scene;
     }
 
@@ -117,7 +119,7 @@ namespace
     {
         node.prepare(SushiDSP::PrepareInfo{K_SAMPLE_RATE, K_BLOCK_FRAMES, 1});
         std::string reason;
-        ASSERT_TRUE(node.set_scene(room_trap_scene(4.0), reason)) << reason;
+        ASSERT_TRUE(SushiDSP::test::place_scene(node, room_trap_scene(4.0), reason)) << reason;
     }
 
     /// @brief Processes blocks, writing a parameter to 0 or 1 alternately from the audio thread

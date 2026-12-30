@@ -47,6 +47,7 @@
 #include <SushiDSP/nodes/room_scenes/room_ports.hpp>
 
 #include "garage_benchmark_scene.hpp"
+#include "nodes/room/room_host_scene.hpp"
 
 namespace
 {
@@ -121,7 +122,7 @@ namespace
             "RoomNode ears (swap every block)", K_BLOCK_SIZE, K_SAMPLE_RATE,
             [&]
             {
-                node->set_scene(alternate_next ? alternate : base, reason);
+                SushiDSP::test::place_scene(*node, alternate_next ? alternate : base, reason);
                 alternate_next = !alternate_next;
                 SushiDSP::ProcessContext context{outputs, inputs, K_BLOCK_SIZE, 0.0};
                 node->process(context);
@@ -253,12 +254,12 @@ namespace
     /// @brief Sets the JMC 80 knobs the regression snapshots use.
     void set_reference_jmc80_knobs(SushiDSP::Jmc80& node)
     {
-        node.set_preamp(0.6f);
-        node.set_master(0.0f);
-        node.set_bass(0.6f);
-        node.set_middle(0.4f);
-        node.set_treble(0.7f);
-        node.set_presence(0.5f);
+        node.set_parameter_for_control_thread("preamp", 0.6f);
+        node.set_parameter_for_control_thread("master", 0.0f);
+        node.set_parameter_for_control_thread("bass", 0.6f);
+        node.set_parameter_for_control_thread("middle", 0.4f);
+        node.set_parameter_for_control_thread("treble", 0.7f);
+        node.set_parameter_for_control_thread("presence", 0.5f);
     }
 
     /// @brief Times the room's own share of one block in a JMC 80-into-room `RigGraph`, the
@@ -277,9 +278,9 @@ namespace
 
         auto* room = static_cast<SushiDSP::room::RoomNode*>(graph.node(room_handle));
         std::string reason;
-        if (!room->set_scene(SushiDSP::test::garage_benchmark_scene(), reason))
+        if (!SushiDSP::test::place_scene(*room, SushiDSP::test::garage_benchmark_scene(), reason))
         {
-            std::printf("RoomNode set_scene failed: %s\n", reason.c_str());
+            std::printf("RoomNode refused the scene: %s\n", reason.c_str());
         }
 
         std::vector<float> left(K_BLOCK_SIZE, 0.0f);

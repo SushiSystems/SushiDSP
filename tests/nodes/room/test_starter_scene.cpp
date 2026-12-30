@@ -44,6 +44,8 @@
 #include <SushiDSP/nodes/room/room_scene.hpp>
 #include <SushiDSP/nodes/room/starter_scene.hpp>
 
+#include "nodes/room/room_host_scene.hpp"
+
 namespace
 {
     using SushiDSP::room::EyringDecay;
@@ -214,7 +216,7 @@ TEST(Small_StarterScene, RoomNodeStartsFromTheStarterScene)
 {
     SushiDSP::room::RoomNode node;
     const RoomScene starter = starter_scene();
-    const RoomScene held = node.scene();
+    const RoomScene held = SushiDSP::test::placed_scene(node);
 
     EXPECT_EQ(held.dimensions.x, starter.dimensions.x);
     EXPECT_EQ(held.dimensions.y, starter.dimensions.y);

@@ -50,6 +50,7 @@
 #include <SushiDSP/nodes/room/spherical_head_hrtf.hpp>
 #include <SushiDSP/nodes/room/stage_limits.hpp>
 
+#include "nodes/room/room_host_scene.hpp"
 #include "nodes/room/test_room_node/room_node_rig.hpp"
 
 namespace
@@ -609,7 +610,7 @@ TEST(Medium_RoomNodeDirectDelay, RoomNodeAddsTheRoundedPropagationDelayWhenPhysi
     const std::uint32_t compensated = node.latency_samples();
     node.set_parameter_for_control_thread("direct_delay", K_DIRECT_PHYSICAL);
     EXPECT_EQ(node.latency_samples() - compensated,
-              rounded_delay(source_listener_distance(node.scene())));
+              rounded_delay(source_listener_distance(SushiDSP::test::placed_scene(node))));
 }
 
 TEST(Medium_RoomNodeDirectDelay, RoomNodeFollowsThePublishedSceneWhenPhysical)
