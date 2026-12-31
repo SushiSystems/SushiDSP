@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2027-01-01 — host_gui: Fixed presets and projects opening files on any computer they named; one opens after a person chooses a path there (breaking) (`guarded_audio_files.hpp`).
 - 2026-12-31 — cabinet: Added computed cabinets: speakers, a box with a closed or an open back and microphones on either side, compiled into one response (`cabinet_compiler.hpp`).
 - 2026-12-31 — cabinet: Added the driven speaker, whose motor and suspension give way on loud low notes (`speaker_excursion.hpp`).
 - 2026-12-31 — room: Added the open back of a cabinet, heard behind it and round it (`open_back.hpp`).

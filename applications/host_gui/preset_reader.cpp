@@ -44,6 +44,7 @@
 
 #include "gear_kind.hpp"
 #include "host_gui_log_category.hpp"
+#include "network_path.hpp"
 #include "preset_format.hpp"
 #include "rig_shape_codec.hpp"
 #include "room_codec.hpp"
@@ -323,7 +324,9 @@ RigPlan read_rig_plan(const nlohmann::json& document, const SushiDSP::PrepareInf
     }
     if (document.contains("ir_folder"))
     {
-        plan.ir_folder = document.at("ir_folder").get<std::string>();
+        const std::string folder = document.at("ir_folder").get<std::string>();
+        // The file dialog opens there, so a preset never sends it to another computer.
+        plan.ir_folder = computer_of(folder).empty() ? folder : std::string();
     }
     if (plan.format == 1)
     {

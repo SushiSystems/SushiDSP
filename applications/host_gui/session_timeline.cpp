@@ -262,6 +262,7 @@ bool SessionTimeline::place_clip(std::size_t track, const std::string& path,
         error_out = "track index out of range";
         return false;
     }
+    files_.allow(path);
     const StoredTake& stored = takes_.need(path);
     if (stored.state == TakeState::Missing)
     {

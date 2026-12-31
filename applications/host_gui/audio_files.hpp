@@ -97,6 +97,13 @@ namespace SushiDSP::host
             /// @return Empty when the file is gone, which includes a file that was never there;
             /// otherwise the reason it could not be deleted.
             virtual std::string remove(const std::string& path) = 0;
+
+            /// @brief Takes a path a person chose, so every file of the computer it is on may be
+            /// opened from now on. A path read from a document is never handed in here.
+            virtual void allow(const std::string& path) = 0;
+
+            /// @brief Reports whether a path is on this computer or on one that was allowed.
+            virtual bool allows(const std::string& path) const = 0;
     };
 
     /// @brief Adapter that reads WAV files through Take::load, writes WAV files through
@@ -152,15 +159,22 @@ namespace SushiDSP::host
                 std::filesystem::remove(std::filesystem::u8path(path), code);
                 return code ? code.message() : std::string();
             }
+
+            /// @brief Does nothing; GuardedAudioFiles keeps what is allowed.
+            void allow(const std::string&) override
+            {
+
+            }
+
+            bool allows(const std::string&) const override
+            {
+                return true;
+            }
     };
 
-    /// @brief Returns the adapter a session uses unless it is given another. It holds no state.
-    /// @return The one DiskAudioFiles.
-    inline AudioFiles& disk_audio_files()
-    {
-        static DiskAudioFiles files;
-        return files;
-    }
+    /// @brief Returns the adapter a session uses unless it is given another: the disk behind the
+    /// program's one GuardedAudioFiles.
+    AudioFiles& disk_audio_files();
 
     /// @brief Adapter that holds every file in memory. A file is added by a test or written by a
     /// recorder, and read back as a take. A 16-bit or 24-bit file keeps the samples a WAV file of
@@ -224,6 +238,17 @@ namespace SushiDSP::host
                             paths.end());
                 std::sort(paths.begin(), paths.end());
                 return paths;
+            }
+
+            /// @brief Does nothing; GuardedAudioFiles keeps what is allowed.
+            void allow(const std::string&) override
+            {
+
+            }
+
+            bool allows(const std::string&) const override
+            {
+                return true;
             }
 
             /// @brief Returns what a recorder or an add() put at a path.

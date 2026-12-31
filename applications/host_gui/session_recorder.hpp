@@ -77,6 +77,10 @@ class SessionRecorder final : public TakeDesk
         std::string take_folder() const override;
         void set_take_folder(const std::string& path) override;
 
+        /// @brief Takes the folder a project names, or the host's own when that one is on a
+        /// computer nobody chose here.
+        void restore_take_folder(const std::string& path);
+
         /// @brief Names the folder takes go to while take_folder() names none.
         void set_default_take_folder(const std::string& path);
 

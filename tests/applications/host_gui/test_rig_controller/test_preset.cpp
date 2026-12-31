@@ -207,6 +207,17 @@ TEST_F(Small_RigControllerPreset, LoadFromJsonRestoresTheIrFolder)
     EXPECT_EQ(target.ir_folder(), K_IR_FOLDER);
 }
 
+TEST_F(Small_RigControllerPreset, LoadFromJsonDropsAnIrFolderOnAnotherComputer)
+{
+    RigController source = rig({48000.0, 64, 1});
+    source.set_ir_folder("\\\\studio\\irs");
+
+    RigController target = rig({48000.0, 64, 1});
+    target.load_rig_from_json(source.save_rig_to_json());
+
+    EXPECT_EQ(target.ir_folder(), "");
+}
+
 TEST_F(Small_RigControllerPreset, LoadsAPresetWithNoIrFolderKeyWithAnEmptyFolder)
 {
     RigController controller = rig({48000.0, 64, 1});

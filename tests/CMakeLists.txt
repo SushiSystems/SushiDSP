@@ -359,6 +359,8 @@ add_executable(sushidsp_tests
     applications/host_gui/test_cabinet_shape.cpp
     applications/host_gui/test_stock_cabinets.cpp
     applications/host_gui/test_file_name.cpp
+    applications/host_gui/test_guarded_audio_files.cpp
+    applications/host_gui/test_network_path.cpp
     applications/host_gui/test_input_capture.cpp
     applications/host_gui/test_lane_composition.cpp
     applications/host_gui/test_master_strip.cpp

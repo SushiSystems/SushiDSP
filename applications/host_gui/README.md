@@ -35,7 +35,7 @@ code in this directory does.
 | One block of the session, for the device and for the export alike | `SessionRenderer` |
 | The project file, a new project, and one track's rig preset | `session_file.hpp`, `project_format.hpp`, `timeline_codec.hpp`, `master_codec.hpp` |
 | Which file a project is in, whether it changed, and the copy of unsaved work | `ProjectKeeper` |
-| Reading takes, recording into a file and deleting a lane's files | `AudioFiles`: `DiskAudioFiles`, `InMemoryAudioFiles` |
+| Reading takes, recording into a file and deleting a lane's files | `AudioFiles`: `DiskAudioFiles`, `GuardedAudioFiles`, `InMemoryAudioFiles` |
 | Reading and writing the project and preset text files | `TextFiles`: `DiskTextFiles`, `InMemoryTextFiles` |
 | The mix rendered offline into a WAV or an MP3 | `SessionBounce`, `Mp3Encoder` |
 | The chain: its type, the gear in each stage and the room of each cabinet | `RigTopology` |
@@ -395,12 +395,21 @@ raw one 32-bit floats. A name that is taken gets a number, so no file is replace
 recorder or the export the opener of a 16-bit, a 24-bit or a 32-bit float WAV, `exists` answers whether a file
 is there, and `remove` deletes one.
 `SessionTimeline` and `Session` take it as a reference that outlives them, and `SessionBounce` takes
-it through `BounceRequest::files`, which an export and a freeze fill with the session's own; each defaults to `DiskAudioFiles`, which wraps `Take::load`,
+it through `BounceRequest::files`, which an export and a freeze fill with the session's own; each defaults to `disk_audio_files()`, a `GuardedAudioFiles` in front of `DiskAudioFiles`, which wraps `Take::load`,
 `WavWriter` and the filesystem. `InMemoryAudioFiles` keeps the files in memory, writes the 16-bit
 or 24-bit value a WAV file of that encoding stores, and is what a test gives a session so that
 `place_clip`, the recorders and the export touch no file. `SlotGraph` takes the port in its
 constructor too, and `RigController` passes it on; `SlotCabinets` reads the
 responses through it and writes the exported ones.
+
+`GuardedAudioFiles` opens, lists, writes and deletes nothing on another computer until `allow()` is given a path
+there. Windows signs in to a computer as soon as a path to it is opened, so a preset or a project from a stranger
+could collect a sign-in. `allow()` takes what a person chose: a response, a take put on a track, the folder for
+takes, an export, or the project or preset file itself, whose computer then serves the files it names. It lasts
+until the program ends. A path a document names is never passed to it: such a response is looked for by its hash in the
+library, such a take stays on its track silent, and takes go to the host's own folder. A preset's `"ir_folder"`
+on another computer is dropped. A drive letter counts as this computer. The plug-in has no way to choose a file, so a
+response on another computer does not play in it.
 
 `TextFiles` is the port to the project file and a track's preset file. `read_text_file`,
 `write_text_file`, `load_track_rig` and `save_track_rig` take it as a last argument that defaults to

@@ -28,12 +28,14 @@
  */
 
 #include <string>
+#include <vector>
 
 #include <gtest/gtest.h>
 
 #include <SushiDSP/nodes/cabinet/cabinet_design.hpp>
 
 #include "applications/host_gui/rig_products_in_memory_files.hpp"
+#include "guarded_audio_files.hpp"
 #include "session_file.hpp"
 #include "session_project.hpp"
 
@@ -41,6 +43,7 @@ namespace
 {
     constexpr const char* K_PATH = "memory/song.sdproject";
     constexpr const char* K_COPY = "memory/recovery.sdproject";
+    constexpr const char* K_SHARED_TAKE = "//studio/takes/solo.wav";
 
     /// @brief Holds a session of two tracks and the project that keeps it.
     class Small_SessionProject : public TestSupport::RigProductsInMemoryFiles
@@ -55,6 +58,35 @@ namespace
                 session_.add_track(error);
             }
 
+            Session session_;
+            SessionBounce bounce_;
+            ProjectKeeper keeper_;
+            SessionProject project_;
+            std::string error_;
+    };
+
+    /// @brief Holds a session behind the guard, and a take on another computer.
+    class Small_SessionProjectOnShares : public TestSupport::RigProductsInMemoryFiles
+    {
+        protected:
+            Small_SessionProjectOnShares()
+                : guard_(files()), session_({48000.0, 64, 2}, catalogue(), guard_),
+                  keeper_(K_COPY, text_files()),
+                  project_(session_, bounce_, keeper_, "", text_files())
+            {
+                files().add(K_SHARED_TAKE, 48000.0, {std::vector<float>(64, 0.5f)});
+            }
+
+            /// @brief Writes a project that plays the shared take and records beside it.
+            std::string project_text()
+            {
+                Session source({48000.0, 64, 2}, catalogue(), files());
+                source.timeline().place_clip(0, K_SHARED_TAKE, 0, error_);
+                source.timeline().recorder().set_take_folder("//studio/takes");
+                return session_to_json(source);
+            }
+
+            SushiDSP::host::GuardedAudioFiles guard_;
             Session session_;
             SessionBounce bounce_;
             ProjectKeeper keeper_;
@@ -148,4 +180,30 @@ TEST_F(Small_SessionProject, ANewTracksRigReadsTheSessionsFiles)
     EXPECT_TRUE(
         rig.set_cabinet_design(cabinet, SushiDSP::cabinet_of("memory/cabinet.wav"), error_))
         << error_;
+}
+
+TEST_F(Small_SessionProjectOnShares, AProjectOfThisComputerOpensNoFileOnAnother)
+{
+    text_files().add(K_PATH, project_text());
+
+    ASSERT_TRUE(project_.open(K_PATH, error_)) << error_;
+
+    EXPECT_EQ(session_.timeline().clip(0, 0).path, K_SHARED_TAKE);
+    EXPECT_EQ(session_.timeline().take(K_SHARED_TAKE)->state, TakeState::Missing);
+    EXPECT_EQ(session_.timeline().recorder().take_folder(), "");
+}
+
+TEST_F(Small_SessionProjectOnShares, AProjectOpenedFromAShareReadsWhatItKeepsThere)
+{
+    text_files().add("//studio/songs/song.sdproject", project_text());
+
+    ASSERT_TRUE(project_.open("//studio/songs/song.sdproject", error_)) << error_;
+
+    EXPECT_EQ(session_.timeline().take(K_SHARED_TAKE)->state, TakeState::Ready);
+    EXPECT_EQ(session_.timeline().recorder().take_folder(), "//studio/takes");
+}
+
+TEST_F(Small_SessionProjectOnShares, ATakeAPersonPlacesFromAShareIsRead)
+{
+    EXPECT_TRUE(session_.timeline().place_clip(0, K_SHARED_TAKE, 0, error_)) << error_;
 }

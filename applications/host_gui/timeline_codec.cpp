@@ -373,7 +373,7 @@ TimelinePlan timeline_from_json(const nlohmann::json& document)
 
 void apply_timeline(const TimelinePlan& plan, double sample_rate, SessionTimeline& session)
 {
-    session.recorder().set_take_folder(plan.take_folder);
+    session.recorder().restore_take_folder(plan.take_folder);
     fit_track_count(plan.track_count, session);
     const double ratio = plan.sample_rate > 0.0 ? sample_rate / plan.sample_rate : 1.0;
     Arrangement next;

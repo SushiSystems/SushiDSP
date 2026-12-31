@@ -110,7 +110,10 @@ int main(int argc, char** argv)
     int result = 0;
     try
     {
-        run(host_folders(use_utf8_paths(argc > 0 ? argv[0] : nullptr).c_str()));
+        const std::string program = use_utf8_paths(argc > 0 ? argv[0] : nullptr);
+        // The host's own folders stand beside the program, wherever it was started from.
+        SushiDSP::host::disk_audio_files().allow(program);
+        run(host_folders(program.c_str()));
     }
     catch (const std::exception& error)
     {

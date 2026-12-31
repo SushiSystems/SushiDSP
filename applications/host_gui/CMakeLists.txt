@@ -22,6 +22,8 @@ add_library(sushidsp_host_rig STATIC
     file_name.cpp
     gear_kind.cpp
     gear_maker.cpp
+    guarded_audio_files.cpp
+    network_path.cpp
     node_edges.cpp
     preset_reader.cpp
     preset_writer.cpp

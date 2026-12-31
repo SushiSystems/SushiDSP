@@ -129,6 +129,7 @@ std::string ResponseCapture::write(const std::string& path, const std::vector<fl
 std::string ResponseCapture::write_tone(const SushiDSP::SweepDesign& design,
                                         const std::string& path)
 {
+    files_.allow(path);
     const SushiDSP::TestTone tone = SushiDSP::make_test_tone(design);
     return write(path, tone.samples, tone.sample_rate, SushiDSP::WavWriter::Format::Pcm24);
 }
@@ -151,6 +152,11 @@ CaptureResult ResponseCapture::run(const std::string& tone_path,
                                    const std::vector<std::string>& recordings,
                                    const SushiDSP::ResponseFormat& format)
 {
+    files_.allow(tone_path);
+    for (const std::string& path : recordings)
+    {
+        files_.allow(path);
+    }
     CaptureResult result;
     SushiDSP::TestTone tone;
     try

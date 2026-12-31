@@ -37,11 +37,13 @@
 #include <SushiDSP/nodes/cabinet/cabinet_node.hpp>
 
 #include "audio_files.hpp"
+#include "guarded_audio_files.hpp"
 #include "slot_cabinets.hpp"
 
 namespace
 {
     constexpr const char* K_FILE = "memory/impulse.wav";
+    constexpr const char* K_SHARED = "//studio/irs/impulse.wav";
 
     /// @brief Holds a loader over one impulse response and a prepared cabinet in slot 5.
     class Small_SlotCabinets : public ::testing::Test
@@ -65,6 +67,7 @@ namespace
             }
 
             SushiDSP::host::InMemoryAudioFiles files_;
+            SushiDSP::host::GuardedAudioFiles guard_{files_};
             SlotCabinets cabinets_;
             SushiDSP::CabinetNode node_;
             SlotStore::Slot slot_;
@@ -217,4 +220,28 @@ TEST_F(Medium_SlotCabinets, ASpeakersFileTravelsInThePackage)
     ASSERT_TRUE(packed.has_value()) << reason;
     EXPECT_EQ(packed->design.build->speakers[0].file, "impulse.wav");
     EXPECT_EQ(packed->sounds.count(packed->design.build->speakers[0].hash), 1u);
+}
+
+TEST_F(Small_SlotCabinets, ARecipesFileOnAnotherComputerIsNotOpened)
+{
+    files_.add(K_SHARED, 48000.0, {{0.5f, 0.25f}});
+    SlotCabinets guarded(48000.0, guard_);
+    SushiDSP::CabinetDesign speakers =
+        SushiDSP::computed_cabinet(SushiDSP::CabinetLayout::OneByTwelve);
+    speakers.build->speakers[0].file = K_SHARED;
+
+    EXPECT_EQ(guarded.missing(SushiDSP::cabinet_of(K_SHARED)), std::vector<std::size_t>{0});
+    EXPECT_EQ(guarded.missing_speakers(speakers), std::vector<std::size_t>{0});
+}
+
+TEST_F(Small_SlotCabinets, AFileOnAnotherComputerPlaysOnceAPersonChoosesIt)
+{
+    files_.add(K_SHARED, 48000.0, {{0.5f, 0.25f}});
+    SlotCabinets guarded(48000.0, guard_);
+    ASSERT_EQ(guarded.missing(SushiDSP::cabinet_of(K_SHARED)), std::vector<std::size_t>{0});
+    std::string reason;
+
+    ASSERT_TRUE(guarded.read(K_SHARED, reason).has_value()) << reason;
+
+    EXPECT_TRUE(guarded.missing(SushiDSP::cabinet_of(K_SHARED)).empty());
 }

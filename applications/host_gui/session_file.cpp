@@ -199,6 +199,7 @@ bool load_track_rig(Session& session, std::size_t index, const std::string& path
     {
         return false;
     }
+    session.files().allow(path);
     try
     {
         session.rig(index).load_rig_from_json(text);

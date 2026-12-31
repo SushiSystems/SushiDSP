@@ -94,6 +94,8 @@ bool SessionProject::open(const std::string& path, std::string& error_out)
         {
             return false;
         }
+        // The person chose this path, so what the project keeps on the same computer is read.
+        session_.files().allow(path);
         session_from_json(session_, text);
         keeper_.settle(path, session_to_json(session_));
         return true;
@@ -140,6 +142,7 @@ bool SessionProject::save(const std::string& path, std::string& error_out)
         {
             return false;
         }
+        session_.files().allow(path);
         keeper_.settle(path, text);
         return true;
     }
@@ -158,6 +161,7 @@ bool SessionProject::start_export(const ExportChoice& choice, std::string& error
 {
     try
     {
+        session_.files().allow(choice.path);
         BounceRequest request;
         request.session_json = session_to_json(session_);
         request.path = choice.path;

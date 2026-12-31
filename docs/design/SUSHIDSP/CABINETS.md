@@ -59,7 +59,8 @@ same.
 A response is named by its place in the library when it stands there, by its path otherwise, and by the hash
 of its samples in both cases. A file that is not found is looked for by its hash in the library. When it is
 not there either, the cabinet keeps its recipe, says which file is missing and offers to look for it. It
-plays the responses it has.
+plays the responses it has. A path to another computer is not opened until a person chooses a file there, because
+opening one signs in to that computer; the response is looked for by its hash instead.
 
 ### Out and in
 

@@ -257,7 +257,21 @@ std::string SessionRecorder::take_folder() const
 
 void SessionRecorder::set_take_folder(const std::string& path)
 {
+    files_.allow(path);
     folder_ = path;
+}
+
+void SessionRecorder::restore_take_folder(const std::string& path)
+{
+    const bool is_allowed = files_.allows(path);
+    if (!is_allowed)
+    {
+        SD_LOG_WARN(K_HOST_GUI_LOG_CATEGORY,
+                    "the project keeps its takes in '{}', on another computer nobody chose here; "
+                    "they go to the host's own folder",
+                    path);
+    }
+    folder_ = is_allowed ? path : std::string();
 }
 
 void SessionRecorder::set_default_take_folder(const std::string& path)

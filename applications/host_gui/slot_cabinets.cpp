@@ -142,7 +142,9 @@ std::optional<SushiDSP::CabinetResponse> SlotCabinets::read(const std::string& p
                                                             std::string& reason_out)
 {
     reason_out.clear();
-    absent_.erase(path);
+    files_.allow(path);
+    // Other files of a computer that was just allowed may be there now.
+    absent_.clear();
     read_.erase(path);
     SushiDSP::CabinetResponse response;
     response.name = file_stem_of(path);
@@ -202,6 +204,7 @@ SushiDSP::CabinetDesign SlotCabinets::align(SushiDSP::CabinetDesign design)
 bool SlotCabinets::write(SushiDSP::CabinetDesign design, const std::string& path,
                          std::string& reason_out)
 {
+    files_.allow(path);
     const SushiDSP::Ir sound = render(std::move(design));
     return write_wav(path, sound.samples, sound.sample_rate, reason_out);
 }
