@@ -48,7 +48,7 @@ namespace SushiDSP
             std::vector<float> samples; ///< Holds the samples.
     };
 
-    /// @brief Holds a cabinet with the sounds its responses name by their hashes.
+    /// @brief Holds a cabinet with the sounds its responses and speakers name by their hashes.
     struct PackagedCabinet
     {
             CabinetDesign design;                        ///< Holds the recipe.
@@ -76,7 +76,7 @@ namespace SushiDSP
     inline constexpr std::size_t K_LARGEST_PACKAGE_BYTES = 64u * 1024u * 1024u;
 
     /// @brief Holds the version the writer writes.
-    inline constexpr int K_PACKAGE_FORMAT_VERSION = 1;
+    inline constexpr int K_PACKAGE_FORMAT_VERSION = 2;
 
     /// @brief Returns a package as a file's bytes.
     [[nodiscard]] std::string package_to_bytes(const GearPackage& package);

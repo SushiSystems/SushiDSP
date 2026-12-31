@@ -29,6 +29,8 @@
 
 #include <SushiDSP/session/gear_package/cabinet_codec.hpp>
 
+#include <array>
+#include <cstdint>
 #include <string>
 #include <utility>
 
@@ -65,9 +67,47 @@ namespace SushiDSP
             visit("author", design.author);
             visit("licence", design.licence);
             visit("notes", design.notes);
+            visit("finish", design.finish);
             visit("low_cut_hz", design.low_cut_hz);
             visit("high_cut_hz", design.high_cut_hz);
             visit("level_db", design.level_db);
+        }
+
+        /// @brief Names the kinds of capsule in the order of the enumeration.
+        constexpr std::array<const char*, K_CAPSULE_KIND_COUNT> K_CAPSULE_KEYS{
+            "pressure", "cardioid", "gradient"};
+
+        /// @brief Hands every measure of a build to a visitor with its key.
+        template <typename Build, typename Visitor>
+        void visit_build(Build& build, const Visitor& visit)
+        {
+            visit("width_m", build.width_m);
+            visit("height_m", build.height_m);
+            visit("depth_m", build.depth_m);
+            visit("spacing_m", build.spacing_m);
+            visit("back_opening", build.back_opening);
+            visit("lining", build.lining);
+            visit("power_watts", build.power_watts);
+        }
+
+        /// @brief Hands every setting of one place on the baffle to a visitor with its key.
+        template <typename Speaker, typename Visitor>
+        void visit_speaker(Speaker& speaker, const Visitor& visit)
+        {
+            visit("model", speaker.model);
+            visit("file", speaker.file);
+            visit("hash", speaker.hash);
+        }
+
+        /// @brief Hands every setting of a computed microphone but its capsule to a visitor.
+        template <typename Microphone, typename Visitor>
+        void visit_microphone(Microphone& microphone, const Visitor& visit)
+        {
+            visit("speaker", microphone.speaker);
+            visit("offset_mm", microphone.offset_mm);
+            visit("distance_mm", microphone.distance_mm);
+            visit("angle_deg", microphone.angle_deg);
+            visit("behind", microphone.behind);
         }
 
         /// @brief Reads a text, when the key holds one.
@@ -85,6 +125,15 @@ namespace SushiDSP
             if (value.is_number())
             {
                 setting = value.get<float>();
+            }
+        }
+
+        /// @brief Reads a count, when the key holds one.
+        void read_value(const nlohmann::json& value, std::uint32_t& setting)
+        {
+            if (value.is_number_unsigned())
+            {
+                setting = value.get<std::uint32_t>();
             }
         }
 
@@ -132,6 +181,93 @@ namespace SushiDSP
                 }
             };
         }
+
+        /// @brief Returns a visitor that writes each setting under its key.
+        auto writer_to(nlohmann::json& object)
+        {
+            return [&object](const char* key, const auto& setting)
+            {
+                object[key] = setting;
+            };
+        }
+
+        /// @brief Writes how a cabinet is built.
+        nlohmann::json written(const CabinetBuild& build)
+        {
+            nlohmann::json object = {{"layout", layout_figures(build.layout).key}};
+            visit_build(build, writer_to(object));
+            object["speakers"] = nlohmann::json::array();
+            for (const CabinetSpeaker& speaker : build.speakers)
+            {
+                nlohmann::json place = nlohmann::json::object();
+                visit_speaker(speaker,
+                              [&place](const char* key, const std::string& setting)
+                              {
+                                  if (!setting.empty())
+                                  {
+                                      place[key] = setting;
+                                  }
+                              });
+                object["speakers"].push_back(place);
+            }
+            return object;
+        }
+
+        /// @brief Reads how a cabinet is built. A layout nobody knows is the usual one.
+        CabinetBuild build_from(const nlohmann::json& object)
+        {
+            std::string key;
+            reader_of(object)("layout", key);
+            CabinetBuild build;
+            for (const CabinetLayoutFigures& figures : cabinet_layouts())
+            {
+                if (key == figures.key)
+                {
+                    build = build_of(figures.layout);
+                }
+            }
+            visit_build(build, reader_of(object));
+            const auto speakers = object.find("speakers");
+            if (speakers != object.end() && speakers->is_array())
+            {
+                build.speakers.clear();
+                for (const nlohmann::json& entry : *speakers)
+                {
+                    build.speakers.emplace_back();
+                    if (entry.is_object())
+                    {
+                        visit_speaker(build.speakers.back(), reader_of(entry));
+                    }
+                }
+            }
+            return build;
+        }
+
+        /// @brief Writes where a computed response is heard.
+        nlohmann::json written(const ComputedMicrophone& microphone)
+        {
+            nlohmann::json object = {
+                {"capsule", K_CAPSULE_KEYS[static_cast<std::size_t>(microphone.capsule)]}};
+            visit_microphone(microphone, writer_to(object));
+            return object;
+        }
+
+        /// @brief Reads where a computed response is heard.
+        ComputedMicrophone microphone_from(const nlohmann::json& object)
+        {
+            ComputedMicrophone microphone;
+            visit_microphone(microphone, reader_of(object));
+            std::string key;
+            reader_of(object)("capsule", key);
+            for (std::size_t kind = 0; kind < K_CAPSULE_KEYS.size(); ++kind)
+            {
+                if (key == K_CAPSULE_KEYS[kind])
+                {
+                    microphone.capsule = static_cast<CapsuleKind>(kind);
+                }
+            }
+            return microphone;
+        }
     } // namespace
 
     nlohmann::json cabinet_to_json(const CabinetDesign& design)
@@ -141,6 +277,10 @@ namespace SushiDSP
                                         {
                                             visit_whole(settings, visit);
                                         });
+        if (design.build.has_value())
+        {
+            object["build"] = written(*design.build);
+        }
         object["responses"] = nlohmann::json::array();
         for (const CabinetResponse& response : design.responses)
         {
@@ -149,6 +289,10 @@ namespace SushiDSP
                                                   {
                                                       visit_response(settings, visit);
                                                   }));
+            if (response.microphone.has_value())
+            {
+                object["responses"].back()["microphone"] = written(*response.microphone);
+            }
         }
         return object;
     }
@@ -161,6 +305,10 @@ namespace SushiDSP
             return design;
         }
         visit_whole(design, reader_of(object));
+        if (const auto build = object.find("build"); build != object.end() && build->is_object())
+        {
+            design.build = build_from(*build);
+        }
         const auto responses = object.find("responses");
         if (responses != object.end() && responses->is_array())
         {
@@ -170,6 +318,11 @@ namespace SushiDSP
                 {
                     design.responses.emplace_back();
                     visit_response(design.responses.back(), reader_of(entry));
+                    const auto microphone = entry.find("microphone");
+                    if (microphone != entry.end() && microphone->is_object())
+                    {
+                        design.responses.back().microphone = microphone_from(*microphone);
+                    }
                 }
             }
         }

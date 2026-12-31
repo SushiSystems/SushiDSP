@@ -62,6 +62,34 @@ namespace
         return nlohmann::json::parse(SushiDSP::package_to_bytes(cabinet()));
     }
 
+    /// @brief Returns a computed 1x12 whose speaker plays the one sound of cabinet().
+    SushiDSP::PackagedCabinet computed_cabinet()
+    {
+        SushiDSP::PackagedCabinet packaged = cabinet();
+        const std::string hash = packaged.design.responses[0].hash;
+        packaged.design = SushiDSP::computed_cabinet(SushiDSP::CabinetLayout::OneByTwelve);
+        packaged.design.build->speakers[0].file = "cone.wav";
+        packaged.design.build->speakers[0].hash = hash;
+        return packaged;
+    }
+
+    /// @brief Returns a computed cabinet's file without the sound its speaker plays.
+    std::string without_speaker_sound()
+    {
+        nlohmann::json document =
+            nlohmann::json::parse(SushiDSP::package_to_bytes(computed_cabinet()));
+        document["sounds"] = nlohmann::json::object();
+        return document.dump();
+    }
+
+    /// @brief Returns the cabinet's file as the first version of the format wrote it.
+    std::string first_version()
+    {
+        nlohmann::json document = cabinet_document();
+        document["format_version"] = 1;
+        return document.dump();
+    }
+
     /// @brief Returns what a reader says to some bytes.
     PackageStatus status_of(const std::string& bytes)
     {
@@ -139,7 +167,7 @@ INSTANTIATE_TEST_SUITE_P(
         Refused{"List", "[1, 2]", PackageStatus::NotAPackage},
         Refused{"NoVersion", R"({"kind": "gear"})", PackageStatus::NotAPackage},
         Refused{"WordForVersion", R"({"format_version": "1"})", PackageStatus::NotAPackage},
-        Refused{"Newer", R"({"format_version": 2, "kind": "gear"})", PackageStatus::NewerFormat},
+        Refused{"Newer", R"({"format_version": 3, "kind": "gear"})", PackageStatus::NewerFormat},
         Refused{"NoKind", R"({"format_version": 1})", PackageStatus::UnknownKind},
         Refused{"OtherKind", R"({"format_version": 1, "kind": "room"})",
                 PackageStatus::UnknownKind},
@@ -148,7 +176,8 @@ INSTANTIATE_TEST_SUITE_P(
         Refused{"GearThatIsANumber", R"({"format_version": 1, "kind": "gear", "gear": 5})",
                 PackageStatus::Incomplete},
         Refused{"ForgedSound", forged_sound(), PackageStatus::Incomplete},
-        Refused{"NoSounds", without_sounds(), PackageStatus::Incomplete}),
+        Refused{"NoSounds", without_sounds(), PackageStatus::Incomplete},
+        Refused{"NoSpeakerSound", without_speaker_sound(), PackageStatus::Incomplete}),
     [](const ::testing::TestParamInfo<Refused>& row)
     {
         return std::string(row.param.name);
@@ -162,4 +191,20 @@ TEST(Small_PackageFile, ARefusedFileLeavesThePackageAlone)
 
     EXPECT_NE(SushiDSP::package_from_bytes("{", package), PackageStatus::Read);
     EXPECT_EQ(std::get<SushiDSP::GearDesign>(package).base, "kept");
+}
+
+TEST(Small_PackageFile, AComputedCabinetBringsItsBoxAndItsSpeakersSound)
+{
+    GearPackage package;
+
+    ASSERT_EQ(SushiDSP::package_from_bytes(SushiDSP::package_to_bytes(computed_cabinet()), package),
+              PackageStatus::Read);
+    const auto& read = std::get<SushiDSP::PackagedCabinet>(package);
+    EXPECT_EQ(read.design, computed_cabinet().design);
+    EXPECT_EQ(read.sounds.size(), 1u);
+}
+
+TEST(Small_PackageFile, ACabinetOfTheFirstVersionIsRead)
+{
+    EXPECT_EQ(status_of(first_version()), PackageStatus::Read);
 }

@@ -23,15 +23,15 @@ the JSON itself, privately. It names no product: `check_gear()` takes a `NodeDes
 
 ## The file
 
-A `.sushidsp` file is one JSON object. This is version 1.
+A `.sushidsp` file is one JSON object. This is version 2.
 
 | Key | Holds |
 | --- | --- |
-| `format_version` | 1 |
+| `format_version` | 2 |
 | `kind` | `"gear"` or `"cabinet"` |
 | `gear` | For `"gear"`: the object below |
-| `cabinet` | For `"cabinet"`: the recipe, as `cabinet_codec.hpp` writes it |
-| `sounds` | For `"cabinet"`: an object from a response's hash to its sound |
+| `cabinet` | For `"cabinet"`: the recipe, as `cabinet_codec.hpp` writes it, below |
+| `sounds` | For `"cabinet"`: an object from the hash of each file the recipe plays to its sound |
 
 The `gear` object. A key whose value is empty is left out.
 
@@ -43,12 +43,21 @@ The `gear` object. A key whose value is empty is left out.
 | `programs` | An object from a socket's id to `{"name", "module"}`, the module in Base64, at most 8 MiB |
 | `knobs` | An object from a parameter's id to where it starts |
 
+What a computed cabinet adds to a recipe. A recording's response has none of it.
+
+| Key | Holds |
+| --- | --- |
+| `build` | `layout`, one of `1x12`, `2x12`, `2x12_upright`, `4x12`, `1x10`, `2x10` and `4x10`; the measures of the box in metres, with `spacing_m` from the middle of one speaker to the next; and `speakers`, one `{"model", "file", "hash"}` per place |
+| `finish` | The key of the covering; without it the cabinet looks like its amplifier. A host draws one it does not know the same way |
+| A response's `microphone` | `speaker`, `offset_mm`, `distance_mm`, `angle_deg`, `behind` and `capsule`: `pressure`, `cardioid` or `gradient`. `offset_mm` runs from -200 to 200. A response with it and no `file` is computed |
+
 A sound is `{"sample_rate", "samples"}`: a rate from 8 to 384 kHz, and Base64 over mono 32-bit
 little-endian floats. A sound whose samples do not match the hash it stands under is refused.
 
 | Version | What a reader does |
 | --- | --- |
-| 1 | Reads it |
+| 2 | Reads and writes it, the current one |
+| 1 | Reads it; it has no `build` and no `microphone` |
 | Later | Refuses it with `PackageStatus::NewerFormat` and changes nothing |
 
 ## A file from a stranger

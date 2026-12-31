@@ -140,25 +140,49 @@ namespace SushiDSP
             return PackageStatus::Read;
         }
 
-        /// @brief Reads a cabinet, which needs the sound of each of its responses.
+        /// @brief Lists the hashes of the sounds a cabinet plays from files.
+        std::vector<std::string> sounds_of(const CabinetDesign& design)
+        {
+            std::vector<std::string> hashes;
+            for (const CabinetResponse& response : design.responses)
+            {
+                if (!response.is_computed())
+                {
+                    hashes.push_back(response.hash);
+                }
+            }
+            if (design.build.has_value())
+            {
+                for (const CabinetSpeaker& speaker : design.build->speakers)
+                {
+                    if (!speaker.file.empty())
+                    {
+                        hashes.push_back(speaker.hash);
+                    }
+                }
+            }
+            return hashes;
+        }
+
+        /// @brief Reads a cabinet, which needs a response and the sound of each file it plays.
         PackageStatus read_cabinet(const nlohmann::json& document, GearPackage& package_out)
         {
             PackagedCabinet cabinet;
             cabinet.design = cabinet_from_json(document.value("cabinet", nlohmann::json::object()));
             const nlohmann::json sounds = document.value("sounds", nlohmann::json::object());
-            for (const CabinetResponse& response : cabinet.design.responses)
+            for (const std::string& hash : sounds_of(cabinet.design))
             {
-                const auto entry = sounds.find(response.hash);
+                const auto entry = sounds.find(hash);
                 std::optional<PackagedSound> sound = entry != sounds.end() && entry->is_object()
-                                                         ? sound_from(response.hash, *entry)
+                                                         ? sound_from(hash, *entry)
                                                          : std::nullopt;
                 if (!sound.has_value())
                 {
                     return PackageStatus::Incomplete;
                 }
-                cabinet.sounds[response.hash] = std::move(*sound);
+                cabinet.sounds[hash] = std::move(*sound);
             }
-            if (cabinet.sounds.empty())
+            if (cabinet.design.responses.empty())
             {
                 return PackageStatus::Incomplete;
             }

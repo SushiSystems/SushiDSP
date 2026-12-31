@@ -57,6 +57,7 @@ namespace
         design.author = "Somebody";
         design.licence = "CC0-1.0";
         design.notes = "Close.";
+        design.finish = "tweed";
         design.responses = {response, SushiDSP::cabinet_of("irs/cone.wav").responses[0]};
         design.low_cut_hz = 60.0f;
         design.high_cut_hz = 9000.0f;
@@ -96,4 +97,34 @@ TEST(Small_CabinetCodec, ASettingOutsideItsRangeIsHeldAtTheEnd)
 TEST(Small_CabinetCodec, WhatIsNoObjectIsACabinetWithoutAResponse)
 {
     EXPECT_EQ(SushiDSP::cabinet_from_json(nlohmann::json(3)), SushiDSP::CabinetDesign{});
+}
+
+TEST(Small_CabinetCodec, AComputedCabinetReadsBackAsItWasWritten)
+{
+    SushiDSP::CabinetDesign design =
+        SushiDSP::computed_cabinet(SushiDSP::CabinetLayout::TwoByTwelve);
+    design.build->width_m = 0.8f;
+    design.build->spacing_m = 0.35f;
+    design.build->back_opening = 0.4f;
+    design.build->lining = 0.3f;
+    design.build->power_watts = 60.0f;
+    design.build->speakers[1] = {"moss50", "irs/cone.wav", "00ff"};
+    SushiDSP::ComputedMicrophone& microphone = *design.responses[0].microphone;
+    microphone.speaker = 1;
+    microphone.distance_mm = 120.0f;
+    microphone.angle_deg = 20.0f;
+    microphone.behind = true;
+    microphone.capsule = SushiDSP::CapsuleKind::Cardioid;
+
+    EXPECT_EQ(SushiDSP::cabinet_from_json(SushiDSP::cabinet_to_json(design)), design);
+}
+
+TEST(Small_CabinetCodec, ALayoutNoOneKnowsIsReadAsAFourByTwelve)
+{
+    nlohmann::json object =
+        SushiDSP::cabinet_to_json(SushiDSP::computed_cabinet(SushiDSP::CabinetLayout::TwoByTwelve));
+    object["build"]["layout"] = "9x15";
+
+    EXPECT_EQ(SushiDSP::cabinet_from_json(object).build->layout,
+              SushiDSP::CabinetLayout::FourByTwelve);
 }
