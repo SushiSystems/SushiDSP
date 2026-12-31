@@ -361,6 +361,9 @@ class SlotGraph
         /// @return The node, or nullptr for a slot the graph leaves out.
         SushiDSP::AudioNode* live_node(SlotId slot);
 
+        /// @brief Exchanges a cabinet's box in every room it stands in.
+        void fit_rooms(SlotId cabinet, const SushiDSP::room::CabinetGeometry& box);
+
         /// @brief Sets one of a slot's flags and publishes, putting the flag back when the graph
         /// does not compile.
         void set_flag(SlotId slot, bool SlotStore::Slot::* flag, bool value, bool publish_now);

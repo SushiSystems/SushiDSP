@@ -43,16 +43,16 @@ namespace
             /// @brief Returns the first slot of a stage of the first lane.
             ui::SlotId first_of(StageKind kind) const
             {
-                return editor_.topology().stage({kind, 0}).at(0);
+                return chain_.topology().stage({kind, 0}).at(0);
             }
     };
 } // namespace
 
 TEST_F(Small_SelectedCabinet, ACabinetIsGivenWithItsLane)
 {
-    editor_.select(first_of(StageKind::Cabinet));
+    chain_.select(first_of(StageKind::Cabinet));
 
-    const std::optional<ui::SelectedCabinet> cabinet = ui::selected_cabinet(editor_);
+    const std::optional<ui::SelectedCabinet> cabinet = ui::selected_cabinet(chain_);
 
     ASSERT_TRUE(cabinet.has_value());
     EXPECT_EQ(cabinet->slot, first_of(StageKind::Cabinet));
@@ -61,9 +61,9 @@ TEST_F(Small_SelectedCabinet, ACabinetIsGivenWithItsLane)
 
 TEST_F(Small_SelectedCabinet, AnAmplifierAndNothingAreNoCabinet)
 {
-    editor_.select(first_of(StageKind::Amplifier));
-    EXPECT_FALSE(ui::selected_cabinet(editor_).has_value());
+    chain_.select(first_of(StageKind::Amplifier));
+    EXPECT_FALSE(ui::selected_cabinet(chain_).has_value());
 
-    editor_.select(std::nullopt);
-    EXPECT_FALSE(ui::selected_cabinet(editor_).has_value());
+    chain_.select(std::nullopt);
+    EXPECT_FALSE(ui::selected_cabinet(chain_).has_value());
 }

@@ -34,6 +34,7 @@
 #include <SushiDSP/foundation/core/node_descriptor.hpp>
 
 #include "gear_catalogue.hpp"
+#include "ui/cabinet_picture.hpp"
 #include "ui/canvas.hpp"
 #include "ui/panel_library.hpp"
 
@@ -49,8 +50,10 @@ namespace ui
     {
             const GearItem* item = nullptr;   ///< Holds the catalogue entry.
             bool on = true;                   ///< False draws it bypassed.
-            const PanelSkin* dress = nullptr; ///< Holds the amplifier a cabinet is dressed like.
             ValueReader value;                ///< Reads the controls; empty shows the defaults.
+
+            /// @brief Holds a cabinet as it is built; without one the ready-made one is drawn.
+            const CabinetPicture* cabinet = nullptr;
 
             /// @brief Holds the front of gear a person changed; without one the product's is drawn.
             const GearFront* front = nullptr;
@@ -72,11 +75,8 @@ namespace ui
     /// @brief Returns the panel a drawing shows; gear without a rear shows its front.
     const PanelDescriptor& panel_in(const GearDrawing& gear);
 
-    /// @brief Returns the size a piece of gear is drawn at when the canvas has its own units.
-    Vec2 gear_size(const GearItem& item);
-
-    /// @brief Draws a piece of gear without its controls, from the canvas's origin, in its own
-    /// units.
+    /// @brief Draws gear with a panel without its controls, from the canvas's origin, in the
+    /// panel's units.
     void draw_gear_body(const Canvas& canvas, const GearDrawing& gear);
 
     /// @brief Draws a piece of gear with its controls, fitted into a rectangle and centred.

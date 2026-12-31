@@ -35,6 +35,7 @@
 #include <utility>
 #include <vector>
 
+#include <SushiDSP/nodes/cabinet/cabinet_design.hpp>
 #include <SushiDSP/nodes/room/room_arrangement.hpp>
 
 #include "rig_controller.hpp"
@@ -61,9 +62,10 @@ class RigTransaction
         /// @brief Adds an unconnected slot from a snapshot.
         SlotId restore(const SlotSnapshot& snapshot);
 
-        /// @brief Installs an impulse response in a slot this transaction added.
+        /// @brief Installs a cabinet's recipe in a slot this transaction added.
         /// @param reason_out Receives why it was refused.
-        bool set_cabinet(SlotId slot, const std::string& path, std::string& reason_out);
+        bool set_cabinet(SlotId slot, const SushiDSP::CabinetDesign& design,
+                         std::string& reason_out);
 
         /// @brief Switches off a slot this transaction added.
         void switch_off(SlotId slot);

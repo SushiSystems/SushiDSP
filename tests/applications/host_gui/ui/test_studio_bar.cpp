@@ -43,7 +43,7 @@ namespace
         protected:
             Small_StudioBar()
             {
-                editor_.select(slot_in(StageKind::Cabinet));
+                chain_.select(slot_in(StageKind::Cabinet));
                 screen_.show();
             }
 
@@ -54,13 +54,13 @@ namespace
                 [this](const ui::Canvas& canvas)
                 {
                     std::vector<SushiDSP::Room::Arrangement> rooms;
-                    for (std::size_t room = 0; room < editor_.room_count(); ++room)
+                    for (std::size_t room = 0; room < rooms_.room_count(); ++room)
                     {
-                        rooms.push_back(editor_.room(room));
+                        rooms.push_back(rooms_.room(room));
                     }
                     stage_.show(std::move(rooms), std::nullopt);
-                    ui::draw_studio_bar(canvas, K_VIEW, stage_, selection_,
-                                        {editor_, editor_, rig_}, page_);
+                    ui::draw_studio_bar(canvas, K_VIEW, stage_, selection_, {chain_, rooms_, rig_},
+                                        page_);
                 }};
     };
 } // namespace
@@ -80,11 +80,11 @@ TEST_F(Small_StudioBar, ACabinetAloneInItsRoomIsNotOfferedAnotherOfItsOwn)
 
 TEST_F(Small_StudioBar, IsolatingACabinetGivesItARoomOfItsOwn)
 {
-    editor_.place(gear("sushidsp.cabinet"), {StageKind::Cabinet, 1}, 0);
-    ASSERT_EQ(editor_.room_count(), 1u) << editor_.error();
+    chain_.place(gear("sushidsp.cabinet"), {StageKind::Cabinet, 1}, 0);
+    ASSERT_EQ(rooms_.room_count(), 1u) << chain_.error();
     screen_.show();
 
     screen_.click("+ Isolate");
 
-    EXPECT_EQ(editor_.room_count(), 2u);
+    EXPECT_EQ(rooms_.room_count(), 2u);
 }

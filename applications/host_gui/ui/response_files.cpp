@@ -69,6 +69,12 @@ namespace ui
         ask(Purpose::Replace, desk);
     }
 
+    void ResponseFiles::ask_for_speaker(const CabinetDesk& desk, std::size_t speaker)
+    {
+        replaced_ = speaker;
+        ask(Purpose::Speaker, desk);
+    }
+
     void ResponseFiles::ask_to_export(const CabinetDesk& desk)
     {
         ask(Purpose::Export, desk);
@@ -102,6 +108,16 @@ namespace ui
         if (purpose_ == Purpose::Add)
         {
             design.responses.push_back(std::move(*read));
+            return true;
+        }
+        if (purpose_ == Purpose::Speaker)
+        {
+            if (!design.build.has_value() || replaced_ >= design.build->speakers.size())
+            {
+                return false;
+            }
+            design.build->speakers[replaced_].file = read->file;
+            design.build->speakers[replaced_].hash = read->hash;
             return true;
         }
         if (replaced_ >= design.responses.size())

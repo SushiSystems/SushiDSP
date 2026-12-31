@@ -105,7 +105,41 @@ namespace ui
             }
             return std::max(-from, std::min(0.0, span - to));
         }
+
+        /// @brief Holds the height the marks on the floor are drawn at, in metres.
+        constexpr double K_MARK_HEIGHT = 0.012;
+
+        /// @brief Holds how far the arrow reaches past its ring, in metres.
+        constexpr double K_ARROW = 0.28;
     } // namespace
+
+    bool is_same(const SceneItem& left, const SceneItem& right) noexcept
+    {
+        return left.kind == right.kind && left.id == right.id;
+    }
+
+    double ring_radius(SceneItemKind kind) noexcept
+    {
+        switch (kind)
+        {
+        case SceneItemKind::Cabinet:
+            return 0.62;
+        case SceneItemKind::Furnishing:
+            return 0.75;
+        case SceneItemKind::Listener:
+            return 0.42;
+        case SceneItemKind::Microphone:
+            break;
+        }
+        return 0.22;
+    }
+
+    Point3 turning_tip(const SceneItem& item) noexcept
+    {
+        const double reach = ring_radius(item.kind) + K_ARROW;
+        return {item.position.x + reach * std::cos(item.yaw_rad),
+                item.position.y + reach * std::sin(item.yaw_rad), K_MARK_HEIGHT};
+    }
 
     std::optional<std::size_t> pick_item(const SceneCamera& camera,
                                          const std::vector<SceneItem>& items, Vec2 pointer,
@@ -332,5 +366,15 @@ namespace ui
             yaw += 2.0 * K_PI;
         }
         return yaw;
+    }
+
+    double turn_toward(const SceneCamera& camera, const SceneItem& item, Vec2 pointer)
+    {
+        Point3 floor;
+        if (!camera.unproject_onto_plane(pointer, K_MARK_HEIGHT, floor))
+        {
+            return item.yaw_rad;
+        }
+        return std::atan2(floor.y - item.position.y, floor.x - item.position.x);
     }
 } // namespace ui

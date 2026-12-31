@@ -251,7 +251,8 @@ namespace ui
 
         /// @brief Draws one place of the chain and handles its clicks.
         void draw_node(const Canvas& canvas, const ChainNode& node, SlotSettings& slots,
-                       ChainEdits& chain, const FrontOf& front_of, Page& page)
+                       ChainEdits& chain, const FrontOf& front_of, const PictureOf& picture_of,
+                       Page& page)
         {
             const Palette& colors = palette();
             const Rect box = rect_around(node.centre, node.size);
@@ -288,8 +289,16 @@ namespace ui
             {
                 GearDrawing drawing;
                 drawing.item = &gear_catalogue()[*gear];
-                drawing.front =
-                    drawing.item->cabinet.has_value() ? nullptr : &front_of(slot, *drawing.item);
+                std::optional<CabinetPicture> picture;
+                if (drawing.item->cabinet.has_value())
+                {
+                    picture = picture_of(slot, *drawing.item->cabinet);
+                    drawing.cabinet = &*picture;
+                }
+                else
+                {
+                    drawing.front = &front_of(slot, *drawing.item);
+                }
                 drawing.on = !slots.is_bypassed(slot);
                 drawing.value = [&slots, slot](const SushiDSP::ParameterDescriptor& param)
                 {
@@ -533,7 +542,7 @@ namespace ui
     } // namespace
 
     void draw_chain_view(const Canvas& canvas, Vec2 size, SlotSettings& slots, ChainEdits& chain,
-                         const FrontOf& front_of, Page& page)
+                         const FrontOf& front_of, const PictureOf& picture_of, Page& page)
     {
         canvas.fill({0.0f, 0.0f, size.x, size.y}, palette().background);
         const ChainLayout layout = lay_out_chain(chain.topology(),
@@ -568,7 +577,7 @@ namespace ui
             for (std::size_t index = 0; index < layout.nodes.size(); ++index)
             {
                 ImGui::PushID(static_cast<int>(index));
-                draw_node(drawing, layout.nodes[index], slots, chain, front_of, page);
+                draw_node(drawing, layout.nodes[index], slots, chain, front_of, picture_of, page);
                 ImGui::PopID();
             }
             draw_marks(drawing, layout);

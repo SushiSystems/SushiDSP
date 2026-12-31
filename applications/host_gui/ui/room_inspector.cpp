@@ -208,7 +208,7 @@ namespace ui
             const auto& sources = arrangement.sources();
             std::size_t source = aim->source;
             std::uint32_t driver = aim->driver;
-            double front = aim->in_front_m * 100.0;
+            double front = 100.0 * way_from_box(aim->in_front_m, sources[source].cabinet.depth_m);
             double aside = aim->aside_m * 100.0;
             double above = aim->above_m * 100.0;
             const auto label_of = [&sources](std::size_t cabinet, std::uint32_t cone)
@@ -239,13 +239,17 @@ namespace ui
                 }
                 ImGui::EndCombo();
             }
-            changed = number("Distance", front, 0.1f, 0.5, 500.0, "%.1f cm") || changed;
+            changed = number("Distance", front, 0.1f, -500.0, 500.0,
+                             front < 0.0 ? "%.1f cm, behind" : "%.1f cm") ||
+                      changed;
             changed = number("Aside", aside, 0.1f, -200.0, 200.0, "%.1f cm") || changed;
             changed = number("Above", above, 0.1f, -200.0, 200.0, "%.1f cm") || changed;
             if (changed)
             {
+                const double in_front =
+                    way_from_baffle(front * 0.01, sources[source].cabinet.depth_m);
                 pose = microphone_on_cone(sources[source].pose, sources[source].cabinet, driver,
-                                          front * 0.01, aside * 0.01, above * 0.01);
+                                          in_front, aside * 0.01, above * 0.01);
             }
             return changed;
         }

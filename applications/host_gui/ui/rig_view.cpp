@@ -34,6 +34,9 @@
 
 #include "file_name.hpp"
 #include "gear_catalogue.hpp"
+#include "ui/cabinet_look.hpp"
+#include "ui/cabinet_picture.hpp"
+#include "ui/cabinet_question.hpp"
 #include "ui/chain_view.hpp"
 #include "ui/gear_view.hpp"
 #include "ui/region.hpp"
@@ -180,8 +183,13 @@ namespace ui
         }
         {
             const Region region(canvas, "chain", {0.0f, size.y - chain, wide, chain});
+            const PictureOf picture_of_slot = [&around](SlotId slot, StockCabinet box)
+            {
+                return picture_of(around.cabinets.cabinet_design(slot), box,
+                                  amplifier_skin(around.slots, around.chain.topology(), slot));
+            };
             draw_chain_view(region.canvas(), {wide, chain}, around.slots, around.chain,
-                            fronts_.on(around.gears), around.page);
+                            fronts_.on(around.gears), picture_of_slot, around.page);
         }
         {
             const Region list(canvas, "selector", {wide, 0.0f, K_SELECTOR, size.y});
@@ -189,5 +197,6 @@ namespace ui
                         {around.chain, around.rooms, around.slots, around.cabinets, around.gears,
                          around.shelf, around.saved, studio_, around.notice, around.page});
         }
+        draw_cabinet_question(around.chain, around.offers);
     }
 } // namespace ui

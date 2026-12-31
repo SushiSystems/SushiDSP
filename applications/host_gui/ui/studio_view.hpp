@@ -30,6 +30,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <optional>
 #include <string>
 
@@ -42,6 +43,7 @@
 #include "room_edits.hpp"
 #include "room_shelf.hpp"
 #include "slot_settings.hpp"
+#include "ui/build_page.hpp"
 #include "ui/cabinet_page.hpp"
 #include "ui/canvas.hpp"
 #include "ui/page.hpp"
@@ -54,11 +56,11 @@
 
 namespace ui
 {
-    /// @brief Shows the selected cabinet from two sides: the rooms of the rig in 3D, where
-    /// cabinets, microphones, the listener and the furniture are moved by hand, and the impulse
-    /// responses the cabinet is made of. A cabinet opens on its responses. A room is taken from the
-    /// shipped and the saved ones or edited freely, and takes the microphones and the furniture
-    /// dropped on it.
+    /// @brief Shows the selected cabinet from three sides: the box and the speakers it is built
+    /// of, the impulse responses it is made of, and the rooms of the rig in 3D, where cabinets,
+    /// microphones, the listener and the furniture are moved by hand. A cabinet opens on its box.
+    /// A room is taken from the shipped and the saved ones or edited freely, and takes the
+    /// microphones and the furniture dropped on it.
     class StudioView
     {
         public:
@@ -99,7 +101,7 @@ namespace ui
             const StudioSelection& selection() const noexcept;
 
         private:
-            /// @brief Follows the cabinet selected in the chain and turns to its responses.
+            /// @brief Follows the cabinet selected in the chain and turns to its box.
             void follow(const ChainEdits& chain);
 
             /// @brief Draws the rooms and hands them the pointer.
@@ -110,16 +112,25 @@ namespace ui
             void take_load(const Canvas& canvas, const Rect& view, const Surroundings& around,
                            const std::optional<RoomSpot>& spot);
 
-            /// @brief Returns the cabinet whose responses are on show.
+            /// @brief Returns the selected cabinet while its responses or its box are on show.
             std::optional<SlotId> cabinet_on_show(const ChainEdits& chain) const;
 
-            /// @brief Draws the two buttons that turn from the responses to the room and back.
+            /// @brief Names what the view shows of a cabinet.
+            enum class Face : std::uint8_t
+            {
+                Cabinet,
+                Responses,
+                Room
+            };
+
+            /// @brief Draws the buttons that turn from one face to another.
             void draw_faces(const Canvas& canvas);
 
             /// @brief Draws the pane that edits the room by number.
             void draw_inspector(const Canvas& canvas, const Rect& side, const Surroundings& around);
 
             CabinetPage page_;
+            BuildPage build_;
             RoomInspector inspector_;
             StudioStage stage_;
             StudioHand hand_;
@@ -127,6 +138,6 @@ namespace ui
             StudioSelection selection_;
             std::optional<SlotId> followed_;
             bool inspector_open_ = true;
-            bool responses_open_ = true;
+            Face face_ = Face::Cabinet;
     };
 } // namespace ui

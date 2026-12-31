@@ -179,6 +179,11 @@ std::vector<std::size_t> RigController::missing_responses(const SushiDSP::Cabine
     return graph_.cabinets().missing(design);
 }
 
+std::vector<std::size_t> RigController::missing_speakers(const SushiDSP::CabinetDesign& design)
+{
+    return graph_.cabinets().missing_speakers(design);
+}
+
 SushiDSP::Ir RigController::render_design(const SushiDSP::CabinetDesign& design)
 {
     return graph_.cabinets().render(design);

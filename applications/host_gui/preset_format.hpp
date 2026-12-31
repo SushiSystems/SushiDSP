@@ -39,8 +39,9 @@
 /// @brief Holds the preset format this build writes. Format 1 carried a room as a slot of the
 /// chain; format 2 carried two stages and one room beside the edges and their ports; format 3
 /// carries every stage and every room; format 4 also marks the slots that are switched off; format
-/// 5 carries a cabinet's whole recipe where the others name one file.
-inline constexpr int K_PRESET_FORMAT = 5;
+/// 5 carries a cabinet's whole recipe where the others name one file; format 6 also says how a
+/// computed cabinet is built, and the measures of a box that is no shipped one.
+inline constexpr int K_PRESET_FORMAT = 6;
 
 /// @brief Maps each slot to the id its node carries in the preset being written.
 using PresetIdBySlot = std::unordered_map<ui::SlotId, SushiDSP::NodeHandle>;

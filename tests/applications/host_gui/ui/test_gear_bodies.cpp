@@ -78,3 +78,14 @@ TEST(Small_GearBodies, OnlyPedalsStandInARow)
     EXPECT_FALSE(ui::body_of(PanelShape::Back).stands_in_row);
     EXPECT_FALSE(ui::body_of(PanelShape::Rack).stands_in_row);
 }
+
+TEST(Small_GearBodies, ACabinetTwiceAsLargeIsDrawnTwiceAsLarge)
+{
+    const SushiDSP::room::CabinetGeometry box = SushiDSP::room::K_CABINET1X12;
+    SushiDSP::room::CabinetGeometry twice = box;
+    twice.baffle_width_m *= 2.0;
+    twice.height_m *= 2.0;
+
+    EXPECT_FLOAT_EQ(ui::cabinet_extent(twice).x, 2.0f * ui::cabinet_extent(box).x);
+    EXPECT_FLOAT_EQ(ui::cabinet_extent(twice).y, 2.0f * ui::cabinet_extent(box).y);
+}

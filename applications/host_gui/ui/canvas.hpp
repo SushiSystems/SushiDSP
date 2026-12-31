@@ -84,6 +84,9 @@ namespace ui
             /// @brief Reads how many pixels one unit takes.
             float scale() const noexcept;
 
+            /// @brief Reads what every color's alpha is multiplied by.
+            float opacity() const noexcept;
+
             /// @brief Converts a point to the screen.
             ImVec2 at(Vec2 point) const noexcept;
 

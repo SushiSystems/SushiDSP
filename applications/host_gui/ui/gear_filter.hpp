@@ -46,6 +46,10 @@ namespace ui
             std::vector<std::size_t> items; ///< Holds the catalogue indices, in its order.
     };
 
+    /// @brief Reports whether a name carries a text, whatever the case of either; every name
+    /// carries an empty one.
+    bool carries(const std::string& name, const std::string& search);
+
     /// @brief Lists the gear of a kind that is offered under its headings, in the order the
     /// catalogue first names each.
     /// @param search A part of the name in any case; an empty one matches everything.

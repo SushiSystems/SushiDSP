@@ -31,6 +31,7 @@
 
 #include "chain_edits.hpp"
 #include "slot_settings.hpp"
+#include "ui/cabinet_picture.hpp"
 #include "ui/canvas.hpp"
 #include "ui/gear_fronts.hpp"
 #include "ui/page.hpp"
@@ -39,7 +40,8 @@ namespace ui
 {
     /// @brief Draws the chain and the buttons that choose its type. A click selects gear, a drag
     /// moves or replaces it, the right button opens its menu.
+    /// @param picture_of Gives each cabinet as it is built and covered.
     /// @param page The page on show; choosing gear, the tuner or the mixer turns it.
     void draw_chain_view(const Canvas& canvas, Vec2 size, SlotSettings& slots, ChainEdits& chain,
-                         const FrontOf& front_of, Page& page);
+                         const FrontOf& front_of, const PictureOf& picture_of, Page& page);
 } // namespace ui

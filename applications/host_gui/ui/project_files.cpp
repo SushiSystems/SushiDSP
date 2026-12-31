@@ -36,6 +36,7 @@
 
 #include "file_name.hpp"
 #include "session_file.hpp"
+#include "ui/question.hpp"
 
 namespace ui
 {
@@ -61,23 +62,6 @@ namespace ui
         constexpr const char* K_UNSAVED = "Unsaved work";
         constexpr const char* K_LEFT_BEHIND = "Work from the last time";
         constexpr const char* K_EXPORT = "Export the mix";
-
-        /// @brief Opens a question in the middle of the window while it is asked.
-        /// @return True while its content is to be drawn; ImGui::EndPopup() then follows.
-        bool begin_question(const char* title, bool is_asked)
-        {
-            if (is_asked && !ImGui::IsPopupOpen(title))
-            {
-                ImGui::OpenPopup(title);
-            }
-            const ImGuiViewport* viewport = ImGui::GetMainViewport();
-            ImGui::SetNextWindowPos(ImVec2(viewport->WorkPos.x + 0.5f * viewport->WorkSize.x,
-                                           viewport->WorkPos.y + 0.5f * viewport->WorkSize.y),
-                                    ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-            return ImGui::BeginPopupModal(title, nullptr,
-                                          ImGuiWindowFlags_AlwaysAutoResize |
-                                              ImGuiWindowFlags_NoSavedSettings);
-        }
 
         /// @brief Names a project for a question or a new file.
         std::string project_name(const ProjectDesk& project)

@@ -71,6 +71,11 @@ namespace ui
         return scale_;
     }
 
+    float Canvas::opacity() const noexcept
+    {
+        return opacity_;
+    }
+
     ImVec2 Canvas::at(Vec2 point) const noexcept
     {
         return ImVec2(origin_.x + point.x * scale_, origin_.y + point.y * scale_);

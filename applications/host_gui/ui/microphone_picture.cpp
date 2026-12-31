@@ -42,8 +42,8 @@ namespace ui
         /// @brief Holds the box every microphone is drawn in, in its own units.
         constexpr Vec2 K_BOX{100.0f, 120.0f};
 
-        constexpr Color K_BLACK = rgba(30, 30, 32);
-        constexpr Color K_GRAPHITE = rgba(62, 62, 66);
+        constexpr Color K_BLACK = rgba(58, 58, 63);
+        constexpr Color K_GRAPHITE = rgba(98, 98, 105);
         constexpr Color K_STEEL = rgba(186, 188, 192);
         constexpr Color K_BRONZE = rgba(120, 104, 80);
 
@@ -176,8 +176,6 @@ namespace ui
                                  SushiDSP::room::MicrophoneKind kind)
     {
         constexpr float K_MARGIN = 3.0f;
-        // A plate of one brightness carries dark and light bodies in every theme.
-        canvas.shade(rect, rgba(168, 160, 148), rgba(116, 109, 100), 5.0f);
         const float scale = std::min((rect.w - 2.0f * K_MARGIN) / K_BOX.x,
                                      (rect.h - 2.0f * K_MARGIN) / K_BOX.y);
         const Vec2 middle = rect.centre();

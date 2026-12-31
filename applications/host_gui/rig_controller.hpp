@@ -169,6 +169,7 @@ class RigController : public SlotSettings, public CabinetDesk, public GearDesk
         std::optional<SushiDSP::CabinetResponse> read_response(const std::string& path,
                                                                std::string& reason_out) override;
         std::vector<std::size_t> missing_responses(const SushiDSP::CabinetDesign& design) override;
+        std::vector<std::size_t> missing_speakers(const SushiDSP::CabinetDesign& design) override;
         SushiDSP::Ir render_design(const SushiDSP::CabinetDesign& design) override;
         SushiDSP::CabinetDesign align_design(const SushiDSP::CabinetDesign& design) override;
         bool export_design(const SushiDSP::CabinetDesign& design, const std::string& path,

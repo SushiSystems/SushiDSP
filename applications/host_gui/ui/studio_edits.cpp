@@ -41,8 +41,8 @@ namespace ui
 {
     namespace
     {
-        /// @brief Returns the pose of a microphone put at a point: toward the nearest cone, and no
-        /// nearer to its baffle than a hand can put it.
+        /// @brief Returns the pose of a microphone put at a point: toward the nearest cone, and out
+        /// of the box and no nearer to its baffle than a hand can put it.
         SushiDSP::Room::Pose facing_a_cone(const SushiDSP::Room::Arrangement& arrangement,
                                            const Point3& at, double yaw_rad)
         {
@@ -55,7 +55,8 @@ namespace ui
                 return {place, yaw_rad};
             }
             const SushiDSP::Room::SourcePlacement& source = arrangement.sources()[aim->source];
-            if (aim->in_front_m < K_NEAREST_M && aim->distance_m < K_ON_CABINET_M)
+            if (aim->in_front_m < K_NEAREST_M && aim->in_front_m > -source.cabinet.depth_m &&
+                aim->distance_m < K_ON_CABINET_M)
             {
                 const double rim = source.cabinet.cone_radius_m;
                 return microphone_on_cone(source.pose, source.cabinet, aim->driver, K_NEAREST_M,

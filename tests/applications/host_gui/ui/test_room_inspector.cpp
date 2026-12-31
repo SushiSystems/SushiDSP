@@ -34,6 +34,7 @@
 #include "applications/host_gui/ui/edited_rig.hpp"
 #include "applications/host_gui/ui/in_memory_screen.hpp"
 #include "ui/room_inspector.hpp"
+#include "ui/scene_solids.hpp"
 #include "ui/studio_edits.hpp"
 
 namespace
@@ -48,7 +49,7 @@ namespace
                 [this](const ui::Canvas&)
                 {
                     ImGui::BeginChild("pane", ImVec2(300.0f, 880.0f));
-                    inspector_.draw({editor_, rig_}, 0, selection_.item);
+                    inspector_.draw({rooms_, rig_}, 0, selection_.item);
                     ImGui::EndChild();
                 }};
     };
@@ -56,17 +57,17 @@ namespace
 
 TEST_F(Small_RoomInspector, ADraggedLengthResizesTheRoom)
 {
-    const double before = editor_.room(0).shell().dimensions.x;
+    const double before = rooms_.room(0).shell().dimensions.x;
     const ui::Vec2 label = screen_.place_of("Length");
 
     screen_.drag({label.x + 150.0f, label.y}, {label.x + 200.0f, label.y});
 
-    EXPECT_GT(editor_.room(0).shell().dimensions.x, before);
+    EXPECT_GT(rooms_.room(0).shell().dimensions.x, before);
 }
 
 TEST_F(Small_RoomInspector, AChosenPatternReachesTheMicrophoneAndItsSlot)
 {
-    ui::add_microphone(editor_, selection_);
+    ui::add_microphone(rooms_, selection_);
     screen_.show();
     const auto microphone = static_cast<SlotId>(selection_.item->id);
     const ui::Vec2 label = screen_.place_of("Pattern");
@@ -75,19 +76,19 @@ TEST_F(Small_RoomInspector, AChosenPatternReachesTheMicrophoneAndItsSlot)
     screen_.click("Figure eight");
 
     EXPECT_EQ(rig_.get_parameter(microphone, "pattern"), 3.0f);
-    EXPECT_EQ(editor_.room(0).find_microphone(microphone)->pattern,
+    EXPECT_EQ(rooms_.room(0).find_microphone(microphone)->pattern,
               SushiDSP::PolarPattern::FigureEight);
 }
 
 TEST_F(Small_RoomInspector, FurnitureIsTakenOutOfTheRoomAndOfTheSelection)
 {
-    const std::uint32_t before = editor_.room(0).shell().furnishing_count;
-    ui::add_furniture(editor_, selection_, static_cast<SushiDSP::room::FurnitureId>(0));
+    const std::uint32_t before = rooms_.room(0).shell().furnishing_count;
+    ui::add_furniture(rooms_, selection_, static_cast<SushiDSP::room::FurnitureId>(0));
     screen_.show();
 
     screen_.click("Take it out of the room");
 
-    EXPECT_EQ(editor_.room(0).shell().furnishing_count, before);
+    EXPECT_EQ(rooms_.room(0).shell().furnishing_count, before);
     EXPECT_FALSE(selection_.item.has_value());
 }
 
@@ -98,4 +99,19 @@ TEST_F(Small_RoomInspector, AnItemThatIsGoneIsNoLongerSelected)
     screen_.show();
 
     EXPECT_FALSE(selection_.item.has_value());
+}
+
+TEST_F(Small_RoomInspector, ADistanceUnderZeroPutsTheMicrophoneBehindTheCabinet)
+{
+    ui::add_microphone(rooms_, selection_);
+    screen_.show();
+    const ui::Vec2 label = screen_.place_of("Distance");
+
+    screen_.drag({label.x + 150.0f, label.y}, {label.x - 850.0f, label.y});
+
+    const SushiDSP::Room::Arrangement room = rooms_.room(0);
+    const std::optional<ui::MicrophoneAim> aim =
+        ui::nearest_cone(room, room.find_microphone(selection_.item->id)->pose.position);
+    ASSERT_TRUE(aim.has_value());
+    EXPECT_LT(aim->in_front_m, -room.sources().at(aim->source).cabinet.depth_m);
 }

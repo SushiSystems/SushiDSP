@@ -41,20 +41,25 @@ namespace ui
             double z = 0.0;
     };
 
-    /// @brief An orbit camera over a room: it circles a target at a distance and projects room
-    /// points onto a screen rectangle in perspective. Pure arithmetic; no ImGui, no rig.
+    /// @brief A camera over a room: it circles a target at a distance, looks round from where it
+    /// stands, moves freely and projects room points onto a screen rectangle in perspective. Pure
+    /// arithmetic; no ImGui, no rig.
     ///
-    /// The azimuth turns the camera about the vertical axis and the elevation lifts it above the
-    /// floor. The camera never looks straight down or along the floor, so a floor point always has
-    /// one screen point and a screen point always has one floor point in front of the camera.
+    /// The azimuth turns the camera about the vertical axis and the elevation lifts it above its
+    /// target. It never looks straight down. A camera that circles stays above its target, so
+    /// every screen point has a floor point; one that looked up has none over the horizon.
     class SceneCamera
     {
         public:
-            /// @brief Holds the lowest elevation the camera takes, in radians.
+            /// @brief Holds the lowest elevation the camera takes while it circles, in radians.
             static constexpr double K_MIN_ELEVATION = 0.10;
 
             /// @brief Holds the highest elevation the camera takes, in radians.
             static constexpr double K_MAX_ELEVATION = 1.50;
+
+            /// @brief Holds the lowest elevation the camera takes while it looks round, in radians:
+            /// it looks almost straight up.
+            static constexpr double K_MIN_LOOK = -1.40;
 
             /// @brief Holds the nearest the camera comes to its target, in metres.
             static constexpr double K_MIN_DISTANCE = 1.0;
@@ -124,10 +129,25 @@ namespace ui
             /// @param radians The angle from the top edge to the bottom edge of the viewport.
             void set_field_of_view(double radians) noexcept;
 
-            /// @brief Turns the camera about its target; the elevation is clamped.
+            /// @brief Turns the camera about its target; the elevation is clamped. A camera that
+            /// looks up is not pushed down by it.
             /// @param azimuth_delta_rad The change of azimuth.
             /// @param elevation_delta_rad The change of elevation.
             void orbit(double azimuth_delta_rad, double elevation_delta_rad) noexcept;
+
+            /// @brief Turns the camera where it stands; the elevation is clamped.
+            /// @param azimuth_delta_rad The change of azimuth.
+            /// @param elevation_delta_rad The change of elevation; positive looks down.
+            void look_round(double azimuth_delta_rad, double elevation_delta_rad) noexcept;
+
+            /// @brief Moves the camera and its target, keeping its angles.
+            /// @param step How far, in metres: x to the screen's right, y along the view and z
+            /// straight up.
+            void move(const Point3& step) noexcept;
+
+            /// @brief Moves the camera across its view, so that its target follows a drag.
+            /// @param pixels The drag, in pixels.
+            void pan(Vec2 pixels) noexcept;
 
             /// @brief Moves the camera toward or away from its target.
             /// @param factor Multiplies the distance; below 1 comes closer. The result is clamped.

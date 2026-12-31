@@ -55,21 +55,21 @@ namespace
             TestSupport::InMemoryScreen screen_{
                 [this](const ui::Canvas& canvas)
                 {
-                    stage_.show({editor_.room(0)}, std::nullopt);
-                    ui::draw_studio_tools(canvas, K_WIDTH,
-                                          {stage_, selection_, editor_, saved_rooms_, saving_,
-                                           inspector_open_});
+                    stage_.show({rooms_.room(0)}, std::nullopt);
+                    ui::draw_studio_tools(
+                        canvas, K_WIDTH,
+                        {stage_, selection_, rooms_, saved_rooms_, saving_, inspector_open_});
                 }};
     };
 } // namespace
 
 TEST_F(Small_StudioTools, TheMicrophoneButtonPutsOneMoreInTheRoom)
 {
-    const std::size_t before = editor_.room(0).microphones().size();
+    const std::size_t before = rooms_.room(0).microphones().size();
 
     screen_.click("+ Mic");
 
-    EXPECT_EQ(editor_.room(0).microphones().size(), before + 1);
+    EXPECT_EQ(rooms_.room(0).microphones().size(), before + 1);
 }
 
 TEST_F(Small_StudioTools, ARoomChosenInTheListIsMovedInto)
@@ -78,7 +78,7 @@ TEST_F(Small_StudioTools, ARoomChosenInTheListIsMovedInto)
 
     screen_.click("Bathroom");
 
-    EXPECT_EQ(ui::selected_room_kind(editor_, selection_), SushiDSP::room::RoomKind::Bathroom);
+    EXPECT_EQ(ui::selected_room_kind(rooms_, selection_), SushiDSP::room::RoomKind::Bathroom);
 }
 
 TEST_F(Small_StudioTools, TheRoomIsSavedUnderTheNameTyped)
@@ -102,12 +102,12 @@ TEST_F(Small_StudioTools, ARoomWithoutANameIsNotSavedAndTheFieldSaysWhy)
 
 TEST_F(Small_StudioTools, FurnitureChosenInTheListIsPutInTheRoom)
 {
-    const std::uint32_t before = editor_.room(0).shell().furnishing_count;
+    const std::uint32_t before = rooms_.room(0).shell().furnishing_count;
     screen_.click(K_FURNITURE);
 
     screen_.click(SushiDSP::room::furniture(static_cast<SushiDSP::room::FurnitureId>(0)).name);
 
-    EXPECT_EQ(editor_.room(0).shell().furnishing_count, before + 1);
+    EXPECT_EQ(rooms_.room(0).shell().furnishing_count, before + 1);
 }
 
 TEST_F(Small_StudioTools, TheInspectorsButtonClosesItsPane)

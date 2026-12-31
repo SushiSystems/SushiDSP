@@ -55,16 +55,19 @@ namespace ui
         }
     } // namespace
 
+    bool carries(const std::string& name, const std::string& search)
+    {
+        return to_lower(name).find(to_lower(search)) != std::string::npos;
+    }
+
     std::vector<GearGroup> filter_gear(const std::vector<GearItem>& items, GearKind kind,
                                        const std::string& search)
     {
-        const std::string needle = to_lower(search);
         std::vector<GearGroup> groups;
         for (std::size_t index = 0; index < items.size(); ++index)
         {
             const GearItem& item = items[index];
-            if (!item.is_offered || item.kind != kind ||
-                to_lower(item.name).find(needle) == std::string::npos)
+            if (!item.is_offered || item.kind != kind || !carries(item.name, search))
             {
                 continue;
             }
@@ -86,12 +89,10 @@ namespace ui
     std::vector<std::size_t> filter_packages(const std::vector<ShelvedPackage>& packages,
                                              GearKind kind, const std::string& search)
     {
-        const std::string needle = to_lower(search);
         std::vector<std::size_t> shown;
         for (std::size_t index = 0; index < packages.size(); ++index)
         {
-            if (kind_of(packages[index]) == kind &&
-                to_lower(packages[index].name).find(needle) != std::string::npos)
+            if (kind_of(packages[index]) == kind && carries(packages[index].name, search))
             {
                 shown.push_back(index);
             }

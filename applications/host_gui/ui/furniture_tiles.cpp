@@ -48,29 +48,24 @@ namespace ui
     void draw_furniture_tiles(const Canvas& canvas, const Rect& rect)
     {
         using namespace SushiDSP::room;
-        constexpr float K_ROW = 118.0f;
-        const float column = 0.5f * (rect.w - K_LIST_SCROLL_SPACE + K_TILE_GAP);
-        const std::size_t rows = (K_FURNITURE_COUNT + 1) / 2;
-        const Region region(canvas, "furniture", rect,
-                            {0.0f, K_ROW * static_cast<float>(rows) + 30.0f});
+        constexpr float K_PICTURE = 72.0f;
+        const TileGrid grid = TileGrid::with_wide_pictures(rect.w - K_LIST_SCROLL_SPACE, K_PICTURE);
+        const float height = grid.height(K_FURNITURE_COUNT);
+        const Region region(canvas, "furniture", rect, {0.0f, height + 30.0f});
         const Canvas& list = region.canvas();
         for (std::size_t index = 0; index < K_FURNITURE_COUNT; ++index)
         {
             const auto item = static_cast<FurnitureId>(index);
-            const Rect box{column * static_cast<float>(index % 2),
-                           K_ROW * static_cast<float>(index / 2), column - K_TILE_GAP,
-                           K_ROW - 8.0f};
+            const Rect box = grid.tile(index);
             ImGui::PushID(static_cast<int>(index));
             draw_tile(list, box, false);
             offer_furniture(list, item);
             tip(std::string("Drag into the room: ") + furniture(item).name);
-            draw_furniture_picture(list,
-                                   {box.x + 6.0f, box.y + 5.0f, box.w - 12.0f, box.h - 38.0f},
-                                   item);
+            draw_furniture_picture(list, grid.picture_in(box), item);
             draw_tile_name(list, box, furniture(item).name, false);
             ImGui::PopID();
         }
-        list.text_within({4.0f, K_ROW * static_cast<float>(rows) + 8.0f}, rect.w - 12.0f,
-                         "Drag one into the room.", {FontFace::Regular, 13.0f, palette().dim});
+        list.text_within({4.0f, height + 8.0f}, rect.w - 12.0f, "Drag one into the room.",
+                         {FontFace::Regular, 13.0f, palette().dim});
     }
 } // namespace ui

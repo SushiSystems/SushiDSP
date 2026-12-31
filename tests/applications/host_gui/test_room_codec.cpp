@@ -111,3 +111,30 @@ TEST(Small_RoomCodec, AMicrophonePatternNoOneKnowsIsRefused)
 
     EXPECT_THROW(arrangement_from_json(written, {}), std::runtime_error);
 }
+
+TEST(Small_RoomCodec, ABoxOfItsOwnMeasuresReadsBackAsItWasWritten)
+{
+    SushiDSP::room::CabinetGeometry box = SushiDSP::room::K_CABINET2X12;
+    box.height_m = 0.625;
+    box.back_opening = 0.5;
+    SushiDSP::Room::Arrangement room = furnished_room();
+    room.set_source_cabinet(7, box);
+
+    const SushiDSP::Room::Arrangement back =
+        arrangement_from_json(arrangement_to_json(room, {}), {});
+
+    ASSERT_NE(back.find_source(7), nullptr);
+    EXPECT_TRUE(same_geometry(back.find_source(7)->cabinet, box));
+}
+
+TEST(Small_RoomCodec, ABoxNoCabinetCanHaveIsRefused)
+{
+    SushiDSP::room::CabinetGeometry box = SushiDSP::room::K_CABINET2X12;
+    box.height_m = 0.625;
+    SushiDSP::Room::Arrangement room = furnished_room();
+    room.set_source_cabinet(7, box);
+    nlohmann::json written = arrangement_to_json(room, {});
+    written["sources"][0]["box"]["columns"] = 40;
+
+    EXPECT_THROW(arrangement_from_json(written, {}), std::runtime_error);
+}

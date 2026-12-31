@@ -108,6 +108,7 @@ namespace ui
         for (const SushiDSP::CabinetResponse& response : design.responses)
         {
             SushiDSP::CabinetDesign alone;
+            alone.build = design.build;
             alone.responses.push_back(response);
             single_.push_back(response.muted
                                   ? std::vector<float>()

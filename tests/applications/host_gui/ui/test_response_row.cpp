@@ -52,6 +52,13 @@ namespace
                 screen_.show();
             }
 
+            /// @brief Makes the row that of a computed response.
+            void compute()
+            {
+                response_ = SushiDSP::computed_response({});
+                screen_.show();
+            }
+
             bool missing_ = false;
             bool changed_ = false;
             ui::ResponseAction asked_ = ui::ResponseAction::None;
@@ -60,7 +67,7 @@ namespace
                 [this](const ui::Canvas& canvas)
                 {
                     const ui::RowEdit edit =
-                        ui::draw_response_row(canvas, K_WIDTH, 0, missing_, response_);
+                        ui::draw_response_row(canvas, K_WIDTH, 0, missing_, 2, response_);
                     changed_ = changed_ || edit.changed;
                     asked_ = edit.action == ui::ResponseAction::None ? asked_ : edit.action;
                 }};
@@ -121,4 +128,46 @@ TEST_F(Small_WholeRow, ItsLastKnobIsTheLevelOfTheCabinet)
 
     EXPECT_TRUE(changed_);
     EXPECT_LT(design_.level_db, 0.0f);
+}
+
+TEST_F(Small_ResponseRow, AComputedResponseSaysWhereItIsHeard)
+{
+    compute();
+
+    EXPECT_TRUE(screen_.shows("Cone 1, 50 mm in front"));
+}
+
+TEST_F(Small_ResponseRow, ADistanceUnderZeroPutsAComputedMicrophoneBehindTheCabinet)
+{
+    compute();
+    screen_.click("Cone 1, 50 mm in front");
+    // The slider reaches as far to either side, so its value stands at zero.
+    const ui::Vec2 zero = screen_.place_of("50 mm");
+
+    screen_.click(ui::Vec2{zero.x - 40.0f, zero.y});
+
+    EXPECT_TRUE(changed_);
+    EXPECT_TRUE(response_.microphone->behind);
+    EXPECT_GT(response_.microphone->distance_mm, 0.0f);
+}
+
+TEST_F(Small_ResponseRow, AComputedResponseCanPlayAFileInstead)
+{
+    compute();
+    screen_.click("Cone 1, 50 mm in front");
+
+    screen_.click("Play a file instead...");
+
+    EXPECT_EQ(asked_, ui::ResponseAction::Replace);
+}
+
+TEST_F(Small_ResponseRow, AFileInAComputedResponsesPlaceIsTakenOutAgain)
+{
+    response_.microphone = SushiDSP::ComputedMicrophone{};
+    screen_.show();
+    screen_.click("edge.wav");
+
+    screen_.click("Back to the computed response");
+
+    EXPECT_TRUE(response_.is_computed());
 }

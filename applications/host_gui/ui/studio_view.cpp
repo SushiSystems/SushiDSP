@@ -30,19 +30,21 @@
 #include "ui/studio_view.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <utility>
 #include <vector>
 
 #include <imgui.h>
 
+#include "ui/cabinet_look.hpp"
 #include "ui/gear_view.hpp"
-#include "ui/panel_library.hpp"
 #include "ui/region.hpp"
 #include "ui/room_drag.hpp"
 #include "ui/selected_cabinet.hpp"
 #include "ui/studio_bar.hpp"
 #include "ui/studio_edits.hpp"
+#include "ui/studio_flight.hpp"
 #include "ui/studio_painter.hpp"
 #include "ui/studio_tools.hpp"
 #include "ui/theme.hpp"
@@ -58,40 +60,16 @@ namespace ui
         /// @brief Holds how far from a capsule the pointer still takes it, in design units.
         constexpr float K_PICK_RADIUS = 15.0f;
 
+        /// @brief Holds how far the right button may slip and still have clicked, in design units.
+        constexpr float K_CLICK_SLIP = 4.0f;
+
         /// @brief Holds the space the rooms leave beside them, under the buttons and over the hint.
         constexpr float K_SIDE_SPACE = 20.0f;
         constexpr float K_TOP_SPACE = 58.0f;
         constexpr float K_BOTTOM_SPACE = 34.0f;
 
         /// @brief Holds the width of the buttons that turn the view, in front of the room's own.
-        constexpr float K_FACES_WIDTH = 168.0f;
-
-        /// @brief Returns how a cabinet is dressed: like the amplifier of its path.
-        CabinetLook look_of(const SlotSettings& slots, const RigTopology& topology, SlotId cabinet)
-        {
-            CabinetLook look;
-            look.id = cabinet;
-            look.dress = panel_table().front().skin;
-            const std::optional<StageAddress> address = topology.find(cabinet);
-            if (!address.has_value())
-            {
-                return look;
-            }
-            const std::size_t path =
-                RigTopology::path_of_cabinet(topology.chain_type(), address->lane);
-            const std::vector<SlotId>& amplifiers = topology.stage({StageKind::Amplifier, path});
-            if (amplifiers.empty())
-            {
-                return look;
-            }
-            if (const PanelDescriptor* panel = panel_for(slots.descriptor_id(amplifiers.front())))
-            {
-                look.dress = panel->skin;
-                // The second cabinet of one amplifier stands without a head.
-                look.head = address->lane == path;
-            }
-            return look;
-        }
+        constexpr float K_FACES_WIDTH = 250.0f;
 
         /// @brief Returns a rectangle of a canvas in pixels.
         Rect in_pixels(const Canvas& canvas, const Rect& rect)
@@ -100,8 +78,8 @@ namespace ui
             return {from.x, from.y, rect.w * canvas.scale(), rect.h * canvas.scale()};
         }
 
-        /// @brief Makes the view an item and reads what the pointer did to it.
-        StudioPointer read_pointer(const Canvas& canvas, const Rect& view)
+        /// @brief Makes the view an item that takes every button of the pointer.
+        void take_pointer(const Canvas& canvas, const Rect& view)
         {
             const Rect pixels = in_pixels(canvas, view);
             ImGui::SetCursorScreenPos(ImVec2(pixels.x, pixels.y));
@@ -109,24 +87,63 @@ namespace ui
                                    ImGuiButtonFlags_MouseButtonLeft |
                                        ImGuiButtonFlags_MouseButtonRight |
                                        ImGuiButtonFlags_MouseButtonMiddle);
+        }
+
+        /// @brief Reads what the pointer did to the things in the rooms, the last item drawn.
+        StudioPointer read_pointer(const Canvas& canvas)
+        {
             const ImGuiIO& io = ImGui::GetIO();
+            const float slip = K_CLICK_SLIP * canvas.scale();
             StudioPointer pointer;
             pointer.at = {io.MousePos.x, io.MousePos.y};
             pointer.moved = {io.MouseDelta.x, io.MouseDelta.y};
             pointer.over = ImGui::IsItemHovered();
-            pointer.pressed = ImGui::IsItemActivated() && ImGui::IsMouseClicked(0);
+            // Alt leaves the left button to the camera.
+            pointer.pressed = ImGui::IsItemActivated() && ImGui::IsMouseClicked(0) && !io.KeyAlt;
             pointer.down = ImGui::IsMouseDown(0);
-            pointer.pulls = ImGui::IsItemActive();
-            pointer.slides = ImGui::IsMouseDown(1) || ImGui::IsMouseDown(2);
+            pointer.asks = ImGui::IsItemDeactivated() && ImGui::IsMouseReleased(1) &&
+                           io.MouseDragMaxDistanceSqr[1] < slip * slip;
             pointer.raises = io.KeyShift;
-            pointer.turns = io.KeyAlt;
-            pointer.wheel = io.MouseWheel;
+            pointer.turns = io.KeyCtrl;
             pointer.reach = K_PICK_RADIUS * canvas.scale();
             return pointer;
         }
+
+        /// @brief Returns -1, 0 or 1 for the one or the other of two keys held.
+        double axis_of(ImGuiKey back, ImGuiKey ahead)
+        {
+            return (ImGui::IsKeyDown(ahead) ? 1.0 : 0.0) - (ImGui::IsKeyDown(back) ? 1.0 : 0.0);
+        }
+
+        /// @brief Reads what was asked of the camera over the rooms, the last item drawn.
+        StudioFlight read_flight()
+        {
+            const ImGuiIO& io = ImGui::GetIO();
+            StudioFlight flight;
+            flight.moved = {io.MouseDelta.x, io.MouseDelta.y};
+            flight.seconds = io.DeltaTime;
+            flight.is_fast = io.KeyShift;
+            if (ImGui::IsItemActive())
+            {
+                flight.drag = ImGui::IsMouseDown(1)                ? CameraDrag::Look
+                              : ImGui::IsMouseDown(2)              ? CameraDrag::Pan
+                              : ImGui::IsMouseDown(0) && io.KeyAlt ? CameraDrag::Orbit
+                                                                   : CameraDrag::None;
+            }
+            const bool is_over = ImGui::IsItemHovered();
+            flight.wheel = is_over ? io.MouseWheel : 0.0f;
+            // A key beside Control is a command, and one typed into a field is text.
+            if ((is_over || ImGui::IsItemActive()) && !io.WantTextInput && !io.KeyCtrl)
+            {
+                flight.keys = {axis_of(ImGuiKey_A, ImGuiKey_D), axis_of(ImGuiKey_S, ImGuiKey_W),
+                               axis_of(ImGuiKey_Q, ImGuiKey_E)};
+            }
+            return flight;
+        }
     } // namespace
 
-    StudioView::StudioView(std::string response_directory) : page_(std::move(response_directory))
+    StudioView::StudioView(std::string response_directory)
+        : page_(response_directory), build_(std::move(response_directory))
     {
     }
 
@@ -137,7 +154,8 @@ namespace ui
         selection_ = StudioSelection();
         followed_.reset();
         page_.reset();
-        responses_open_ = true;
+        build_.reset();
+        face_ = Face::Cabinet;
     }
 
     void StudioView::leave() noexcept
@@ -153,8 +171,8 @@ namespace ui
     std::optional<SlotId> StudioView::cabinet_on_show(const ChainEdits& chain) const
     {
         const std::optional<SelectedCabinet> cabinet = selected_cabinet(chain);
-        return responses_open_ && cabinet.has_value() ? std::optional<SlotId>(cabinet->slot)
-                                                      : std::nullopt;
+        return face_ != Face::Room && cabinet.has_value() ? std::optional<SlotId>(cabinet->slot)
+                                                          : std::nullopt;
     }
 
     std::optional<std::string> StudioView::take_file(const Surroundings& around,
@@ -165,24 +183,44 @@ namespace ui
         {
             return std::nullopt;
         }
+        face_ = Face::Responses;
         return page_.add_file(around.cabinets, *cabinet, path);
     }
 
     void StudioView::draw_faces(const Canvas& canvas)
     {
-        const auto lit = [](bool on)
+        struct Button
         {
-            return on ? std::optional<Color>(palette().accent) : std::nullopt;
+                const char* id;
+                const char* label;
+                Rect rect;
+                Face face;
+                const char* help;
         };
-        if (text_button(canvas, "face_responses", {14.0f, 12.0f, 92.0f, 32.0f}, "Responses",
-                        lit(responses_open_), "The impulse responses the cabinet is made of"))
+        constexpr std::array<Button, 3> K_BUTTONS{{{"face_cabinet",
+                                                    "Cabinet",
+                                                    {14.0f, 12.0f, 78.0f, 32.0f},
+                                                    Face::Cabinet,
+                                                    "The box, its back and its speakers"},
+                                                   {"face_responses",
+                                                    "Responses",
+                                                    {96.0f, 12.0f, 92.0f, 32.0f},
+                                                    Face::Responses,
+                                                    "The impulse responses the cabinet is made of"},
+                                                   {"face_room",
+                                                    "Room",
+                                                    {192.0f, 12.0f, 62.0f, 32.0f},
+                                                    Face::Room,
+                                                    "The room the cabinet stands in"}}};
+        const Face shown = face_;
+        for (const Button& button : K_BUTTONS)
         {
-            responses_open_ = true;
-        }
-        if (text_button(canvas, "face_room", {110.0f, 12.0f, 62.0f, 32.0f}, "Room",
-                        lit(!responses_open_), "The room the cabinet stands in"))
-        {
-            responses_open_ = false;
+            const std::optional<Color> lit =
+                shown == button.face ? std::optional<Color>(palette().accent) : std::nullopt;
+            if (text_button(canvas, button.id, button.rect, button.label, lit, button.help))
+            {
+                face_ = button.face;
+            }
         }
     }
 
@@ -190,7 +228,7 @@ namespace ui
     {
         ui::move_into(rooms, selection_, scene);
         stage_.turn_back();
-        responses_open_ = false;
+        face_ = Face::Room;
     }
 
     void StudioView::follow(const ChainEdits& chain)
@@ -212,7 +250,7 @@ namespace ui
             selection_.only = selection_.room;
         }
         selection_.item = SceneItem{SceneItemKind::Cabinet, cabinet->slot, {}, 0.0};
-        responses_open_ = true;
+        face_ = Face::Cabinet;
     }
 
     void StudioView::take_load(const Canvas& canvas, const Rect& view, const Surroundings& around,
@@ -246,8 +284,8 @@ namespace ui
             looks.emplace_back();
             for (const SushiDSP::Room::SourcePlacement& source : room.sources())
             {
-                looks.back().push_back(
-                    look_of(around.slots, around.chain.topology(), static_cast<SlotId>(source.id)));
+                looks.back().push_back(look_of(around.slots, around.chain.topology(),
+                                               around.cabinets, static_cast<SlotId>(source.id)));
             }
         }
         const std::optional<RoomLoad> load = current_room_load();
@@ -264,16 +302,20 @@ namespace ui
                            inspector_open_});
         draw_faces(canvas);
         // The rooms are the last item, so a button over them takes the pointer first.
-        hand_.work(read_pointer(canvas, view), {stage_, selection_, around.rooms, around.chain});
+        take_pointer(canvas, view);
+        const StudioPointer pointer = read_pointer(canvas);
+        fly(stage_.camera(), read_flight());
+        hand_.work(pointer, {stage_, selection_, around.rooms, around.chain});
+        inspector_open_ = inspector_open_ || pointer.asks;
         if (load.has_value())
         {
             take_load(canvas, view, around, spot);
         }
-        // A cabinet picked in the room is worked on there and does not turn to its responses.
+        // A cabinet picked in the room is worked on there and does not turn to its box.
         followed_ = around.chain.selected();
         text_plate(canvas, {0.5f * view.w, view.h - 17.0f},
-                   "Drag to move, Shift: height, Alt: turn. Drag the floor to look round, the "
-                   "right button slides, the wheel zooms.",
+                   "Left: select, move, turn by the arrow, Shift for height. Right: look round, "
+                   "click for settings. Middle: pan. W A S D Q E: fly. Wheel: zoom.",
                    {FontFace::Regular, 13.0f, rgba(243, 234, 219, 200), Align::Centre});
     }
 
@@ -302,7 +344,7 @@ namespace ui
         follow(around.chain);
         if (current_room_load().has_value())
         {
-            responses_open_ = false;
+            face_ = Face::Room;
         }
         const std::size_t count = rooms.size();
         selection_.room = std::min(selection_.room, count > 0 ? count - 1 : 0);
@@ -314,7 +356,15 @@ namespace ui
         const std::optional<SlotId> cabinet = cabinet_on_show(around.chain);
         if (cabinet.has_value())
         {
-            page_.draw(canvas, {size.x, height}, around.cabinets, around.shelf, *cabinet);
+            if (face_ == Face::Cabinet)
+            {
+                build_.draw(canvas, {size.x, height}, around.cabinets, *cabinet,
+                            amplifier_skin(around.slots, around.chain.topology(), *cabinet));
+            }
+            else
+            {
+                page_.draw(canvas, {size.x, height}, around.cabinets, around.shelf, *cabinet);
+            }
             draw_faces(canvas);
         }
         else if (count == 0)

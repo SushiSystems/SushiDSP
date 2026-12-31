@@ -51,18 +51,18 @@ namespace
             ui::GearSide side_ = ui::GearSide::Front;
             TestSupport::InMemoryScreen screen_{[this](const ui::Canvas& canvas)
                                                 {
-                                                    ui::draw_gear_view(canvas, K_VIEW, rig_,
-                                                                       editor_, fronts_.on(rig_), side_);
+                                                    ui::draw_gear_view(canvas, K_VIEW, rig_, chain_,
+                                                                       fronts_.on(rig_), side_);
                                                 }};
     };
 } // namespace
 
 TEST_F(Small_GearView, WithoutASelectionItSaysHowToChooseGear)
 {
-    editor_.remove(slot_in(StageKind::Preamp));
-    editor_.remove(slot_in(StageKind::Amplifier));
-    editor_.remove(slot_in(StageKind::Cabinet));
-    ASSERT_FALSE(editor_.selected().has_value());
+    chain_.remove(slot_in(StageKind::Preamp));
+    chain_.remove(slot_in(StageKind::Amplifier));
+    chain_.remove(slot_in(StageKind::Cabinet));
+    ASSERT_FALSE(chain_.selected().has_value());
 
     screen_.show();
 
@@ -71,8 +71,8 @@ TEST_F(Small_GearView, WithoutASelectionItSaysHowToChooseGear)
 
 TEST_F(Small_GearView, ThePedalsOfAStageStandInOneRow)
 {
-    editor_.place(gear("sushidsp.dt3"), {StageKind::Preamp, 0}, 1);
-    editor_.select(slot_in(StageKind::Preamp));
+    chain_.place(gear("sushidsp.dt3"), {StageKind::Preamp, 0}, 1);
+    chain_.select(slot_in(StageKind::Preamp));
 
     screen_.show();
 
@@ -81,17 +81,17 @@ TEST_F(Small_GearView, ThePedalsOfAStageStandInOneRow)
 
 TEST_F(Small_GearView, AClickOnAnotherPedalOfTheRowSelectsIt)
 {
-    editor_.place(gear("sushidsp.dt3"), {StageKind::Preamp, 0}, 1);
-    editor_.select(slot_in(StageKind::Preamp, 1));
+    chain_.place(gear("sushidsp.dt3"), {StageKind::Preamp, 0}, 1);
+    chain_.select(slot_in(StageKind::Preamp, 1));
 
     screen_.click(K_FIRST_PEDAL);
 
-    EXPECT_EQ(editor_.selected(), slot_in(StageKind::Preamp));
+    EXPECT_EQ(chain_.selected(), slot_in(StageKind::Preamp));
 }
 
 TEST_F(Small_GearView, ASelectedAmplifierIsShownAlone)
 {
-    editor_.select(slot_in(StageKind::Amplifier));
+    chain_.select(slot_in(StageKind::Amplifier));
 
     screen_.show();
 
@@ -101,7 +101,7 @@ TEST_F(Small_GearView, ASelectedAmplifierIsShownAlone)
 
 TEST_F(Small_GearView, TheButtonBesideAnAmplifierTurnsItRoundAndBack)
 {
-    editor_.select(slot_in(StageKind::Amplifier));
+    chain_.select(slot_in(StageKind::Amplifier));
     screen_.show();
     const bool level_on_the_front = screen_.shows("Level");
 
@@ -117,7 +117,7 @@ TEST_F(Small_GearView, TheButtonBesideAnAmplifierTurnsItRoundAndBack)
 
 TEST_F(Small_GearView, OnlyAnAmplifierHasTheButtonThatTurnsItRound)
 {
-    editor_.select(slot_in(StageKind::Preamp));
+    chain_.select(slot_in(StageKind::Preamp));
 
     screen_.show();
 

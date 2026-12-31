@@ -35,10 +35,9 @@
 
 #include <gtest/gtest.h>
 
-#include <SushiDSP/nodes/room/cabinet_geometry.hpp>
-
 #include "gear_catalogue.hpp"
 #include "gear_kind.hpp"
+#include "stock_cabinets.hpp"
 
 TEST(Small_GearCatalogue, TheCatalogueListsNoHiddenElement)
 {
@@ -52,20 +51,20 @@ TEST(Small_GearCatalogue, TheCatalogueListsNoHiddenElement)
                              }));
 }
 
-TEST(Small_GearCatalogue, TheCatalogueListsEveryShippedCabinetBoxOnce)
+TEST(Small_GearCatalogue, TheCatalogueListsEveryReadyMadeCabinetOnce)
 {
-    std::multiset<SushiDSP::room::CabinetKind> boxes;
+    std::multiset<StockCabinet> cabinets;
     for (const GearItem& item : gear_catalogue())
     {
-        if (item.cabinet.has_value())
+        if (item.kind == GearKind::Cabinet)
         {
-            boxes.insert(*item.cabinet);
+            cabinets.insert(*item.cabinet);
         }
     }
 
-    EXPECT_EQ(boxes.size(), SushiDSP::room::K_CABINET_KIND_COUNT);
-    EXPECT_EQ(std::set<SushiDSP::room::CabinetKind>(boxes.begin(), boxes.end()).size(),
-              SushiDSP::room::K_CABINET_KIND_COUNT);
+    EXPECT_EQ(cabinets.size(), K_STOCK_CABINET_COUNT);
+    EXPECT_EQ(std::set<StockCabinet>(cabinets.begin(), cabinets.end()).size(),
+              K_STOCK_CABINET_COUNT);
 }
 
 TEST(Small_GearCatalogue, BlankGearIsFoundAndNotOffered)
@@ -80,4 +79,20 @@ TEST(Small_GearCatalogue, BlankGearIsFoundAndNotOffered)
 TEST(Small_GearCatalogue, AProductTheCatalogueDoesNotListIsNotFound)
 {
     EXPECT_FALSE(find_gear("sushidsp.room", std::nullopt).has_value());
+}
+
+TEST(Small_GearCatalogue, EveryAmplifierIsListedOnce)
+{
+    std::multiset<std::string> amplifiers;
+    for (const GearItem& item : gear_catalogue())
+    {
+        if (item.kind == GearKind::Amplifier)
+        {
+            amplifiers.insert(item.product);
+        }
+    }
+
+    EXPECT_FALSE(amplifiers.empty());
+    EXPECT_EQ(std::set<std::string>(amplifiers.begin(), amplifiers.end()).size(),
+              amplifiers.size());
 }

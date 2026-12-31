@@ -69,6 +69,11 @@ namespace
             SushiDSP::CabinetNode node_;
             SlotStore::Slot slot_;
     };
+
+    /// @brief Holds the same loader for a case that solves a box.
+    class Medium_SlotCabinets : public Small_SlotCabinets
+    {
+    };
 } // namespace
 
 TEST_F(Small_SlotCabinets, AnInstalledRecipeIsStoredInTheSlotAndSounds)
@@ -171,4 +176,45 @@ TEST_F(Small_SlotCabinets, AnUnpackedCabinetSoundsLikeTheOneThatWasPackaged)
     EXPECT_TRUE(other.missing(*design).empty());
     EXPECT_EQ(other.render(*design).samples,
               cabinets_.render(SushiDSP::cabinet_of(K_FILE)).samples);
+}
+
+TEST_F(Small_SlotCabinets, ASpeakerWhoseFileIsGoneIsNamedByItsPlace)
+{
+    SushiDSP::CabinetDesign design =
+        SushiDSP::computed_cabinet(SushiDSP::CabinetLayout::TwoByTwelve);
+    design.build->speakers[0].file = K_FILE;
+    design.build->speakers[1].file = "memory/none.wav";
+
+    EXPECT_EQ(cabinets_.missing_speakers(design), std::vector<std::size_t>{1});
+}
+
+TEST_F(Small_SlotCabinets, AComputedResponseIsNeverMissing)
+{
+    EXPECT_TRUE(cabinets_.missing(SushiDSP::computed_cabinet(SushiDSP::CabinetLayout::OneByTwelve))
+                    .empty());
+}
+
+TEST_F(Medium_SlotCabinets, AComputedCabinetSoundsWithoutAFile)
+{
+    std::string reason;
+
+    EXPECT_TRUE(cabinets_.install(
+        5, slot_, SushiDSP::computed_cabinet(SushiDSP::CabinetLayout::OneByTwelve), &node_, reason))
+        << reason;
+
+    EXPECT_TRUE(node_.has_cabinet());
+}
+
+TEST_F(Medium_SlotCabinets, ASpeakersFileTravelsInThePackage)
+{
+    SushiDSP::CabinetDesign design =
+        SushiDSP::computed_cabinet(SushiDSP::CabinetLayout::OneByTwelve);
+    design.build->speakers[0].file = K_FILE;
+    std::string reason;
+
+    const auto packed = cabinets_.pack(design, reason);
+
+    ASSERT_TRUE(packed.has_value()) << reason;
+    EXPECT_EQ(packed->design.build->speakers[0].file, "impulse.wav");
+    EXPECT_EQ(packed->sounds.count(packed->design.build->speakers[0].hash), 1u);
 }

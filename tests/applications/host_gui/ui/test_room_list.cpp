@@ -60,7 +60,7 @@ namespace
             ui::Vec2 cross() const
             {
                 const ui::Vec2 name = screen_.place_of("Attic");
-                return {name.x + 55.0f, name.y - 81.0f};
+                return {name.x + 55.0f, name.y - 89.0f};
             }
 
             std::vector<SavedRoom> saved_{

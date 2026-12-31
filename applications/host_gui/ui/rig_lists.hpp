@@ -43,6 +43,7 @@
 #include "ui/gear_list.hpp"
 #include "ui/gear_selector.hpp"
 #include "ui/geometry.hpp"
+#include "ui/microphone_list.hpp"
 #include "ui/notice.hpp"
 #include "ui/page.hpp"
 #include "ui/room_list.hpp"
@@ -88,6 +89,7 @@ namespace ui
 
             GearSelector selector_;
             GearList gear_;
+            MicrophoneList microphones_;
             RoomList rooms_;
 
             /// @brief Holds the slot the column turned to last.

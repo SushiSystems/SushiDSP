@@ -31,7 +31,6 @@
 
 #include <cstddef>
 #include <optional>
-#include <set>
 #include <string>
 #include <vector>
 
@@ -41,6 +40,7 @@
 #include "ui/gear_filter.hpp"
 #include "ui/geometry.hpp"
 #include "ui/package_list.hpp"
+#include "ui/selector_tile.hpp"
 
 namespace ui
 {
@@ -70,11 +70,7 @@ namespace ui
             GearChoice draw(const Canvas& canvas, const Rect& rect, const ListedGear& listed);
 
         private:
-            /// @brief Draws a heading that opens and closes its group.
-            /// @return True while the group is open.
-            bool draw_heading(const Canvas& canvas, const Rect& rect, const std::string& name);
-
-            std::set<std::string> closed_;
+            TileHeadings headings_;
             PackageList baked_;
             float height_ = 0.0f;
     };

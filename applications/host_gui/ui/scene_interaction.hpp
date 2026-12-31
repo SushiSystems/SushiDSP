@@ -66,6 +66,16 @@ namespace ui
     /// @brief Holds how far one pixel of a turning drag turns an item, in radians.
     inline constexpr double K_SCENE_TURN_PER_PIXEL = 0.01;
 
+    /// @brief Reports whether two items are the same thing, wherever each stands.
+    bool is_same(const SceneItem& left, const SceneItem& right) noexcept;
+
+    /// @brief Returns the radius of the ring that marks an item on the floor, in metres.
+    double ring_radius(SceneItemKind kind) noexcept;
+
+    /// @brief Returns the tip of the arrow on an item's ring, which points where the item faces.
+    /// Someone turns the item by it.
+    Point3 turning_tip(const SceneItem& item) noexcept;
+
     /// @brief Finds the item under a screen point: the one whose marker is nearest on the screen,
     /// within a radius, and nearer the camera when two markers are equally close.
     /// @param camera The camera the scene is drawn through.
@@ -125,4 +135,8 @@ namespace ui
     /// @param pixels_right How far the pointer moved to the right; negative is left.
     /// @return The item's new yaw, wrapped into (-pi, pi].
     double drag_turn(const SceneItem& item, float pixels_right);
+
+    /// @brief Turns an item toward the floor under the pointer.
+    /// @return The item's new yaw; its old one when the pointer is over no part of the floor.
+    double turn_toward(const SceneCamera& camera, const SceneItem& item, Vec2 pointer);
 } // namespace ui

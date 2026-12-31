@@ -50,7 +50,7 @@ namespace
             /// @brief Returns the front of a slot.
             const ui::GearFront& front_of(SlotId slot)
             {
-                return fronts_.on(rig_)(slot, gear_catalogue()[editor_.gear_of(slot).value()]);
+                return fronts_.on(rig_)(slot, gear_catalogue()[chain_.gear_of(slot).value()]);
             }
 
             /// @brief Gives a slot's gear another design.
@@ -67,7 +67,7 @@ namespace
 TEST_F(Small_GearFronts, StockGearHasTheFrontAndTheNameOfItsProduct)
 {
     const SlotId amplifier = slot_in(StageKind::Amplifier);
-    const GearItem& item = gear_catalogue()[editor_.gear_of(amplifier).value()];
+    const GearItem& item = gear_catalogue()[chain_.gear_of(amplifier).value()];
 
     const ui::GearFront& front = front_of(amplifier);
 
@@ -90,8 +90,8 @@ TEST_F(Small_GearFronts, ANewNameShowsOnTheFront)
 
 TEST_F(Small_GearFronts, BlankGearShowsTheKnobsOfItsCode)
 {
-    editor_.add(gear("sushidsp.blank_pedal"));
-    const SlotId pedal = editor_.selected().value();
+    chain_.add(gear("sushidsp.blank_pedal"));
+    const SlotId pedal = chain_.selected().value();
     const std::size_t before = front_of(pedal).panel.controls.size();
     SushiDSP::GearDesign design;
     design.programs["pedal"] = TestSupport::code_file("knob");
@@ -107,7 +107,7 @@ TEST_F(Small_GearFronts, BlankGearShowsTheKnobsOfItsCode)
 TEST_F(Small_GearFronts, WhatIsInsideFollowsTheGear)
 {
     const SlotId amplifier = slot_in(StageKind::Amplifier);
-    const GearItem& item = gear_catalogue()[editor_.gear_of(amplifier).value()];
+    const GearItem& item = gear_catalogue()[chain_.gear_of(amplifier).value()];
 
     EXPECT_FALSE(fronts_.inside(amplifier, item, rig_).parts.empty());
 }

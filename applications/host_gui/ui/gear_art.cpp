@@ -35,7 +35,6 @@
 #include <stdexcept>
 
 #include <SushiDSP/catalog/node_registry/node_registry.hpp>
-#include <SushiDSP/nodes/room/cabinet_geometry.hpp>
 
 #include "ui/control_faces.hpp"
 #include "ui/gear_bodies.hpp"
@@ -60,6 +59,19 @@ namespace ui
                     .draw(canvas, {control, *param, panel.skin.ink, panel.caption_size},
                           value ? value(*param) : param->default_value);
             }
+        }
+
+        /// @brief Draws gear with a panel and its controls, fitted into a rectangle and centred.
+        void draw_panel_gear(const Canvas& canvas, const Rect& box, const GearDrawing& gear)
+        {
+            const PanelDescriptor& panel = panel_in(gear);
+            const float fit = std::min(box.w / panel.size.x, box.h / panel.size.y);
+            const Canvas own = canvas
+                                   .moved({box.x + 0.5f * (box.w - panel.size.x * fit),
+                                           box.y + 0.5f * (box.h - panel.size.y * fit)})
+                                   .scaled(fit);
+            draw_gear_body(own, gear);
+            draw_controls(own, panel, descriptor_of(*gear.item), gear.value);
         }
     } // namespace
 
@@ -112,45 +124,25 @@ namespace ui
         return gear.front != nullptr ? gear.front->panel : panel_of(*gear.item);
     }
 
-    Vec2 gear_size(const GearItem& item)
-    {
-        if (item.cabinet.has_value())
-        {
-            return cabinet_extent(*item.cabinet);
-        }
-        return panel_of(item).size;
-    }
-
     void draw_gear_body(const Canvas& canvas, const GearDrawing& gear)
     {
-        const GearItem& item = *gear.item;
-        if (item.cabinet.has_value())
-        {
-            const PanelSkin& dress =
-                gear.dress != nullptr ? *gear.dress : panel_table().front().skin;
-            draw_cabinet_body(canvas, *item.cabinet, dress,
-                              SushiDSP::room::cabinet_preset(*item.cabinet).name);
-            return;
-        }
         const PanelDescriptor& panel = panel_in(gear);
-        const std::string& name = gear.front != nullptr ? gear.front->name : item.name;
+        const std::string& name = gear.front != nullptr ? gear.front->name : gear.item->name;
         body_of(panel.shape).draw(canvas, panel, name, gear.on);
     }
 
     void draw_gear(const Canvas& canvas, const Rect& box, const GearDrawing& gear)
     {
-        const Vec2 size =
-            gear.item->cabinet.has_value() ? gear_size(*gear.item) : panel_in(gear).size;
-        const float fit = std::min(box.w / size.x, box.h / size.y);
-        const Canvas own = canvas
-                               .moved({box.x + 0.5f * (box.w - size.x * fit),
-                                       box.y + 0.5f * (box.h - size.y * fit)})
-                               .scaled(fit)
-                               .faded(gear.on ? 1.0f : 0.45f);
-        draw_gear_body(own, gear);
-        if (!gear.item->cabinet.has_value())
+        const Canvas shown = canvas.faded(gear.on ? 1.0f : 0.45f);
+        if (gear.item->cabinet.has_value())
         {
-            draw_controls(own, panel_in(gear), descriptor_of(*gear.item), gear.value);
+            draw_cabinet(shown, box,
+                         gear.cabinet != nullptr ? *gear.cabinet : picture_of(*gear.item->cabinet),
+                         gear.item->name);
+        }
+        else
+        {
+            draw_panel_gear(shown, box, gear);
         }
     }
 } // namespace ui

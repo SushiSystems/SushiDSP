@@ -87,7 +87,38 @@ namespace ui
 
     void SceneCamera::orbit(double azimuth_delta_rad, double elevation_delta_rad) noexcept
     {
-        set_angles(azimuth_rad_ + azimuth_delta_rad, elevation_rad_ + elevation_delta_rad);
+        azimuth_rad_ += azimuth_delta_rad;
+        elevation_rad_ = std::clamp(elevation_rad_ + elevation_delta_rad,
+                                    std::min(elevation_rad_, K_MIN_ELEVATION), K_MAX_ELEVATION);
+    }
+
+    void SceneCamera::look_round(double azimuth_delta_rad, double elevation_delta_rad) noexcept
+    {
+        const Point3 before = view().eye_;
+        azimuth_rad_ += azimuth_delta_rad;
+        elevation_rad_ =
+            std::clamp(elevation_rad_ + elevation_delta_rad, K_MIN_LOOK, K_MAX_ELEVATION);
+        const Point3 drift = minus(before, view().eye_);
+        target_ = {target_.x + drift.x, target_.y + drift.y, target_.z + drift.z};
+    }
+
+    void SceneCamera::move(const Point3& step) noexcept
+    {
+        const View seen = view();
+        target_.x += step.x * seen.right_.x + step.y * seen.forward_.x;
+        target_.y += step.x * seen.right_.y + step.y * seen.forward_.y;
+        target_.z += step.x * seen.right_.z + step.y * seen.forward_.z + step.z;
+    }
+
+    void SceneCamera::pan(Vec2 pixels) noexcept
+    {
+        const View seen = view();
+        const double metre = distance_m_ / focal_pixels();
+        const double left = -metre * static_cast<double>(pixels.x);
+        const double up = metre * static_cast<double>(pixels.y);
+        target_.x += left * seen.right_.x + up * seen.up_.x;
+        target_.y += left * seen.right_.y + up * seen.up_.y;
+        target_.z += left * seen.right_.z + up * seen.up_.z;
     }
 
     void SceneCamera::zoom(double factor) noexcept

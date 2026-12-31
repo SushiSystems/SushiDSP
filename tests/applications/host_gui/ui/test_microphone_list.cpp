@@ -28,6 +28,7 @@
  */
 
 #include <optional>
+#include <string>
 
 #include <gtest/gtest.h>
 
@@ -42,13 +43,14 @@ namespace
     class Small_MicrophoneList : public ::testing::Test
     {
         protected:
-            std::optional<MicrophoneKind> marked_;
+            std::string search_;
+            ui::MicrophoneList list_;
             std::optional<MicrophoneKind> clicked_;
             TestSupport::InMemoryScreen screen_{
                 [this](const ui::Canvas& canvas)
                 {
                     const std::optional<MicrophoneKind> clicked =
-                        ui::draw_microphone_list(canvas, {0.0f, 0.0f, 300.0f, 700.0f}, marked_);
+                        list_.draw(canvas, {0.0f, 0.0f, 300.0f, 700.0f}, {search_, std::nullopt});
                     clicked_ = clicked.has_value() ? clicked : clicked_;
                 }};
     };
@@ -61,13 +63,33 @@ TEST_F(Small_MicrophoneList, AClickChoosesAMicrophone)
     EXPECT_EQ(clicked_, MicrophoneKind::Dm421);
 }
 
-TEST_F(Small_MicrophoneList, TheLineUnderItSaysWhatAClickDoes)
+TEST_F(Small_MicrophoneList, AClosedHeadingHidesTheMicrophonesOfItsTransducer)
 {
-    const bool drags = screen_.shows("Drag one into the room.");
-    marked_ = MicrophoneKind::Dm421;
+    const bool listed = screen_.shows("MS 57");
+
+    screen_.click("Dynamic");
+
+    EXPECT_TRUE(listed);
+    EXPECT_FALSE(screen_.shows("MS 57"));
+    EXPECT_TRUE(screen_.shows("4083 Ribbon"));
+}
+
+TEST_F(Small_MicrophoneList, ASearchLeavesOnlyTheNamesThatCarryIt)
+{
+    search_ = "dm";
 
     screen_.show();
 
-    EXPECT_TRUE(drags);
-    EXPECT_TRUE(screen_.shows("A click gives it to the selected mic."));
+    EXPECT_TRUE(screen_.shows("DM 421"));
+    EXPECT_FALSE(screen_.shows("MS 57"));
+    EXPECT_FALSE(screen_.shows("Condenser"));
+}
+
+TEST_F(Small_MicrophoneList, ASearchThatFindsNothingSaysSo)
+{
+    search_ = "no such microphone";
+
+    screen_.show();
+
+    EXPECT_TRUE(screen_.shows("Nothing by that name here."));
 }

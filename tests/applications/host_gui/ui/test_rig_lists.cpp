@@ -51,7 +51,7 @@ namespace
             /// @brief Selects a slot and draws the frame that follows it.
             void select(SlotId slot)
             {
-                editor_.select(slot);
+                chain_.select(slot);
                 screen_.show();
             }
 
@@ -63,7 +63,7 @@ namespace
                 [this](const ui::Canvas& canvas)
                 {
                     lists_.draw(canvas, {310.0f, 848.0f},
-                                {editor_, editor_, rig_, rig_, rig_, shelf_, saved_rooms_, studio_,
+                                {chain_, rooms_, rig_, rig_, rig_, shelf_, saved_rooms_, studio_,
                                  notice_, page_});
                 }};
     };
@@ -108,7 +108,7 @@ TEST_F(Small_RigLists, AClickedRoomIsMovedInto)
 
     screen_.click("Bathroom");
 
-    EXPECT_DOUBLE_EQ(editor_.room(0).shell().dimensions.x,
+    EXPECT_DOUBLE_EQ(rooms_.room(0).shell().dimensions.x,
                      room_preset(RoomKind::Bathroom).scene().dimensions.x);
 }
 

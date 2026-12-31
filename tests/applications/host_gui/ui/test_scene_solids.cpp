@@ -355,3 +355,28 @@ TEST_P(Small_SceneSolidsMicrophone, MicrophoneOnConeLooksBackAtTheBaffle)
 
 INSTANTIATE_TEST_SUITE_P(Rows, Small_SceneSolidsMicrophone, ::testing::ValuesIn(four_drivers()),
                          driver_row_name);
+
+TEST(Small_SceneSolids, AMicrophoneBehindTheBoxLooksAtItsBack)
+{
+    const TurnedCabinetScene scene;
+
+    const Pose placed =
+        ui::microphone_on_cone(scene.source.pose, scene.source.cabinet, 0, -0.5, 0.0, 0.0);
+
+    EXPECT_TRUE(near_geometry(std::cos(placed.yaw_rad - scene.source.pose.yaw_rad), 1.0));
+}
+
+TEST(Small_SceneSolids, TheWayFromABoxIsCountedFromTheNearerFace)
+{
+    constexpr double K_DEPTH_M = 0.25;
+
+    EXPECT_DOUBLE_EQ(ui::way_from_box(0.125, K_DEPTH_M), 0.125);
+    EXPECT_DOUBLE_EQ(ui::way_from_box(-0.375, K_DEPTH_M), -0.125);
+    EXPECT_DOUBLE_EQ(ui::way_from_box(-0.125, K_DEPTH_M), 0.0);
+}
+
+TEST(Small_SceneSolids, AWayUnderZeroStandsBehindTheBack)
+{
+    EXPECT_DOUBLE_EQ(ui::way_from_baffle(-0.125, 0.25), -0.375);
+    EXPECT_DOUBLE_EQ(ui::way_from_baffle(0.125, 0.25), 0.125);
+}

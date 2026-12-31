@@ -9,7 +9,20 @@
 - 2026-12-31 — cabinet: Added the distance between the speakers of a computed cabinet, held to what its box leaves room for (`cabinet_build.hpp`).
 - 2026-12-31 — cabinet: Added five computed speakers: Vanguard 60, Arena 75, Onyx 90, Voyager 300 and Foundry 75 (`speaker_model.hpp`).
 - 2026-12-31 — cabinet: Added the covering of a cabinet to its recipe (`cabinet_design.hpp`).
+- 2026-12-31 — host_gui: Added the Cabinet page, on which a cabinet's layout, measures, back, speakers and covering are chosen (`ui/build_page.hpp`).
+- 2026-12-31 — host_gui: Added the 3D view of a cabinet, turned by hand on its page (`ui/cabinet_stage.hpp`).
+- 2026-12-31 — host_gui: Added six ready-made cabinets after the ones the amplifiers belong to (`stock_cabinets.hpp`).
+- 2026-12-31 — host_gui: Added the cabinet of its own that an amplifier brings to a path, with a question where another one stands (`cabinet_offer.hpp`).
+- 2026-12-31 — host_gui: Changed the list of microphones to headings and tiles like those of the gear, narrowed by the search (`ui/microphone_list.hpp`).
+- 2026-12-31 — host_gui: Changed the mouse and the keys of the room to those of the Unity editor's scene view (`ui/studio_flight.hpp`).
+- 2026-12-31 — host_gui: Added distances under zero for a microphone, which stands behind the cabinet there (`ui/scene_solids.hpp`).
 - 2026-12-31 — cabinet: Added ways off the middle under zero for a computed microphone, to the other side of the speaker (`computed_microphone.hpp`).
+- 2026-12-31 — host_gui: Changed the editor of a rig to hold one editor each for the chain, its cabinets, the rooms and the mixer (`rig_editor.hpp`).
+- 2026-12-31 — host_gui: Changed the lists of rooms and furniture to the tile layout the gear and the microphones use (`ui/selector_tile.hpp`).
+- 2026-12-31 — host_gui: Changed a selected cabinet to open on its Cabinet page, followed by Responses and Room (`ui/studio_view.hpp`).
+- 2026-12-31 — host_gui: Added computed microphones to the responses of a cabinet; a file can play in the place of one (`response_row.hpp`).
+- 2026-12-31 — host_gui: Changed a new cabinet from passing the amplifier on unfiltered to the computed sound of its box (`rig_editor.hpp`).
+- 2026-12-31 — host_gui: Changed the preset format to 6, which holds a computed cabinet and the box of any size in a room (breaking) (`preset_format.hpp`).
 - 2026-12-30 — deps: Raised `sushicore` to 0.32.4 (`cli/pyproject.toml`).
 
 ## v0.5.0 — 2026-12-30

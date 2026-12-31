@@ -107,11 +107,20 @@ namespace ui
     /// @brief Returns the pose of a microphone placed against one cone and facing the baffle.
     /// @param pose The cabinet's baffle centre and facing.
     /// @param driver The cone, below geometry.driver_count().
-    /// @param in_front_m How far in front of the baffle's plane the capsule stands.
+    /// @param in_front_m How far in front of the baffle's plane the capsule stands; negative
+    /// behind it, where the microphone faces the back of the box.
     /// @param aside_m How far from the cone's axis toward the cabinet's left.
     /// @param above_m How far above the cone's axis.
     SushiDSP::Room::Pose microphone_on_cone(const SushiDSP::Room::Pose& pose,
                                             const SushiDSP::room::CabinetGeometry& geometry,
                                             std::uint32_t driver, double in_front_m,
                                             double aside_m, double above_m);
+
+    /// @brief Returns how far a point is from a box, of its way in front of the baffle.
+    /// @return Metres in front of the baffle, or as a negative number behind the back; 0 inside.
+    double way_from_box(double in_front_m, double depth_m) noexcept;
+
+    /// @brief Returns how far in front of the baffle a point outside a box stands, the inverse of
+    /// way_from_box().
+    double way_from_baffle(double from_box_m, double depth_m) noexcept;
 } // namespace ui

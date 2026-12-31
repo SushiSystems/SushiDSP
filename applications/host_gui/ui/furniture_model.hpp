@@ -34,7 +34,6 @@
 #include <SushiDSP/nodes/room/furniture.hpp>
 #include <SushiDSP/nodes/room/room_arrangement.hpp>
 
-#include "ui/panel_library.hpp"
 #include "ui/scene_model.hpp"
 
 namespace ui
@@ -61,10 +60,4 @@ namespace ui
 
     /// @brief Builds a microphone on its stand with the body of its kind, the capsule at the pose.
     SceneObject microphone_object(const SushiDSP::Room::MicrophonePlacement& microphone);
-
-    /// @brief Builds a cabinet with its cloth and cones, and the amplifier that feeds it on top.
-    /// @param dress The amplifier's colors.
-    /// @param with_head True to stand the amplifier's head on the cabinet.
-    SceneObject cabinet_object(const SushiDSP::Room::SourcePlacement& source,
-                               const PanelSkin& dress, bool with_head);
 } // namespace ui

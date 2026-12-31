@@ -41,7 +41,7 @@
 
 namespace ui
 {
-    /// @brief Holds what the pointer and the keys did over the studio this frame.
+    /// @brief Holds what the pointer did to the things in the rooms this frame.
     struct StudioPointer
     {
             Vec2 at{};            ///< Holds the pointer, in pixels.
@@ -49,16 +49,14 @@ namespace ui
             bool over = false;    ///< True while it is over the rooms.
             bool pressed = false; ///< True on the frame the left button went down over them.
             bool down = false;    ///< True while the left button is down.
-            bool pulls = false;   ///< True while any button that went down over them is down.
-            bool slides = false;  ///< True while that button is the right or the middle one.
+            bool asks = false;    ///< True on the frame the right button was clicked over them.
             bool raises = false;  ///< True while Shift asks for a move in height.
-            bool turns = false;   ///< True while Alt asks for a turn.
-            float wheel = 0.0f;   ///< Holds the wheel's notches, positive away from the hand.
-            float reach = 0.0f;   ///< Holds how far from a capsule it still takes it, in pixels.
+            bool turns = false;   ///< True while Control asks for a turn.
+            float reach = 0.0f;   ///< Holds how far from a small mark it still takes it, in pixels.
     };
 
-    /// @brief Picks, moves and turns what stands in the rooms, carries a cabinet from one room to
-    /// another and moves the camera.
+    /// @brief Picks, moves and turns what stands in the rooms and carries a cabinet from one room to
+    /// another.
     class StudioHand
     {
         public:
@@ -68,6 +66,7 @@ namespace ui
                     std::size_t room = 0; ///< Holds the room.
                     SceneItem item;       ///< Holds the item.
                     Point3 offset{};      ///< Holds the item's place from the point it is held at.
+                    bool by_arrow = false; ///< True when it is held by the arrow that turns it.
             };
 
             /// @brief Holds what the pointer works on.
@@ -93,14 +92,18 @@ namespace ui
             static std::optional<Grip> under(const StudioPointer& pointer,
                                              const StudioStage& stage);
 
-            /// @brief Moves the held item with the pointer.
+            /// @brief Finds the selected item when the pointer is on the arrow that turns it.
+            static std::optional<Grip> arrow_under(const StudioPointer& pointer,
+                                                   const Surroundings& around);
+
+            /// @brief Selects what the pointer is on, or nothing.
+            void select(const Surroundings& around) const;
+
+            /// @brief Moves or turns the held item with the pointer.
             void drag(const StudioPointer& pointer, const Surroundings& around);
 
             /// @brief Puts a held cabinet down, in another room when it is over one.
             void let_go(const StudioPointer& pointer, const Surroundings& around);
-
-            /// @brief Turns the camera, or slides it along the floor.
-            static void move_camera(const StudioPointer& pointer, SceneCamera& camera);
 
             std::optional<Grip> held_;
             std::optional<Grip> hovered_;

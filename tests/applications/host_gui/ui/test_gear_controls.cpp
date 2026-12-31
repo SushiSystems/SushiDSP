@@ -48,7 +48,7 @@ namespace
         protected:
             Small_GearControls() : pedal_(slot_in(StageKind::Preamp))
             {
-                editor_.toggle_bypass(pedal_);
+                chain_.toggle_bypass(pedal_);
             }
 
             /// @brief Returns where a control of the overdrive's panel stands.
@@ -71,8 +71,8 @@ namespace
                 {
                     const ui::FrontOf front_of = fronts_.on(rig_);
                     ui::draw_working_gear(canvas, front_of(pedal_, gear("sushidsp.tubedreamer")),
-                                          rig_, editor_, pedal_);
-                    ui::gear_bar(canvas, K_BAR, "", rig_, editor_, pedal_);
+                                          rig_, chain_, pedal_);
+                    ui::gear_bar(canvas, K_BAR, "", rig_, chain_, pedal_);
                 }};
     };
 } // namespace

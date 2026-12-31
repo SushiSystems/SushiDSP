@@ -56,15 +56,15 @@ namespace
             /// @brief Selects a slot and draws the frame that follows it.
             void select(SlotId slot)
             {
-                editor_.select(slot);
+                chain_.select(slot);
                 screen_.show();
             }
 
             /// @brief Names what the view works on.
             ui::RigView::Surroundings surroundings()
             {
-                return {editor_, editor_,      editor_, rig_,   rig_,   rig_,
-                        shelf_,  saved_rooms_, notice_, tuner_, muted_, page_};
+                return {chain_, cabinets_,    rooms_,  mixer_, rig_,   rig_, rig_,
+                        shelf_, saved_rooms_, notice_, tuner_, muted_, page_};
             }
 
             ui::RigView view_{"no such folder"};
@@ -80,12 +80,12 @@ namespace
     };
 } // namespace
 
-TEST_F(Small_RigView, ASelectedCabinetOpensOnItsResponsesEveryTime)
+TEST_F(Small_RigView, ASelectedCabinetOpensOnItsBoxEveryTime)
 {
     select(slot_in(StageKind::Amplifier));
-    const bool over_the_amplifier = screen_.shows("The whole cabinet");
+    const bool over_the_amplifier = screen_.shows("Open back");
     select(slot_in(StageKind::Cabinet));
-    screen_.click(ui::Vec2{141.0f, 28.0f});
+    screen_.click(ui::Vec2{223.0f, 28.0f});
     const bool left_at_the_room = screen_.shows("Ceiling");
 
     select(slot_in(StageKind::Amplifier));
@@ -93,28 +93,28 @@ TEST_F(Small_RigView, ASelectedCabinetOpensOnItsResponsesEveryTime)
 
     EXPECT_FALSE(over_the_amplifier);
     EXPECT_TRUE(left_at_the_room);
-    EXPECT_TRUE(screen_.shows("The whole cabinet"));
+    EXPECT_TRUE(screen_.shows("Open back"));
 }
 
 TEST_F(Small_RigView, AMicrophoneDraggedFromTheListOverAnAmplifierOpensTheRoomAndLandsInIt)
 {
-    const std::size_t before = editor_.room(0).microphones().size();
+    const std::size_t before = rooms_.room(0).microphones().size();
     select(slot_in(StageKind::Amplifier));
     screen_.click(K_CABINETS_TAB);
     screen_.click("Mic");
 
     screen_.drag(screen_.place_of("DM 421"), K_ROOM);
 
-    EXPECT_EQ(editor_.room(0).microphones().size(), before + 1u);
-    EXPECT_EQ(editor_.selected(), slot_in(StageKind::Cabinet));
+    EXPECT_EQ(rooms_.room(0).microphones().size(), before + 1u);
+    EXPECT_EQ(chain_.selected(), slot_in(StageKind::Cabinet));
     EXPECT_TRUE(screen_.shows("Proximity effect"));
 }
 
 TEST_F(Small_RigView, ASavedRoomChosenInTheListIsMovedInto)
 {
-    SushiDSP::room::RoomScene shell = editor_.room(0).shell();
+    SushiDSP::room::RoomScene shell = rooms_.room(0).shell();
     shell.dimensions.z += 0.25;
-    SushiDSP::Room::Arrangement attic = editor_.room(0);
+    SushiDSP::Room::Arrangement attic = rooms_.room(0);
     attic.set_shell(shell);
     std::string reason;
     shelf_folder_.add_directory("rooms", {{"Attic.sdroom", false}});
@@ -125,7 +125,7 @@ TEST_F(Small_RigView, ASavedRoomChosenInTheListIsMovedInto)
 
     screen_.click("Attic");
 
-    EXPECT_DOUBLE_EQ(editor_.room(0).shell().dimensions.z, shell.dimensions.z);
+    EXPECT_DOUBLE_EQ(rooms_.room(0).shell().dimensions.z, shell.dimensions.z);
 }
 
 TEST_F(Small_RigView, GearAddedFromTheListTurnsThePageBackToTheGear)
@@ -183,4 +183,15 @@ TEST_F(Small_RigView, ADroppedPackageThatCannotBeReadSaysWhy)
     shelf_files_.add("downloads/one.sushidsp", "no package");
 
     EXPECT_NE(view_.take_file(surroundings(), "downloads/one.sushidsp").value(), "");
+}
+
+TEST_F(Small_RigView, AnAmplifierChangedInFrontOfAnotherCabinetAsksWhichOneToHear)
+{
+    select(slot_in(StageKind::Amplifier));
+
+    screen_.double_click(screen_.place_of("5051"));
+    screen_.show();
+
+    EXPECT_TRUE(screen_.shows("Which cabinet?"));
+    EXPECT_TRUE(screen_.shows("Keep the old one"));
 }

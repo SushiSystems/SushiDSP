@@ -45,7 +45,11 @@ code in this directory does.
 | Where the cabinets and the microphones stand after an edit | `room_arranger.hpp` |
 | Keeping the gear of a path that closes and bringing it back | `path_rest.hpp`, `RestingStage` |
 | Turning a format 1 preset's room into a room of the rig | `legacy_room_migration.hpp` |
-| The edits a person makes, the selected slot and the copied settings | `RigEditor` |
+| The rig that is open for edits, its chain and why the last edit was refused | `OpenRig` |
+| The edits of the chain's gear, the selected slot and the copied settings | `ChainEditor` |
+| The recipes and the boxes of the chain's cabinets, and an amplifier's own one | `CabinetFitter` |
+| The edits of the rooms, and of the mixer's strips | `RoomEditor`, `MixerEditor` |
+| The editors of one rig, put together | `RigEditor` |
 | The gear that can be placed | `gear_catalogue()`, `GearKind` |
 | The folder of rig presets, and the preset of the selected track | `PresetLibrary`, `SessionPresets` |
 | The project's file and its export, for the Tracks page | `SessionProject` |
@@ -71,9 +75,10 @@ A view of `ui/` takes the narrowest interface that serves it and never the class
 | `CabinetSound` | What a cabinet's recipe sounds like | `RigController` |
 | `CabinetDesk` | A cabinet's recipe, its files, its sound and its export | `RigController` |
 | `GearDesk` | The parts and the code of a slot, its stock sound and its check | `RigController` |
-| `ChainEdits` | The chain, its selection and the edits of its gear | `RigEditor` |
-| `RoomEdits` | The rooms of the rig and what stands in them | `RigEditor` |
-| `MixerDesk` | The strips, their powers, the edits of their wiring and their peaks | `RigEditor` |
+| `ChainEdits` | The chain, its selection and the edits of its gear | `ChainEditor` |
+| `CabinetOffers` | The question whether a new amplifier takes its own cabinet | `CabinetFitter` |
+| `RoomEdits` | The rooms of the rig and what stands in them | `RoomEditor` |
+| `MixerDesk` | The strips, their powers, the edits of their wiring and their peaks | `MixerEditor` |
 | `AudioLevels` | The input's and the output's gain and peak | `AudioEngine` |
 | `ClipLanes` | The names, the colours and the arming of the lanes, and a file or a take put on one | `SessionTimeline` |
 | `ArrangementDesk` | What every lane plays, its edits, undo and redo, and the picture of a file | `SessionTimeline` |
@@ -280,8 +285,8 @@ The frame loop collects finished imports and places them as clips. A `.sushidsp`
 `assets/hrtf/`, `assets/fonts/`, the presets, the recordings, the projects, the import cache, the frozen
 tracks, the packages in `addons`, the saved rooms in `rooms` and the copy of unsaved work. `CMakeLists.txt`
 copies the three asset folders next to the binary after a build, and `cmake/SushiDSPPackage.cmake`
-installs them beside it in a package. Without an impulse response a
-cabinet passes the amplifier's raw sound on to its microphones, without an HRTF set the room keeps
+installs them beside it in a package. Without the bundled impulse response a
+new 4x12 plays its computed response, as every other new cabinet does, without an HRTF set the room keeps
 the spherical-head response it builds for itself, and without the fonts the window uses ImGui's own. Each folder's `README.md` says what
 belongs in it.
 
@@ -489,7 +494,22 @@ pass the guitar through. Switching a slot publishes a new graph, as a bypass doe
 A bypassed slot has no live node. `install()` keeps the recipe, and the node built next is given its sound. A
 recipe stays whatever can be read of it: a file that is not there is looked for in the library by the hash of
 its sound, and is left out when it is not there either, with one `WARN` naming it. A file is read once for as
-long as a slot uses it. A stored room scene the fresh node refuses is dropped for the node's own scene.
+long as a slot uses it. `SlotCabinets` owns the `CabinetCompiler` that makes the computed responses. A stored room scene the fresh node refuses is dropped for the node's own scene.
+
+### `stock_cabinets.cpp`
+
+`stock_cabinets()` lists the ready-made cabinets: three plain boxes and those the shipped amplifiers belong to, whose
+sources are in [the design](../../docs/design/SUSHIDSP/COMPUTED_CABINETS.md). `cabinet_of_amplifier()` names the
+cabinet of an amplifier. `CabinetFitter` brings it to a path without a cabinet when the amplifier is placed or changed.
+Where another cabinet stands, the amplifier changes at once and `CabinetOffers` (`cabinet_offer.hpp`) holds the
+question open; taking the amplifier's own replaces the recipe and the box in the same slot. `nearest_stock()` finds
+the entry a box in a rig came from.
+
+### `cabinet_shape.cpp`
+
+`geometry_of()` turns the build of a recipe into the box a room places. `SlotGraph::set_cabinet_design()` puts that
+box into every room the cabinet stands in when its measures or its back change; a room that refuses it keeps the
+old one, with one `WARN`.
 
 ### `gear_maker.cpp`
 
@@ -661,11 +681,12 @@ A file that is no room, or holds one the room node would refuse, is left out and
 ## Preset format
 
 A preset is the `"nodes"` document `SushiDSP::rig_preset` writes, with the host's own keys beside
-it. `"format"` names the host's format. This build writes 5.
+it. `"format"` names the host's format. This build writes 6.
 
 | Format | What a reader does | How it differs |
 | --- | --- | --- |
-| 5 | Reads and writes it | The current one, below |
+| 6 | Reads and writes it | The current one, below |
+| 5 | Reads it | No `"build"` and no `"microphone"` in a cabinet's recipe, and no `"box"` in a room |
 | 4 | Reads it, `"cabinet_ir"` as a recipe of that one file at rest | `"cabinet_ir"` in place of `"cabinet"`, and no `"gear"` |
 | 3 | Reads it with every slot on | No `"switched_off"` |
 | 2 | Reads it. Each path's slots go to the stage their kind belongs in, the slots after the join to the Master stage, and the one room becomes room 1. A direct path that joined behind the master effects joins in front of them, and the log says so | `"shape"` holds `"branches"`, `"post"`, `"di"`, where the direct path joins, and one flat `"hidden"`; an edge has no `"to_port"` |
@@ -677,10 +698,10 @@ word names; the log counts them. An unknown chain type or tap is read as the fir
 
 | Key | Holds |
 | --- | --- |
-| `"format"` | 5 |
+| `"format"` | 6 |
 | A node | `"id"`, `"type"`, `"params"` and `"inputs"`, then `"gear"`, `"cabinet"`, `"bypassed"` and `"switched_off"` where they are set |
 | A node's `"gear"` | What a person changed inside it, as [`gear_package`](../../modules/session/gear_package/README.md) writes it, the code included |
-| A node's `"cabinet"` | The cabinet's recipe, as the same module writes it: `"responses"`, each with its `"file"` and `"hash"`, and the settings of the whole |
+| A node's `"cabinet"` | The cabinet's recipe, as the same module writes it: `"responses"`, each with its `"file"` and `"hash"`, the `"build"` and `"microphone"` of a computed cabinet, and the settings of the whole |
 | `"edges"` | Every edge as `{"from", "to", "port", "to_port"}`, because a node's own `"inputs"` carries no port. `"to_port"` 1 on an amplifier is its loop's return. |
 | `"ir_folder"` | The folder the browser of impulse responses opens in; absent when none was chosen |
 | `"shape"."chain_type"` | `"single"`, `"two_way"`, `"three_way"` or `"parallel"` |
@@ -691,7 +712,7 @@ word names; the log counts them. An unknown chain type or tap is read as the fir
 | `"shape"."rooms"` | One row per room: `"room"`, `"listener_strip"`, `"bus"`, `"room_sum"`, `"room_strip"`, their feeders, and `"microphones"` as `{"microphone", "strip"}` |
 | `"shape"."resting"` | One row per stage of a path the chain type does not open, absent when none rests: `"stage"`, `"lane"`, `"gear"`, and for a cabinet stage `"cabinet"`. A row of `"gear"` holds `"type"`, `"params"`, `"gear"`, `"cabinet"`, `"bypassed"` and `"switched_off"`, as a node does. |
 | A resting stage's `"cabinet"` | Where the cabinet stood: its `"id"`, the `"room"` it stood in, `"stood_alone"` when that room closed with it, its mixer `"strip"`, and the room's `"microphones"` as `{"id", "microphone", "strip"}` |
-| A room node's `"room"` | The arrangement: the shell and the listener as a scene writes them, then `"sources"` and `"microphones"`, each row a pose with the `"node"` it stands for. A source row adds `"cabinet"`, one of `"1x12"`, `"2x12"` and `"4x12"`, and without it is the shell's cabinet. A microphone row adds `"pattern"`, `"proximity"` and `"model"`, the key of a shipped microphone, which is the flat reference when left out. A furnishing row that has a place adds `"position"`, its x and y in metres, and `"yaw"`. |
+| A room node's `"room"` | The arrangement: the shell and the listener as a scene writes them, then `"sources"` and `"microphones"`, each row a pose with the `"node"` it stands for. A source row adds `"cabinet"`, one of `"1x12"`, `"2x12"` and `"4x12"`, or a `"box"` with the measures and the opening of any other; without either it is the shell's cabinet. A microphone row adds `"pattern"`, `"proximity"` and `"model"`, the key of a shipped microphone, which is the flat reference when left out. A furnishing row that has a place adds `"position"`, its x and y in metres, and `"yaw"`. |
 
 The nodes of a preset from format 2 on are read alone and its edges come from `"edges"`, so the
 rig's own publish is what checks the graph. An amplifier whose loop is in use is written once. A node

@@ -1,10 +1,11 @@
 # `applications/host_gui/ui`: the host's widgets and views
 
-Everything the host draws. The units that only do arithmetic (`chain_layout.hpp`,
+Everything the host draws. The units that only do arithmetic (`cabinet_finish.hpp`, `cabinet_look.hpp`,
+`cabinet_model.hpp`, `chain_layout.hpp`,
 `clip_boxes.hpp`, `clip_gesture.hpp`, `furniture_model.hpp`, `gear_filter.hpp`,
 `head_front.hpp`, `head_rear.hpp`, `knob_math.hpp`, `lane_editor.hpp`, `lane_layout.hpp`, `level_text.hpp`,
 `mixer_model.hpp`, `musical_grid.hpp`, `number_text.hpp`, `room_drop.hpp`, `room_model.hpp`, `scene_camera.hpp`, `scene_interaction.hpp`,
-`scene_solids.hpp`, `studio_plan.hpp`, `surface_layout.hpp`, `timeline_scale.hpp`, `tap_tempo.hpp`)
+`scene_solids.hpp`, `speaker_name.hpp`, `studio_flight.hpp`, `studio_plan.hpp`, `surface_layout.hpp`, `timeline_scale.hpp`, `tap_tempo.hpp`)
 include no ImGui, so they can be tested without a window. [`../README.md`](../README.md) describes
 the host as a whole. The source comments in this directory cite the sections below.
 
@@ -27,7 +28,7 @@ design is
 | The tuner | `tuner_view` |
 | The recorder's tracks, over the whole middle | `TracksView` and the units under "The tracks page" |
 | The chain | `lay_out_chain`, `chain_view` |
-| The lists of gear, rooms, microphones and furniture | `RigLists`, `GearSelector`, `GearList`, `gear_filter.hpp`, `PackageList`, `RoomList`, `microphone_list.hpp`, `furniture_tiles.hpp`, `microphone_picture` |
+| The lists of gear, rooms, microphones and furniture | `RigLists`, `GearSelector`, `GearList`, `gear_filter.hpp`, `PackageList`, `RoomList`, `MicrophoneList`, `furniture_tiles.hpp`, `microphone_picture` |
 | The bar below: levels, tuner, transport, tempo | `BottomBar` |
 
 `Page` names which of the middle views is on show. A view reports the page it wants through the
@@ -115,7 +116,7 @@ open menu stays with its clip.
 
 `RigView` draws one rig: the gear, the studio, the mixer or the tuner above, the chain below and the
 selector at the right. `RigView::Surroundings` names what it works on. `reset()` drops the kept slot ids
-and pictures when another rig comes on show. A cabinet that is selected opens on its Responses.
+and pictures when another rig comes on show. A cabinet that is selected opens on the page it is built on.
 
 ## `settings_panel.hpp` and `settings_window.hpp`
 
@@ -150,11 +151,13 @@ out what was chosen. A new list is a unit that draws it and one entry in `RigLis
 
 `GearList` lists the shipped gear of a kind under its headings; `gear_filter.hpp` groups it and narrows it by
 the search text. Each entry shows the drawing the chain and the large view use. A double click places an entry
-where `RigEditor::place` decides, and a drag carries a `GearDrag` to the chain. A rack unit is listed in the
+where `ChainEdits::add` decides. A drag carries a `GearDrag` to the chain. A rack unit is listed in the
 Racks tab and goes wherever a pedal goes. The blank pedal and the blank amplifier are not listed
-(`is_offered`); a package or a preset made from one still opens. `draw_microphone_list()` and
-`draw_furniture_tiles()` list what is dragged as a `RoomLoad` onto the floor of a room, where `room_drop`
-finds its place and keeps the whole of it inside the walls.
+(`is_offered`); a package or a preset made from one still opens. `MicrophoneList` lists the microphones in the same
+way, under the kind of their transducer, and `TileHeadings` draws the headings of both. `TileGrid`
+(`selector_tile.hpp`) lays out the tiles of every list: the gear, the microphones, the rooms and the furniture.
+A microphone and an entry of `draw_furniture_tiles()` are dragged as a `RoomLoad` onto the floor of a room, where
+`room_drop` finds its place and keeps the whole of it inside the walls.
 
 `PackageList` lists the packages of the shelf under the shipped gear, with the product each was made from. Its
 cross deletes the file on the second click. `RoomList` does the same for the rooms: the shipped ones, then the
@@ -178,6 +181,32 @@ the settings of the whole, and the curves over them. `draw_response_list()` draw
 removes them; a row is dragged by its name or moved by its two arrows, and `move_response()` holds the order's
 arithmetic. `ResponseFiles` owns the file window that adds, replaces and exports. `CabinetCurves` computes the curves through `CabinetSound` when the recipe changes and
 not every frame.
+
+A row of a computed response names its microphone's place, and its menu holds the microphone's settings.
+
+## `build_page.hpp` and `setting_knob.hpp`
+
+`BuildPage` edits the `CabinetBuild` of the recipe: the layout from a list under one button, the covering, the cabinet in 3D, a menu on each speaker
+and seven knobs. It holds an edit back until the mouse button is up, since `CabinetDesk::set_cabinet_design()` solves the box.
+`turn_setting()` ties a knob and its number to one float of a recipe; the rows of the responses use it too.
+
+## `cabinet_stage.hpp`, `cabinet_model.hpp` and `cabinet_picture.hpp`
+
+`cabinet_object()` builds the 3D shape of a cabinet from its `CabinetGeometry`, its colors and a `CabinetDetail`: with or
+without the cloth, with a head on it, with one speaker marked. The studio and the page draw it.
+`CabinetStage` is the view on the page. It owns the camera, turns it under a drag, and returns the speaker that was
+clicked. `draw_cabinet()` draws the flat front of the chain, the lists and the drag through
+`draw_cabinet_body()` (`gear_bodies.hpp`), all at one scale.
+
+`cabinet_finishes()` (`cabinet_finish.hpp`) lists the coverings; a new one is a row. `skin_of()` gives the amplifier's
+colors for a recipe without one, and `look_of()` (`cabinet_look.hpp`) finds that amplifier in the rig.
+
+## `question.hpp` and `cabinet_question.hpp`
+
+`begin_question()` opens a window that waits for an answer. `draw_cabinet_question()` asks through `CabinetOffers`
+whether the old cabinet stays or the new amplifier's own one comes; Escape keeps the old one.
+
+## `capture_window.hpp`
 
 `CaptureWindow` opens over the page with **Capture...**. It saves the test tone at
 the length typed or dragged in it, 1 to 120 seconds, lists the recordings and runs `ResponseCapture`
@@ -259,29 +288,32 @@ the view and the tests read one geometry.
 `RoomInspector` edits one room by number, in the pane beside the 3D view. Its first part follows the
 selection: a cabinet's box and pose, a microphone's capsule, pattern, proximity switch and place, the
 listener's pose, or a furnishing's place, turn and quantity. A microphone's place is given against a
-cone: the distance in front of the baffle, aside of the cone's axis and above it, each in
-centimetres, and `microphone_on_cone` turns the three numbers into a pose that faces the baffle.
+cone: the distance from the nearer face of the box, aside of the cone's axis and above it, each in
+centimetres. A distance under zero stands behind the cabinet. `way_from_box` and `way_from_baffle` convert it,
+and `microphone_on_cone` turns the three numbers into a pose that faces the box.
 
 The second part is the room: the shipped rooms, the shoebox's dimensions, a material and a
 scattering word per surface, the openings and coverings, and the furnishings with their quantities.
 Under them sit the direct-delay choice, the Schroeder frequency the node split its last set at,
 Weyl's estimate of the modes under it, and where the HRTF came from. A room of which nothing is heard
 is not computed, and a note saying so stands in place of these three. Every edit writes the whole
-arrangement through `RigEditor::arrange_room`, and the rig paces a drag. A dimension that shrinks
+arrangement through `RoomEdits::arrange_room`, and the rig paces a drag. A dimension that shrinks
 under a cabinet, a microphone or the listener moves it inside (`keep_inside`).
 
 ## `scene_camera.hpp` and `scene_interaction.hpp`
 
-`SceneCamera` is an orbit camera over the room: it circles a target at a distance and projects a
+`SceneCamera` looks at a target from a distance. It circles the target, looks round from where it
+stands, moves and pans, and projects a
 room point onto a screen rectangle in perspective. `unproject_onto_plane` is the inverse for one
 horizontal plane, which is what turns a pointer into a place on the floor or at an item's own
-height. The elevation is kept between 0.10 and 1.50 rad, so the camera never looks straight down
-or along the floor and both directions always have an answer.
+height. An orbit keeps the elevation between 0.10 and 1.50 rad. Looking round may turn the view upward to
+-1.40 rad, where a pointer over the horizon has no place on the floor and the call says so.
 
 `scene_interaction.hpp` is the arithmetic of the scene's mouse: `pick_item` finds the marker
 under the pointer, the nearer one when two share a pixel; `drag_across` moves an item over the
 room at its own height; `drag_height` raises or lowers it by a vertical drag scaled by its depth;
-`drag_turn` turns it. Each keeps the whole footprint inside the walls, turned as the item stands. Neither file includes ImGui, so
+`drag_turn` turns it by a sideways drag, and `turn_toward` turns it until its arrow, whose tip is
+`turning_tip`, points at the pointer. Each keeps the whole footprint inside the walls, turned as the item stands. Neither file includes ImGui, so
 `test_scene_camera.cpp` and `test_scene_interaction.cpp` in `tests/applications/host_gui/ui` check them
 against hand-computed coordinates.
 
@@ -289,18 +321,28 @@ against hand-computed coordinates.
 
 `StudioView` draws every room of the rig on one floor, side by side, or one of them alone.
 `plan_studio` stands them along x with a gap between them, and `room_at` finds the room under a
-point of the floor. A drag moves a cabinet, a microphone, the listener or a placed furnishing; with
-Shift it changes its height, except a furnishing, which stands on the floor; with Alt it turns it. A
-cabinet let go over another room's floor moves to that room. A drag on empty space orbits the camera
-and the wheel zooms. The bar under the view names the room the cabinet stands in, offers the others
-and isolates the cabinet in a room of its own.
+point of the floor. The mouse and the keys are those of the Unity editor's scene view:
+
+| Input | Does |
+| --- | --- |
+| Left button | Selects; a drag moves the item, with Shift its height, with Ctrl or on its arrow its turn |
+| Alt and the left button | Orbits the target |
+| Right button | A drag looks round; a click selects and opens the settings |
+| Middle button | Pans |
+| Wheel | Zooms |
+| W, A, S, D, Q, E | Fly ahead, left, back, right, down and up at 3 m/s, three times as fast with Shift |
+
+A furnishing stands on the floor and has no height to change. A cabinet let go over another room's floor moves
+to that room. The keys work while the pointer is over the rooms and no text is being typed. The bar under the view
+names the room the cabinet stands in, offers the others and isolates the cabinet in a room of its own.
 
 The view itself only joins its parts:
 
 | Part | Does |
 | --- | --- |
 | `StudioStage` | Holds the rooms on show, where they stand and the camera over them |
-| `StudioHand` | Picks, moves and turns what is under the pointer, and the camera |
+| `StudioHand` | Picks, moves and turns what is under the pointer |
+| `studio_flight.hpp` | Moves the camera by the pointer, the wheel and the keys |
 | `studio_edits.hpp` | The edits the buttons and lists make: another shell, another capsule, one thing more |
 | `studio_painter.hpp` | Draws the rooms, what stands in them, their names and the marks |
 | `studio_tools.hpp`, `studio_bar.hpp` | The buttons over the view and the bar under it |

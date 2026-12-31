@@ -64,6 +64,11 @@ class CabinetDesk : public CabinetSound
         virtual std::vector<std::size_t>
         missing_responses(const SushiDSP::CabinetDesign& design) = 0;
 
+        /// @brief Lists the speakers of a recipe whose file is not there, by their place on the
+        /// baffle. Each plays its model.
+        virtual std::vector<std::size_t>
+        missing_speakers(const SushiDSP::CabinetDesign& design) = 0;
+
         /// @brief Returns a recipe with its responses in step with the first one.
         virtual SushiDSP::CabinetDesign align_design(const SushiDSP::CabinetDesign& design) = 0;
 

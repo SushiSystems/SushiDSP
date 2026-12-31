@@ -571,7 +571,7 @@ TEST_F(Small_RigControllerRoom, WritesTheCurrentFormatWithItsEdgesAndTheirPorts)
 
     const nlohmann::json parsed = nlohmann::json::parse(controller.save_rig_to_json());
 
-    EXPECT_EQ(parsed.at("format").get<int>(), 5);
+    EXPECT_EQ(parsed.at("format").get<int>(), 6);
     ASSERT_EQ(parsed.at("edges").size(), 2u);
     EXPECT_EQ(parsed.at("edges").at(1).at("port").get<int>(), 1);
     EXPECT_EQ(parsed.at("edges").at(1).at("to_port").get<int>(), 0);

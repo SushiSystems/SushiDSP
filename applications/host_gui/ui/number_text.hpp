@@ -42,7 +42,7 @@ namespace ui
     std::optional<double> number_in(const std::string& text, const std::string& unit);
 
     /// @brief Writes a value the way its control reads: from 0 to 10 for a plain sweep, else with
-    /// its unit.
+    /// its unit. A length in metres reads to the centimetre.
     std::string value_text(const SushiDSP::ParameterDescriptor& param, float value);
 
     /// @brief Reads a value typed the way value_text() writes it.

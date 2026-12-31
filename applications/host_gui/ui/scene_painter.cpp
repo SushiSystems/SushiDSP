@@ -252,7 +252,7 @@ namespace ui
         if (!piece.corners.empty() &&
             dot(piece.facing, minus(view_.eye(), piece.corners.front())) > 0.0)
         {
-            fill(piece.corners, piece.color);
+            fill(piece.corners, piece.lit ? lit(piece.color, piece.facing) : piece.color);
         }
     }
 

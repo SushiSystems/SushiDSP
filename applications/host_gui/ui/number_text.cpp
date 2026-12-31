@@ -35,6 +35,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 namespace ui
 {
@@ -179,6 +180,10 @@ namespace ui
         else if (is_plain(param))
         {
             std::snprintf(text, sizeof(text), "%.1f", static_cast<double>(value) * 10.0);
+        }
+        else if (std::strcmp(param.unit, "m") == 0)
+        {
+            std::snprintf(text, sizeof(text), "%.2f m", static_cast<double>(value));
         }
         else
         {

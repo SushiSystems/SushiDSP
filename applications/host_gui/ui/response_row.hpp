@@ -71,8 +71,9 @@ namespace ui
     /// @brief Draws a response's row and changes its settings. Its name can be dragged.
     /// @param index The response's place, which gives its number and its color.
     /// @param missing True when its file is not there.
+    /// @param speakers How many speakers the computed cabinet has; 0 without one.
     RowEdit draw_response_row(const Canvas& canvas, float width, std::size_t index, bool missing,
-                              SushiDSP::CabinetResponse& response);
+                              std::size_t speakers, SushiDSP::CabinetResponse& response);
 
     /// @brief Draws the cuts and the level of the whole cabinet.
     /// @return True on the frames one of them changed.

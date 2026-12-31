@@ -23,7 +23,7 @@
 
 /**
  * @file furniture_model.cpp
- * @brief Implements the shapes of furniture, people, microphones and cabinets.
+ * @brief Implements the shapes of furniture, people and microphones.
  * @author Mustafa Garip & Sushi Systems
  */
 
@@ -34,7 +34,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
-#include <utility>
 #include <vector>
 
 #include "ui/enum_table.hpp"
@@ -266,29 +265,6 @@ namespace ui
             return Point3{from.x + forward * std::cos(yaw_rad),
                           from.y + forward * std::sin(yaw_rad), from.z + upward};
         }
-
-        /// @brief Builds a rectangle on a cabinet's front, a little before the baffle.
-        DecalPiece front_plate(const SushiDSP::Room::Pose& pose, double width, double height,
-                               double raise, Color color)
-        {
-            constexpr double K_PROUD = 0.004;
-            const Point3 centre =
-                moved({pose.position.x, pose.position.y, pose.position.z}, pose.yaw_rad, K_PROUD,
-                      raise);
-            const double left_x = -std::sin(pose.yaw_rad);
-            const double left_y = std::cos(pose.yaw_rad);
-            const auto corner = [&](double aside, double above)
-            {
-                return Point3{centre.x + left_x * aside, centre.y + left_y * aside,
-                              centre.z + above};
-            };
-            const double half_width = 0.5 * width;
-            const double half_height = 0.5 * height;
-            return DecalPiece{{corner(-half_width, -half_height), corner(half_width, -half_height),
-                               corner(half_width, half_height), corner(-half_width, half_height)},
-                              Point3{std::cos(pose.yaw_rad), std::sin(pose.yaw_rad), 0.0},
-                              color};
-        }
     } // namespace
 
     SceneObject furniture_object(FurnitureId item, const FloorPlace& place, std::size_t variant)
@@ -347,61 +323,6 @@ namespace ui
         object.pieces.push_back(RodPiece{tail, capsule, look.thickness, look.body});
         object.pieces.push_back(RodPiece{moved(capsule, pose.yaw_rad, -look.head_length, 0.0),
                                          capsule, look.head_width, look.head});
-        return object;
-    }
-
-    SceneObject cabinet_object(const SushiDSP::Room::SourcePlacement& source,
-                               const PanelSkin& dress, bool with_head)
-    {
-        const SushiDSP::room::CabinetGeometry& cabinet = source.cabinet;
-        const SceneBox box = cabinet_box(source.pose, cabinet);
-        SceneObject object;
-        object.anchor = Point3{0.5 * (box[0].x + box[6].x), 0.5 * (box[0].y + box[6].y),
-                               0.5 * (box[0].z + box[6].z)};
-        object.ordered = true;
-        const double depth = std::hypot(box[1].x - box[0].x, box[1].y - box[0].y);
-        object.pieces.push_back(BoxPiece{box, mix(dress.body, rgba(255, 255, 255), 0.08f)});
-        object.pieces.push_back(front_plate(source.pose, cabinet.baffle_width_m - 0.05,
-                                            cabinet.height_m - 0.05, 0.0, dress.plate_bottom));
-        object.pieces.push_back(front_plate(source.pose, cabinet.baffle_width_m - 0.075,
-                                            cabinet.height_m - 0.075, 0.0,
-                                            mix(dress.cloth, rgba(255, 255, 255), 0.05f)));
-        const Point3 facing{std::cos(source.pose.yaw_rad), std::sin(source.pose.yaw_rad), 0.0};
-        for (std::uint32_t driver = 0; driver < cabinet.driver_count(); ++driver)
-        {
-            const auto rim = cone_outline(source.pose, cabinet, driver);
-            const Point3 centre = cone_centre(source.pose, cabinet, driver);
-            DecalPiece cone{{rim.begin(), rim.end()}, facing, rgba(0, 0, 0, 74)};
-            DecalPiece cap{{}, facing, rgba(0, 0, 0, 90)};
-            for (const Point3& point : cone.corners)
-            {
-                cap.corners.push_back(Point3{centre.x + 0.32 * (point.x - centre.x),
-                                             centre.y + 0.32 * (point.y - centre.y),
-                                             centre.z + 0.32 * (point.z - centre.z)});
-            }
-            object.pieces.push_back(std::move(cone));
-            object.pieces.push_back(std::move(cap));
-        }
-        if (with_head)
-        {
-            constexpr double K_HEAD_WIDTH = 0.62;
-            constexpr double K_HEAD_HEIGHT = 0.25;
-            const double top = source.pose.position.z + 0.5 * cabinet.height_m;
-            const double head_depth = 0.75 * depth;
-            const Point3 centre = moved({source.pose.position.x, source.pose.position.y, top},
-                                        source.pose.yaw_rad, -0.5 * depth, 0.5 * K_HEAD_HEIGHT);
-            object.pieces.push_back(BoxPiece{oriented_box(centre, source.pose.yaw_rad, head_depth,
-                                                          K_HEAD_WIDTH, K_HEAD_HEIGHT),
-                                             mix(dress.body, rgba(255, 255, 255), 0.08f)});
-            SushiDSP::Room::Pose front = source.pose;
-            front.position.x = centre.x + 0.5 * head_depth * facing.x;
-            front.position.y = centre.y + 0.5 * head_depth * facing.y;
-            front.position.z = centre.z;
-            object.pieces.push_back(
-                front_plate(front, K_HEAD_WIDTH - 0.05, 0.10, 0.05, dress.cloth));
-            object.pieces.push_back(
-                front_plate(front, K_HEAD_WIDTH - 0.05, 0.08, -0.06, dress.plate_top));
-        }
         return object;
     }
 } // namespace ui

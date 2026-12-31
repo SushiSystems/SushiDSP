@@ -45,6 +45,8 @@ namespace
                                              0.5f,    ParamKind::Linear, ""};
     constexpr ParameterDescriptor K_LEVEL = {
         "level", "Level", -24.0f, 24.0f, 0.0f, ParamKind::Decibel, "dB"};
+    constexpr ParameterDescriptor K_WIDTH = {"width", "Width",           0.2f, 1.2f,
+                                             0.75f,   ParamKind::Linear, "m"};
     constexpr ParameterDescriptor K_MODE = {"mode", "Mode", 0.0f, 2.0f, 0.0f, ParamKind::Choice,
                                             "",     K_MODES};
     constexpr ParameterDescriptor K_PAN = {"pan", "Pan", -1.0f, 1.0f, 0.0f, ParamKind::Linear, ""};
@@ -113,6 +115,11 @@ TEST(Small_ValueText, AChoiceWithoutWordsIsCountedFromOne)
 TEST(Small_ValueText, ALevelCarriesItsSignAndItsUnit)
 {
     EXPECT_EQ(ui::value_text(K_LEVEL, 3.0f), "+3.0 dB");
+}
+
+TEST(Small_ValueText, ALengthReadsToTheCentimetre)
+{
+    EXPECT_EQ(ui::value_text(K_WIDTH, 0.76f), "0.76 m");
 }
 
 TEST(Small_ValueText, APlainControlReadsFromZeroToTen)

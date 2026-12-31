@@ -56,6 +56,9 @@ namespace ui
             /// @brief Asks for the file one response is to read; its settings stay.
             void ask_to_replace(const CabinetDesk& desk, std::size_t response);
 
+            /// @brief Asks for the file one speaker of a built cabinet plays.
+            void ask_for_speaker(const CabinetDesk& desk, std::size_t speaker);
+
             /// @brief Asks where the cabinet is written as one response.
             void ask_to_export(const CabinetDesk& desk);
 
@@ -77,6 +80,7 @@ namespace ui
             {
                 Add,
                 Replace,
+                Speaker,
                 Export
             };
 
@@ -86,6 +90,6 @@ namespace ui
             std::string directory_;
             FileDialog dialog_;
             Purpose purpose_ = Purpose::Add;
-            std::size_t replaced_ = 0;
+            std::size_t replaced_ = 0; ///< Holds the response or the speaker that is asked for.
     };
 } // namespace ui

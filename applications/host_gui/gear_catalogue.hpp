@@ -23,7 +23,8 @@
 
 /**
  * @file gear_catalogue.hpp
- * @brief Declares the gear a person can place: the registry's products, with one entry per cabinet.
+ * @brief Declares the gear a person can place: the registry's products, one entry per
+ * ready-made cabinet, and the amplifiers once more with the cabinet they belong to.
  * @author Mustafa Garip & Sushi Systems
  */
 
@@ -34,9 +35,8 @@
 #include <string>
 #include <vector>
 
-#include <SushiDSP/nodes/room/cabinet_geometry.hpp>
-
 #include "gear_kind.hpp"
+#include "stock_cabinets.hpp"
 
 /// @brief Holds one piece of gear a person can place.
 struct GearItem
@@ -46,20 +46,21 @@ struct GearItem
         std::string group;                      ///< Holds the heading it is listed under.
         GearKind kind = GearKind::Pedal;        ///< Holds what it is to the rig.
 
-        /// @brief Holds the box and the cones, for a cabinet.
-        std::optional<SushiDSP::room::CabinetKind> cabinet;
+        /// @brief Holds the ready-made cabinet a cabinet is; nullopt for other gear.
+        std::optional<StockCabinet> cabinet;
 
         /// @brief Says whether a list shows it; blank gear comes with a package or a preset only.
         bool is_offered = true;
 };
 
-/// @brief Lists every piece of gear, in the registry's order; hidden elements are left out.
+/// @brief Lists every piece of gear, in the registry's order; hidden elements are left
+/// out.
 /// @return The list, which never changes while the program runs.
 const std::vector<GearItem>& gear_catalogue();
 
 /// @brief Finds a product's place in the catalogue.
 /// @param product The node type's id.
-/// @param cabinet The box, for a cabinet; the product's first entry matches when it is empty.
+/// @param cabinet The ready-made cabinet; the product's first entry matches when it is empty.
 /// @return The index, or nullopt when the catalogue does not list it.
 std::optional<std::size_t> find_gear(const std::string& product,
-                                     std::optional<SushiDSP::room::CabinetKind> cabinet);
+                                     std::optional<StockCabinet> cabinet);

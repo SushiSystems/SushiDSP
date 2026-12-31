@@ -87,7 +87,7 @@ namespace ui
         seen_connection_ = engine_.connections();
         seen_revision_ = session.rig_revision();
         notice_.say(editor_.open(session.selected_rig()),
-                    editor_.error().empty() ? Notice::Tone::Done : Notice::Tone::Refused);
+                    editor_.chain().error().empty() ? Notice::Tone::Done : Notice::Tone::Refused);
         if (first)
         {
             editor_.place_starter_gear();
@@ -119,8 +119,9 @@ namespace ui
 
     RigView::Surroundings Workspace::surroundings_of(RigController& rig, bool& muted)
     {
-        return {editor_, editor_, editor_,      rig,     rig,    rig,
-                shelf_,  saved_rooms_, notice_, tuner_, muted, page_};
+        return {
+            editor_.chain(), editor_.cabinets(), editor_.rooms(), editor_.mixer(), rig,   rig,  rig,
+            shelf_,          saved_rooms_,       notice_,         tuner_,          muted, page_};
     }
 
     void Workspace::take_files(Session& session, const std::vector<SushiDSP::host::FileDrop>& drops)

@@ -46,7 +46,9 @@ namespace
         protected:
             using SlotId = RigController::SlotId;
 
-            Small_PackagePlacing() : rig_(rig({48000.0, 64, 2})), editor_("no such file")
+            Small_PackagePlacing()
+                : rig_(rig({48000.0, 64, 2})),
+                  editor_(add_wav("recorded.wav", {0.5f, 0.25f}, 48000.0), files())
             {
                 editor_.open(rig_);
                 editor_.place_starter_gear();
@@ -55,7 +57,7 @@ namespace
             /// @brief Returns the slot that stands first in a stage.
             SlotId first_in(StageKind kind) const
             {
-                return editor_.topology().stage({kind, 0}).at(0);
+                return chain_.topology().stage({kind, 0}).at(0);
             }
 
             /// @brief Returns the id of a product's first part.
@@ -68,7 +70,8 @@ namespace
 
             RigController rig_;
             RigEditor editor_;
-            PackageTarget target_{editor_, rig_, rig_, rig_};
+            ChainEdits& chain_ = editor_.chain();
+            PackageTarget target_{chain_, rig_, rig_, rig_};
     };
 } // namespace
 
@@ -82,7 +85,7 @@ TEST_F(Small_PackagePlacing, GearComesWithItsPartsAndItsKnobs)
 
     EXPECT_EQ(place_package(gear, target_), "");
 
-    const SlotId slot = editor_.selected().value();
+    const SlotId slot = chain_.selected().value();
     EXPECT_EQ(rig_.descriptor_id(slot), "sushidsp.jmc80");
     EXPECT_EQ(rig_.gear_design(slot).parts, gear.parts);
     EXPECT_FLOAT_EQ(rig_.get_parameter(slot, "master"), 0.125f);
@@ -117,12 +120,12 @@ TEST_F(Small_PackagePlacing, ACabinetGoesIntoTheCabinetThatIsThere)
     design.name = "Old cone";
     const auto packaged = rig_.pack_design(design, reason);
     ASSERT_TRUE(packaged.has_value()) << reason;
-    editor_.select(first_in(StageKind::Amplifier));
+    chain_.select(first_in(StageKind::Amplifier));
 
     EXPECT_EQ(place_package(*packaged, target_), "");
 
     const SlotId cabinet = first_in(StageKind::Cabinet);
     EXPECT_EQ(rig_.cabinet_design(cabinet).name, "Old cone");
-    EXPECT_EQ(editor_.selected(), cabinet);
+    EXPECT_EQ(chain_.selected(), cabinet);
     EXPECT_TRUE(rig_.missing_responses(rig_.cabinet_design(cabinet)).empty());
 }

@@ -356,6 +356,8 @@ add_executable(sushidsp_tests
     applications/host_gui/test_arrangement.cpp
     applications/host_gui/test_arrangement_edits.cpp
     applications/host_gui/test_arrangement_history.cpp
+    applications/host_gui/test_cabinet_shape.cpp
+    applications/host_gui/test_stock_cabinets.cpp
     applications/host_gui/test_file_name.cpp
     applications/host_gui/test_input_capture.cpp
     applications/host_gui/test_lane_composition.cpp
@@ -374,6 +376,7 @@ add_executable(sushidsp_tests
     applications/host_gui/compile_audio_levels.cpp
     applications/host_gui/compile_cabinet_desk.cpp
     applications/host_gui/compile_cabinet_sound.cpp
+    applications/host_gui/compile_cabinet_offer.cpp
     applications/host_gui/compile_chain_edits.cpp
     applications/host_gui/compile_clip_lanes.cpp
     applications/host_gui/compile_effects_loop_ports.cpp
@@ -432,6 +435,7 @@ add_executable(sushidsp_tests
     applications/host_gui/ui/test_geometry.cpp
     applications/host_gui/ui/test_scene_interaction.cpp
     applications/host_gui/ui/test_studio_edits.cpp
+    applications/host_gui/ui/test_studio_flight.cpp
     applications/host_gui/ui/test_studio_hand.cpp
     applications/host_gui/ui/test_studio_stage.cpp
     applications/host_gui/test_session.cpp
@@ -442,7 +446,12 @@ add_executable(sushidsp_tests
     applications/host_gui/test_rig_topology.cpp
     applications/host_gui/test_rig_wiring.cpp
     applications/host_gui/test_rig_shape_codec.cpp
+    applications/host_gui/test_cabinet_fitter.cpp
+    applications/host_gui/test_chain_editor.cpp
+    applications/host_gui/test_mixer_editor.cpp
+    applications/host_gui/test_open_rig.cpp
     applications/host_gui/test_rig_editor.cpp
+    applications/host_gui/test_room_editor.cpp
     applications/host_gui/test_gear_catalogue.cpp
     applications/host_gui/test_pitch_tracker.cpp
     applications/host_gui/test_preset_library.cpp
@@ -762,9 +771,17 @@ if(TARGET imgui)
         applications/host_gui/ui/test_part_tile.cpp
         applications/host_gui/ui/test_project_bar.cpp
         applications/host_gui/ui/test_project_files.cpp
+        applications/host_gui/ui/test_question.cpp
         applications/host_gui/ui/test_region.cpp
+        applications/host_gui/ui/test_build_page.cpp
         applications/host_gui/ui/test_cabinet_curves.cpp
+        applications/host_gui/ui/test_cabinet_finish.cpp
+        applications/host_gui/ui/test_cabinet_look.cpp
+        applications/host_gui/ui/test_cabinet_model.cpp
         applications/host_gui/ui/test_cabinet_page.cpp
+        applications/host_gui/ui/test_cabinet_picture.cpp
+        applications/host_gui/ui/test_cabinet_question.cpp
+        applications/host_gui/ui/test_cabinet_stage.cpp
         applications/host_gui/ui/test_response_row.cpp
         applications/host_gui/ui/test_rig_lists.cpp
         applications/host_gui/ui/test_response_list.cpp
@@ -780,6 +797,8 @@ if(TARGET imgui)
         applications/host_gui/ui/test_scroll_bar.cpp
         applications/host_gui/ui/test_selected_cabinet.cpp
         applications/host_gui/ui/test_selector_tile.cpp
+        applications/host_gui/ui/test_setting_knob.cpp
+        applications/host_gui/ui/test_speaker_name.cpp
         applications/host_gui/ui/test_settings_panel.cpp
         applications/host_gui/ui/test_settings_window.cpp
         applications/host_gui/ui/test_shell_painter.cpp

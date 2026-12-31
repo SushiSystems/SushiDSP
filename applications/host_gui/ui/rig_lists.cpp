@@ -40,7 +40,6 @@
 #include "package_placing.hpp"
 #include "room_codec.hpp"
 #include "ui/furniture_tiles.hpp"
-#include "ui/microphone_list.hpp"
 #include "ui/studio_edits.hpp"
 #include "ui/studio_view.hpp"
 
@@ -191,12 +190,13 @@ namespace ui
         }
         std::vector<SelectorList>& beside_cabinets = made[tab_of(GearKind::Cabinet)].lists;
         beside_cabinets.push_back(
-            {"Mic", [&desk](const Canvas& canvas, const Rect& rect, const std::string&)
+            {"Mic", [this, &desk](const Canvas& canvas, const Rect& rect, const std::string& search)
              {
-                 take_microphone(draw_microphone_list(canvas, rect,
-                                                      selected_microphone_kind(
-                                                          desk.rooms, desk.studio.selection())),
-                                 desk);
+                 take_microphone(
+                     microphones_.draw(
+                         canvas, rect,
+                         {search, selected_microphone_kind(desk.rooms, desk.studio.selection())}),
+                     desk);
              }});
         beside_cabinets.push_back(
             {"Room", [this, &desk](const Canvas& canvas, const Rect& rect, const std::string&)

@@ -62,7 +62,7 @@ namespace
             /// @brief Lays the chain out as the view does.
             ui::ChainLayout layout() const
             {
-                return ui::lay_out_chain(editor_.topology(),
+                return ui::lay_out_chain(chain_.topology(),
                                          [this](SlotId slot)
                                          {
                                              return gear_kind_of(rig_.descriptor_id(slot));
@@ -99,8 +99,14 @@ namespace
                 [this](const ui::Canvas& canvas)
                 {
                     const float width = layout().width;
-                    ui::draw_chain_view(canvas, {K_TYPES + width, ui::K_CHAIN_HEIGHT}, rig_,
-                                        editor_, fronts_.on(rig_), page_);
+                    ui::draw_chain_view(
+                        canvas, {K_TYPES + width, ui::K_CHAIN_HEIGHT}, rig_, chain_,
+                        fronts_.on(rig_),
+                        [](SlotId, StockCabinet box)
+                        {
+                            return ui::picture_of(box);
+                        },
+                        page_);
                     ui::press_area(canvas, "offer", K_OFFER);
                     ui::offer_gear(canvas, find_gear("sushidsp.dt3", std::nullopt).value());
                 }};
@@ -113,7 +119,7 @@ TEST_F(Small_ChainView, AClickOnGearSelectsItAndShowsItsPage)
 
     screen_.click(place_of(amplifier));
 
-    EXPECT_EQ(editor_.selected(), amplifier);
+    EXPECT_EQ(chain_.selected(), amplifier);
     EXPECT_EQ(page_, ui::Page::Gear);
 }
 
@@ -126,20 +132,20 @@ TEST_F(Small_ChainView, TheMixerBoxOpensTheMixer)
 
 TEST_F(Small_ChainView, AClickOnTheDirectBoxLetsThePathBeHeard)
 {
-    ASSERT_TRUE(editor_.is_direct_muted());
+    ASSERT_TRUE(chain_.is_direct_muted());
 
     screen_.click(place_of(ui::ChainBoxKind::Direct));
 
-    EXPECT_FALSE(editor_.is_direct_muted());
+    EXPECT_FALSE(chain_.is_direct_muted());
 }
 
 TEST_F(Small_ChainView, AClickOnTheDirectBoxMutesAPathThatIsHeard)
 {
-    editor_.toggle_direct_mute();
+    chain_.toggle_direct_mute();
 
     screen_.click(place_of(ui::ChainBoxKind::Direct));
 
-    EXPECT_TRUE(editor_.is_direct_muted());
+    EXPECT_TRUE(chain_.is_direct_muted());
 }
 
 TEST_F(Small_ChainView, TheDirectPathsCableIsDrawnOnlyWhileItIsHeard)
@@ -147,7 +153,7 @@ TEST_F(Small_ChainView, TheDirectPathsCableIsDrawnOnlyWhileItIsHeard)
     const ui::Color glow = ui::with_opacity(ui::palette().direct_cable, 0.16f);
     const bool is_drawn_muted = screen_.paints(glow);
 
-    editor_.toggle_direct_mute();
+    chain_.toggle_direct_mute();
     screen_.show();
 
     EXPECT_FALSE(is_drawn_muted);
@@ -160,7 +166,7 @@ TEST_F(Small_ChainView, TheRightButtonChoosesWhereTheDirectPathLeaves)
 
     screen_.click("Direct after the pedals");
 
-    EXPECT_EQ(editor_.topology().di_tap(), DiTap::Effects);
+    EXPECT_EQ(chain_.topology().di_tap(), DiTap::Effects);
 }
 
 TEST_F(Small_ChainView, TheMenuOfAPlaceRemovesItsGear)
@@ -169,14 +175,14 @@ TEST_F(Small_ChainView, TheMenuOfAPlaceRemovesItsGear)
 
     screen_.click("Remove");
 
-    EXPECT_TRUE(editor_.topology().stage({StageKind::Preamp, 0}).empty());
+    EXPECT_TRUE(chain_.topology().stage({StageKind::Preamp, 0}).empty());
 }
 
 TEST_F(Small_ChainView, TheSecondChainTypePutsASecondPathInTheRig)
 {
     screen_.click(ui::Vec2{51.0f, 120.0f});
 
-    EXPECT_EQ(editor_.topology().chain_type(), ChainType::TwoWay);
+    EXPECT_EQ(chain_.topology().chain_type(), ChainType::TwoWay);
 }
 
 TEST_F(Small_ChainView, GearDroppedBetweenTwoPlacesIsPutThere)
@@ -190,7 +196,7 @@ TEST_F(Small_ChainView, GearDroppedBetweenTwoPlacesIsPutThere)
 
     screen_.drag(K_OFFER.centre(), on_screen(gap.centre));
 
-    EXPECT_EQ(rig_.descriptor_id(editor_.topology().stage(gap.address).at(gap.index)),
+    EXPECT_EQ(rig_.descriptor_id(chain_.topology().stage(gap.address).at(gap.index)),
               "sushidsp.dt3");
 }
 
@@ -200,24 +206,24 @@ TEST_F(Small_ChainView, GearDraggedToAnEmptyPlaceLeavesTheChain)
 
     screen_.drag(pedal, {pedal.x, pedal.y - 100.0f});
 
-    EXPECT_TRUE(editor_.topology().stage({StageKind::Preamp, 0}).empty());
+    EXPECT_TRUE(chain_.topology().stage({StageKind::Preamp, 0}).empty());
 }
 
 TEST_F(Small_ChainView, GearLetGoOverGearItCannotReplaceStays)
 {
     screen_.drag(place_of(slot_in(StageKind::Preamp)), place_of(slot_in(StageKind::Amplifier)));
 
-    EXPECT_EQ(editor_.topology().stage({StageKind::Preamp, 0}).size(), 1u);
-    EXPECT_EQ(editor_.topology().stage({StageKind::Amplifier, 0}).size(), 1u);
+    EXPECT_EQ(chain_.topology().stage({StageKind::Preamp, 0}).size(), 1u);
+    EXPECT_EQ(chain_.topology().stage({StageKind::Amplifier, 0}).size(), 1u);
 }
 
 TEST_F(Small_ChainView, ARefusalIsShownUntilItIsClickedAway)
 {
-    editor_.place(gear("sushidsp.dt3"), {StageKind::Amplifier, 0}, 0);
-    ASSERT_NE(editor_.error(), "");
+    chain_.place(gear("sushidsp.dt3"), {StageKind::Amplifier, 0}, 0);
+    ASSERT_NE(chain_.error(), "");
     screen_.show();
 
     screen_.click(ui::Vec2{0.5f * (K_TYPES + layout().width), 24.0f});
 
-    EXPECT_EQ(editor_.error(), "");
+    EXPECT_EQ(chain_.error(), "");
 }

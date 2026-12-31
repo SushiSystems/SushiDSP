@@ -33,6 +33,8 @@
 #include <array>
 #include <cmath>
 
+#include "ui/cabinet_model.hpp"
+
 namespace ui
 {
     namespace
@@ -346,9 +348,13 @@ namespace ui
                                                return candidate.id == source.id;
                                            });
             const bool dressed = look != looks.end();
-            objects.push_back(cabinet_object(source,
-                                             dressed ? look->dress : panel_table().front().skin,
-                                             dressed && look->head));
+            CabinetDetail detail;
+            if (dressed && look->head)
+            {
+                detail.head = look->head_dress;
+            }
+            objects.push_back(
+                cabinet_object(source, dressed ? look->dress : panel_table().front().skin, detail));
         }
         for (const SushiDSP::Room::MicrophonePlacement& microphone : arrangement.microphones())
         {

@@ -104,6 +104,15 @@ namespace ui
         {
             files_.ask_to_add(desk);
         }
+        x -= 124.0f;
+        if (design.build.has_value() &&
+            text_button(canvas, "listen", {x, K_TOP, 118.0f, K_BUTTON_HEIGHT}, "+ Microphone",
+                        std::nullopt, "Hear the computed cabinet from another place") &&
+            takes_response(design))
+        {
+            design.responses.push_back(SushiDSP::computed_response({}));
+            changed = true;
+        }
         x -= 88.0f;
         if (text_button(canvas, "capture", {x, K_TOP, 82.0f, K_BUTTON_HEIGHT}, "Capture...",
                         std::nullopt, "Make a response from a recording of the test tone"))
@@ -112,7 +121,7 @@ namespace ui
         }
         if (!refusal_.empty())
         {
-            canvas.text_within({190.0f, K_TOP + 0.5f * K_BUTTON_HEIGHT}, x - 200.0f, refusal_,
+            canvas.text_within({268.0f, K_TOP + 0.5f * K_BUTTON_HEIGHT}, x - 278.0f, refusal_,
                                {FontFace::Regular, 14.0f, palette().refusal});
         }
         return changed;

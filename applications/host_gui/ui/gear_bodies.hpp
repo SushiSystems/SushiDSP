@@ -58,10 +58,11 @@ namespace ui
     /// @brief Returns what a shape looks like.
     const GearBody& body_of(PanelShape shape) noexcept;
 
-    /// @brief Returns the width and the height a cabinet's front is drawn at.
-    Vec2 cabinet_extent(SushiDSP::room::CabinetKind kind) noexcept;
+    /// @brief Returns the width and the height a cabinet's front is drawn at. Every cabinet is
+    /// drawn to one scale.
+    Vec2 cabinet_extent(const SushiDSP::room::CabinetGeometry& geometry) noexcept;
 
-    /// @brief Draws a cabinet: box, cloth, the cones behind it and its badge.
-    void draw_cabinet_body(const Canvas& canvas, SushiDSP::room::CabinetKind kind,
+    /// @brief Draws a cabinet from the front: box, cloth, the cones behind it and its badge.
+    void draw_cabinet_body(const Canvas& canvas, const SushiDSP::room::CabinetGeometry& geometry,
                            const PanelSkin& skin, const std::string& name);
 } // namespace ui

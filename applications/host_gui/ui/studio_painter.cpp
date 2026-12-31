@@ -47,12 +47,6 @@ namespace ui
         /// @brief Holds the most furnishings without a place that are drawn in one room.
         constexpr std::size_t K_CROWD = 700;
 
-        /// @brief Reports whether two items are the same thing.
-        bool same_item(const SceneItem& left, const SceneItem& right) noexcept
-        {
-            return left.kind == right.kind && left.id == right.id;
-        }
-
         /// @brief Returns the outline of an item on the floor.
         std::vector<Point3> ring_round(const Point3& centre, double radius)
         {
@@ -71,31 +65,25 @@ namespace ui
         /// the way it faces.
         void mark_item(ScenePainter& painter, const SceneItem& item, Color color, float pixels)
         {
-            const double radius = item.kind == SceneItemKind::Cabinet      ? 0.62
-                                  : item.kind == SceneItemKind::Furnishing ? 0.75
-                                  : item.kind == SceneItemKind::Listener   ? 0.42
-                                                                           : 0.22;
-            const std::vector<Point3> ring = ring_round(item.position, radius);
+            const std::vector<Point3> ring = ring_round(item.position, ring_radius(item.kind));
             for (std::size_t point = 0; point < ring.size(); ++point)
             {
                 painter.line(ring[point], ring[(point + 1) % ring.size()], color, pixels);
             }
-            if (item.kind == SceneItemKind::Furnishing)
+            const Point3 tip = turning_tip(item);
+            const auto behind_the_tip = [&item, &tip](double back, double aside)
             {
-                return;
-            }
-            const auto toward = [&item](double reach, double aside)
-            {
-                return Point3{item.position.x + reach * std::cos(item.yaw_rad) -
-                                  aside * std::sin(item.yaw_rad),
-                              item.position.y + reach * std::sin(item.yaw_rad) +
-                                  aside * std::cos(item.yaw_rad),
-                              0.012};
+                return Point3{
+                    tip.x - back * std::cos(item.yaw_rad) - aside * std::sin(item.yaw_rad),
+                    tip.y - back * std::sin(item.yaw_rad) + aside * std::cos(item.yaw_rad), tip.z};
             };
-            const double tip_m = radius + 0.28;
-            painter.line(toward(radius, 0.0), toward(tip_m, 0.0), color, pixels);
-            painter.line(toward(tip_m - 0.1, 0.08), toward(tip_m, 0.0), color, pixels);
-            painter.line(toward(tip_m - 0.1, -0.08), toward(tip_m, 0.0), color, pixels);
+            constexpr double K_HEAD = 0.14, K_HALF_HEAD = 0.09;
+            const double shaft = std::hypot(tip.x - item.position.x, tip.y - item.position.y) -
+                                 ring_radius(item.kind);
+            painter.line(behind_the_tip(shaft, 0.0), behind_the_tip(K_HEAD, 0.0), color, pixels);
+            painter.fill(
+                {tip, behind_the_tip(K_HEAD, K_HALF_HEAD), behind_the_tip(K_HEAD, -K_HALF_HEAD)},
+                color);
         }
 
         /// @brief Draws the names of the rooms and the numbers of the microphones and cabinets.
@@ -196,13 +184,12 @@ namespace ui
             }
             for (const SceneItem& item : scene_items(arrangement))
             {
-                const bool chosen =
-                    marks.selection.room == place.room &&
+                const bool chosen = marks.selection.room == place.room &&
                                     marks.selection.item.has_value() &&
-                                    same_item(*marks.selection.item, item);
+                                    is_same(*marks.selection.item, item);
                 const bool pointed = marks.hovered.has_value() &&
                                      marks.hovered->room == place.room &&
-                                     same_item(marks.hovered->item, item);
+                                     is_same(marks.hovered->item, item);
                 if (chosen || pointed)
                 {
                     mark_item(painter, item,

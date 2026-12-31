@@ -37,6 +37,8 @@
 #include <SushiDSP/foundation/log/log.hpp>
 #include <SushiDSP/nodes/cabinet/cabinet_alignment.hpp>
 #include <SushiDSP/nodes/cabinet/cabinet_render.hpp>
+#include <SushiDSP/nodes/cabinet/speaker_host.hpp>
+#include <SushiDSP/nodes/cabinet/speaker_motion.hpp>
 
 #include "file_name.hpp"
 #include "host_gui_log_category.hpp"
@@ -55,10 +57,20 @@ namespace
         }
         return result;
     }
+
+    /// @brief Gives a node the speaker its recipe drives, or takes the last one away.
+    void drive_speaker(SushiDSP::AudioNode& node, const SushiDSP::CabinetDesign& design)
+    {
+        if (auto* const host = dynamic_cast<SushiDSP::SpeakerHost*>(&node))
+        {
+            host->set_speaker(design.build.has_value() ? SushiDSP::speaker_motion_of(*design.build)
+                                                       : std::nullopt);
+        }
+    }
 } // namespace
 
 SlotCabinets::SlotCabinets(double sample_rate, SushiDSP::host::AudioFiles& files)
-    : sample_rate_(sample_rate), files_(files), library_(files)
+    : sample_rate_(sample_rate), files_(files), library_(files), compiler_(sample_rate)
 {
 }
 
@@ -97,6 +109,7 @@ bool SlotCabinets::install(SlotId id, SlotStore::Slot& slot, SushiDSP::CabinetDe
                         id, sample_rate_, SushiDSP::cabinet_status_text(status));
             return false;
         }
+        drive_speaker(*node, design);
     }
 
     // A bypassed slot has no live node to ask, so the recipe is kept for the one built next.
@@ -121,6 +134,7 @@ void SlotCabinets::restore(SlotId id, SlotStore::Slot& slot, SushiDSP::AudioNode
                     "the node of slot {} refused its cabinet at {} Hz: {}; it plays the raw sound",
                     id, sample_rate_, SushiDSP::cabinet_status_text(status));
     }
+    drive_speaker(node, slot.cabinet);
     used_[id] = std::move(sources);
 }
 
@@ -150,9 +164,24 @@ std::vector<std::size_t> SlotCabinets::missing(SushiDSP::CabinetDesign design)
     std::vector<std::size_t> result;
     for (std::size_t index = 0; index < design.responses.size(); ++index)
     {
-        if (open(design.responses[index]) == nullptr)
+        SushiDSP::CabinetResponse& response = design.responses[index];
+        if (!response.is_computed() && open(response.file, response.hash) == nullptr)
         {
             result.push_back(index);
+        }
+    }
+    return result;
+}
+
+std::vector<std::size_t> SlotCabinets::missing_speakers(SushiDSP::CabinetDesign design)
+{
+    const std::vector<Source> sources = open_speakers(design);
+    std::vector<std::size_t> result;
+    for (std::size_t place = 0; place < sources.size(); ++place)
+    {
+        if (sources[place] == nullptr && !design.build->speakers[place].file.empty())
+        {
+            result.push_back(place);
         }
     }
     return result;
@@ -204,16 +233,37 @@ std::optional<SushiDSP::PackagedCabinet> SlotCabinets::pack(SushiDSP::CabinetDes
     SushiDSP::PackagedCabinet cabinet;
     for (SushiDSP::CabinetResponse& response : design.responses)
     {
-        if (open(response) == nullptr)
+        if (!response.is_computed() && !pack(response.file, response.hash, cabinet))
         {
             reason_out = "The file of \"" + response.name + "\" is not there.";
             return std::nullopt;
         }
-        cabinet.sounds[response.hash] = library_.sound(response.file);
-        response.file = file_name_of(response.file);
+    }
+    if (design.build.has_value())
+    {
+        for (SushiDSP::CabinetSpeaker& speaker : design.build->speakers)
+        {
+            if (!speaker.file.empty() && !pack(speaker.file, speaker.hash, cabinet))
+            {
+                reason_out =
+                    "The file of the speaker \"" + file_name_of(speaker.file) + "\" is not there.";
+                return std::nullopt;
+            }
+        }
     }
     cabinet.design = std::move(design);
     return cabinet;
+}
+
+bool SlotCabinets::pack(std::string& file, std::string& hash, SushiDSP::PackagedCabinet& cabinet)
+{
+    if (open(file, hash) == nullptr)
+    {
+        return false;
+    }
+    cabinet.sounds[hash] = library_.sound(file);
+    file = file_name_of(file);
+    return true;
 }
 
 std::optional<SushiDSP::CabinetDesign>
@@ -223,22 +273,44 @@ SlotCabinets::unpack(const SushiDSP::PackagedCabinet& cabinet, std::string& reas
     SushiDSP::CabinetDesign design = cabinet.design;
     for (SushiDSP::CabinetResponse& response : design.responses)
     {
-        // The package's own path means nothing here; only the sound says which file it is.
         const std::string name = response.name.empty() ? design.name : response.name;
-        response.file = library_.place_for(name, response.hash);
-        const std::string found = library_.find(response);
-        const SushiDSP::PackagedSound& sound = cabinet.sounds.at(response.hash);
-        if (!found.empty())
-        {
-            response.file = found;
-        }
-        else if (!write_wav(response.file, sound.samples, sound.sample_rate, reason_out))
+        if (!response.is_computed() &&
+            !unpack(name, response.hash, cabinet, response.file, reason_out))
         {
             return std::nullopt;
         }
-        absent_.erase(response.file);
+    }
+    if (design.build.has_value())
+    {
+        for (SushiDSP::CabinetSpeaker& speaker : design.build->speakers)
+        {
+            if (!speaker.file.empty() && !unpack(file_stem_of(speaker.file), speaker.hash, cabinet,
+                                                 speaker.file, reason_out))
+            {
+                return std::nullopt;
+            }
+        }
     }
     return design;
+}
+
+bool SlotCabinets::unpack(const std::string& name, const std::string& hash,
+                          const SushiDSP::PackagedCabinet& cabinet, std::string& file,
+                          std::string& reason_out)
+{
+    // The package's own path means nothing here; only the sound says which file it is.
+    SushiDSP::CabinetResponse wanted;
+    wanted.file = library_.place_for(name, hash);
+    wanted.hash = hash;
+    const std::string found = library_.find(wanted);
+    file = found.empty() ? wanted.file : found;
+    const SushiDSP::PackagedSound& sound = cabinet.sounds.at(hash);
+    if (found.empty() && !write_wav(file, sound.samples, sound.sample_rate, reason_out))
+    {
+        return false;
+    }
+    absent_.erase(file);
+    return true;
 }
 
 void SlotCabinets::reclaim(SushiDSP::AudioNode& node)
@@ -262,39 +334,60 @@ void SlotCabinets::clear()
 
 std::vector<SlotCabinets::Source> SlotCabinets::open(SushiDSP::CabinetDesign& design)
 {
+    const std::vector<Source> speakers = open_speakers(design);
     std::vector<Source> sources;
     for (SushiDSP::CabinetResponse& response : design.responses)
     {
-        sources.push_back(open(response));
+        sources.push_back(
+            response.is_computed() && design.build.has_value()
+                ? compiler_.compile(*design.build, *response.microphone, pointers(speakers))
+                : open(response.file, response.hash));
+    }
+    sources.insert(sources.end(), speakers.begin(), speakers.end());
+    return sources;
+}
+
+std::vector<SlotCabinets::Source> SlotCabinets::open_speakers(SushiDSP::CabinetDesign& design)
+{
+    std::vector<Source> sources;
+    if (design.build.has_value())
+    {
+        for (SushiDSP::CabinetSpeaker& speaker : design.build->speakers)
+        {
+            sources.push_back(speaker.file.empty() ? nullptr : open(speaker.file, speaker.hash));
+        }
     }
     return sources;
 }
 
-SlotCabinets::Source SlotCabinets::open(SushiDSP::CabinetResponse& response)
+SlotCabinets::Source SlotCabinets::open(std::string& file, std::string& hash)
 {
-    const auto known = read_.find(response.file);
+    const auto known = read_.find(file);
     if (known != read_.end())
     {
         const Source held = known->second.lock();
-        if (held != nullptr && (response.hash.empty() || response.hash == held->hash))
+        if (held != nullptr && (hash.empty() || hash == held->hash))
         {
-            response.hash = held->hash;
+            hash = held->hash;
             return held;
         }
     }
-    if (absent_.count(response.file) != 0)
+    if (absent_.count(file) != 0)
     {
         return nullptr;
     }
-    const std::string path = library_.find(response);
+    SushiDSP::CabinetResponse wanted;
+    wanted.file = file;
+    wanted.hash = hash;
+    const std::string path = library_.find(wanted);
     if (!path.empty())
     {
         try
         {
             auto source =
                 std::make_shared<const SushiDSP::CabinetSource>(library_.read(path, sample_rate_));
-            response.file = path;
-            response.hash = source->hash;
+            file = path;
+            hash = source->hash;
             read_[path] = source;
             return source;
         }
@@ -305,7 +398,7 @@ SlotCabinets::Source SlotCabinets::open(SushiDSP::CabinetResponse& response)
         }
     }
     SD_LOG_WARN(K_HOST_GUI_LOG_CATEGORY,
-                "impulse response '{}' is not there; the cabinet plays without it", response.file);
-    absent_.insert(response.file);
+                "impulse response '{}' is not there; the cabinet plays without it", file);
+    absent_.insert(file);
     return nullptr;
 }

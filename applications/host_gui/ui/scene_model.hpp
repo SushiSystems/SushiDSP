@@ -60,6 +60,7 @@ namespace ui
             std::vector<Point3> corners; ///< Holds the outline, in either direction.
             Point3 facing{};             ///< Holds the direction it is seen from.
             Color color = 0;             ///< Holds the color.
+            bool lit = false;            ///< True to shade the color by the light it gets.
     };
 
     /// @brief Holds one shape of an object.

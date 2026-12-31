@@ -54,55 +54,55 @@ namespace
 
 TEST_F(Small_StudioEdits, ANewMicrophoneIsTheSelectedOne)
 {
-    ui::add_microphone(editor_, selection_);
+    ui::add_microphone(rooms_, selection_);
 
     ASSERT_TRUE(selection_.item.has_value());
     EXPECT_EQ(selection_.item->kind, ui::SceneItemKind::Microphone);
-    EXPECT_NE(editor_.room(0).find_microphone(selection_.item->id), nullptr);
+    EXPECT_NE(rooms_.room(0).find_microphone(selection_.item->id), nullptr);
 }
 
 TEST_F(Small_StudioEdits, AChosenMicrophoneTakesTheSelectedOnesPlace)
 {
-    ui::add_microphone(editor_, selection_);
+    ui::add_microphone(rooms_, selection_);
 
-    ui::choose_microphone(editor_, selection_, MicrophoneKind::Ribbon4083);
+    ui::choose_microphone(rooms_, selection_, MicrophoneKind::Ribbon4083);
 
-    EXPECT_EQ(ui::selected_microphone_kind(editor_, selection_), MicrophoneKind::Ribbon4083);
+    EXPECT_EQ(ui::selected_microphone_kind(rooms_, selection_), MicrophoneKind::Ribbon4083);
 }
 
 TEST_F(Small_StudioEdits, AnotherRoomKeepsTheCabinetsAndTheMicrophones)
 {
-    const std::size_t cabinets = editor_.room(0).sources().size();
-    const std::size_t microphones = editor_.room(0).microphones().size();
+    const std::size_t cabinets = rooms_.room(0).sources().size();
+    const std::size_t microphones = rooms_.room(0).microphones().size();
 
-    ui::move_into(editor_, selection_, SushiDSP::room::room_preset(RoomKind::Garage).scene());
+    ui::move_into(rooms_, selection_, SushiDSP::room::room_preset(RoomKind::Garage).scene());
 
-    EXPECT_EQ(ui::selected_room_kind(editor_, selection_), RoomKind::Garage);
-    EXPECT_EQ(editor_.room(0).sources().size(), cabinets);
-    EXPECT_EQ(editor_.room(0).microphones().size(), microphones);
+    EXPECT_EQ(ui::selected_room_kind(rooms_, selection_), RoomKind::Garage);
+    EXPECT_EQ(rooms_.room(0).sources().size(), cabinets);
+    EXPECT_EQ(rooms_.room(0).microphones().size(), microphones);
 }
 
 TEST_F(Small_StudioEdits, NewFurnitureStandsInTheMiddleOfTheRoomAndIsSelected)
 {
-    ui::add_furniture(editor_, selection_, static_cast<FurnitureId>(0));
+    ui::add_furniture(rooms_, selection_, static_cast<FurnitureId>(0));
 
     ASSERT_TRUE(selection_.item.has_value());
     EXPECT_EQ(selection_.item->kind, ui::SceneItemKind::Furnishing);
-    const SushiDSP::room::RoomScene shell = editor_.room(0).shell();
+    const SushiDSP::room::RoomScene shell = rooms_.room(0).shell();
     EXPECT_DOUBLE_EQ(shell.furnishings[selection_.item->id].x_m, 0.5 * shell.dimensions.x);
 }
 
 TEST_F(Small_StudioEdits, AMicrophonePutOnACabinetStandsBeforeItsBaffleAndFacesIt)
 {
-    const SushiDSP::Room::Arrangement before = editor_.room(0);
+    const SushiDSP::Room::Arrangement before = rooms_.room(0);
     const SushiDSP::Room::SourcePlacement& cabinet = before.sources().at(0);
     const ui::Point3 on_it{cabinet.pose.position.x, cabinet.pose.position.y,
                            cabinet.pose.position.z};
 
-    ui::put_microphone(editor_, selection_, MicrophoneKind::Dm421, on_it);
+    ui::put_microphone(rooms_, selection_, MicrophoneKind::Dm421, on_it);
 
     ASSERT_TRUE(selection_.item.has_value());
-    const SushiDSP::Room::Arrangement after = editor_.room(0);
+    const SushiDSP::Room::Arrangement after = rooms_.room(0);
     const SushiDSP::Room::Pose pose = after.find_microphone(selection_.item->id)->pose;
     const std::optional<ui::MicrophoneAim> aim = ui::nearest_cone(after, pose.position);
     ASSERT_TRUE(aim.has_value());
@@ -110,13 +110,31 @@ TEST_F(Small_StudioEdits, AMicrophonePutOnACabinetStandsBeforeItsBaffleAndFacesI
     EXPECT_NEAR(std::cos(pose.yaw_rad - cabinet.pose.yaw_rad), -1.0, 1.0e-6);
 }
 
+TEST_F(Small_StudioEdits, AMicrophonePutBehindACabinetStaysThereAndFacesIt)
+{
+    const SushiDSP::Room::SourcePlacement cabinet = rooms_.room(0).sources().at(0);
+    const double back = cabinet.cabinet.depth_m + 0.05;
+    const ui::Point3 behind{cabinet.pose.position.x - back * std::cos(cabinet.pose.yaw_rad),
+                            cabinet.pose.position.y - back * std::sin(cabinet.pose.yaw_rad),
+                            cabinet.pose.position.z};
+
+    ui::put_microphone(rooms_, selection_, MicrophoneKind::Dm421, behind);
+
+    ASSERT_TRUE(selection_.item.has_value());
+    const SushiDSP::Room::Arrangement after = rooms_.room(0);
+    const std::optional<ui::MicrophoneAim> aim =
+        ui::nearest_cone(after, after.find_microphone(selection_.item->id)->pose.position);
+    ASSERT_TRUE(aim.has_value());
+    EXPECT_LT(aim->in_front_m, 0.0);
+}
+
 TEST_F(Small_StudioEdits, AChangedShellIsNoShippedRoom)
 {
-    SushiDSP::Room::Arrangement room = editor_.room(0);
+    SushiDSP::Room::Arrangement room = rooms_.room(0);
     SushiDSP::room::RoomScene shell = room.shell();
     shell.dimensions.x += 0.5;
     room.set_shell(shell);
-    editor_.arrange_room(0, room);
+    rooms_.arrange_room(0, room);
 
-    EXPECT_FALSE(ui::selected_room_kind(editor_, selection_).has_value());
+    EXPECT_FALSE(ui::selected_room_kind(rooms_, selection_).has_value());
 }

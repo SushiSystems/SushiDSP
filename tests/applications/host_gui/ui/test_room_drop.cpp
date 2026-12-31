@@ -47,7 +47,7 @@ namespace
         protected:
             Small_RoomDrop()
             {
-                stage_.show({editor_.room(0)}, std::nullopt);
+                stage_.show({rooms_.room(0)}, std::nullopt);
                 stage_.frame(K_VIEW, K_VIEW);
             }
 
@@ -81,7 +81,7 @@ TEST_F(Small_RoomDrop, ALoadBesideTheRoomsLandsNowhere)
 
 TEST_F(Small_RoomDrop, ARoomFullOfFurnitureTakesNoMoreAndStillTakesAMicrophone)
 {
-    SushiDSP::Room::Arrangement room = editor_.room(0);
+    SushiDSP::Room::Arrangement room = rooms_.room(0);
     SushiDSP::room::RoomScene shell = room.shell();
     shell.furnishing_count = SushiDSP::room::RoomScene::K_MAX_FURNISHINGS;
     room.set_shell(shell);
@@ -96,11 +96,11 @@ TEST_F(Small_RoomDrop, ARoomFullOfFurnitureTakesNoMoreAndStillTakesAMicrophone)
 
 TEST_F(Small_RoomDrop, ADroppedFurnishingIsSelectedAndStandsInsideTheWalls)
 {
-    ui::put_down(editor_, selection_, FurnitureId::BedDouble, {0, {}});
+    ui::put_down(rooms_, selection_, FurnitureId::BedDouble, {0, {}});
 
     ASSERT_TRUE(selection_.item.has_value());
     EXPECT_EQ(selection_.item->kind, ui::SceneItemKind::Furnishing);
-    const SushiDSP::room::RoomScene shell = editor_.room(0).shell();
+    const SushiDSP::room::RoomScene shell = rooms_.room(0).shell();
     // A bed is 1.6 m by 2 m, and it was let go in the corner.
     EXPECT_NEAR(shell.furnishings[selection_.item->id].x_m, 0.8, 1.0e-6);
     EXPECT_NEAR(shell.furnishings[selection_.item->id].y_m, 1.0, 1.0e-6);
@@ -108,10 +108,10 @@ TEST_F(Small_RoomDrop, ADroppedFurnishingIsSelectedAndStandsInsideTheWalls)
 
 TEST_F(Small_RoomDrop, ADroppedMicrophoneIsOfItsKindAndSelected)
 {
-    ui::put_down(editor_, selection_, MicrophoneKind::Dm421, {0, {1.0, 1.0, 0.6}});
+    ui::put_down(rooms_, selection_, MicrophoneKind::Dm421, {0, {1.0, 1.0, 0.6}});
 
     ASSERT_TRUE(selection_.item.has_value());
-    const SushiDSP::Room::Arrangement room = editor_.room(0);
+    const SushiDSP::Room::Arrangement room = rooms_.room(0);
     const SushiDSP::Room::MicrophonePlacement* held = room.find_microphone(selection_.item->id);
     ASSERT_NE(held, nullptr);
     EXPECT_EQ(held->kind, MicrophoneKind::Dm421);

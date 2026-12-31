@@ -149,6 +149,7 @@ namespace ui
             return {};
         }
         const std::vector<std::size_t> missing = desk.missing_responses(design);
+        const std::size_t speakers = design.build.has_value() ? design.build->speakers.size() : 0u;
         const float height = K_RESPONSE_ROW_HEIGHT * static_cast<float>(design.responses.size());
         const float width = rect.w - 16.0f;
         const Region rows(canvas, "responses", rect, {0.0f, height});
@@ -160,7 +161,7 @@ namespace ui
             const Canvas row =
                 rows.canvas().moved({0.0f, K_RESPONSE_ROW_HEIGHT * static_cast<float>(index)});
             const RowEdit edit =
-                draw_response_row(row, width, index, lost, design.responses[index]);
+                draw_response_row(row, width, index, lost, speakers, design.responses[index]);
             changed = changed || edit.changed;
             if (edit.action != ResponseAction::None)
             {

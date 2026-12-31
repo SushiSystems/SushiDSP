@@ -1,6 +1,6 @@
 # Host GUI/UX redesign
 
-**Status:** Open — phases 1, 3-15 to be verified
+**Status:** Open — phases 1, 3-18 to be verified
 **About:** The standalone host window: the device panel, the transport, the rig chain editor and the workspace.
 **Modules:** applications/host_gui, modules/nodes/master
 
@@ -124,6 +124,9 @@ rooms and the mixer's groups among them, and the tests read those.
 | 13 | Workshop, cabinets: the microphones page, import and export; needs SUSHIDSP phase 19 | built |
 | 14 | Workshop, gear: the inside of an amplifier, the bake and the shelf of packages; needs SUSHIDSP phases 20 and 21 | built |
 | 15 | Capturing a cabinet: a response made from a recorded sweep, or from one played and recorded in the window; see [the workshop](WORKSHOP.md) | building |
+| 16 | Workshop, box: the page a cabinet is built on and the computed microphones on the responses page; needs SUSHIDSP phase 24; see [the workshop](WORKSHOP.md) | built |
+| 17 | Workshop, cabinet in 3D: the view that is turned by hand, the coverings, the amplifiers' own cabinets, and the page a cabinet opens on; needs SUSHIDSP phase 25; see [the workshop](WORKSHOP.md) | built |
+| 18 | Workshop, cabinet in the chain: the flat picture, an amplifier that brings its own cabinet or asks, the layouts in one list, the room worked as in the Unity editor, and microphones behind the cabinet; needs SUSHIDSP phase 25; see [the workshop](WORKSHOP.md) | built |
 
 ### Work
 

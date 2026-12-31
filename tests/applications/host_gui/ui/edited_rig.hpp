@@ -33,7 +33,7 @@
 
 #include <SushiDSP/nodes/room/cabinet_geometry.hpp>
 
-#include "applications/host_gui/rig_products.hpp"
+#include "applications/host_gui/rig_products_in_memory_files.hpp"
 #include "gear_catalogue.hpp"
 #include "package_shelf.hpp"
 #include "rig_editor.hpp"
@@ -46,13 +46,14 @@ namespace TestSupport
     /// @brief Holds a rig with a bypassed overdrive, an amplifier and a cabinet in a room that
     /// renders nothing, the editor the views work it through, and
     /// empty shelves for gear and for rooms.
-    class EditedRig : public RigProductsInMemoryRoom
+    class EditedRig : public RigProductsInMemoryRoomFiles
     {
         protected:
             using SlotId = RigEditor::SlotId;
 
             EditedRig()
-                : rig_(RigProductsInMemoryRoom::rig({48000.0, 64, 2})), editor_("no such file")
+                : rig_(rig({48000.0, 64, 2})),
+                  editor_(add_wav("recorded.wav", {0.5f, 0.25f}, 48000.0), files())
             {
                 editor_.open(rig_);
                 editor_.place_starter_gear();
@@ -61,17 +62,22 @@ namespace TestSupport
             /// @brief Returns the slot at a place of a stage.
             SlotId slot_in(StageKind kind, std::size_t index = 0) const
             {
-                return editor_.topology().stage({kind, 0}).at(index);
+                return chain_.topology().stage({kind, 0}).at(index);
             }
 
             /// @brief Returns the catalogue entry of a product.
-            static const GearItem& gear(const char* product)
+            static const GearItem& gear(const char* product,
+                                        std::optional<StockCabinet> cabinet = std::nullopt)
             {
-                return gear_catalogue().at(find_gear(product, std::nullopt).value());
+                return gear_catalogue().at(find_gear(product, cabinet).value());
             }
 
             RigController rig_;
             RigEditor editor_;
+            ChainEdits& chain_ = editor_.chain();
+            CabinetOffers& cabinets_ = editor_.cabinets();
+            RoomEdits& rooms_ = editor_.rooms();
+            MixerDesk& mixer_ = editor_.mixer();
             SushiDSP::host::InMemoryTextFiles shelf_files_;
             ui::InMemoryDirectorySource shelf_folder_;
             PackageShelf shelf_{"addons", shelf_files_, shelf_folder_};

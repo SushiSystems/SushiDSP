@@ -1,7 +1,7 @@
 # Bundled cabinet impulse response
 
 `sushidsp_host_gui` looks for `assets/ir/default_4x12.wav` next to its executable on startup and
-installs it in every cabinet a person places. The build copies this directory beside the
+plays it in every 4x12 a person places, in place of the computed response. The build copies this directory beside the
 executable, so dropping the file here is enough.
 
 ## Requirements for `default_4x12.wav`
@@ -18,6 +18,6 @@ Record the source and its licence here when you add the file.
 
 ## Not present?
 
-A cabinet with no response passes the amplifier's sound on unfiltered, and the host prints nothing.
+A new 4x12 plays its computed response, as cabinets of every other layout do, and the host prints nothing.
 A file that is present but fails to load is reported in the log. Any response can be chosen at run
 time on the cabinet's page, and the preset keeps its path and the hash of its sound.

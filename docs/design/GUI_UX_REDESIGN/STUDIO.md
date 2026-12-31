@@ -23,14 +23,17 @@ with its last cabinet.
 ## The view
 
 The rooms stand side by side on one floor, a gap apart, each with its near walls left out so that
-the camera looks in. The camera orbits, zooms and centres on one room or on all. A surface is drawn
+the camera looks in. The camera is worked as in the Unity editor, and buttons centre it on one room or on all. A surface is drawn
 in its material, a furnishing as its shape in its nominal box, and people stand in the club and the
 hall.
 
-- A drag moves a cabinet, a microphone, the listener or a placed furnishing over the floor. Shift
-  raises it, Alt turns it, and its whole footprint stays inside the walls.
+- The left button selects and moves a cabinet, a microphone, the listener or a placed furnishing over the floor.
+  Shift raises it. The arrow of the selected item turns it, and so does Ctrl. Its whole footprint stays inside the walls.
+- The right button looks round, and a click with it opens the settings of what is under the pointer. The middle button
+  pans, Alt and the left button orbit, the wheel zooms, and W, A, S, D, Q and E fly.
+- A microphone's distance is counted from the nearer face of the cabinet, and under zero it stands behind it.
 - A microphone or a piece of furniture is dragged from the selector onto the floor where it is to stand. The
-  selector shows a picture of each microphone, and the one in the room has the body of its kind.
+  selector lists the microphones as it lists the gear, with a picture of each, and the one in the room has the body of its kind.
 - A cabinet that stood on the floor stands on it again when it is exchanged for one of another
   height; one that was raised keeps its height over the floor.
 - A cabinet dropped on another room's floor moves there. The Isolate button gives the cabinet on

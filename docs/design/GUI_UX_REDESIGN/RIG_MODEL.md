@@ -68,7 +68,8 @@ the track plays what was recorded, dry, and the rig is not computed. Silence is 
 
 Every edit is one transaction. `TopologyApplier::edit` records what it changes, rewires, compiles
 and publishes; when a step throws, the rig, the topology and the hidden slots are put back.
-`RigEditor` adds what a person expects around it:
+`OpenRig` holds the chain and the reason of a refusal. `ChainEditor`, `CabinetFitter`, `RoomEditor` and `MixerEditor`
+each edit one part of it behind one interface, and `RigEditor` puts them together. They add what a person expects:
 
 - Gear dropped on a stage goes in at the place shown. Gear dropped on a slot of its own kind takes
   that slot's place.

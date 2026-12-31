@@ -68,6 +68,54 @@ namespace
         {SushiDSP::room::Surface::Floor, "floor"},    {SushiDSP::room::Surface::Ceiling, "ceiling"},
     };
 
+    /// @brief Writes the measures of a box.
+    nlohmann::json box_to_json(const SushiDSP::room::CabinetGeometry& box)
+    {
+        return {{"columns", box.driver_columns},
+                {"rows", box.driver_rows},
+                {"driver_spacing_m", box.driver_spacing_m},
+                {"cone_radius_m", box.cone_radius_m},
+                {"breakup_frequency_hz", box.breakup_frequency_hz},
+                {"width_m", box.baffle_width_m},
+                {"height_m", box.height_m},
+                {"depth_m", box.depth_m},
+                {"back_opening", box.back_opening}};
+    }
+
+    /// @brief Reads the measures of a box.
+    /// @throws std::runtime_error for a box no cabinet can have.
+    SushiDSP::room::CabinetGeometry box_from_json(const nlohmann::json& object)
+    {
+        SushiDSP::room::CabinetGeometry box = SushiDSP::room::K_CABINET4X12;
+        box.driver_columns = object.value("columns", box.driver_columns);
+        box.driver_rows = object.value("rows", box.driver_rows);
+        box.driver_spacing_m = object.value("driver_spacing_m", box.driver_spacing_m);
+        box.cone_radius_m = object.value("cone_radius_m", box.cone_radius_m);
+        box.breakup_frequency_hz = object.value("breakup_frequency_hz", box.breakup_frequency_hz);
+        box.baffle_width_m = object.value("width_m", box.baffle_width_m);
+        box.height_m = object.value("height_m", box.height_m);
+        box.depth_m = object.value("depth_m", box.depth_m);
+        box.back_opening = object.value("back_opening", box.back_opening);
+        const auto is_length = [](double metres)
+        {
+            constexpr double K_LONGEST_M = 2.0;
+            return metres > 0.0 && metres <= K_LONGEST_M;
+        };
+        const bool counts = box.driver_columns >= 1u && box.driver_columns <= 2u &&
+                            box.driver_rows >= 1u && box.driver_rows <= 2u;
+        const bool lengths = is_length(box.cone_radius_m) && is_length(box.baffle_width_m) &&
+                             is_length(box.height_m) && is_length(box.depth_m) &&
+                             (box.driver_spacing_m == 0.0 || is_length(box.driver_spacing_m));
+        const bool rest =
+            box.breakup_frequency_hz > 0.0 && box.back_opening >= 0.0 && box.back_opening <= 1.0;
+        if (!counts || !lengths || !rest)
+        {
+            throw std::runtime_error("RigController: a preset's room holds a box of impossible "
+                                     "measures");
+        }
+        return box;
+    }
+
     /// @brief Returns the word of an enumerator.
     /// @throws std::runtime_error for a value no row names.
     template <typename Enum, std::size_t N>
@@ -446,11 +494,14 @@ nlohmann::json arrangement_to_json(const SushiDSP::Room::Arrangement& arrangemen
     {
         nlohmann::json row = pose_to_json(source.pose.position, source.pose.yaw_rad);
         name_node(row, source.id);
-        // A geometry that is no shipped cabinet is the shell's, which the room object holds.
         SushiDSP::room::CabinetKind kind{};
         if (SushiDSP::room::cabinet_kind_of(source.cabinet, kind))
         {
             row["cabinet"] = SushiDSP::room::cabinet_preset(kind).key;
+        }
+        else
+        {
+            row["box"] = box_to_json(source.cabinet);
         }
         sources.push_back(row);
     }
@@ -509,6 +560,10 @@ SushiDSP::Room::Arrangement arrangement_from_json(const nlohmann::json& room,
                                          "' in a preset's room");
             }
             source.cabinet = SushiDSP::room::cabinet_preset(kind).geometry;
+        }
+        else if (row.contains("box"))
+        {
+            source.cabinet = box_from_json(row.at("box"));
         }
         if (!arrangement.add_source(source, reason))
         {

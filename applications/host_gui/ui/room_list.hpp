@@ -29,6 +29,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <optional>
 #include <string>
 #include <vector>
@@ -38,6 +39,7 @@
 #include "room_shelf.hpp"
 #include "ui/canvas.hpp"
 #include "ui/geometry.hpp"
+#include "ui/selector_tile.hpp"
 
 namespace ui
 {
@@ -66,9 +68,9 @@ namespace ui
                             const std::vector<SavedRoom>& saved);
 
         private:
-            /// @brief Draws a saved room and its cross.
-            void draw_saved(const Canvas& list, const Rect& box, const RoomMark& mark,
-                            const SavedRoom& room, RoomChoice& choice);
+            /// @brief Draws a saved room at a place of the grid, and its cross.
+            void draw_saved(const Canvas& list, const TileGrid& grid, std::size_t place,
+                            const RoomMark& mark, const SavedRoom& room, RoomChoice& choice);
 
             /// @brief Holds the file of the room whose cross was clicked once.
             std::string asked_;

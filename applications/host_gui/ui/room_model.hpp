@@ -46,8 +46,9 @@ namespace ui
     struct CabinetLook
     {
             std::uint64_t id = 0; ///< Holds the cabinet's identity in the arrangement.
-            PanelSkin dress{};    ///< Holds the colors of the amplifier that feeds it.
-            bool head = false;    ///< True to stand that amplifier on it.
+            PanelSkin dress{};    ///< Holds its colors.
+            bool head = false;    ///< True to stand the amplifier that feeds it on it.
+            PanelSkin head_dress{}; ///< Holds the colors of that amplifier.
     };
 
     /// @brief Holds one furnishing that has no place of its own and where it is drawn.

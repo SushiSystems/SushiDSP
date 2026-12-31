@@ -33,6 +33,7 @@
 #include <string>
 
 #include "cabinet_desk.hpp"
+#include "cabinet_offer.hpp"
 #include "chain_edits.hpp"
 #include "gear_desk.hpp"
 #include "mixer_desk.hpp"
@@ -63,6 +64,7 @@ namespace ui
             struct Surroundings
             {
                     ChainEdits& chain;     ///< Holds the chain.
+                    CabinetOffers& offers; ///< Asks which cabinet a new amplifier takes.
                     RoomEdits& rooms;      ///< Holds the rooms of its cabinets.
                     MixerDesk& mixer;      ///< Holds the strips.
                     SlotSettings& slots;   ///< Holds the settings of the slots.

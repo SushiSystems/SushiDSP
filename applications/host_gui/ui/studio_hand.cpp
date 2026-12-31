@@ -29,19 +29,11 @@
 
 #include "ui/studio_hand.hpp"
 
+#include <cmath>
 #include <utility>
 
 namespace ui
 {
-    namespace
-    {
-        /// @brief Holds how far one pixel of a drag turns the camera, in radians.
-        constexpr double K_ORBIT_PER_PIXEL = 0.007;
-
-        /// @brief Holds how much one wheel notch changes the camera's distance.
-        constexpr double K_ZOOM_PER_NOTCH = 0.1;
-    } // namespace
-
     const std::optional<StudioHand::Grip>& StudioHand::hovered() const noexcept
     {
         return hovered_;
@@ -67,7 +59,7 @@ namespace ui
             {
                 continue;
             }
-            found = Grip{place.room, *item, {}};
+            found = Grip{place.room, *item, {}, false};
             nearest = depth;
             Point3 floor;
             if (camera.unproject_onto_plane(pointer.at, item->position.z, floor))
@@ -76,6 +68,44 @@ namespace ui
             }
         }
         return found;
+    }
+
+    std::optional<StudioHand::Grip> StudioHand::arrow_under(const StudioPointer& pointer,
+                                                            const Surroundings& around)
+    {
+        const StudioSelection& selection = around.selection;
+        const StudioPlan::Place* const place = around.stage.place_of(selection.room);
+        if (place == nullptr || !selection.item.has_value())
+        {
+            return std::nullopt;
+        }
+        for (const SceneItem& item : scene_items(around.stage.rooms()[selection.room]))
+        {
+            const SceneCamera::Projection tip =
+                around.stage.camera_at(*place).project(turning_tip(item));
+            if (is_same(item, *selection.item) && tip.visible &&
+                std::hypot(tip.screen.x - pointer.at.x, tip.screen.y - pointer.at.y) <=
+                    pointer.reach)
+            {
+                return Grip{selection.room, item, {}, true};
+            }
+        }
+        return std::nullopt;
+    }
+
+    void StudioHand::select(const Surroundings& around) const
+    {
+        if (!hovered_.has_value())
+        {
+            around.selection.item.reset();
+            return;
+        }
+        around.selection.room = hovered_->room;
+        around.selection.item = hovered_->item;
+        if (hovered_->item.kind == SceneItemKind::Cabinet)
+        {
+            around.chain.select(static_cast<SlotId>(hovered_->item.id));
+        }
     }
 
     void StudioHand::drag(const StudioPointer& pointer, const Surroundings& around)
@@ -89,7 +119,11 @@ namespace ui
         const SceneCamera camera = around.stage.camera_at(*place);
         const Point3 size{place->size.x, place->size.y, place->size.z};
         SceneItem& item = held_->item;
-        if (pointer.raises && item.kind != SceneItemKind::Furnishing)
+        if (held_->by_arrow)
+        {
+            item.yaw_rad = turn_toward(camera, item, pointer.at);
+        }
+        else if (pointer.raises && item.kind != SceneItemKind::Furnishing)
         {
             item.position = drag_height(camera, item, pointer.moved.y, size);
         }
@@ -108,7 +142,7 @@ namespace ui
 
         landing_.reset();
         Point3 floor;
-        if (item.kind == SceneItemKind::Cabinet &&
+        if (item.kind == SceneItemKind::Cabinet && !held_->by_arrow &&
             around.stage.camera().unproject_onto_plane(pointer.at, 0.0, floor))
         {
             const std::optional<std::size_t> over = room_at(around.stage.plan(), floor);
@@ -145,41 +179,23 @@ namespace ui
         }
     }
 
-    void StudioHand::move_camera(const StudioPointer& pointer, SceneCamera& camera)
-    {
-        if (!pointer.slides)
-        {
-            camera.orbit(-static_cast<double>(pointer.moved.x) * K_ORBIT_PER_PIXEL,
-                         static_cast<double>(pointer.moved.y) * K_ORBIT_PER_PIXEL);
-            return;
-        }
-        const Vec2 last{pointer.at.x - pointer.moved.x, pointer.at.y - pointer.moved.y};
-        const Point3 target = camera.target();
-        Point3 before;
-        Point3 now;
-        if (camera.unproject_onto_plane(last, target.z, before) &&
-            camera.unproject_onto_plane(pointer.at, target.z, now))
-        {
-            camera.look_at({target.x + before.x - now.x, target.y + before.y - now.y, target.z},
-                           camera.distance());
-        }
-    }
-
     void StudioHand::work(const StudioPointer& pointer, const Surroundings& around)
     {
         if (!held_.has_value())
         {
-            hovered_ = pointer.over ? under(pointer, around.stage) : std::nullopt;
+            hovered_ = pointer.over ? arrow_under(pointer, around) : std::nullopt;
+            if (pointer.over && !hovered_.has_value())
+            {
+                hovered_ = under(pointer, around.stage);
+            }
         }
-        if (pointer.pressed && hovered_.has_value())
+        if (pointer.pressed || pointer.asks)
+        {
+            select(around);
+        }
+        if (pointer.pressed)
         {
             held_ = hovered_;
-            around.selection.room = hovered_->room;
-            around.selection.item = hovered_->item;
-            if (hovered_->item.kind == SceneItemKind::Cabinet)
-            {
-                around.chain.select(static_cast<SlotId>(hovered_->item.id));
-            }
         }
         const bool moved = pointer.moved.x != 0.0f || pointer.moved.y != 0.0f;
         if (held_.has_value() && !pointer.down)
@@ -189,15 +205,6 @@ namespace ui
         else if (held_.has_value() && moved)
         {
             drag(pointer, around);
-        }
-        else if (!held_.has_value() && pointer.pulls && moved)
-        {
-            move_camera(pointer, around.stage.camera());
-        }
-        if (pointer.over && pointer.wheel != 0.0f)
-        {
-            around.stage.camera().zoom(1.0 - static_cast<double>(pointer.wheel) *
-                                                 K_ZOOM_PER_NOTCH);
         }
     }
 } // namespace ui

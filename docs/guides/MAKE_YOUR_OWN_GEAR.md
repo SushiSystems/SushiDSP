@@ -38,9 +38,26 @@ sd gear build my_preamp.cpp    # Writes my_preamp.wasm
 sample stands for at each socket, and which functions there are. `programs/rack_preamp.cpp` in that module is a
 whole preamplifier with four bands.
 
+## Build a cabinet
+
+Select a cabinet; it opens on **Cabinet**. The button **Speakers** opens the list of layouts, from one ten inch
+speaker to four twelves, and the swatches at the right choose what the box is covered with. Drag the cabinet to turn it; **Cloth** covers the speakers.
+A click on a speaker opens the list of those that fit, and **Impulse response...** puts a file of your own in that
+place. The knobs set the box's measures, how far apart the speakers stand, how far its back is open, its wadding and the power it is driven with; you
+hear a knob when you let it go. **Power** at off leaves the speakers clean. Turned up, a loud low note bends their sound.
+
+To start from the cabinet an amplifier is known with, take it from **Amplifier cabinets** in the list of cabinets. An
+amplifier put into a path without a cabinet brings its own. Where one stands already, the window asks whether to keep
+it or take the amplifier's own.
+
+What the box sounds like is a row on **Responses**, beside any recordings. Click the row's name to move its microphone:
+which speaker, how close, how far off the middle and how far turned. A distance under zero stands behind the cabinet,
+and a way off the middle under zero to the other side of the speaker. **+ Microphone** adds another. **Play a
+file instead...** puts a recording in the row's place, and **Back to the computed response** takes it out again.
+
 ## Mix a cabinet
 
-Select a cabinet; it opens on its **Responses**. **+ Add a response** takes up to eight WAV files. Each has a level, a
+Select a cabinet and turn to its **Responses**. **+ Add a response** takes up to eight WAV files. Each has a level, a
 delay, a start, a length and two cuts. **Align** brings them into step. **Export WAV...** writes the result as one
 response for another program.
 

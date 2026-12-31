@@ -77,15 +77,9 @@ RigTransaction::SlotId RigTransaction::restore(const SlotSnapshot& snapshot)
     return added_.back();
 }
 
-bool RigTransaction::set_cabinet(SlotId slot, const std::string& path, std::string& reason_out)
+bool RigTransaction::set_cabinet(SlotId slot, const SushiDSP::CabinetDesign& design,
+                                 std::string& reason_out)
 {
-    const std::optional<SushiDSP::CabinetResponse> response = rig_.read_response(path, reason_out);
-    if (!response.has_value())
-    {
-        return false;
-    }
-    SushiDSP::CabinetDesign design;
-    design.responses.push_back(*response);
     return rig_.set_cabinet_design(slot, design, reason_out);
 }
 

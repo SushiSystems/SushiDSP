@@ -29,10 +29,10 @@
 
 #include "ui/gear_bodies.hpp"
 
+#include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <iterator>
-
-#include <SushiDSP/nodes/room/cabinet_geometry.hpp>
 
 #include "ui/control_faces.hpp"
 #include "ui/enum_table.hpp"
@@ -44,11 +44,11 @@ namespace ui
         /// @brief Holds the units one metre of a cabinet is drawn as.
         constexpr double K_UNITS_PER_METRE = 400.0;
 
-        /// @brief Holds the height of the word on a plate's mark.
-        constexpr float K_MARK_SIZE = 13.0f;
-
         /// @brief Holds the margin of a cabinet's cloth inside its box.
         constexpr float K_CLOTH_MARGIN = 18.0f;
+
+        /// @brief Holds the height of the word on a plate's mark.
+        constexpr float K_MARK_SIZE = 13.0f;
 
         /// @brief Holds white and black at an opacity.
         constexpr Color K_LIGHT = rgba(255, 255, 255);
@@ -282,20 +282,16 @@ namespace ui
         return K_BODIES[static_cast<std::size_t>(shape)];
     }
 
-    Vec2 cabinet_extent(SushiDSP::room::CabinetKind kind) noexcept
+    Vec2 cabinet_extent(const SushiDSP::room::CabinetGeometry& geometry) noexcept
     {
-        const SushiDSP::room::CabinetGeometry& geometry =
-            SushiDSP::room::cabinet_preset(kind).geometry;
-        return Vec2{static_cast<float>(geometry.baffle_width_m * K_UNITS_PER_METRE),
-                    static_cast<float>(geometry.height_m * K_UNITS_PER_METRE)};
+        return {static_cast<float>(geometry.baffle_width_m * K_UNITS_PER_METRE),
+                static_cast<float>(geometry.height_m * K_UNITS_PER_METRE)};
     }
 
-    void draw_cabinet_body(const Canvas& canvas, SushiDSP::room::CabinetKind kind,
+    void draw_cabinet_body(const Canvas& canvas, const SushiDSP::room::CabinetGeometry& geometry,
                            const PanelSkin& skin, const std::string& name)
     {
-        const SushiDSP::room::CabinetPreset& preset = SushiDSP::room::cabinet_preset(kind);
-        const SushiDSP::room::CabinetGeometry& geometry = preset.geometry;
-        const Vec2 size = cabinet_extent(kind);
+        const Vec2 size = cabinet_extent(geometry);
         const Rect box{0.0f, 0.0f, size.x, size.y};
         canvas.fill({5.0f, 8.0f, box.w, box.h}, with_opacity(K_SHADE, 0.4f), 14.0f);
         canvas.fill(box, skin.body, 14.0f);
@@ -317,9 +313,10 @@ namespace ui
             canvas.disc(centre, 0.32f * radius, with_opacity(K_SHADE, 0.26f));
         }
         canvas.outline(cloth, with_opacity(skin.plate_top, 0.8f), 5.0f, 2.5f);
-        const Rect badge = rect_around({box.centre().x, box.h - 26.0f}, {92.0f, 18.0f});
+        const TextStyle word{FontFace::Condensed, 15.0f, skin.ink, Align::Centre};
+        const float wide = std::min(canvas.text_width(name, word) + 22.0f, cloth.w);
+        const Rect badge = rect_around({box.centre().x, box.h - 26.0f}, {wide, 18.0f});
         canvas.shade(badge, skin.plate_top, skin.plate_bottom, 3.0f);
-        canvas.text(badge.centre(), name,
-                    {FontFace::Condensed, 15.0f, skin.ink, Align::Centre});
+        canvas.text(badge.centre(), name, word);
     }
 } // namespace ui

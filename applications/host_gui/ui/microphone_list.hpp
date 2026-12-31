@@ -30,18 +30,36 @@
 #pragma once
 
 #include <optional>
+#include <string>
 
 #include <SushiDSP/nodes/room/microphone_model.hpp>
 
 #include "ui/canvas.hpp"
 #include "ui/geometry.hpp"
+#include "ui/selector_tile.hpp"
 
 namespace ui
 {
-    /// @brief Lists the shipped microphones with their pictures. Each is dragged into a room.
-    /// @param marked The selected microphone's kind, or nullopt when none is selected.
-    /// @return The kind that was clicked this frame.
-    std::optional<SushiDSP::room::MicrophoneKind>
-    draw_microphone_list(const Canvas& canvas, const Rect& rect,
-                         std::optional<SushiDSP::room::MicrophoneKind> marked);
+    /// @brief Holds what the list of microphones shows.
+    struct ListedMicrophones
+    {
+            const std::string& search; ///< Holds a part of the names, or "".
+
+            /// @brief Holds the selected microphone's kind, or nullopt when none is selected.
+            std::optional<SushiDSP::room::MicrophoneKind> marked;
+    };
+
+    /// @brief Lists the shipped microphones under the ways they work. Each is dragged into a room.
+    class MicrophoneList
+    {
+        public:
+            /// @brief Draws the list into a rectangle, scrolled when it is longer.
+            /// @return The kind that was clicked this frame.
+            std::optional<SushiDSP::room::MicrophoneKind>
+            draw(const Canvas& canvas, const Rect& rect, const ListedMicrophones& listed);
+
+        private:
+            TileHeadings headings_;
+            float height_ = 0.0f;
+    };
 } // namespace ui

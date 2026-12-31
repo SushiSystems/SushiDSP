@@ -29,6 +29,7 @@
 
 #include "ui/scene_solids.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 #include <SushiDSP/nodes/room/furniture.hpp>
@@ -175,10 +176,21 @@ namespace ui
     {
         const Point3 at = on_baffle(pose, geometry.driver_left_m(driver) + aside_m,
                                     geometry.driver_up_m(driver) + above_m);
-        // The capsule looks back along the cabinet's forward.
-        const double facing = std::remainder(pose.yaw_rad + K_PI, 2.0 * K_PI);
+        // The capsule looks at the box, so behind it along the cabinet's forward.
+        const double turned = in_front_m < 0.0 ? 0.0 : K_PI;
+        const double facing = std::remainder(pose.yaw_rad + turned, 2.0 * K_PI);
         return SushiDSP::Room::Pose{{at.x + std::cos(pose.yaw_rad) * in_front_m,
                                      at.y + std::sin(pose.yaw_rad) * in_front_m, at.z},
                                     facing};
+    }
+
+    double way_from_box(double in_front_m, double depth_m) noexcept
+    {
+        return in_front_m >= 0.0 ? in_front_m : std::min(in_front_m + depth_m, 0.0);
+    }
+
+    double way_from_baffle(double from_box_m, double depth_m) noexcept
+    {
+        return from_box_m >= 0.0 ? from_box_m : from_box_m - depth_m;
     }
 } // namespace ui

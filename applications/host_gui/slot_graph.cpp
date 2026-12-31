@@ -38,6 +38,7 @@
 #include <SushiDSP/foundation/core/node_descriptor.hpp>
 #include <SushiDSP/foundation/log/log.hpp>
 
+#include "cabinet_shape.hpp"
 #include "host_gui_log_category.hpp"
 
 namespace
@@ -196,7 +197,45 @@ bool SlotGraph::set_cabinet_design(SlotId slot, const SushiDSP::CabinetDesign& d
                     "a cabinet named slot {}, which does not exist; nothing is installed", slot);
         return false;
     }
-    return cabinets_.install(slot, *held, design, live_node(slot), reason_out);
+    const std::optional<SushiDSP::CabinetBuild> before = held->cabinet.build;
+    if (!cabinets_.install(slot, *held, design, live_node(slot), reason_out))
+    {
+        return false;
+    }
+    if (held->cabinet.build.has_value())
+    {
+        const SushiDSP::room::CabinetGeometry box = geometry_of(*held->cabinet.build);
+        if (!before.has_value() || !same_geometry(geometry_of(*before), box))
+        {
+            fit_rooms(slot, box);
+        }
+    }
+    return true;
+}
+
+void SlotGraph::fit_rooms(SlotId cabinet, const SushiDSP::room::CabinetGeometry& box)
+{
+    for (const SlotId slot : store_.order())
+    {
+        if (!rooms_.hosts(slot))
+        {
+            continue;
+        }
+        SushiDSP::Room::Arrangement room = rooms_.arrangement(slot);
+        const SushiDSP::Room::SourcePlacement* const placed = room.find_source(cabinet);
+        if (placed == nullptr || same_geometry(placed->cabinet, box))
+        {
+            continue;
+        }
+        fit_box(room, cabinet, box);
+        std::string reason;
+        if (!rooms_.arrange(slot, room, room_host(slot), reason))
+        {
+            SD_LOG_WARN(K_HOST_GUI_LOG_CATEGORY,
+                        "room {} refused the new box of cabinet {}: {}; it keeps the old one", slot,
+                        cabinet, reason);
+        }
+    }
 }
 
 SushiDSP::GearDesign SlotGraph::gear_design(SlotId slot) const

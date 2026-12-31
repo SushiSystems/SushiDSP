@@ -18,6 +18,7 @@ endfunction()
 
 # The rig: its slots, its graph and its preset files.
 add_library(sushidsp_host_rig STATIC
+    cabinet_shape.cpp
     file_name.cpp
     gear_kind.cpp
     gear_maker.cpp
@@ -37,6 +38,7 @@ add_library(sushidsp_host_rig STATIC
     slot_graph.cpp
     slot_rooms.cpp
     slot_store.cpp
+    stock_cabinets.cpp
 )
 sushidsp_configure_host_library(sushidsp_host_rig)
 target_link_libraries(sushidsp_host_rig
@@ -85,7 +87,12 @@ add_library(sushidsp_host_model STATIC
     remembered_settings.cpp
     response_capture.cpp
     response_curve.cpp
+    cabinet_fitter.cpp
+    chain_editor.cpp
+    mixer_editor.cpp
+    open_rig.cpp
     rig_editor.cpp
+    room_editor.cpp
     rig_transaction.cpp
     rig_wiring.cpp
     room_arranger.cpp
@@ -110,6 +117,9 @@ add_library(sushidsp_host_model STATIC
     wave_peaks.cpp
     ui/amplifier_panels.cpp
     ui/blank_panels.cpp
+    ui/cabinet_finish.cpp
+    ui/cabinet_look.cpp
+    ui/cabinet_model.cpp
     ui/chain_layout.cpp
     ui/clip_boxes.cpp
     ui/clip_gesture.cpp
@@ -136,7 +146,9 @@ add_library(sushidsp_host_model STATIC
     ui/scene_camera.cpp
     ui/scene_interaction.cpp
     ui/scene_solids.cpp
+    ui/speaker_name.cpp
     ui/studio_edits.cpp
+    ui/studio_flight.cpp
     ui/studio_hand.cpp
     ui/studio_plan.cpp
     ui/studio_stage.cpp
@@ -175,8 +187,12 @@ add_library(sushidsp_host_views STATIC
     ui/arrangement_view.cpp
     ui/bake_window.cpp
     ui/bottom_bar.cpp
+    ui/build_page.cpp
     ui/cabinet_curves.cpp
     ui/cabinet_page.cpp
+    ui/cabinet_picture.cpp
+    ui/cabinet_question.cpp
+    ui/cabinet_stage.cpp
     ui/canvas.cpp
     ui/capture_window.cpp
     ui/chain_view.cpp
@@ -212,6 +228,7 @@ add_library(sushidsp_host_views STATIC
     ui/part_tile.cpp
     ui/project_bar.cpp
     ui/project_files.cpp
+    ui/question.cpp
     ui/region.cpp
     ui/response_files.cpp
     ui/response_list.cpp

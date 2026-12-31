@@ -33,7 +33,10 @@
 
 namespace
 {
-    /// @brief Adds a product to the list, a cabinet once per shipped box.
+    /// @brief Names the heading of the cabinets that belong to an amplifier.
+    constexpr const char* K_MATCHED_GROUP = "Amplifier cabinets";
+
+    /// @brief Adds a product to the list, a cabinet once per ready-made one.
     void add(std::vector<GearItem>& items, const SushiDSP::NodeEntry& entry)
     {
         GearItem item;
@@ -51,11 +54,11 @@ namespace
             items.push_back(item);
             return;
         }
-        for (std::size_t index = 0; index < SushiDSP::room::K_CABINET_KIND_COUNT; ++index)
+        for (const StockCabinetFigures& figures : stock_cabinets())
         {
-            const auto kind = static_cast<SushiDSP::room::CabinetKind>(index);
-            item.cabinet = kind;
-            item.name = std::string("Cabinet ") + SushiDSP::room::cabinet_preset(kind).name;
+            item.cabinet = figures.cabinet;
+            item.name = figures.name;
+            item.group = figures.is_plain ? entry.category.name : K_MATCHED_GROUP;
             items.push_back(item);
         }
     }
@@ -76,7 +79,7 @@ const std::vector<GearItem>& gear_catalogue()
 }
 
 std::optional<std::size_t> find_gear(const std::string& product,
-                                     std::optional<SushiDSP::room::CabinetKind> cabinet)
+                                     std::optional<StockCabinet> cabinet)
 {
     const std::vector<GearItem>& items = gear_catalogue();
     for (std::size_t index = 0; index < items.size(); ++index)

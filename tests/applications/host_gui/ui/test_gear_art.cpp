@@ -33,18 +33,14 @@
 
 #include <gtest/gtest.h>
 
-#include <SushiDSP/nodes/room/cabinet_geometry.hpp>
-
 #include "applications/host_gui/ui/in_memory_screen.hpp"
 #include "gear_catalogue.hpp"
 #include "ui/gear_art.hpp"
 
 namespace
 {
-    using SushiDSP::room::CabinetKind;
-
     /// @brief Returns the catalogue entry of a product.
-    const GearItem& gear(const char* product, std::optional<CabinetKind> cabinet = std::nullopt)
+    const GearItem& gear(const char* product, std::optional<StockCabinet> cabinet = std::nullopt)
     {
         return gear_catalogue().at(find_gear(product, cabinet).value());
     }
@@ -104,18 +100,18 @@ TEST(Small_GearArt, GearWithoutARearShowsItsFront)
     EXPECT_EQ(&ui::panel_in(drawing), &ui::panel_of(*drawing.item));
 }
 
-TEST(Small_GearArt, TwoCabinetsAreDrawnToOneScale)
+TEST(Small_GearArt, ACabinetCarriesItsNameOnItsBadge)
 {
-    const char* const product = "sushidsp.cabinet";
-    const ui::Vec2 small = ui::gear_size(gear(product, CabinetKind::OneByTwelve));
-    const ui::Vec2 large = ui::gear_size(gear(product, CabinetKind::FourByTwelve));
-    const auto width_of = [](CabinetKind kind)
-    {
-        return SushiDSP::room::cabinet_preset(kind).geometry.baffle_width_m;
-    };
+    ui::GearDrawing drawing;
+    drawing.item = &gear("sushidsp.cabinet", StockCabinet::Jmc);
 
-    EXPECT_NEAR(large.x / small.x,
-                width_of(CabinetKind::FourByTwelve) / width_of(CabinetKind::OneByTwelve), 1.0e-5);
+    const TestSupport::InMemoryScreen screen(
+        [&drawing](const ui::Canvas& canvas)
+        {
+            ui::draw_gear(canvas, {0.0f, 0.0f, 600.0f, 600.0f}, drawing);
+        });
+
+    EXPECT_TRUE(screen.shows(drawing.item->name));
 }
 
 TEST(Small_GearArt, AFrontCarriesTheProductsName)

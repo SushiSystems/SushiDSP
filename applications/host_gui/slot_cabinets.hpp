@@ -39,6 +39,7 @@
 
 #include <SushiDSP/foundation/core/audio_node.hpp>
 #include <SushiDSP/foundation/io/ir.hpp>
+#include <SushiDSP/nodes/cabinet/cabinet_compiler.hpp>
 #include <SushiDSP/nodes/cabinet/cabinet_design.hpp>
 #include <SushiDSP/nodes/cabinet/cabinet_source.hpp>
 #include <SushiDSP/session/gear_package/package_file.hpp>
@@ -47,8 +48,8 @@
 #include "response_library.hpp"
 #include "slot_store.hpp"
 
-/// @brief Turns the recipes of a rig's cabinets into the responses their nodes play. A file is read
-/// once for as long as a slot uses it. Control thread only.
+/// @brief Turns the recipes of a rig's cabinets into the responses their nodes play: a file is read
+/// once for as long as a slot uses it, and a computed response is compiled. Control thread only.
 class SlotCabinets
 {
     public:
@@ -80,6 +81,9 @@ class SlotCabinets
 
         /// @brief Lists the responses of a recipe whose file is not there.
         std::vector<std::size_t> missing(SushiDSP::CabinetDesign design);
+
+        /// @brief Lists the speakers of a recipe whose file is not there; each plays its model.
+        std::vector<std::size_t> missing_speakers(SushiDSP::CabinetDesign design);
 
         /// @brief Computes what a recipe sounds like.
         SushiDSP::Ir render(SushiDSP::CabinetDesign design);
@@ -115,9 +119,10 @@ class SlotCabinets
     private:
         using Source = std::shared_ptr<const SushiDSP::CabinetSource>;
 
-        /// @brief Reads the sound of every response, and writes into the recipe where each file was
-        /// found and what it holds.
-        /// @return One entry per response, null for a file that is not there.
+        /// @brief Reads or compiles the sound of every response, and writes into the recipe where
+        /// each file was found and what it holds.
+        /// @return One entry per response, null for a file that is not there, and after them one
+        /// per speaker, null for one that plays its model.
         std::vector<Source> open(SushiDSP::CabinetDesign& design);
 
         /// @brief Writes one channel into a WAV file.
@@ -125,12 +130,31 @@ class SlotCabinets
         bool write_wav(const std::string& path, const std::vector<float>& samples,
                        double sample_rate, std::string& reason_out);
 
-        /// @brief Reads the sound of one response, or takes the one a slot still uses.
-        Source open(SushiDSP::CabinetResponse& response);
+        /// @brief Reads the sounds of the speakers that play a file.
+        /// @return One entry per speaker, null for one that plays its model.
+        std::vector<Source> open_speakers(SushiDSP::CabinetDesign& design);
+
+        /// @brief Reads the sound of one file, or takes the one a slot still uses.
+        /// @param file The file's place; receives where it was found.
+        /// @param hash The hash of its sound; receives what it holds.
+        Source open(std::string& file, std::string& hash);
+
+        /// @brief Copies the sound of a file into a package and shortens the file to its name.
+        /// @return True when the file was there.
+        bool pack(std::string& file, std::string& hash, SushiDSP::PackagedCabinet& cabinet);
+
+        /// @brief Puts a package's sound into the library unless it is there already.
+        /// @param name Names the file it is written to.
+        /// @param file Receives where the sound is.
+        /// @return True when the sound is in the library; otherwise the reason says why not.
+        bool unpack(const std::string& name, const std::string& hash,
+                    const SushiDSP::PackagedCabinet& cabinet, std::string& file,
+                    std::string& reason_out);
 
         double sample_rate_;
         SushiDSP::host::AudioFiles& files_;
         ResponseLibrary library_;
+        SushiDSP::CabinetCompiler compiler_;
         std::map<std::string, std::weak_ptr<const SushiDSP::CabinetSource>> read_;
         std::map<SlotId, std::vector<Source>> used_;
 

@@ -37,6 +37,9 @@ namespace
 {
     constexpr ui::Rect K_BOX{100.0f, 100.0f, 140.0f, 110.0f};
 
+    /// @brief Holds the grid of a list with pictures.
+    constexpr ui::TileGrid K_GRID{290.0f, {100.0f, 95.0f}};
+
     /// @brief Holds one entry with a name.
     class Small_SelectorTile : public ::testing::Test
     {
@@ -68,4 +71,42 @@ TEST_F(Small_SelectorTile, TheMarkedEntryIsPaintedInTheAccent)
 
     EXPECT_FALSE(before);
     EXPECT_TRUE(screen_.paints(ui::palette().accent));
+}
+
+TEST(Small_TileGrid, TwoTilesOfARowFillItsWidthWithoutTouching)
+{
+    const ui::Rect first = K_GRID.tile(0);
+    const ui::Rect second = K_GRID.tile(1);
+
+    EXPECT_FLOAT_EQ(first.y, second.y);
+    EXPECT_LT(first.x + first.w, second.x);
+    EXPECT_FLOAT_EQ(second.x + second.w, K_GRID.width);
+}
+
+TEST(Small_TileGrid, AThirdTileStandsUnderTheFirst)
+{
+    const ui::Rect first = K_GRID.tile(0);
+    const ui::Rect third = K_GRID.tile(2);
+
+    EXPECT_FLOAT_EQ(third.x, first.x);
+    EXPECT_GE(third.y, first.y + first.h);
+}
+
+TEST(Small_TileGrid, TheHeightHoldsTheLastRow)
+{
+    const ui::Rect last = K_GRID.tile(4);
+
+    EXPECT_GE(K_GRID.height(5), last.y + last.h);
+}
+
+TEST(Small_TileGrid, AWidePictureLeavesTheSameMarginAtBothSidesOfItsTile)
+{
+    const ui::TileGrid grid = ui::TileGrid::with_wide_pictures(290.0f, 76.0f);
+
+    const ui::Rect tile = grid.tile(1);
+    const ui::Rect picture = grid.picture_in(tile);
+
+    EXPECT_FLOAT_EQ(picture.h, 76.0f);
+    EXPECT_FLOAT_EQ(picture.x - tile.x, 6.0f);
+    EXPECT_FLOAT_EQ(tile.x + tile.w - picture.x - picture.w, 6.0f);
 }

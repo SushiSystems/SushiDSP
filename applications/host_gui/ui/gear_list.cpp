@@ -45,21 +45,18 @@ namespace ui
 {
     namespace
     {
-        /// @brief Draws the shipped gear of one heading, two in a row.
+        /// @brief Draws the shipped gear of one heading.
         /// @param chosen Receives the gear that was double clicked.
         /// @return The height it took.
         float draw_group(const Canvas& list, float width, const GearGroup& group,
                          const ListedGear& listed, std::optional<std::size_t>& chosen)
         {
-            const float column = 0.5f * (width + K_TILE_GAP);
-            const float row_height = listed.picture.y + 46.0f;
-            float y = 0.0f;
+            const TileGrid grid{width, listed.picture};
             for (std::size_t place = 0; place < group.items.size(); ++place)
             {
                 const std::size_t index = group.items[place];
                 const GearItem& item = gear_catalogue()[index];
-                const Rect box{column * static_cast<float>(place % 2), y, column - K_TILE_GAP,
-                               row_height};
+                const Rect box = grid.tile(place);
                 const bool marked = listed.marked == index;
                 ImGui::PushID(static_cast<int>(index));
                 const Press press = draw_tile(list, box, marked);
@@ -67,40 +64,17 @@ namespace ui
                 tip("Drag to the chain, or double-click to add");
                 GearDrawing drawing;
                 drawing.item = &item;
-                draw_gear(list,
-                          rect_around({box.centre().x, box.y + 10.0f + 0.5f * listed.picture.y},
-                                      listed.picture),
-                          drawing);
+                draw_gear(list, grid.picture_in(box), drawing);
                 draw_tile_name(list, box, item.name, marked);
                 if (press.doubled)
                 {
                     chosen = index;
                 }
                 ImGui::PopID();
-                if (place % 2 == 1 || place + 1 == group.items.size())
-                {
-                    y += row_height + 8.0f;
-                }
             }
-            return y;
+            return grid.height(group.items.size());
         }
     } // namespace
-
-    bool GearList::draw_heading(const Canvas& canvas, const Rect& rect, const std::string& name)
-    {
-        const bool open = closed_.count(name) == 0;
-        const Press press = press_area(canvas, name.c_str(), rect);
-        canvas.fill(rect, press.hovered ? palette().button : palette().bar, 4.0f);
-        canvas.text({rect.x + 12.0f, rect.centre().y}, name,
-                    {FontFace::Condensed, 16.0f, palette().ink});
-        draw_icon(canvas, open ? Icon::Up : Icon::Down, {rect.x + rect.w - 16.0f, rect.centre().y},
-                  palette().dim);
-        if (press.clicked)
-        {
-            open ? static_cast<void>(closed_.insert(name)) : static_cast<void>(closed_.erase(name));
-        }
-        return open;
-    }
 
     GearChoice GearList::draw(const Canvas& canvas, const Rect& rect, const ListedGear& listed)
     {
@@ -115,8 +89,8 @@ namespace ui
         float y = 0.0f;
         for (const GearGroup& group : groups)
         {
-            const bool open = draw_heading(list, {0.0f, y, width, 30.0f}, group.name);
-            y += 40.0f;
+            const bool open = headings_.draw(list, y, width, group.name);
+            y += TileHeadings::K_STEP;
             if (open)
             {
                 y += draw_group(list.moved({0.0f, y}), width, group, listed, choice.gear) + 6.0f;
@@ -124,8 +98,8 @@ namespace ui
         }
         if (!baked.empty())
         {
-            const bool open = draw_heading(list, {0.0f, y, width, 30.0f}, "Baked");
-            y += 40.0f;
+            const bool open = headings_.draw(list, y, width, "Baked");
+            y += TileHeadings::K_STEP;
             if (open)
             {
                 y += baked_.draw(list.moved({0.0f, y}), width, listed.packages, baked,
@@ -134,8 +108,7 @@ namespace ui
         }
         if (groups.empty() && baked.empty())
         {
-            list.text({0.5f * rect.w, 40.0f}, "Nothing by that name here.",
-                      {FontFace::Regular, 15.0f, palette().dim, Align::Centre});
+            draw_nothing_found(list, rect.w);
             y = 80.0f;
         }
         height_ = y;
