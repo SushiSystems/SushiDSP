@@ -1,6 +1,6 @@
 # SushiDSP design
 
-**Status:** Open — phases 1-23 to be verified
+**Status:** Open — phases 1-25 to be verified
 **About:** The standalone amp and pedal simulation framework: the rig graph, the DSP math library, the amplifiers and the studio, timeline and room paths.
 **Modules:** modules/foundation/core, modules/foundation/math, modules/foundation/circuits, modules/foundation/circuit_blocks, modules/foundation/io, modules/foundation/deconvolution, modules/foundation/device, modules/catalog/node_registry, modules/nodes/routing, modules/nodes/jmc80, modules/nodes/tubedreamer, modules/nodes/dt3, modules/nodes/program_eq, modules/nodes/fet_limiter, modules/nodes/hv4, modules/nodes/mark2k, modules/nodes/amp5051, modules/nodes/jmc90, modules/nodes/mark5k, modules/nodes/rektifier, modules/nodes/triple_krown, modules/nodes/noise_gate, modules/nodes/pitch_shifter, modules/nodes/cabinet, modules/nodes/capture, modules/nodes/microphone, modules/session/rig_preset
 
@@ -90,6 +90,7 @@ None of this touches `sushi_dsp`'s C++ link graph. A checkout of this repo with 
 ## Literature review
 
 The sources of the deconvolver, with what was taken from each, are in [its page](DECONVOLVER.md#literature).
+Those of the computed cabinets stand beside what each was used for in [theirs](COMPUTED_CABINETS.md).
 
 ## Design
 
@@ -98,7 +99,7 @@ The pages below hold the detail: [the studio path](STUDIO_PATH.md),
 [the DSP math library](DSP_MATH_LIBRARY.md), [the amplifiers](AMPLIFIERS.md),
 [the Tube Dreamer](TUBE_DREAMER.md), [the parallel tracks](PARALLEL_TRACKS.md),
 [the rack units](RACK_UNITS.md), [channels and pedals](CHANNELS_AND_PEDALS.md),
-[the cabinets](CABINETS.md), [the gear packages](GEAR_PACKAGES.md) and [the deconvolver](DECONVOLVER.md).
+[the cabinets](CABINETS.md), [the computed cabinets](COMPUTED_CABINETS.md), [the gear packages](GEAR_PACKAGES.md) and [the deconvolver](DECONVOLVER.md).
 
 ### The rig graph
 
@@ -227,6 +228,8 @@ sushidsp/
 | 21 | Packages: the `.sushidsp` file, its reader and writer, the bake and its checks; see [gear packages](GEAR_PACKAGES.md) | built |
 | 22 | Programs: a person's own code in a socket or in blank gear, as a WebAssembly module; the headers it is written against, `sd gear`, and the engine that runs it; see [gear packages](GEAR_PACKAGES.md) | built |
 | 23 | The deconvolver: a sweep written as a file, a recording of it turned into an impulse response, drift and faults of the recording found, and a WAV any loader takes; see [the deconvolver](DECONVOLVER.md) | built |
+| 24 | Computed cabinets: speakers, a box with a closed or an open back and microphones on either side compiled into one response, and the driven speaker ahead of it; see [computed cabinets](COMPUTED_CABINETS.md) | built |
+| 25 | Cabinets of the amplifiers: the distance between the speakers, five more loudspeakers and the ready-made cabinets; see [computed cabinets](COMPUTED_CABINETS.md) | built |
 
 A phase is `built` when its code and its tests exist. The owner confirms `verified`.
 

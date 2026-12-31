@@ -31,6 +31,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 
 #include <SushiDSP/foundation/core/audio_node.hpp>
 #include <SushiDSP/foundation/core/cabinet_host.hpp>
@@ -38,13 +39,17 @@
 #include <SushiDSP/foundation/io/ir.hpp>
 #include <SushiDSP/nodes/cabinet/cabinet_convolver.hpp>
 #include <SushiDSP/nodes/cabinet/cabinet_log.hpp>
+#include <SushiDSP/nodes/cabinet/speaker_excursion.hpp>
+#include <SushiDSP/nodes/cabinet/speaker_host.hpp>
+#include <SushiDSP/nodes/cabinet/speaker_motion.hpp>
 #include <SushiDSP/nodes/cabinet/sushilog_cabinet_log.hpp>
 
 namespace SushiDSP
 {
     /// @brief A standalone cabinet impulse-response convolver. Mono in, mono out; a
-    /// passthrough until set_cabinet() installs an impulse response.
-    class CabinetNode : public AudioNode, public CabinetHost
+    /// passthrough until set_cabinet() installs an impulse response. A speaker given with
+    /// set_speaker() is driven ahead of the response.
+    class CabinetNode : public AudioNode, public CabinetHost, public SpeakerHost
     {
         public:
             /// @brief Makes a node that reports its refusals as SushiLog records.
@@ -69,12 +74,18 @@ namespace SushiDSP
             void reclaim_cabinets() override;
             bool has_cabinet() const override;
 
+            void set_speaker(const std::optional<SpeakerMotion>& motion) override;
+
         private:
             double sample_rate_ = 48000.0;
             /// @brief The response in place, kept for the convolver the next prepare() makes.
             Ir response_;
             /// @brief The convolution, or null until prepare().
             std::unique_ptr<CabinetConvolver> convolver_;
+            /// @brief The speaker in place, kept for the excursion the next prepare() makes.
+            std::optional<SpeakerMotion> speaker_;
+            /// @brief The speaker's motor ahead of the convolution, or null until prepare().
+            std::unique_ptr<SpeakerExcursion> excursion_;
             /// @brief The log a default-constructed node reports to.
             SushiLogCabinetLog default_log_;
             /// @brief Where refusals go: default_log_ or the log the caller gave.

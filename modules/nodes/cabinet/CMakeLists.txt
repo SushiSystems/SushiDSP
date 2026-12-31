@@ -4,12 +4,24 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 
 add_library(cabinet STATIC
+    source/cabinet_acoustics.cpp
     source/cabinet_alignment.cpp
+    source/cabinet_build.cpp
+    source/cabinet_compiler.cpp
     source/cabinet_convolver.cpp
     source/cabinet_design.cpp
+    source/cabinet_field.cpp
+    source/cabinet_motion.cpp
     source/cabinet_node.cpp
     source/cabinet_render.cpp
     source/cabinet_source.cpp
+    source/cavity_model.cpp
+    source/computed_microphone.cpp
+    source/cone_model.cpp
+    source/speaker_excursion.cpp
+    source/speaker_model.cpp
+    source/speaker_motion.cpp
+    source/sphere_diffraction.cpp
     source/sushilog_cabinet_log.cpp
 )
 add_library(SushiDSP::cabinet ALIAS cabinet)

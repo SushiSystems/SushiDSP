@@ -23,20 +23,24 @@
 
 /**
  * @file cabinet_design.hpp
- * @brief Holds the recipe of a cabinet: its responses and how each is set.
+ * @brief Holds the recipe of a cabinet: how it is built, its responses and how each is set.
  * @author Mustafa Garip
  */
 
 #pragma once
 
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <vector>
 
+#include <SushiDSP/nodes/cabinet/cabinet_build.hpp>
+#include <SushiDSP/nodes/cabinet/computed_microphone.hpp>
+
 namespace SushiDSP
 {
-    /// @brief Holds one response of a cabinet and its settings. Every setting is at rest in a new
-    /// one, which plays the file as it is.
+    /// @brief Holds one response of a cabinet and its settings: a file, or what a microphone hears
+    /// of the computed cabinet. Every setting is at rest in a new one.
     struct CabinetResponse
     {
             /// @brief Holds the longest delay, in milliseconds.
@@ -64,6 +68,13 @@ namespace SushiDSP
             float high_cut_hz = 0.0f;       ///< Holds the high cut's corner; 0 for none.
             bool muted = false;             ///< Leaves the response out.
             bool soloed = false;            ///< Leaves out the responses that are not soloed.
+
+            /// @brief Holds the microphone of a computed response. A file named beside it plays in
+            /// its place, and the microphone is heard again when the file is taken away.
+            std::optional<ComputedMicrophone> microphone;
+
+            /// @brief Reports whether the response is computed and not read from a file.
+            bool is_computed() const noexcept;
     };
 
     /// @brief Holds a cabinet as a person made it. Plain data; render_cabinet() makes it sound.
@@ -76,6 +87,8 @@ namespace SushiDSP
             std::string author;                     ///< Names who made it.
             std::string licence;                    ///< Holds what others may do with it.
             std::string notes;                      ///< Holds a sentence about it.
+            std::string finish; ///< Names how the box is covered; empty for like its amplifier.
+            std::optional<CabinetBuild> build;      ///< Holds how the computed cabinet is built.
             std::vector<CabinetResponse> responses; ///< Holds the responses in their order.
             float low_cut_hz = 0.0f;                ///< Holds the low cut of the sum; 0 for none.
             float high_cut_hz = 0.0f;               ///< Holds the high cut of the sum; 0 for none.
@@ -89,9 +102,15 @@ namespace SushiDSP
     bool operator==(const CabinetDesign& left, const CabinetDesign& right);
 
     /// @brief Returns a cabinet with every setting inside its range and no more responses than it
-    /// takes.
+    /// takes. A cabinet that is not built has no computed response.
     CabinetDesign within_limits(CabinetDesign design);
 
     /// @brief Returns the cabinet of one file with every setting at rest.
     CabinetDesign cabinet_of(const std::string& file);
+
+    /// @brief Returns a response at rest that a microphone hears of the computed cabinet.
+    CabinetResponse computed_response(const ComputedMicrophone& microphone);
+
+    /// @brief Returns a new computed cabinet of a layout, heard by one microphone near a cone.
+    CabinetDesign computed_cabinet(CabinetLayout layout);
 } // namespace SushiDSP

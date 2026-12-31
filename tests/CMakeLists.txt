@@ -258,12 +258,25 @@ add_executable(sushidsp_tests
     nodes/tubedreamer/test_tube_dreamer/test_behaviour.cpp
     nodes/jmc80/test_jmc_tone_stack.cpp
     nodes/jmc80/test_jmc80/test_behaviour.cpp
+    nodes/cabinet/compile_speaker_host.cpp
+    nodes/cabinet/test_cabinet_acoustics.cpp
     nodes/cabinet/test_cabinet_alignment.cpp
+    nodes/cabinet/test_cabinet_build.cpp
+    nodes/cabinet/test_cabinet_compiler.cpp
     nodes/cabinet/test_cabinet_convolver.cpp
     nodes/cabinet/test_cabinet_design.cpp
+    nodes/cabinet/test_cabinet_field.cpp
+    nodes/cabinet/test_cabinet_motion.cpp
     nodes/cabinet/test_cabinet_node.cpp
     nodes/cabinet/test_cabinet_render.cpp
     nodes/cabinet/test_cabinet_source.cpp
+    nodes/cabinet/test_cavity_model.cpp
+    nodes/cabinet/test_computed_microphone.cpp
+    nodes/cabinet/test_cone_model.cpp
+    nodes/cabinet/test_speaker_excursion.cpp
+    nodes/cabinet/test_speaker_model.cpp
+    nodes/cabinet/test_speaker_motion.cpp
+    nodes/cabinet/test_sphere_diffraction.cpp
     nodes/cabinet/test_sushilog_cabinet_log.cpp
     nodes/cabinet/compile_cabinet_log.cpp
     nodes/cabinet/test_in_memory_cabinet_log.cpp
@@ -892,6 +905,8 @@ add_executable(sushidsp_bench
     foundation/math/benchmark_partitioned_convolution.cpp
     foundation/math/benchmark_resampler.cpp
     foundation/math/dk/benchmark_dk_circuit.cpp
+    nodes/cabinet/benchmark_cabinet_compiler.cpp
+    nodes/cabinet/benchmark_speaker_excursion.cpp
     nodes/capture/benchmark_track_player.cpp
     nodes/dt3/benchmark_dt3_delay.cpp
     nodes/hv4/benchmark_hv4.cpp

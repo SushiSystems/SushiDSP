@@ -52,7 +52,7 @@ does now. The history has a fixed length, so the audio thread allocates nothing.
 
 ### What a preset holds
 
-A preset of format 5 writes a cabinet node's recipe under `"cabinet"`. A preset of format 4 has a
+A preset from format 5 on writes a cabinet node's recipe under `"cabinet"`. A preset of format 4 has a
 `"cabinet_ir"`, which is read as a recipe with that one response and every setting at rest; it sounds the
 same.
 
@@ -71,13 +71,12 @@ plays the responses it has.
 
 - A stereo cabinet, each response with a pan of its own. It doubles the convolution and widens a node every
   rig holds. A rig already has two cabinets, each with a pan on its strip.
-- A cabinet computed from the cone and the box without a measured response. The room computes how a cone
-  radiates, but nothing in the library computes a cone's break-up well enough to replace a measurement.
 
 ## What it does not do
 
-A response changes the tone. It changes neither the box the room hears nor the load the amplifier drives: a
-power stage keeps the speaker impedance its drawing was solved with.
+A recorded response changes the tone. It changes neither the box the room hears nor the load the amplifier
+drives: a power stage keeps the speaker impedance its drawing was solved with. A cabinet with a box of its own
+is in [the computed cabinets](COMPUTED_CABINETS.md).
 
 ## Tests
 

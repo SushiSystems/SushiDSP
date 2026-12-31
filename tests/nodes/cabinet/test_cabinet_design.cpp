@@ -78,3 +78,34 @@ TEST(Small_CabinetDesign, ComparisonSeesOneSetting)
 
     EXPECT_FALSE(changed == design);
 }
+
+TEST(Small_CabinetDesign, AResponseWithAMicrophoneAndNoFileIsComputed)
+{
+    EXPECT_TRUE(SushiDSP::computed_response({}).is_computed());
+}
+
+TEST(Small_CabinetDesign, AFileTakesThePlaceOfAComputedResponse)
+{
+    SushiDSP::CabinetResponse response = SushiDSP::computed_response({});
+
+    response.file = "one.wav";
+
+    EXPECT_FALSE(response.is_computed());
+}
+
+TEST(Small_CabinetDesign, WithinLimitsTakesTheMicrophonesOutOfACabinetWithoutABox)
+{
+    SushiDSP::CabinetDesign design = SushiDSP::cabinet_of("one.wav");
+    design.responses[0].microphone = SushiDSP::ComputedMicrophone{};
+
+    EXPECT_FALSE(SushiDSP::within_limits(design).responses[0].microphone.has_value());
+}
+
+TEST(Small_CabinetDesign, AComputedCabinetHasTheBoxOfItsLayout)
+{
+    const SushiDSP::CabinetDesign design =
+        SushiDSP::computed_cabinet(SushiDSP::CabinetLayout::TwoByTwelve);
+
+    ASSERT_TRUE(design.build.has_value());
+    EXPECT_EQ(*design.build, SushiDSP::build_of(SushiDSP::CabinetLayout::TwoByTwelve));
+}

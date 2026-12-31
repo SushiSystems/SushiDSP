@@ -30,6 +30,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -38,6 +39,7 @@
 #include <SushiDSP/nodes/cabinet/cabinet_node.hpp>
 #include <SushiDSP/foundation/io/ir.hpp>
 #include <SushiDSP/nodes/cabinet/in_memory_cabinet_log.hpp>
+#include <SushiDSP/nodes/cabinet/speaker_motion.hpp>
 
 #include "tolerance.hpp"
 
@@ -79,6 +81,14 @@ namespace
             samples[i] = amplitude * std::sin(radians_per_sample * static_cast<float>(i));
         }
         return samples;
+    }
+
+    /// @brief Returns the motion of a 1x12 that carries 50 W.
+    std::optional<SushiDSP::SpeakerMotion> driven_speaker()
+    {
+        SushiDSP::CabinetBuild build = SushiDSP::build_of(SushiDSP::CabinetLayout::OneByTwelve);
+        build.power_watts = 50.0f;
+        return SushiDSP::speaker_motion_of(build);
     }
 
     float sum_of_magnitudes(const std::vector<float>& samples)
@@ -382,4 +392,36 @@ TEST(Small_CabinetNodeStatus, AnInstalledCabinetReportsNoRefusal)
     node.set_cabinet(make_identity_ir(K_SAMPLE_RATE));
 
     EXPECT_TRUE(log.refusals().empty());
+}
+
+TEST(Small_CabinetNode, ADrivenSpeakerChangesTheSoundOfALoudNote)
+{
+    SushiDSP::CabinetNode clean;
+    SushiDSP::CabinetNode driven;
+    clean.prepare(prepare_info(4096));
+    driven.prepare(prepare_info(4096));
+    ASSERT_EQ(clean.set_cabinet(make_identity_ir(K_SAMPLE_RATE)),
+              SushiDSP::CabinetStatus::Installed);
+    ASSERT_EQ(driven.set_cabinet(make_identity_ir(K_SAMPLE_RATE)),
+              SushiDSP::CabinetStatus::Installed);
+    const std::vector<float> input = make_sine(4096, 1.0f, K_TWO_PI * 80.0f / 48000.0f);
+
+    driven.set_speaker(driven_speaker());
+
+    EXPECT_NE(process_block(driven, input), process_block(clean, input));
+}
+
+TEST(Medium_CabinetNode, ProcessPerformsNoHeapAllocationWithADrivenSpeaker)
+{
+    SushiDSP::CabinetNode node;
+    node.prepare(prepare_info(256));
+    ASSERT_EQ(node.set_cabinet(make_halving_ir(200)), SushiDSP::CabinetStatus::Installed);
+    node.set_speaker(driven_speaker());
+    const std::vector<float> input = make_sine(256, 1.0f, K_TWO_PI * 80.0f / 48000.0f);
+    std::vector<float> output(256, 0.0f);
+    SushiDSP::test::AllocationTrap trap;
+
+    process_blocks_trapped(node, input, output, 100, trap);
+
+    EXPECT_EQ(trap.count(), 0);
 }

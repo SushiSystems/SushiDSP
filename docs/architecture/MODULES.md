@@ -38,7 +38,7 @@ No product links a module marked for tests or benchmarks.
 | Module | Registered as | What it is |
 | --- | --- | --- |
 | [`blank_gear`](../../modules/nodes/blank_gear/README.md) | `sushidsp.blank_pedal`, `sushidsp.blank_amplifier` | Gear with nothing inside but a person's own code |
-| [`cabinet`](../../modules/nodes/cabinet/README.md) | `sushidsp.cabinet` | Cabinet impulse-response convolution |
+| [`cabinet`](../../modules/nodes/cabinet/README.md) | `sushidsp.cabinet` | Cabinet impulse-response convolution, and the box, speakers and microphones a response is computed from |
 | [`capture`](../../modules/nodes/capture/README.md) | none | Recording takes and playing them back |
 | [`master`](../../modules/nodes/master/README.md) | none | The end of a mix: a true-peak ceiling and a loudness meter |
 | [`dt3`](../../modules/nodes/dt3/README.md) | `sushidsp.dt3` | DT-3 digital delay |

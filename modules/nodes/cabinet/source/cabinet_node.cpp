@@ -47,6 +47,8 @@ namespace SushiDSP
     {
         sample_rate_ = info.sample_rate;
         convolver_ = std::make_unique<CabinetConvolver>(sample_rate_);
+        excursion_ = std::make_unique<SpeakerExcursion>(sample_rate_);
+        excursion_->publish(speaker_);
         if (!response_.samples.empty())
         {
             // A response read at another rate is refused here as set_cabinet() refuses it.
@@ -65,7 +67,8 @@ namespace SushiDSP
         }
         if (has_cabinet())
         {
-            convolver_->process(input, output, context.frames);
+            excursion_->process(input, output, context.frames);
+            convolver_->process(output, output, context.frames);
             return;
         }
         std::copy_n(input, context.frames, output);
@@ -81,6 +84,7 @@ namespace SushiDSP
         if (convolver_ != nullptr)
         {
             convolver_->reset();
+            excursion_->reset();
         }
     }
 
@@ -140,6 +144,16 @@ namespace SushiDSP
         if (convolver_ != nullptr)
         {
             convolver_->reclaim();
+            excursion_->reclaim();
+        }
+    }
+
+    void CabinetNode::set_speaker(const std::optional<SpeakerMotion>& motion)
+    {
+        speaker_ = motion;
+        if (excursion_ != nullptr)
+        {
+            excursion_->publish(speaker_);
         }
     }
 

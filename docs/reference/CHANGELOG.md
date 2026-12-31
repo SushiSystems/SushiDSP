@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- 2026-12-31 — cabinet: Added computed cabinets: speakers, a box with a closed or an open back and microphones on either side, compiled into one response (`cabinet_compiler.hpp`).
+- 2026-12-31 — cabinet: Added the driven speaker, whose motor and suspension give way on loud low notes (`speaker_excursion.hpp`).
+- 2026-12-31 — cabinet: Added the distance between the speakers of a computed cabinet, held to what its box leaves room for (`cabinet_build.hpp`).
+- 2026-12-31 — cabinet: Added five computed speakers: Vanguard 60, Arena 75, Onyx 90, Voyager 300 and Foundry 75 (`speaker_model.hpp`).
+- 2026-12-31 — cabinet: Added the covering of a cabinet to its recipe (`cabinet_design.hpp`).
+- 2026-12-31 — cabinet: Added ways off the middle under zero for a computed microphone, to the other side of the speaker (`computed_microphone.hpp`).
 - 2026-12-30 — deps: Raised `sushicore` to 0.32.4 (`cli/pyproject.toml`).
 
 ## v0.5.0 — 2026-12-30

@@ -3,7 +3,8 @@
 One `AudioNode`, mono in and mono out, registered as `sushidsp.cabinet`. `CabinetNode` convolves an
 impulse response into whatever feeds its input; until `set_cabinet()` installs one, it passes audio
 through unchanged. Beside it stands `CabinetDesign`, the recipe of a cabinet made of up to eight
-responses, and the functions that render a recipe into the one response the node plays.
+responses, and the functions that render a recipe into the one response the node plays. A response is a
+file or is computed from the cabinet's build: its box, its back and its speakers.
 
 ## Why it exists
 
@@ -25,6 +26,13 @@ in [`docs/design/GUI_UX_REDESIGN/README.md`](../../../docs/design/GUI_UX_REDESIG
 | A file's samples at the rate they are played at, their level and their hash | `CabinetSource`, `make_cabinet_source()` |
 | One response with its settings, and the sum of all | `shape_response()`, `render_cabinet()` |
 | The delay and the polarity that bring responses into step | `align_to_first()` |
+| The box, its back and what stands in each place, with their ranges | `CabinetBuild`, `CabinetSpeaker`, `cabinet_layouts()` |
+| Where a computed response is heard and with what | `ComputedMicrophone` |
+| The data sheets of the computed speakers | `SpeakerModel`, `speaker_models()` |
+| The bending cone, the air in the box, the shadow of the box | `ConeModel`, `CavityModel`, `SphereDiffraction` |
+| Coils, cones, air and back solved as one, and what a microphone hears of them | `solve_cabinet()`, `hear_cabinet()`, `response_of()` |
+| A build and a microphone compiled into a `CabinetSource` | `CabinetCompiler` |
+| The part of a speaker that depends on the level | `SpeakerMotion`, `SpeakerExcursion`, `SpeakerHost` |
 
 Every setting of a recipe is linear and fixed in time, so the sum of the filtered, delayed and scaled
 responses is itself one response, and eight of them cost the audio thread what one costs.
@@ -42,6 +50,23 @@ each, naming both rates for a mismatch; `CabinetNode(CabinetLog&)` takes another
 `InMemoryCabinetLog`, which keeps the refusals and writes nothing. `::has_cabinet` and `::reclaim_cabinets` match `CabinetHost`'s
 signatures exactly, so `RigController` reaches this node through a `CabinetHost*`
 pointer.
+
+## A computed cabinet
+
+`CabinetBuild` holds the layout, the measures, the distance between the speakers, the back, the wadding and one speaker per
+place. `within_limits()` holds every measure in its range and the speakers inside the box. `CabinetDesign::finish` names a
+covering, which the module keeps and never reads.
+
+`CabinetCompiler::compile()` returns what a file would hold, so a computed response goes through the same
+settings, the same rendering and the same convolution as a recorded one. It runs on the control thread and keeps the
+last 4 boxes and 32 responses. A place whose `CabinetSpeaker` names a file plays that file, delayed and turned
+down for its distance; its cone is a rigid plate to the other speakers.
+
+`SpeakerExcursion` runs on the audio thread, ahead of the convolver, once `set_speaker()` handed the node a
+`SpeakerMotion`. Without one, or at 0 W, it copies the block. It allocates nothing in `process()`.
+
+The physics, the sources of every figure and what the model leaves out are in
+[computed cabinets](../../../docs/design/SUSHIDSP/COMPUTED_CABINETS.md).
 
 ## Dependencies
 

@@ -31,6 +31,7 @@
 
 #include <algorithm>
 #include <tuple>
+#include <utility>
 
 namespace SushiDSP
 {
@@ -57,16 +58,22 @@ namespace SushiDSP
         auto settings(const CabinetResponse& r)
         {
             return std::tie(r.name, r.file, r.hash, r.level_db, r.inverted, r.delay_ms, r.start_ms,
-                            r.length_ms, r.fade_ms, r.low_cut_hz, r.high_cut_hz, r.muted, r.soloed);
+                            r.length_ms, r.fade_ms, r.low_cut_hz, r.high_cut_hz, r.muted, r.soloed,
+                            r.microphone);
         }
 
         /// @brief Lists every setting of a cabinet.
         auto settings(const CabinetDesign& d)
         {
-            return std::tie(d.name, d.author, d.licence, d.notes, d.responses, d.low_cut_hz,
-                            d.high_cut_hz, d.level_db);
+            return std::tie(d.name, d.author, d.licence, d.notes, d.finish, d.build, d.responses,
+                            d.low_cut_hz, d.high_cut_hz, d.level_db);
         }
     } // namespace
+
+    bool CabinetResponse::is_computed() const noexcept
+    {
+        return microphone.has_value() && file.empty();
+    }
 
     bool operator==(const CabinetResponse& left, const CabinetResponse& right)
     {
@@ -85,8 +92,21 @@ namespace SushiDSP
         {
             design.responses.resize(CabinetDesign::K_MOST_RESPONSES);
         }
+        if (design.build.has_value())
+        {
+            design.build = within_limits(std::move(*design.build));
+        }
         for (Response& response : design.responses)
         {
+            if (!design.build.has_value())
+            {
+                response.microphone.reset();
+            }
+            else if (response.microphone.has_value())
+            {
+                response.microphone =
+                    within_limits(*response.microphone, design.build->speakers.size());
+            }
             response.level_db = level(response.level_db);
             response.delay_ms = std::clamp(response.delay_ms, 0.0f, Response::K_LONGEST_DELAY_MS);
             response.start_ms = std::clamp(response.start_ms, 0.0f, Response::K_LATEST_START_MS);
@@ -107,6 +127,22 @@ namespace SushiDSP
         CabinetDesign design;
         design.responses.emplace_back();
         design.responses.back().file = file;
+        return design;
+    }
+
+    CabinetResponse computed_response(const ComputedMicrophone& microphone)
+    {
+        CabinetResponse response;
+        response.name = microphone.behind ? "Behind" : "In front";
+        response.microphone = microphone;
+        return response;
+    }
+
+    CabinetDesign computed_cabinet(CabinetLayout layout)
+    {
+        CabinetDesign design;
+        design.build = build_of(layout);
+        design.responses.push_back(computed_response(ComputedMicrophone{}));
         return design;
     }
 } // namespace SushiDSP
