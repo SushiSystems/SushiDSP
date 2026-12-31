@@ -38,7 +38,7 @@
 
 namespace SushiDSP::room
 {
-    /// @brief Breaks a cabinet's cones into radiating elements and returns what each sends along
+    /// @brief Breaks a cabinet's cones, and its back when it is open, into radiating elements and returns what each sends along
     /// the line of sight to a point, so a receiver near the baffle hears cones and not a point.
     /// Control thread.
     /// @see modules/nodes/room/README.md, "The cones in the near field"
@@ -48,9 +48,12 @@ namespace SushiDSP::room
             /// @brief Counts the elements of one cone: its centre and six points on a ring.
             static constexpr std::uint32_t K_CONE_ELEMENTS = 7;
 
+            /// @brief Counts the elements of an open back, two by two.
+            static constexpr std::uint32_t K_BACK_ELEMENTS = 4;
+
             /// @brief Bounds the elements of one cabinet.
             static constexpr std::uint32_t K_MAX_ELEMENTS =
-                CabinetGeometry::K_MAX_DRIVERS * K_CONE_ELEMENTS;
+                CabinetGeometry::K_MAX_DRIVERS * K_CONE_ELEMENTS + K_BACK_ELEMENTS;
 
             /// @brief Holds the ring's radius over the cone's, the centroid of the annulus the six
             /// ring elements stand for.
@@ -72,6 +75,9 @@ namespace SushiDSP::room
                     /// @brief Stores the element's share of the cabinet's pressure per band, the
                     /// rear shelf included behind the baffle; 1 / r is not included.
                     BandResponse gain;
+
+                    /// @brief Stores 1 for the front and -1 for the back.
+                    double polarity;
             };
 
             /// @brief Holds every element's arrival at one receiver, nearest first.
@@ -87,7 +93,8 @@ namespace SushiDSP::room
             /// @brief Builds the elements of one geometry.
             explicit DriverField(const CabinetGeometry& geometry);
 
-            /// @brief Returns the number of elements: K_CONE_ELEMENTS per cone.
+            /// @brief Returns the number of elements: K_CONE_ELEMENTS per cone, then K_BACK_ELEMENTS for an
+            /// open back.
             std::uint32_t element_count() const noexcept;
 
             /// @brief Returns where one element stands in the room.
@@ -98,7 +105,7 @@ namespace SushiDSP::room
                                   std::uint32_t element) const noexcept;
 
             /// @brief Returns one element's share of the cabinet's pressure per band. The shares
-            /// of a cabinet sum to one in every band.
+            /// of the cones sum to one in every band, and those of the back to its strength.
             /// @param element The element, below element_count().
             BandResponse element_share(std::uint32_t element) const noexcept;
 
@@ -109,6 +116,20 @@ namespace SushiDSP::room
             Field toward(const Vec3& source, double yaw_rad, const Vec3& receiver) const noexcept;
 
         private:
+            /// @brief Returns the way of the back's sound round the box to a receiver.
+            /// @param forward How far in front of the baffle the receiver is, in metres.
+            /// @param left How far to the cabinet's left it is, in metres.
+            /// @param up How far above the baffle's centre it is, in metres.
+            double way_round(const Vec3& element, double forward, double left,
+                             double up) const noexcept;
+
+            /// @brief Returns where one element stands in the cabinet's own frame: x forward, y to
+            /// the left and z up.
+            Vec3 element_place(std::uint32_t element) const noexcept;
+
+            /// @brief Counts the elements of the cones.
+            std::uint32_t cone_elements() const noexcept;
+
             /// @brief Returns the share of one cone's pressure its centre element carries at one
             /// frequency: the centre disc's part of the effective piston's area.
             double centre_share(double frequency_hz) const noexcept;
@@ -124,5 +145,8 @@ namespace SushiDSP::room
 
             /// @brief Stores the gain behind the baffle plane per band.
             BandResponse rear_{};
+
+            /// @brief Stores one element of the back's share per band; zero in a closed box.
+            BandResponse back_share_{};
     };
 } // namespace SushiDSP::room

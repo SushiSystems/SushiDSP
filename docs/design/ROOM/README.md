@@ -1,6 +1,6 @@
 # Room
 
-**Status:** Open — phases 1-5 to be verified
+**Status:** Open — phases 1-6 to be verified
 **About:** The room a cabinet is heard in: the shell, its finishes and its furnishings, and the node that renders them.
 **Modules:** modules/nodes/room, modules/nodes/room_scenes
 
@@ -257,6 +257,7 @@ What this leaves out is under "What this does not do": a furnishing casts no sha
 | 3 | Coverings as materials, finish rows, `starter_scene()` as what a fresh slot loads | built |
 | 4 | Tier 2 comparison against Motus and BRAS CR2, the built room's loss, the module README and known issues. Done from 500 Hz up; below 500 Hz the two rooms disagree | building |
 | 5 | Shipped rooms, larger shells and several rooms in one rig | built |
+| 6 | The open back: what leaves the rear of a cabinet, in the far field and at a microphone; see [the path](PATH.md) | built |
 
 The task order is
 the room furnishings plan in the version history.

@@ -312,7 +312,7 @@ namespace SushiDSP::room
                 fit_sections(tap, product, sample_rate);
                 tap.delay_frames =
                     static_cast<float>(arrival.distance_m * sample_rate / K_SPEED_OF_SOUND);
-                tap.gain = static_cast<float>(1.0 / arrival.distance_m);
+                tap.gain = static_cast<float>(arrival.polarity / arrival.distance_m);
                 tap.encode.fill(0.0f);
                 tap.encode[0] = 1.0f;
             }

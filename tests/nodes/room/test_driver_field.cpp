@@ -319,3 +319,24 @@ TEST(Small_DriverField, DriverFieldDullsTheHighsBehindTheBaffle)
 
     EXPECT_LT(band_sum(behind, K_TOP_BAND), K_BEHIND_FACTOR * band_sum(front, K_TOP_BAND));
 }
+
+TEST(Small_DriverField, DriverFieldGivesAnOpenBackFourMoreElements)
+{
+    SushiDSP::room::CabinetGeometry open = SushiDSP::room::K_CABINET1X12;
+    open.back_opening = 1.0;
+
+    EXPECT_EQ(DriverField(open).element_count(), 11u);
+}
+
+TEST(Small_DriverField, DriverFieldSendsTheBackWithTheOppositePolarity)
+{
+    SushiDSP::room::CabinetGeometry open = SushiDSP::room::K_CABINET1X12;
+    open.back_opening = 1.0;
+
+    const DriverField::Field field = DriverField(open).toward({}, 0.0, {1.0, 0.0, 0.0});
+
+    // Nearest first, so the way round the box ends the list.
+    ASSERT_EQ(field.count, 11u);
+    EXPECT_EQ(field.arrivals[0].polarity, 1.0);
+    EXPECT_EQ(field.arrivals[10].polarity, -1.0);
+}

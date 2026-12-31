@@ -83,6 +83,6 @@ namespace SushiDSP::room
                left.breakup_frequency_hz == right.breakup_frequency_hz &&
                left.driver_columns == right.driver_columns &&
                left.driver_rows == right.driver_rows && left.height_m == right.height_m &&
-               left.depth_m == right.depth_m;
+               left.depth_m == right.depth_m && left.back_opening == right.back_opening;
     }
 } // namespace SushiDSP::room

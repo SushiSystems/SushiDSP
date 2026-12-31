@@ -32,10 +32,14 @@ as if it stood in front of a cone that is not there.
 - Reflections and the listener keep the far-field pattern. An image is metres away even when the
   microphone is against the grille, and at listening distance the elements differ by less than the
   pattern says.
-- The cones carry position and nothing else. The voice of a cabinet stays its impulse response; no
-  resonance, impedance or compression of a driver is modelled, and every cone of a cabinet is the same.
-  Moving a microphone therefore changes distance, proximity and direction, never the speaker's timbre,
-  since no response measured at several positions exists.
+- The cones carry position and nothing else. The voice of a cabinet stays its impulse response, and every
+  cone of a cabinet is the same. Moving a microphone in the room changes distance, proximity and direction,
+  never the speaker's timbre. The microphones of [a computed cabinet](../SUSHIDSP/COMPUTED_CABINETS.md)
+  hear the timbre change; they stand on its responses page, outside the room.
+- An open back is a second source with the opposite polarity (`OpenBack`). It is an estimate in octave bands,
+  made of the box's resonance with its opening and of the way round the box, since the room places a box of any
+  recipe and never sees a solved one. A cabinet that is built in the workshop hands the room its measures and
+  its opening.
 - `EarlyReflectionRenderer` filters four taps at a time with AVX intrinsics. Left to the compiler's
   vectoriser the four-lane loop took 10 ns a frame against 8 for the scalar one; the intrinsics take 3.
 

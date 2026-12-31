@@ -65,6 +65,10 @@ namespace SushiDSP::room
             /// @brief Stores the box's depth behind the baffle, in metres.
             double depth_m = 0.36;
 
+            /// @brief Stores the open share of the back, as a strip across its middle; 0 is a closed
+            /// box and 1 has no back.
+            double back_opening = 0.0;
+
             /// @brief Returns the number of cones.
             constexpr std::uint32_t driver_count() const noexcept
             {

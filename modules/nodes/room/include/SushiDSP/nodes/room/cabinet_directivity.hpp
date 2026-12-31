@@ -35,25 +35,27 @@
 
 #include <SushiDSP/nodes/room/band_response.hpp>
 #include <SushiDSP/nodes/room/cabinet_geometry.hpp>
+#include <SushiDSP/nodes/room/open_back.hpp>
 
 namespace SushiDSP::room
 {
-    /// @brief Evaluates a cabinet's rigid pistons in an infinite baffle in front of a closed box,
-    /// as an energy mean over each octave band, on the control thread. Spec §7.
+    /// @brief Evaluates a cabinet's rigid pistons in an infinite baffle in front of its box,
+    /// closed or open behind, as an energy mean over each octave band, on the control thread. Spec §7.
     class CabinetDirectivity
     {
         public:
             /// @brief Builds the model for one geometry.
             explicit CabinetDirectivity(const CabinetGeometry& geometry);
 
-            /// @brief Returns the gain per band relative to on axis for a direction in the cabinet's
-            /// own frame, each band the energy mean of the closed form over its octave.
+            /// @brief Returns the gain per band for a direction in the cabinet's own frame,
+            /// relative to on axis in front of the same box with a closed back, each band the energy mean of the closed form over its octave.
             /// @param azimuth_rad 0 straight ahead, positive to the cabinet's left.
             /// @param elevation_rad 0 on the baffle's axis, positive up.
             BandResponse gain_for(double azimuth_rad, double elevation_rad) const noexcept;
 
-            /// @brief Returns the directivity index per band, in decibels, integrated over a
-            /// 2562-point spherical grid.
+            /// @brief Returns the pressure on axis of the closed box over the root mean square of the
+            /// cabinet's own in every direction, per band, in decibels, integrated over a 2562-point
+            /// spherical grid. It is the directivity index of a closed box.
             std::array<float, K_BAND_COUNT> directivity_index_db() const;
 
             /// @brief Returns 2*J1(x)/x, the rigid-piston factor, with the x -> 0 limit of 1.
@@ -89,6 +91,10 @@ namespace SushiDSP::room
             double factor_at(double frequency_hz, const Direction& direction,
                              double sine_theta) const noexcept;
 
+            /// @brief Returns the closed form of the front and the open back together.
+            double sum_at(double frequency_hz, const Direction& direction,
+                          double sine_theta) const noexcept;
+
             /// @brief Returns the rear shelf's pressure gain at one frequency.
             double rear_shelf(double frequency_hz) const noexcept;
 
@@ -97,5 +103,8 @@ namespace SushiDSP::room
 
             /// @brief Stores the geometry the model evaluates.
             CabinetGeometry geometry_;
+
+            /// @brief Describes what leaves the back.
+            OpenBack back_;
     };
 } // namespace SushiDSP::room

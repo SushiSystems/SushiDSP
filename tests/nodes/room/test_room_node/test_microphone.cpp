@@ -278,3 +278,50 @@ TEST_P(Medium_RoomNodeDoubling, RoomNodeLosesSixDecibelsPerDoublingOfTheDistance
 }
 
 INSTANTIATE_TEST_SUITE_P(Metres, Medium_RoomNodeDoubling, ::testing::Values(1.0, 2.0));
+
+namespace
+{
+    /// @brief Holds how far from the faces of the box the recordings are made, in metres.
+    constexpr double K_FROM_THE_BOX_M = 0.05;
+
+    /// @brief Records an impulse through a 1x12 in the dead room with an omni capsule.
+    /// @param way The way from the baffle, or as a negative one from the back.
+    /// @param opening The open share of the back.
+    std::vector<double> recorded_near_the_box(double way, double opening)
+    {
+        RoomScene scene = centred_dead_room();
+        scene.cabinet = SushiDSP::room::K_CABINET1X12;
+        scene.cabinet.back_opening = opening;
+        scene.microphone_position = {6.0 + way - (way < 0.0 ? scene.cabinet.depth_m : 0.0), 6.0,
+                                     6.0};
+        scene.microphone_pattern = SushiDSP::PolarPattern::Omni;
+        return direct_power_db(scene, K_LISTENER_MICROPHONE);
+    }
+} // namespace
+
+TEST(Medium_RoomNodeMicrophoneBehind, ARecordingBehindAClosedBoxIsDarkerThanOneInFront)
+{
+    const std::vector<double> front = recorded_near_the_box(K_FROM_THE_BOX_M, 0.0);
+    const std::vector<double> behind = recorded_near_the_box(-K_FROM_THE_BOX_M, 0.0);
+
+    // Going round the box costs the treble 6 dB and the bass nothing.
+    const double front_tilt =
+        third_octave_db(front, K_REFERENCE_BAND_HZ) - third_octave_db(front, K_BASS_BAND_HZ);
+    const double behind_tilt =
+        third_octave_db(behind, K_REFERENCE_BAND_HZ) - third_octave_db(behind, K_BASS_BAND_HZ);
+    RecordProperty("front_tilt_db", front_tilt);
+    RecordProperty("behind_tilt_db", behind_tilt);
+    EXPECT_LT(behind_tilt, front_tilt - 3.0);
+}
+
+TEST(Medium_RoomNodeMicrophoneBehind, ARecordingBehindAnOpenBackIsLouderThanBehindAClosedOne)
+{
+    const double closed =
+        third_octave_db(recorded_near_the_box(-K_FROM_THE_BOX_M, 0.0), K_BASS_BAND_HZ);
+    const double open =
+        third_octave_db(recorded_near_the_box(-K_FROM_THE_BOX_M, 0.5), K_BASS_BAND_HZ);
+
+    RecordProperty("closed_db", closed);
+    RecordProperty("open_db", open);
+    EXPECT_GT(open, closed + 3.0);
+}

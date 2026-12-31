@@ -82,7 +82,8 @@ namespace SushiDSP::room
         }
     } // namespace
 
-    CabinetDirectivity::CabinetDirectivity(const CabinetGeometry& geometry) : geometry_(geometry)
+    CabinetDirectivity::CabinetDirectivity(const CabinetGeometry& geometry)
+        : geometry_(geometry), back_(geometry)
     {
     }
 
@@ -141,6 +142,24 @@ namespace SushiDSP::room
         return std::fabs(piston) * array * rear;
     }
 
+    double CabinetDirectivity::sum_at(double frequency_hz, const Direction& direction,
+                                      double sine_theta) const noexcept
+    {
+        const double front = factor_at(frequency_hz, direction, sine_theta);
+        if (!back_.is_open())
+        {
+            return front;
+        }
+        // The back is the front turned round, with the opposite polarity and a longer way forward.
+        const Direction turned{-direction.forward, direction.left, direction.up};
+        const double back =
+            back_.strength(frequency_hz) * factor_at(frequency_hz, turned, sine_theta);
+        const double lag =
+            2.0 * K_PI * frequency_hz / K_SPEED_OF_SOUND * back_.detour_m() * direction.forward;
+        const double power = front * front + back * back - 2.0 * front * back * std::cos(lag);
+        return std::sqrt(std::max(power, 0.0));
+    }
+
     BandResponse CabinetDirectivity::gain_for(const Direction& direction) const noexcept
     {
         const double sine_theta =
@@ -154,7 +173,7 @@ namespace SushiDSP::room
             {
                 const double octaves = (static_cast<double>(point) + 0.5) / K_OCTAVE_POINTS - 0.5;
                 const double frequency = K_BAND_CENTRES_HZ[band] * std::exp2(octaves);
-                const double factor = factor_at(frequency, direction, sine_theta);
+                const double factor = sum_at(frequency, direction, sine_theta);
                 power_sum += factor * factor;
             }
             response.gain[band] = static_cast<float>(std::sqrt(power_sum / K_OCTAVE_POINTS));
@@ -185,13 +204,11 @@ namespace SushiDSP::room
                 power_sum[band] += value * value;
             }
         }
-        const BandResponse on_axis = gain_for(Direction{1.0, 0.0, 0.0});
         std::array<float, K_BAND_COUNT> index{};
         for (std::size_t band = 0; band < K_BAND_COUNT; ++band)
         {
-            const double axis = static_cast<double>(on_axis.gain[band]);
             const double mean = power_sum[band] / static_cast<double>(grid.size());
-            index[band] = static_cast<float>(10.0 * std::log10(axis * axis / mean));
+            index[band] = static_cast<float>(10.0 * std::log10(1.0 / mean));
         }
         return index;
     }

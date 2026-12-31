@@ -337,3 +337,16 @@ TEST(Small_CabinetDirectivity, CabinetDirectivityFallsOnePointFiveFiveDecibelsBe
 {
     expect_decibels_near(decibels_at(K_PI, 0.0)[0], -1.55, K_REAR_BAND_DB);
 }
+
+TEST(Small_CabinetDirectivity, CabinetDirectivityOfAnOpenBackFallsBesideTheCabinet)
+{
+    SushiDSP::room::CabinetGeometry open = SushiDSP::room::K_CABINET1X12;
+    open.back_opening = 1.0;
+
+    const BandResponse beside = CabinetDirectivity(open).gain_for(0.5 * K_PI, 0.0);
+    const BandResponse closed =
+        CabinetDirectivity(SushiDSP::room::K_CABINET1X12).gain_for(0.5 * K_PI, 0.0);
+
+    // Front and back leave with opposite signs and meet half way round.
+    EXPECT_LT(beside.gain[0], 0.5f * closed.gain[0]);
+}

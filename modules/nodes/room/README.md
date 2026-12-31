@@ -144,26 +144,28 @@ one ring its `Room::SourceStage` writes.
 
 ## The cones in the near field
 
-A cabinet is a box with one, two or four cones on its baffle, and a source's pose is the baffle's
-centre. `Room::SourcePlacement` carries the geometry, so two cabinets in one room can differ.
+A cabinet is a box with one, two or four cones on its baffle, and a source's pose is the baffle's centre.
+`Room::SourcePlacement` carries the geometry, so two cabinets in one room can differ.
 
-Far from the cabinet the cones act as one source with a pattern, which is what
-`CabinetDirectivity` gives and what every reflection and the listener's line of sight use. Against
-the grille they do not. `DriverField` breaks each cone into seven elements, its centre and six
-points on a ring at 0.72 of its radius, and `ImageSourceSolver` writes a microphone's line of
-sight as one tap per element: the element's own delay and 1/r, its share of the cabinet's
-pressure per band, the air, and the capsule's pattern and proximity boost at that element's
-distance and direction. `EarlyTapSet::direct_count` says how many leading taps those are: 7, 14
-or 28 for a microphone, one for the ears.
+Far away the cones act as one source with a pattern, `CabinetDirectivity`, which every reflection and the
+listener's line of sight use. `DriverField` breaks each cone into seven elements, its centre and six points on a
+ring at 0.72 of its radius, and `ImageSourceSolver` writes a microphone's line of sight as one tap per element, with
+the element's own delay, 1/r, share per band, air, capsule pattern and proximity boost. `EarlyTapSet::direct_count`
+counts those taps: 7, 14 or 28 for a microphone and 4 more for an open back, one for the ears.
 
-The shares follow the model the far field already has. A cone's effective radius shrinks above the
-breakup frequency, and the centre element carries the centre disc's part of that shrinking piston's
-area: a seventh at 125 Hz, half at 4 kHz. The shares of a cabinet sum to one in every band, so on
-axis and far away the elements add up to the far field's unit gain
-(`DriverFieldAddsUpToOneOverTheDistanceFarOnAxis`). Close in, a capsule on the dust cap is nearest
-the element that holds the highs, one at the cone's edge is nearest the ring, and one between two
-cones takes two arrivals that comb (`DriverFieldIsBrighterOnTheDustCapThanAtTheConesEdge`). An
-element is never heard from nearer than 2 cm, and one behind the baffle plane takes the rear shelf.
+A cone's effective radius shrinks above the breakup frequency, and the centre element carries the centre disc's
+part of that piston's area: a seventh at 125 Hz, half at 4 kHz. The shares of the cones sum to one in every band, so
+far away on axis they add up to the far field's unit gain. An element is never heard from nearer than 2 cm, and one
+behind the baffle plane takes the rear shelf.
+
+## The open back
+
+`CabinetGeometry::back_opening` is the open share of the back, 0 in every shipped cabinet. `OpenBack` gives what leaves
+it over what leaves the front: all of it below the resonance of the box with its opening, the opening's share above,
+and nothing past the magnets and baskets from about 1.5 kHz. It starts with the opposite polarity and runs round the box, so beside
+the cabinet the two cancel at low frequencies. `CabinetDirectivity` adds both for the far field; for a microphone
+`DriverField` adds four elements on the back with polarity -1. It is an estimate in octave bands;
+[computed cabinets](../../../docs/design/SUSHIDSP/COMPUTED_CABINETS.md) solve the back itself.
 
 ## What a scene has to clear
 

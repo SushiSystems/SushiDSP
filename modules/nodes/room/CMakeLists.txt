@@ -33,6 +33,7 @@ add_library(room STATIC
     source/image_source_solver.cpp
     source/late_reverb_design.cpp
     source/modal_solver.cpp
+    source/open_back.cpp
     source/room_render_set.cpp
     source/fade_window.cpp
     source/fir_filter.cpp
