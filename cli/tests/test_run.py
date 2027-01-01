@@ -68,7 +68,7 @@ def test_run_without_a_build_tree_points_at_sd_build(project):
 
 
 def test_run_looks_in_the_tree_of_the_type_it_is_given(project):
-    """run --type release starts the executable of build/default-release, not the debug one."""
+    """run --type release starts the executable of build/clang-release, not the debug one."""
     project.plant_executable("sushidsp_tests", "tests")
     exe = project.plant_executable("sushidsp_tests", "tests", build_type="Release")
 

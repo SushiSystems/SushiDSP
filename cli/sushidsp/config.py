@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from sushicore.build_purpose import K_RUNS_ON_FIELD, K_RUNS_ON_VARIABLE
+from sushicore.compiler_name import compiler_name
 from sushicore.module_config import ModuleConfig
 from sushicore.profile import ModuleProfile
 from sushicore.provision.toolchains.building.llvm_bundle import bundle_compiler, bundle_root
@@ -146,6 +147,12 @@ class Config(StackConfig):
         """
         host = host or system_host()
         return self.resolved_generator(host) or host.cmake_generator()
+
+    def compiler_word(self, host: Host | None = None) -> str:
+        """The word of the compiler in the name of a build tree, such as `clang` or `msvc`."""
+        host = host or system_host()
+        return compiler_name(self.resolved_compiler(host=host),
+                             generator=self.generator_in_use(host), is_windows=self.is_windows)
 
     def unused_compiler(self, host: Host | None = None) -> str:
         """The compiler of the search when the generator in use ignores it, or ''.

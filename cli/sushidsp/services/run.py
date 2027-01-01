@@ -12,7 +12,7 @@ from sushicore.build_purpose import Purpose
 from sushicore.example_catalog import ExampleCatalog
 
 from . import discovery
-from .build_trees import tree_folder, tree_options
+from .build_trees import tree_options
 from .build_type import BuildType, resolve_build_type
 from .workspace import Workspace, current_workspace
 
@@ -41,7 +41,7 @@ def run(target: str | None = None, sort: bool = False,
     root, cfg = space.root, space.config
     build_type = resolve_build_type(build_type)
     purpose = space.purpose("run", runs_on)
-    build_dir = tree_folder(root, build_type, purpose=purpose)
+    build_dir = space.tree_path(build_type, purpose=purpose)
     if not build_dir.is_dir():
         console.error(
             f"{build_dir} does not exist. Run "

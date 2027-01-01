@@ -14,7 +14,6 @@ from sushicore.build_purpose import Purpose
 from sushicore.job_resolution import resolve_jobs
 from sushicore.ninja_log import NinjaLogMark, mark_ninja_log
 
-from .build_trees import tree_folder
 from .build_type import K_CMAKE_BUILD_TYPE, BuildType, resolve_build_type
 from .configure import configure, link_packages, refuse_a_wrong_start
 from .sanitizer import Sanitizer
@@ -70,7 +69,7 @@ def build(build_type: BuildType | None,
     build_type = resolve_build_type(build_type)
     root, cfg = space.root, space.config
     purpose = space.purpose("build", runs_on)
-    build_dir = tree_folder(root, build_type, sanitizer, purpose)
+    build_dir = space.tree_path(build_type, sanitizer, purpose)
     refuse_a_wrong_start(space, build_type, sanitizer, purpose, defines)
 
     # The packages are chosen on every build, so a changed library reaches the link and the path.

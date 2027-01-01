@@ -14,21 +14,16 @@ from typer.testing import CliRunner
 from sushicore import build_admission
 from sushicore.build_admission import BuildStoppedError
 from sushicore.build_purpose import Purpose
-from sushicore.console_memory import RecordingConsole
 from sushicore.errors import ConfigError
-from sushicore.proc_memory import RecordingRunner
 
 from sushidsp.cli import app
-from sushidsp.config import Config
 from sushidsp.services import build as build_svc
 from sushidsp.services import build_type as build_type_svc
 from sushidsp.services import run as run_svc
 from sushidsp.services import testing as testing_svc
+from sushidsp.services.build_trees import tree_name
 from sushidsp.services.build_type import BuildType
 from sushidsp.services.sanitizer import Sanitizer
-from sushidsp.services.workspace import Workspace
-
-K_ROOT = Path("checkout")
 
 
 def _configure_of(project) -> list[str]:
@@ -58,21 +53,29 @@ def test_a_command_builds_the_type_it_is_given_else_its_default(requested, defau
 
 @pytest.mark.small
 @pytest.mark.parametrize(("build_type", "sanitizer", "purpose", "name"), [
-    (BuildType.debug, None, Purpose.THIS_MACHINE, "default-debug"),
-    (BuildType.release, None, Purpose.THIS_MACHINE, "default-release"),
-    (BuildType.relwithdebinfo, None, Purpose.THIS_MACHINE, "default-relwithdebinfo"),
-    (BuildType.debug, Sanitizer.address, Purpose.THIS_MACHINE, "asan-debug"),
-    (BuildType.relwithdebinfo, Sanitizer.thread, Purpose.THIS_MACHINE, "tsan-relwithdebinfo"),
-    (BuildType.release, None, Purpose.ANY_MACHINE, "any-machine-release"),
-    (BuildType.debug, Sanitizer.address, Purpose.ANY_MACHINE, "asan-any-machine-debug"),
+    (BuildType.debug, None, Purpose.THIS_MACHINE, "clang-debug"),
+    (BuildType.release, None, Purpose.THIS_MACHINE, "clang-release"),
+    (BuildType.relwithdebinfo, None, Purpose.THIS_MACHINE, "clang-relwithdebinfo"),
+    (BuildType.debug, Sanitizer.address, Purpose.THIS_MACHINE, "clang-debug-asan"),
+    (BuildType.relwithdebinfo, Sanitizer.thread, Purpose.THIS_MACHINE, "clang-relwithdebinfo-tsan"),
+    (BuildType.release, None, Purpose.ANY_MACHINE, "clang-release-any-machine"),
+    (BuildType.debug, Sanitizer.address, Purpose.ANY_MACHINE, "clang-debug-asan-any-machine"),
 ])
 def test_each_type_sanitizer_and_purpose_owns_one_tree(build_type, sanitizer, purpose, name):
-    """The workspace gives the three the tree build/<name>-<type>."""
-    console = RecordingConsole()
-    runner = RecordingRunner(console)
-    workspace = Workspace(K_ROOT, Config(), console, runner, runner)
+    """The compiler and the three name one tree."""
+    assert tree_name("clang", build_type, sanitizer, purpose).folder == name
 
-    assert workspace.tree_path(build_type, sanitizer, purpose) == K_ROOT / "build" / name
+
+@pytest.mark.medium
+def test_a_tree_configured_under_its_former_name_is_used_on(project):
+    """A tree of an earlier release keeps its objects: it is not made again under the new name."""
+    former = project.root / "build" / "default-debug"
+    former.mkdir(parents=True)
+    (former / "CMakeCache.txt").write_text(
+        "CMAKE_HOME_DIRECTORY:INTERNAL=x\nCMAKE_CXX_COMPILER:FILEPATH=/bin/clang++\n",
+        encoding="utf-8")
+
+    assert project.workspace.tree_path(BuildType.debug) == former
 
 
 @pytest.mark.medium
@@ -97,10 +100,10 @@ def test_a_define_of_the_build_type_is_refused(project):
 
 @pytest.mark.medium
 @pytest.mark.parametrize(("asked", "setting", "name", "define"), [
-    (None, "", "default", "SUSHIDSP_DISTRIBUTION=OFF"),
-    (Purpose.ANY_MACHINE, "", "any-machine", "SUSHIDSP_DISTRIBUTION=ON"),
-    (None, "any-machine", "any-machine", "SUSHIDSP_DISTRIBUTION=ON"),
-    (Purpose.THIS_MACHINE, "any-machine", "default", "SUSHIDSP_DISTRIBUTION=OFF"),
+    (None, "", "clang-release", "SUSHIDSP_DISTRIBUTION=OFF"),
+    (Purpose.ANY_MACHINE, "", "clang-release-any-machine", "SUSHIDSP_DISTRIBUTION=ON"),
+    (None, "any-machine", "clang-release-any-machine", "SUSHIDSP_DISTRIBUTION=ON"),
+    (Purpose.THIS_MACHINE, "any-machine", "clang-release", "SUSHIDSP_DISTRIBUTION=OFF"),
 ])
 def test_a_build_configures_the_tree_of_its_purpose(project, asked, setting, name, define):
     """The option outranks the setting, and the tree and the CMake variable follow both."""
@@ -110,7 +113,7 @@ def test_a_build_configures_the_tree_of_its_purpose(project, asked, setting, nam
                            workspace=replace(project.workspace, config=settings)) == 0
 
     configure = _configure_of(project)
-    assert configure[configure.index("-B") + 1] == str(project.tree_of("Release", name))
+    assert configure[configure.index("-B") + 1] == str(project.root / "build" / name)
     assert define in _define_values(configure)
 
 
@@ -238,7 +241,7 @@ def test_clean_with_a_type_and_yes_removes_that_tree(project):
 def test_clean_with_a_sanitizer_and_yes_removes_its_tree(project):
     """A clean of a sanitizer removes its tree and leaves the default one."""
     debug = project.configure_tree("Debug")
-    address = project.configure_tree("Debug", name="asan")
+    address = project.configure_tree("Debug", sanitizer="asan")
 
     assert _clean(project, "--sanitize", "address", "--yes").exit_code == 0
 
@@ -249,7 +252,7 @@ def test_clean_with_a_sanitizer_and_yes_removes_its_tree(project):
 def test_clean_of_the_tree_that_ships_leaves_the_one_a_person_works_in(project):
     """--any-machine selects the trees built with --runs-on any-machine."""
     default = project.configure_tree("Release")
-    ships = project.configure_tree("Release", name="any-machine")
+    ships = project.configure_tree("Release", features=("any-machine",))
 
     assert _clean(project, "--type", "release", "--any-machine", "--yes").exit_code == 0
 

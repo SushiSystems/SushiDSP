@@ -6,7 +6,6 @@
 
 from __future__ import annotations
 
-from .build_trees import tree_folder
 from .build_type import K_DEFAULT_TYPE
 from .workspace import Workspace, current_workspace
 
@@ -29,5 +28,5 @@ def docs(workspace: Workspace | None = None) -> int:
     doxyfile = root / ".config" / "doxygen" / "Doxyfile"
     (root / "build" / "docs").mkdir(parents=True, exist_ok=True)
     return space.driver.doxygen(cfg, doxyfile, root,
-                                env=space.build_env(tree_folder(root, K_DEFAULT_TYPE)),
+                                env=space.build_env(space.tree_path(K_DEFAULT_TYPE)),
                                 install_hint=_DOXYGEN_HINT)

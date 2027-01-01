@@ -18,7 +18,7 @@ from sushicore.tree_guard import VariantClaim, refuse_unfit_tree
 
 from ..config import Config
 from . import library_packages
-from .build_trees import K_PURPOSE_SWITCH, K_TREE_VARIANTS, clean_command, tree_folder
+from .build_trees import K_PURPOSE_SWITCH, K_TREE_VARIANTS, clean_command
 from .build_type import K_CMAKE_BUILD_TYPE, BuildType, resolve_build_type
 from .sanitizer import Sanitizer, sanitizer_defines
 from .workspace import Workspace, current_workspace
@@ -49,7 +49,7 @@ def refuse_a_wrong_start(space: Workspace, build_type: BuildType, sanitizer: San
     K_TREE_VARIANTS.refuse_defines(defines or ())
     claim = VariantClaim(K_TREE_VARIANTS, K_PURPOSE_SWITCH.words(purpose),
                          clean_command(build_type, sanitizer, purpose))
-    refuse_unfit_tree(space.driver, tree_folder(space.root, build_type, sanitizer, purpose),
+    refuse_unfit_tree(space.driver, space.tree_path(build_type, sanitizer, purpose),
                       build_type=K_CMAKE_BUILD_TYPE[build_type],
                       generator=space.config.generator_in_use(), source=space.root,
                       program="sd", defines=defines or (), variant=claim)
@@ -68,7 +68,7 @@ def _refuse_an_unused_compiler(cfg: Config) -> None:
 def configure(build_type: BuildType | None, defines: Sequence[str] | None = None,
               packages: PackageSet | None = None, sanitizer: Sanitizer | None = None,
               workspace: Workspace | None = None, runs_on: Purpose | None = None) -> int:
-    """Runs `cmake -S . -B build/<name>-<type>` with the detected compiler and generator.
+    """Runs `cmake -S . -B build/<compiler>-<type>` with the detected compiler and generator.
 
     SushiLog is linked as a built package: its config folder reaches CMake as
     `-DSushiLog_DIR`, and no checkout directory does. Every compile and link of the tree
@@ -91,7 +91,7 @@ def configure(build_type: BuildType | None, defines: Sequence[str] | None = None
     build_type = resolve_build_type(build_type)
     root, cfg = space.root, space.config
     purpose = space.purpose("configure", runs_on)
-    build_dir = tree_folder(root, build_type, sanitizer, purpose)
+    build_dir = space.tree_path(build_type, sanitizer, purpose)
     refuse_a_wrong_start(space, build_type, sanitizer, purpose, defines)
     build_dir.mkdir(parents=True, exist_ok=True)
     if packages is None:

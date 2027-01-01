@@ -12,7 +12,6 @@ from sushicore.build_purpose import Purpose
 
 from . import discovery
 from .build import build
-from .build_trees import tree_folder
 from .build_type import K_BENCHMARK_TYPE, K_CMAKE_BUILD_TYPE, BuildType, resolve_build_type
 from .workspace import Workspace, current_workspace
 
@@ -40,7 +39,7 @@ def bench(build_type: BuildType | None, groups: Sequence[str] = (),
         return rc
 
     root = space.root
-    build_dir = tree_folder(root, build_type, purpose=purpose)
+    build_dir = space.tree_path(build_type, purpose=purpose)
     exe = discovery.resolve(build_dir, space.console, target=_BENCHMARK, sort=False, default=None)
     if exe is None:
         return 1

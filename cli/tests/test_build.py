@@ -82,7 +82,7 @@ def test_build_refuses_a_tree_of_another_generator_and_keeps_it(project):
 
 
 def test_build_configures_the_tree_of_another_type_and_leaves_the_first_alone(project):
-    """Each type owns a tree: asking for release configures build/default-release."""
+    """Each type owns a tree: asking for release configures build/clang-release."""
     debug = project.configure_tree("Debug")
     cache = (debug / "CMakeCache.txt").read_text(encoding="utf-8")
 

@@ -14,7 +14,6 @@ from sushicore.build_purpose import Purpose
 
 from ..config import Config
 from .build import build
-from .build_trees import tree_folder
 from .build_type import K_CMAKE_BUILD_TYPE, BuildType, resolve_build_type
 from .workspace import Workspace, current_workspace
 
@@ -61,7 +60,7 @@ def host(build_type: BuildType | None = None, launch: bool = True,
         return rc
 
     root, cfg = space.root, space.config
-    build_dir = tree_folder(root, build_type, purpose=purpose)
+    build_dir = space.tree_path(build_type, purpose=purpose)
     config = K_CMAKE_BUILD_TYPE[build_type]
 
     exe = _locate_host_gui(cfg, build_dir, config)

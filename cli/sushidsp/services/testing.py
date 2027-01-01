@@ -14,7 +14,6 @@ from sushicore.testing.program_runner import ProgramRunner
 
 from ..config import PROFILE
 from .build import build
-from .build_trees import tree_folder
 from .build_type import K_CMAKE_BUILD_TYPE, BuildType, resolve_build_type
 from .sanitizer import Sanitizer
 from .workspace import Workspace, current_workspace
@@ -47,7 +46,7 @@ def test(build_type: BuildType | None, sizes: Sequence[TestLabel] = (),
             return rc
 
     root, cfg = space.root, space.config
-    build_dir = tree_folder(root, build_type, sanitizer, purpose)
+    build_dir = space.tree_path(build_type, sanitizer, purpose)
     env = space.build_env(build_dir)
     config = K_CMAKE_BUILD_TYPE[build_type]
     module = ModuleTests(
@@ -71,4 +70,4 @@ def _sanitized_tests(space: Workspace, build_type: BuildType, purpose: Purpose) 
         names=tuple(item.value for item in Sanitizer),
         build=lambda name: build(build_type, sanitizer=Sanitizer(name), workspace=space,
                                  runs_on=purpose),
-        tree=lambda name: tree_folder(space.root, build_type, Sanitizer(name), purpose))
+        tree=lambda name: space.tree_path(build_type, Sanitizer(name), purpose))

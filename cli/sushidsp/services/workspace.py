@@ -28,7 +28,7 @@ from ..package_resolver import PackageResolver
 from ..processes import Processes
 from ..processes_system import SystemProcesses
 from . import library_packages
-from .build_trees import tree_folder
+from .build_trees import tree_name
 from .build_type import BuildType
 from .checkers import package_checkers
 from .sanitizer import Sanitizer
@@ -76,8 +76,9 @@ class Workspace:
 
     def tree_path(self, build_type: "BuildType", sanitizer: "Sanitizer | None" = None,
                   purpose: Purpose = Purpose.THIS_MACHINE) -> Path:
-        """Returns the build tree these three own, build/<name>-<type>."""
-        return tree_folder(self.root, build_type, sanitizer, purpose)
+        """Returns the build tree these three own, build/<compiler>-<type> and their words."""
+        name = tree_name(self.config.compiler_word(self.host), build_type, sanitizer, purpose)
+        return name.directory(self.root, self.driver.cached_value)
 
     def purpose(self, command: str, asked: Purpose | None) -> Purpose:
         """Returns what *command* builds for: *asked*, else the settings, else the command itself."""

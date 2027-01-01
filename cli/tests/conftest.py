@@ -12,9 +12,9 @@ from pathlib import Path
 
 import pytest
 
-from sushicore.build_tree import tree_dir
 from sushicore.console_memory import RecordingConsole
 from sushicore.proc_memory import RecordingRunner
+from sushicore.tree_name import TreeName
 
 from sushidsp.config import Config
 from sushidsp.package_resolver_memory import MemoryPackages
@@ -60,16 +60,18 @@ class Project:
         return [list(command.argv) for command in self.runner.commands if not command.captured]
 
     def __post_init__(self) -> None:
-        """Derives the default tree's path, build/default-debug, from the root."""
+        """Derives the default tree's path, build/clang-debug, from the root."""
         self.build_dir = self.tree_of("Debug")
 
-    def tree_of(self, build_type: str = "Debug", name: str = "default") -> Path:
-        """Returns the path of the tree *name* owns for *build_type*."""
-        return tree_dir(self.root, name, build_type)
+    def tree_of(self, build_type: str = "Debug", sanitizer: str = "",
+                features: tuple[str, ...] = ()) -> Path:
+        """Returns the path of the tree of *build_type* and of the words of its flags."""
+        return self.root / "build" / TreeName("clang", build_type, sanitizer, features).folder
 
-    def configure_tree(self, build_type: str = "Debug", name: str = "default") -> Path:
+    def configure_tree(self, build_type: str = "Debug", sanitizer: str = "",
+                       features: tuple[str, ...] = ()) -> Path:
         """Plants the files a finished Ninja configure and build of *build_type* leave behind."""
-        tree = self.tree_of(build_type, name)
+        tree = self.tree_of(build_type, sanitizer, features)
         tree.mkdir(parents=True, exist_ok=True)
         (tree / "build.ninja").write_text("", encoding="utf-8")
         (tree / "CMakeCache.txt").write_text(

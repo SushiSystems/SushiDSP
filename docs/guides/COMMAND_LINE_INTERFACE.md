@@ -16,13 +16,15 @@ line naming the file and the position, and exit code 1.
 ## `sd configure`
 
 Runs CMake's configure step against the tree of one build type. Each type has a tree of its
-own, `build/default-debug`, `build/default-release` and `build/default-relwithdebinfo`, so
-switching type never recompiles a tree. A sanitizer build has its own pair, `build/asan-<type>`
-and `build/tsan-<type>`. A configure refuses a tree that holds another type, and refuses
+own, `build/<compiler>-debug`, `build/<compiler>-release` and `build/<compiler>-relwithdebinfo`, so
+switching type never recompiles a tree. `<compiler>` is the word of the compiler the build uses: `clang`,
+`gcc` or `msvc`. A sanitizer build has a tree of its own too, `build/<compiler>-<type>-asan` or
+`build/<compiler>-<type>-tsan`. A tree that an earlier release configured as `default-<type>` or
+`asan-<type>` is used on. A configure refuses a tree that holds another type, and refuses
 `-D CMAKE_BUILD_TYPE=...`: the type picks the tree.
 
 A build is made for this machine unless you say otherwise. `--runs-on any-machine` makes one that may be
-given away, in `build/any-machine-<type>`: it leaves out the Steinberg ASIO SDK and the profiler, and
+given away, in `build/<compiler>-<type>-any-machine`: it leaves out the Steinberg ASIO SDK and the profiler, and
 fetches SDL2, GLFW, Dear ImGui and nlohmann/json at their pinned versions instead of taking an installed copy.
 The tree you work in is never reconfigured for it. `sd setup`, `configure`, `build`, `test`, `bench`, `run`,
 `host` and `ship` take the option; `SUSHI_RUNS_ON` in the environment and `runs_on` in `config.local.toml` set it for
@@ -129,11 +131,11 @@ sd build --type release --runs-on any-machine
 sd ship
 ```
 
-The archive is `build/any-machine-release/packages/SushiDSP-<version>-<system>-<processor>`, a `.zip` on
+The archive is `build/<compiler>-release-any-machine/packages/SushiDSP-<version>-<system>-<processor>`, a `.zip` on
 Windows and a `.tar.gz` on Linux, with its `.sha256` beside it.
 
-- `--build-dir <folder>`, the built tree. Default: `build/any-machine-release`.
-- `--runs-on this-machine`, takes `build/default-release` instead, which makes no archive.
+- `--build-dir <folder>`, the built tree. Default: `build/<compiler>-release-any-machine`.
+- `--runs-on this-machine`, takes `build/<compiler>-release` instead, which makes no archive.
 - `--prefix <folder>`, where the files are installed. Default: `build/dist`. The folder is emptied
   first; one that holds files the command did not put there is refused.
 - `--force`, empties such a folder anyway.

@@ -154,7 +154,7 @@ def test_config_and_env_come_from_the_shared_declarations():
 def test_clean_removes_the_tree_it_names_only_with_yes(project):
     """sd clean lists the trees and removes none; --yes removes what --type and --sanitize name."""
     default = project.configure_tree("Debug")
-    tsan = project.configure_tree("Release", name="tsan")
+    tsan = project.configure_tree("Release", sanitizer="tsan")
     runner = CliRunner()
 
     assert runner.invoke(app, ["clean"], obj=project.workspace).exit_code == 2

@@ -8,8 +8,8 @@
 
 SushiDSP is a pure-host C++17 repository (321 headers, 171 library `.cpp`, 349 test `.cpp`) with
 zero SYCL offload. Existing `.ninja_log` recordings (summing latest recorded durations per edge
-rather than one clean wall run) show 18.5 CPU-min across 817 compiles in `build/default-debug`
-(test host compiles = 745.1 s across 385 units) and 33.4 CPU-min in `build/default-release` (test
+rather than one clean wall run) show 18.5 CPU-min across 817 compiles of the Debug tree
+(test host compiles = 745.1 s across 385 units) and 33.4 CPU-min of the Release tree (test
 host compiles = 1,345.3 s; `tests/sushidsp_tests.exe` link = 28.2 s). Four concrete build-system
 gaps inflate both clean and incremental builds:
 

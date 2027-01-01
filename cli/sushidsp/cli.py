@@ -46,7 +46,7 @@ from .services import gear as gear_svc
 from .services import host_gui as host_gui_svc
 from .services import run as run_svc
 from .services import testing as testing_svc
-from .services.build_trees import K_PURPOSE_SWITCH, K_TREE_VARIANTS
+from .services.build_trees import K_PURPOSE_SWITCH, K_TREE_CATALOG
 from .services.build_type import BuildType
 from .services.sanitizer import Sanitizer
 
@@ -58,7 +58,7 @@ K_APPLICATION = "Application"
 K_ENVIRONMENT = "Environment"
 
 K_TYPE_HELP = ("Build type: debug | release | relwithdebinfo. Each type has its own tree, "
-               "build/<name>-<type>. Default: debug.")
+               "build/<compiler>-<type>. Default: debug.")
 K_BENCH_TYPE_HELP = ("Build type: debug | release | relwithdebinfo. Default: release, the type "
                      "a timing is taken on.")
 K_DEFINE_HELP = ("Pass a CMake cache variable to configure; on a configured tree it "
@@ -83,8 +83,9 @@ def _define_option() -> Any:
 def _sanitize_option() -> Any:
     """Returns the default of a `--sanitize` parameter."""
     return typer.Option(None, "--sanitize", case_sensitive=False,
-                        help="Sanitizer tree: address (ASan and UBSan, build/asan-<type>) | "
-                             "thread (TSan, build/tsan-<type>).")
+                        help="Sanitizer, in a tree of its own: address (ASan and UBSan, "
+                             "build/<compiler>-<type>-asan) | thread (TSan, "
+                             "build/<compiler>-<type>-tsan).")
 
 
 def configure(
@@ -94,7 +95,7 @@ def configure(
     sanitize: Optional[Sanitizer] = _sanitize_option(),
     runs_on: Optional[Purpose] = runs_on_option("configure"),
 ) -> None:
-    """Run cmake's configure step against the tree of the type, build/default-debug by default."""
+    """Run cmake's configure step against the tree of the type, Debug by default."""
     raise typer.Exit(configure_svc.configure(type, define, sanitizer=sanitize,
                                              workspace=ctx.obj, runs_on=runs_on))
 
@@ -294,7 +295,7 @@ def make_app(console_provider: Callable[[], Any] = console.current) -> typer.Typ
         epilog="sd build\n"
                "sd build --type release\n"
                "sd build -D FOO=1  # Reconfigure with a CMake cache variable, then build\n"
-               "sd build --sanitize address  # ASan and UBSan in build/asan-debug; thread for TSan\n"
+               "sd build --sanitize address  # ASan and UBSan, in a tree of its own; thread for TSan\n"
                "sd build --report  # Print the build's edges by kind and save the report\n"
                "sd build --type release --runs-on any-machine  # The tree `sd ship` archives",
     )(build)
@@ -324,10 +325,9 @@ def make_app(console_provider: Callable[[], Any] = console.current) -> typer.Typ
     )(run)
     register_clean_command(
         app, lambda ctx: clean_target_svc.clean_target(ctx.obj), program=K_PROGRAM, panel=K_BUILD,
-        names=clean_target_svc.K_CLEAN_TREE_NAMES,
-        build_types=[build_type.value for build_type in BuildType], whole_build=True,
-        variants=K_TREE_VARIANTS)
-    register_ship_command(app, replace(module_provision(), panel=K_BUILD))
+        catalog=K_TREE_CATALOG, whole_build=True)
+    register_ship_command(app, replace(module_provision(), panel=K_BUILD),
+                          compiler=lambda cfg: cfg.compiler_word())
     register_docs_commands(
         app,
         program=K_PROGRAM,

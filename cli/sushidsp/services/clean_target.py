@@ -13,7 +13,6 @@ from pathlib import Path
 
 from sushicore.cmake_driver import CleanTreeError
 
-from .build_trees import K_TREE_NAME
 from .service_console import ServiceConsole
 from .workspace import Workspace, current_workspace
 
@@ -32,12 +31,6 @@ def _partly_removed(error: OSError, build_dir: Path) -> str:
     """Returns the one line that names the file that stayed and the tree left partly removed."""
     return (f"Could not remove {error.filename or build_dir} ({error.strerror}); {build_dir} "
             "is left partly removed. Close the program that holds the file and run again.")
-
-
-#: The tree name of each sanitizer value, ``None`` for the plain tree, as `sd clean` reads them.
-K_CLEAN_TREE_NAMES = {None: K_TREE_NAME[None],
-                       **{sanitizer.value: name for sanitizer, name in K_TREE_NAME.items()
-                          if sanitizer is not None}}
 
 
 class _TreeRemover:
