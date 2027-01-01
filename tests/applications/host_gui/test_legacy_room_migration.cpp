@@ -31,6 +31,8 @@
 
 #include <gtest/gtest.h>
 
+#include <SushiDSP/nodes/room/room_scene.hpp>
+
 #include "applications/host_gui/path_rig.hpp"
 #include "applications/host_gui/rig_steps.hpp"
 #include "applications/host_gui/rig_products.hpp"
@@ -45,11 +47,24 @@ namespace
     /// @brief Holds the level the old room's microphone had, in decibels.
     constexpr float K_LEGACY_LEVEL_DB = -3.0f;
 
+    /// @brief Furnishes a scene as the old living room was: every piece counted, none placed.
+    void furnish_without_places(SushiDSP::room::RoomScene& scene)
+    {
+        using SushiDSP::room::FurnitureId;
+
+        scene.furnishings[0] = {FurnitureId::BedDouble, 1.0};
+        scene.furnishings[1] = {FurnitureId::Desk, 1.0};
+        scene.furnishings[2] = {FurnitureId::WardrobeModule, 3.0};
+        scene.furnishings[3] = {FurnitureId::ChairUpholstered, 1.0};
+        scene.furnishing_count = 4;
+    }
+
     /// @brief Describes a room of an old preset, heard by its listener or by one microphone.
     LegacyRoom legacy_room(const PathRig& built, bool ears)
     {
         LegacyRoom legacy;
         legacy.scene = TestSupport::room_scene(built.rig, *built.applier.hidden().rooms[0].room);
+        furnish_without_places(legacy.scene);
         legacy.scene.dimensions = {5.0, 4.0, 2.6};
         legacy.scene.source_position = {1.0, 2.0, 0.6};
         legacy.scene.listener_position = {3.5, 2.0, 1.3};
