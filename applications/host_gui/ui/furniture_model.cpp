@@ -84,7 +84,7 @@ namespace ui
             {MicrophoneKind::FlatCondenser, 0.17, 0.034, 0.045, 0.034,
              rgba(178, 180, 184), rgba(84, 84, 88)},
             {MicrophoneKind::Ms57, 0.16, 0.038, 0.045, 0.048,
-             rgba(74, 72, 74), rgba(150, 150, 154)},
+             rgba(72, 72, 75), rgba(150, 150, 154)},
             {MicrophoneKind::Dm421, 0.21, 0.056, 0.080, 0.066,
              rgba(40, 40, 42), rgba(88, 88, 92)},
             {MicrophoneKind::E960, 0.14, 0.052, 0.085, 0.076,
@@ -148,13 +148,13 @@ namespace ui
         /// @brief Lists the parts of a double bed.
         std::vector<Part> bed_parts(std::size_t)
         {
-            const Color linen = rgba(226, 216, 198);
+            const Color linen = rgba(226, 228, 230);
             return {{{0.0, 1.0}, {0.0, 1.0}, {0.10, 0.45}, rgba(112, 74, 46)},
                     {{0.0, 1.0}, {0.0, 0.035}, {0.45, 1.75}, rgba(112, 74, 46)},
                     {{0.02, 0.98}, {0.04, 0.99}, {0.45, 0.90}, linen},
                     {{0.0, 1.0}, {0.36, 1.0}, {0.90, 0.98}, rgba(72, 88, 112)},
-                    {{0.08, 0.46}, {0.07, 0.26}, {0.90, 1.12}, rgba(244, 238, 226)},
-                    {{0.54, 0.92}, {0.07, 0.26}, {0.90, 1.12}, rgba(244, 238, 226)}};
+                    {{0.08, 0.46}, {0.07, 0.26}, {0.90, 1.12}, rgba(244, 244, 246)},
+                    {{0.54, 0.92}, {0.07, 0.26}, {0.90, 1.12}, rgba(244, 244, 246)}};
         }
 
         /// @brief Lists the parts of a desk.
@@ -180,7 +180,7 @@ namespace ui
         std::vector<Part> chair_parts(std::size_t variant)
         {
             const Color cloth = variant % 7 == 3 ? rgba(118, 40, 36) : rgba(132, 46, 40);
-            const Color leg = rgba(44, 34, 30);
+            const Color leg = rgba(34, 34, 36);
             return {{{0.04, 0.96}, {0.06, 0.98}, {0.38, 0.52}, cloth},
                     {{0.04, 0.96}, {0.0, 0.14}, {0.38, 1.0}, cloth},
                     {{0.10, 0.90}, {0.14, 0.88}, {0.0, 0.38}, leg}};
@@ -290,12 +290,12 @@ namespace ui
         const FloorPlace place{pose.position.x, pose.position.y,
                                pose.yaw_rad - K_QUARTER_TURN_RAD};
         SceneObject object = assemble(place, {0.50f, 0.30f, height},
-                                      person_parts(rgba(226, 73, 47), K_SKINS[0]));
+                                      person_parts(rgba(240, 165, 0), K_SKINS[0]));
         const double ears = pose.position.z;
         object.pieces.push_back(box_at(place, -0.10, 0.0, ears - 0.05, {0.04, 0.10, 0.11},
-                                       rgba(30, 26, 26)));
+                                       rgba(28, 28, 30)));
         object.pieces.push_back(box_at(place, 0.10, 0.0, ears - 0.05, {0.04, 0.10, 0.11},
-                                       rgba(30, 26, 26)));
+                                       rgba(28, 28, 30)));
         return object;
     }
 
@@ -304,7 +304,7 @@ namespace ui
         const SushiDSP::Room::Pose& pose = microphone.pose;
         const MicrophoneBody& look = K_MICROPHONES[static_cast<std::size_t>(microphone.kind)];
         constexpr double K_REACH = 0.55;
-        const Color steel = rgba(36, 32, 32);
+        const Color steel = rgba(34, 34, 36);
         const Point3 capsule{pose.position.x, pose.position.y, pose.position.z};
         const Point3 tail = moved(capsule, pose.yaw_rad, -look.length, 0.0);
         const Point3 pole_top = moved(capsule, pose.yaw_rad, -K_REACH, 0.06);

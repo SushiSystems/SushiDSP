@@ -35,6 +35,7 @@
 
 #include <imgui.h>
 
+#include "ui/gear_lighting.hpp"
 #include "ui/geometry.hpp"
 
 namespace ui
@@ -42,8 +43,8 @@ namespace ui
     /// @brief Names the looks a person can choose.
     enum class ThemeKind : std::uint8_t
     {
-        Urushi, /**< Black lacquer, vermilion and gold. */
-        Hinoki  /**< Pale cypress, ink and vermilion. */
+        Dark,  /**< Slate dark surfaces with the #f0a500 brand accent. */
+        Light  /**< Slate light surfaces with the #f0a500 brand accent. */
     };
 
     /// @brief Counts the looks.
@@ -81,6 +82,9 @@ namespace ui
 
     /// @brief Reads the active look's colors.
     const Palette& palette() noexcept;
+
+    /// @brief Returns the light and shadow casts derived from the active look.
+    ThemeLight theme_light() noexcept;
 
     /// @brief Makes a look the active one; apply_theme() carries it into ImGui.
     void set_theme(ThemeKind kind) noexcept;

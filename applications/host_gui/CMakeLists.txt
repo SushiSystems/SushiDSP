@@ -130,6 +130,7 @@ add_library(sushidsp_host_model STATIC
     ui/furnishing_list.cpp
     ui/furniture_model.cpp
     ui/gear_filter.cpp
+    ui/gear_lighting.cpp
     ui/head_front.cpp
     ui/head_rear.cpp
     ui/knob_math.cpp

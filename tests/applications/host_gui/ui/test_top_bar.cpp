@@ -149,8 +149,8 @@ TEST_F(Small_TopBar, TheLookButtonWearsTheOtherLookAndGoesBack)
 
     screen_.click(K_LOOK);
 
-    EXPECT_EQ(after_one, ui::ThemeKind::Hinoki);
-    EXPECT_EQ(ui::theme(), ui::ThemeKind::Urushi);
+    EXPECT_EQ(after_one, ui::ThemeKind::Light);
+    EXPECT_EQ(ui::theme(), ui::ThemeKind::Dark);
 }
 
 TEST_F(Small_TopBar, TheSettingsButtonOpensTheSettings)

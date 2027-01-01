@@ -172,7 +172,7 @@ namespace ui
                 {
                     pieces_.push_back(upright(frame_, {-box_.depth_m, 0.0, 0.0},
                                               box_.baffle_width_m, box_.height_m, K_BACKWARD,
-                                              rgba(20, 17, 16)));
+                                              rgba(18, 18, 20)));
                     const double reach = std::min(K_DEPTH * box_.cone_radius_m, 0.9 * box_.depth_m);
                     for (std::uint32_t driver = 0; driver < box_.driver_count(); ++driver)
                     {
@@ -183,7 +183,7 @@ namespace ui
                                                rgba(74, 74, 78)));
                         pieces_.push_back(disc(frame_, {-0.4 * reach, left, up},
                                                0.9 * box_.cone_radius_m, K_BACKWARD,
-                                               rgba(44, 42, 42)));
+                                               rgba(42, 42, 44)));
                         add_magnet(left, up, reach);
                     }
                 }
@@ -213,7 +213,7 @@ namespace ui
                         const double width = box_.baffle_width_m - K_INSET;
                         const double height = box_.height_m - K_INSET;
                         pieces_.push_back(upright(frame_, {back, 0.0, 0.0}, width, height,
-                                                  K_BACKWARD, rgba(8, 7, 7)));
+                                                  K_BACKWARD, rgba(8, 8, 10)));
                         pieces_.push_back(upright(frame_, {back, 0.0, 0.0}, width - K_SEAM,
                                                   height - K_SEAM, K_BACKWARD, wood, true));
                     }
@@ -247,7 +247,7 @@ namespace ui
                         pieces_.push_back(plate(
                             frame_,
                             {{{near, s, low}, {far, s, low}, {far, s, high}, {near, s, high}}},
-                            aside, rgba(10, 9, 9)));
+                            aside, rgba(10, 10, 12)));
                         const double t = way * h;
                         pieces_.push_back(
                             plate(frame_, {{{0.0, -w, t}, {0.0, w, t}, {-d, w, t}, {-d, -w, t}}},
@@ -276,11 +276,11 @@ namespace ui
                 /// @brief Adds the front without its cloth: the baffle and the speakers.
                 void add_speakers(const CabinetDetail& detail)
                 {
-                    add_front(dress_.plate_bottom, rgba(34, 29, 27));
+                    add_front(dress_.plate_bottom, rgba(30, 30, 32));
                     for (std::uint32_t driver = 0; driver < box_.driver_count(); ++driver)
                     {
                         const bool lit = detail.lit == std::size_t{driver};
-                        add_cone(driver, lit ? detail.mark : rgba(96, 94, 92));
+                        add_cone(driver, lit ? detail.mark : rgba(96, 96, 98));
                     }
                 }
 
@@ -333,11 +333,11 @@ namespace ui
                         const bool outer = step == K_DISCS;
                         pieces_.push_back(disc(frame_, {-at * reach, left, up},
                                                K_MAGNET * box_.cone_radius_m, K_BACKWARD,
-                                               outer ? rgba(120, 118, 114) : rgba(58, 56, 55)));
+                                               outer ? rgba(118, 118, 120) : rgba(56, 56, 58)));
                     }
                     pieces_.push_back(disc(frame_, {-reach, left, up},
                                            0.5 * K_MAGNET * box_.cone_radius_m, K_BACKWARD,
-                                           rgba(28, 26, 26)));
+                                           rgba(28, 28, 30)));
                 }
 
                 /// @brief Adds a speaker: its frame, its surround and the cone that sinks to the
@@ -351,9 +351,9 @@ namespace ui
                     const Spot middle = middle_of(driver);
                     pieces_.push_back(disc(frame_, middle, K_FRAME * radius, K_FORWARD, frame));
                     pieces_.push_back(
-                        disc(frame_, middle, 1.17 * radius, K_FORWARD, rgba(58, 55, 53)));
+                        disc(frame_, middle, 1.17 * radius, K_FORWARD, rgba(56, 56, 58)));
                     pieces_.push_back(
-                        disc(frame_, middle, K_SURROUND * radius, K_FORWARD, rgba(20, 18, 18)));
+                        disc(frame_, middle, K_SURROUND * radius, K_FORWARD, rgba(20, 20, 22)));
                     for (int step = 0; step <= K_STEPS; ++step)
                     {
                         const double inward = static_cast<double>(step) / K_STEPS;
@@ -361,7 +361,7 @@ namespace ui
                         pieces_.push_back(disc(
                             frame_, {-K_SINK * radius * inward, middle.left, middle.up},
                             size * radius, K_FORWARD,
-                            mix(rgba(82, 74, 68), rgba(34, 30, 28), static_cast<float>(inward))));
+                            mix(rgba(80, 78, 76), rgba(32, 31, 30), static_cast<float>(inward))));
                     }
                     for (const double part : {1.0, 0.6})
                     {
@@ -369,7 +369,7 @@ namespace ui
                         pieces_.push_back(disc(frame_,
                                                {-(K_SINK - 0.12) * radius, middle.left, middle.up},
                                                part * K_CAP * radius, K_FORWARD,
-                                               mix(rgba(66, 60, 56), rgba(150, 142, 134), shine)));
+                                               mix(rgba(62, 61, 60), rgba(146, 145, 144), shine)));
                     }
                 }
 

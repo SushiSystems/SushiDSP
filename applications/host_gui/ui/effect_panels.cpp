@@ -59,8 +59,8 @@ namespace ui
         {
             PanelDescriptor panel =
                 pedal(SushiDSP::tube_dreamer_descriptor().id,
-                      {rgba(88, 130, 60), rgba(88, 130, 60), rgba(118, 160, 84), rgba(72, 108, 48),
-                       rgba(250, 247, 232), rgba(250, 247, 232)});
+                      {rgba(82, 132, 58), rgba(82, 132, 58), rgba(114, 166, 86), rgba(66, 108, 46),
+                       rgba(246, 248, 246), rgba(246, 248, 246)});
             place_row(panel.controls, {56.0f, 164.0f, 84.0f, 124.0f},
                       {{"drive", "Drive", 23.0f}, {"level", "Level", 23.0f}});
             place_row(panel.controls, {110.0f, 110.0f, 66.0f, 96.0f}, {{"tone", "Tone", 15.0f}});
@@ -74,8 +74,8 @@ namespace ui
         {
             PanelDescriptor panel =
                 pedal(SushiDSP::dt3_descriptor().id,
-                      {rgba(228, 218, 199), rgba(228, 218, 199), rgba(243, 236, 222),
-                       rgba(205, 192, 168), rgba(38, 64, 124), rgba(38, 64, 124)});
+                      {rgba(226, 228, 232), rgba(226, 228, 232), rgba(242, 243, 245),
+                       rgba(198, 201, 206), rgba(36, 62, 124), rgba(36, 62, 124)});
             place_row(panel.controls, {40.0f, 180.0f, 90.0f, 120.0f},
                       {{"level", "E.Level", 15.0f},
                        {"feedback", "F.Back", 15.0f},
@@ -89,8 +89,8 @@ namespace ui
         {
             PanelDescriptor panel =
                 pedal(SushiDSP::pitch_shifter_descriptor().id,
-                      {rgba(150, 34, 38), rgba(150, 34, 38), rgba(188, 48, 50), rgba(126, 26, 30),
-                       rgba(250, 240, 232), rgba(250, 240, 232)});
+                      {rgba(156, 32, 38), rgba(156, 32, 38), rgba(192, 46, 52), rgba(128, 24, 30),
+                       rgba(248, 246, 246), rgba(248, 246, 246)});
             place_row(
                 panel.controls, {58.0f, 162.0f, 52.0f, 85.0f},
                 {{"interval", "Interval", 21.0f, ControlKind::Selector}, {"fine", "Fine", 21.0f}});
@@ -130,7 +130,7 @@ namespace ui
             PanelDescriptor panel =
                 rack(SushiDSP::program_eq_descriptor().id,
                      {rgba(38, 66, 84), rgba(38, 66, 84), rgba(58, 94, 116), rgba(38, 66, 84),
-                      rgba(238, 232, 216), rgba(238, 232, 216)});
+                      rgba(242, 244, 246), rgba(242, 244, 246)});
             place_row(panel.controls, {140.0f, 280.0f, 88.0f, 146.0f},
                       {{"low_boost", "Low Boost", 30.0f}, {"low_cut", "Low Atten", 30.0f}});
             place_row(panel.controls, {480.0f, 760.0f, 88.0f, 146.0f},
@@ -152,8 +152,8 @@ namespace ui
         {
             PanelDescriptor panel =
                 rack(SushiDSP::fet_limiter_descriptor().id,
-                     {rgba(28, 28, 30), rgba(28, 28, 30), rgba(52, 52, 56), rgba(30, 30, 32),
-                      rgba(228, 226, 220), rgba(233, 192, 106)});
+                     {rgba(26, 26, 28), rgba(26, 26, 28), rgba(50, 50, 54), rgba(28, 28, 30),
+                      rgba(236, 236, 238), rgba(222, 186, 102)});
             place_row(panel.controls, {190.0f, 410.0f, 132.0f, 208.0f},
                       {{"input", "Input", 48.0f}, {"output", "Output", 48.0f}});
             place_row(panel.controls, {590.0f, 590.0f, 78.0f, 122.0f},

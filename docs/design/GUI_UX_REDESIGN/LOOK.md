@@ -6,16 +6,21 @@ typeface `ui/fonts.cpp`, the gear `ui/gear_art.cpp` and `ui/panel_library.cpp`, 
 
 ## Two themes
 
-SushiDSP is named after a table, so the two looks are the two surfaces of one.
+SushiDSP uses the Sushi Systems slate brand palette (`Dark` and `Light`) with the `#f0a500`
+brand accent; the canonical surface, text, border and accent values live in SushiWeb's
+`packages/brand/palette.json`.
 
 | Theme | Taken from | Ground | Ink | Accent | Second accent |
 | --- | --- | --- | --- | --- | --- |
-| Urushi | Black lacquer with vermilion and gold | `18 13 12` | `243 234 219` | `226 73 47` | `230 180 90` |
-| Hinoki | Pale cypress, ink and vermilion | `233 220 195` | `42 29 18` | `192 52 29` | `176 114 15` |
+| Dark | Slate dark surfaces with `#f0a500` | `13 16 21` | `234 238 243` | `240 165 0` | `232 192 104` |
+| Light | Slate light surfaces with `#f0a500` | `246 248 250` | `18 24 31` | `240 165 0` | `196 132 29` |
 
 The accent marks one thing at a time: what is selected, or what is recording. Gold marks a value
-that was set. A color is never the only sign of a state; a selected tab also changes its face and
-a muted strip its caption.
+that was set. `notice` in the light look uses `140 82 0` so attention text stays above 4.5:1 on
+both bars and panes. A color is never the only sign of a state; a selected tab also changes its
+face and a muted strip its caption.
+
+Earlier settings files that saved `"look": "Hinoki"` open in `Light`.
 
 Both palettes fill the same `Palette` struct, so a view names a role (`ink`, `panel`, `well`) and
 never a color. A button of the top bar switches the theme while the host runs, and the host keeps
@@ -46,8 +51,25 @@ its lamp. The same drawing serves the thumbnail in the gear selector, the small 
 chain and the large view, so what is chosen is what is worked. A product with no panel of its own
 gets one laid out from its parameters, in the plate of its kind.
 
-The drawings copy no maker's trade dress. The plates are SushiDSP's, in the two themes' materials,
-and the names on them are the light changes the owner chose.
+The drawings copy no maker's trade dress. One rule separates material colour from theme
+lighting across the host:
+
+1. **Model and data units** (free of ImGui and `theme.hpp`: `amplifier_panels.cpp`,
+   `effect_panels.cpp`, `blank_panels.cpp`, `panel_library.cpp`, `cabinet_finish.cpp`,
+   `cabinet_model.cpp`, `furniture_model.cpp`, `surface_layout.cpp`) store material albedos
+   under neutral white light with no theme cast baked in. Neutral materials use achromatic RGB;
+   physical hues (wood, brass, tweed, oxblood, painted pedals, glass, skin) keep their real colour.
+2. **Lighting and contrast** (`applications/host_gui/ui/gear_lighting.hpp`, free of ImGui) is the
+   single home for WCAG relative luminance, contrast ratio, `contrast_ink`, `ThemeLight`
+   (`light_from_theme`), `tint_albedo` and `shade_albedo`.
+3. **Draw units** (`gear_bodies.cpp`, `gear_art.cpp`, `widgets.cpp`, `panel_switches.cpp`,
+   `gear_view.cpp`, `microphone_picture.cpp`, `shell_painter.cpp`, `scene_painter.cpp`) apply
+   `theme_light()` to every albedo, rod, decal, highlight and shadow at draw time.
+4. **UI chrome and overlays** (`theme.cpp`, `studio_painter.cpp`, `studio_view.cpp`,
+   `cabinet_stage.cpp`, `chain_view.cpp`) read `Palette` roles and pick filled-control text
+   with `contrast_ink`.
+
+The plates are SushiDSP's, and the names on them are the light changes the owner chose.
 
 What a panel does copy is where its controls stand and what kind they are, so that a hand that knows
 the amplifier finds them. An amplifier's front follows the drawing in its owner's manual: a lever is

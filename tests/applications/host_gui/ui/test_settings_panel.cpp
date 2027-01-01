@@ -46,7 +46,7 @@ namespace
         protected:
             ~Small_SettingsPanel() override
             {
-                ui::set_theme(ui::ThemeKind::Urushi);
+                ui::set_theme(ui::ThemeKind::Dark);
             }
 
             /// @brief Reads the settings as the next run does.
@@ -124,13 +124,23 @@ TEST_F(Small_SettingsPanel, TheNextRunAsksOnceForTheDeviceThatOpened)
 
 TEST_F(Small_SettingsPanel, TheNextRunWearsTheLookOfThisOne)
 {
-    ui::set_theme(ui::ThemeKind::Hinoki);
+    ui::set_theme(ui::ThemeKind::Light);
     panel_.keep(std::nullopt);
-    ui::set_theme(ui::ThemeKind::Urushi);
+    ui::set_theme(ui::ThemeKind::Dark);
 
     next_run();
 
-    EXPECT_EQ(ui::theme(), ui::ThemeKind::Hinoki);
+    EXPECT_EQ(ui::theme(), ui::ThemeKind::Light);
+}
+
+TEST_F(Small_SettingsPanel, ALegacyHinokiLookOpensAsLight)
+{
+    std::string error;
+    ASSERT_TRUE(files_.write(K_PATH, R"({"format_version": 2, "look": "Hinoki"})", error)) << error;
+
+    next_run();
+
+    EXPECT_EQ(ui::theme(), ui::ThemeKind::Light);
 }
 
 TEST_F(Small_SettingsPanel, TheCountInStaysWhileNoSessionKnowsIt)

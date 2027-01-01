@@ -80,7 +80,7 @@ namespace TestSupport
                 io.Fonts->AddFontDefault();
                 io.Fonts->Build();
                 glyphs_ = baked_glyphs(*io.Fonts->Fonts[0]);
-                ui::set_theme(ui::ThemeKind::Urushi);
+                ui::set_theme(ui::ThemeKind::Dark);
                 ui::apply_theme(1.0f);
                 show();
             }
@@ -88,7 +88,7 @@ namespace TestSupport
             ~InMemoryScreen()
             {
                 ImGui::DestroyContext(context_);
-                ui::set_theme(ui::ThemeKind::Urushi);
+                ui::set_theme(ui::ThemeKind::Dark);
             }
 
             InMemoryScreen(const InMemoryScreen&) = delete;

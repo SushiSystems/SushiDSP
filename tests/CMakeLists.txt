@@ -434,6 +434,7 @@ add_executable(sushidsp_tests
     applications/host_gui/ui/test_lane_layout.cpp
     applications/host_gui/ui/test_musical_grid.cpp
     applications/host_gui/ui/test_tape_controls.cpp
+    applications/host_gui/ui/test_gear_lighting.cpp
     applications/host_gui/ui/test_geometry.cpp
     applications/host_gui/ui/test_scene_interaction.cpp
     applications/host_gui/ui/test_studio_edits.cpp

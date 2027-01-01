@@ -77,14 +77,13 @@ namespace ui
             return dot(offset, offset);
         }
 
-        /// @brief Returns a color in the light a direction gets.
+        /// @brief Returns a color in the light a direction gets, shaded by the active theme.
         Color lit(Color color, const Point3& normal) noexcept
         {
             const double length = std::sqrt(dot(normal, normal));
             const double toward = length > 0.0 ? std::max(0.0, dot(normal, K_LIGHT) / length) : 0.0;
             const double light = K_AMBIENT + (1.0 - K_AMBIENT) * toward;
-            const Color dark = color & 0xFFu;
-            return mix(dark, color, static_cast<float>(light));
+            return shade_albedo(color, theme_light(), static_cast<float>(light));
         }
 
         /// @brief Returns the point halfway between two others.
@@ -221,7 +220,7 @@ namespace ui
                                static_cast<double>(above.screen.y - at.screen.y));
         const float pixels =
             std::clamp(static_cast<float>(piece.width_m * metre), 1.2f, 60.0f);
-        line(kept[0], kept[1], piece.color, pixels);
+        line(kept[0], kept[1], tint_albedo(piece.color, theme_light()), pixels);
     }
 
     void ScenePainter::draw(const BoxPiece& piece)
@@ -252,7 +251,8 @@ namespace ui
         if (!piece.corners.empty() &&
             dot(piece.facing, minus(view_.eye(), piece.corners.front())) > 0.0)
         {
-            fill(piece.corners, piece.lit ? lit(piece.color, piece.facing) : piece.color);
+            fill(piece.corners,
+                 piece.lit ? lit(piece.color, piece.facing) : tint_albedo(piece.color, theme_light()));
         }
     }
 

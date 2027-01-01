@@ -109,10 +109,11 @@ namespace ui
                             }
                         }
                         badges.push_back(centre);
-                        canvas.disc(centre, 10.5f, rgba(20, 13, 11, 190));
+                        const Palette& dark = palette_of(ThemeKind::Dark);
+                        canvas.disc(centre, 10.5f, with_opacity(dark.background, 0.75f));
                         canvas.disc(centre, 9.0f, color);
                         canvas.text(centre, text,
-                                    {FontFace::Condensed, 13.5f, rgba(24, 15, 12), Align::Centre});
+                                    {FontFace::Condensed, 13.5f, dark.background, Align::Centre});
                     }
                 };
                 const SushiDSP::Room::Arrangement& arrangement = stage.rooms()[place.room];
@@ -120,7 +121,7 @@ namespace ui
                 for (const SushiDSP::Room::MicrophonePlacement& mic : arrangement.microphones())
                 {
                     badge({mic.pose.position.x, mic.pose.position.y, mic.pose.position.z + 0.17},
-                          std::to_string(++number), rgba(243, 234, 219));
+                          std::to_string(++number), palette_of(ThemeKind::Dark).ink);
                 }
                 number = 0;
                 for (const SushiDSP::Room::SourcePlacement& source : arrangement.sources())
@@ -142,7 +143,8 @@ namespace ui
                         text_plate(canvas, canvas.from_screen(ImVec2(seen.screen.x, seen.screen.y)),
                                    std::to_string(place.room + 1) + "  " + stage.name_of(place.room),
                                    {FontFace::Condensed, 18.0f,
-                                    place.room == room ? rgba(255, 196, 92) : rgba(243, 234, 219),
+                                    place.room == room ? colors.accent
+                                                       : palette_of(ThemeKind::Dark).ink,
                                     Align::Centre});
                     }
                 }
@@ -193,7 +195,7 @@ namespace ui
                 if (chosen || pointed)
                 {
                     mark_item(painter, item,
-                              chosen ? rgba(255, 196, 92) : rgba(255, 255, 255, 150),
+                              chosen ? colors.accent : with_opacity(palette_of(ThemeKind::Dark).ink, 0.6f),
                               canvas.scale() * (chosen ? 2.4f : 1.5f));
                 }
             }

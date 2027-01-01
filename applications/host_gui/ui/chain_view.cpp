@@ -487,7 +487,8 @@ namespace ui
                 canvas.disc(badge.centre, 10.0f,
                             badge.lane == 0 ? colors.first_cable : colors.other_cable);
                 canvas.text(badge.centre, std::to_string(badge.lane + 1),
-                            {FontFace::Condensed, 14.0f, rgba(24, 15, 12), Align::Centre});
+                            {FontFace::Condensed, 14.0f, palette_of(ThemeKind::Dark).background,
+                             Align::Centre});
             }
             draw_icon(canvas, Icon::Speaker, {layout.output.x + 14.0f, layout.output.y},
                       colors.dim);

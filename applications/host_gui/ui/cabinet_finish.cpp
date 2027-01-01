@@ -36,8 +36,8 @@ namespace ui
         constexpr std::array<CabinetFinish, K_CABINET_FINISH_COUNT> K_FINISHES{{
             {"black_gold",
              "Black with gold",
-             {rgba(28, 21, 20), rgba(46, 39, 36), rgba(233, 192, 106), rgba(185, 135, 48),
-              rgba(36, 23, 8), rgba(243, 234, 219)}},
+             {rgba(24, 24, 26), rgba(42, 42, 45), rgba(222, 186, 102), rgba(176, 134, 52),
+              rgba(22, 22, 24), rgba(242, 242, 242)}},
             {"black_steel",
              "Black with steel",
              {rgba(22, 22, 24), rgba(32, 33, 36), rgba(198, 202, 206), rgba(120, 126, 132),
@@ -45,7 +45,7 @@ namespace ui
             {"black",
              "All black",
              {rgba(20, 20, 22), rgba(34, 34, 36), rgba(40, 40, 42), rgba(18, 18, 20),
-              rgba(232, 232, 230), rgba(236, 232, 224)}},
+              rgba(236, 236, 238), rgba(238, 238, 240)}},
             {"charcoal",
              "Charcoal",
              {rgba(24, 25, 27), rgba(36, 38, 42), rgba(78, 83, 90), rgba(43, 46, 50),
@@ -64,7 +64,7 @@ namespace ui
               rgba(48, 32, 18), rgba(60, 40, 24)}},
             {"white",
              "White",
-             {rgba(232, 230, 224), rgba(40, 40, 44), rgba(212, 214, 218), rgba(148, 152, 158),
+             {rgba(236, 236, 238), rgba(40, 40, 44), rgba(212, 214, 218), rgba(148, 152, 158),
               rgba(20, 20, 24), rgba(30, 30, 34)}},
             {"tweed",
              "Tweed",
@@ -72,8 +72,8 @@ namespace ui
               rgba(44, 28, 14), rgba(52, 32, 16)}},
             {"hardwood",
              "Hardwood and wicker",
-             {rgba(96, 54, 32), rgba(178, 142, 90), rgba(30, 25, 22), rgba(14, 11, 10),
-              rgba(234, 223, 201), rgba(46, 26, 14)}},
+             {rgba(96, 56, 34), rgba(176, 144, 96), rgba(26, 26, 28), rgba(14, 14, 16),
+              rgba(240, 240, 240), rgba(46, 28, 18)}},
         }};
     } // namespace
 

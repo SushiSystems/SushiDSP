@@ -41,13 +41,19 @@ namespace ui
                                  SushiDSP::host::TextFiles& files)
         : memory_(std::move(path), files), window_(std::move(drivers), memory_.settings())
     {
+        const std::string& saved_look = memory_.settings().look;
         for (std::size_t index = 0; index < K_THEME_COUNT; ++index)
         {
             const auto kind = static_cast<ThemeKind>(index);
-            if (memory_.settings().look == palette_of(kind).name)
+            if (saved_look == palette_of(kind).name)
             {
                 set_theme(kind);
             }
+        }
+        // Earlier settings files named the light look Hinoki.
+        if (saved_look == "Hinoki")
+        {
+            set_theme(ThemeKind::Light);
         }
     }
 

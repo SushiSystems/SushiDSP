@@ -27,13 +27,12 @@
  * @author Mustafa Garip & Sushi Systems
  */
 
-#include <algorithm>
-#include <cmath>
 #include <cstddef>
 
 #include <gtest/gtest.h>
 #include <imgui.h>
 
+#include "ui/gear_lighting.hpp"
 #include "ui/theme.hpp"
 
 namespace
@@ -41,32 +40,13 @@ namespace
     /// @brief Holds the contrast WCAG 2.1 asks of body text, success criterion 1.4.3.
     constexpr double K_READABLE = 4.5;
 
-    /// @brief Returns a color's relative luminance as WCAG 2.1 defines it.
-    double luminance(ui::Color color)
-    {
-        const auto channel = [color](int shift)
-        {
-            const double value = static_cast<double>((color >> shift) & 0xFFu) / 255.0;
-            return value <= 0.04045 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4);
-        };
-        return 0.2126 * channel(24) + 0.7152 * channel(16) + 0.0722 * channel(8);
-    }
-
-    /// @brief Returns the contrast of two colors, from 1 to 21.
-    double contrast(ui::Color first, ui::Color second)
-    {
-        const double a = luminance(first);
-        const double b = luminance(second);
-        return (std::max(a, b) + 0.05) / (std::min(a, b) + 0.05);
-    }
-
     /// @brief Runs a case once per look and puts the first look back after it.
     class Small_Theme : public ::testing::TestWithParam<ui::ThemeKind>
     {
         protected:
             ~Small_Theme() override
             {
-                ui::set_theme(ui::ThemeKind::Urushi);
+                ui::set_theme(ui::ThemeKind::Dark);
             }
     };
 } // namespace
@@ -83,23 +63,39 @@ TEST_P(Small_Theme, TextIsReadableOnEverySurfaceItStandsOn)
 {
     const ui::Palette& colors = ui::palette_of(GetParam());
 
-    EXPECT_GE(contrast(colors.ink, colors.background), K_READABLE);
-    EXPECT_GE(contrast(colors.ink, colors.bar), K_READABLE);
-    EXPECT_GE(contrast(colors.ink, colors.panel), K_READABLE);
-    EXPECT_GE(contrast(colors.ink, colors.well), K_READABLE);
-    EXPECT_GE(contrast(colors.ink, colors.button), K_READABLE);
+    EXPECT_GE(ui::contrast_ratio(colors.ink, colors.background), K_READABLE);
+    EXPECT_GE(ui::contrast_ratio(colors.ink, colors.bar), K_READABLE);
+    EXPECT_GE(ui::contrast_ratio(colors.ink, colors.panel), K_READABLE);
+    EXPECT_GE(ui::contrast_ratio(colors.ink, colors.well), K_READABLE);
+    EXPECT_GE(ui::contrast_ratio(colors.ink, colors.button), K_READABLE);
 }
 
 TEST_P(Small_Theme, SecondaryTextIsReadableOnTheBarsAndThePanes)
 {
     const ui::Palette& colors = ui::palette_of(GetParam());
 
-    EXPECT_GE(contrast(colors.dim, colors.bar), K_READABLE);
-    EXPECT_GE(contrast(colors.dim, colors.panel), K_READABLE);
+    EXPECT_GE(ui::contrast_ratio(colors.dim, colors.bar), K_READABLE);
+    EXPECT_GE(ui::contrast_ratio(colors.dim, colors.panel), K_READABLE);
+}
+
+TEST_P(Small_Theme, NoticeAndRefusalTextAreReadableOnTheBarsAndThePanes)
+{
+    const ui::Palette& colors = ui::palette_of(GetParam());
+
+    EXPECT_GE(ui::contrast_ratio(colors.notice, colors.bar), K_READABLE);
+    EXPECT_GE(ui::contrast_ratio(colors.notice, colors.panel), K_READABLE);
+    EXPECT_GE(ui::contrast_ratio(colors.refusal, colors.bar), K_READABLE);
+    EXPECT_GE(ui::contrast_ratio(colors.refusal, colors.panel), K_READABLE);
+}
+
+TEST(Small_ThemeBrand, BothLooksCarryTheBrandAccent)
+{
+    EXPECT_EQ(ui::palette_of(ui::ThemeKind::Dark).accent, ui::rgba(240, 165, 0));
+    EXPECT_EQ(ui::palette_of(ui::ThemeKind::Light).accent, ui::rgba(240, 165, 0));
 }
 
 INSTANTIATE_TEST_SUITE_P(Looks, Small_Theme,
-                         ::testing::Values(ui::ThemeKind::Urushi, ui::ThemeKind::Hinoki));
+                         ::testing::Values(ui::ThemeKind::Dark, ui::ThemeKind::Light));
 
 TEST(Small_ThemeStyle, AWindowTwiceAsLargeHasSpacesTwiceAsLarge)
 {

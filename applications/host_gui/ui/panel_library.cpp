@@ -208,8 +208,8 @@ namespace ui
         panel.size = is_pedal ? K_PEDAL_SIZE
                               : Vec2{K_WIDE_FRONT, K_RACK_ROW * static_cast<float>(rows) + 20.0f};
         panel.caption_size = is_pedal ? K_PEDAL_CAPTION : panel.caption_size;
-        panel.skin = {rgba(70, 66, 64), rgba(70, 66, 64),    rgba(104, 98, 94),
-                      rgba(58, 54, 52), rgba(243, 234, 219), rgba(243, 234, 219)};
+        panel.skin = {rgba(66, 66, 70), rgba(66, 66, 70),    rgba(98, 98, 104),
+                      rgba(52, 52, 56), rgba(240, 240, 242), rgba(240, 240, 242)};
         const float step = (is_pedal ? 188.0f : 860.0f) / static_cast<float>(columns);
         const float left = is_pedal ? 16.0f : 110.0f;
         const float radius = !is_pedal ? 26.0f : columns == 2 ? 21.0f : 17.0f;

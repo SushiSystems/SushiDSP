@@ -213,7 +213,9 @@ namespace ui
         tip(help);
         const Palette& colors = palette();
         const Color face = lit.has_value() ? *lit : face_of(press, false);
-        const Color ink = lit.has_value() ? palette_of(ThemeKind::Urushi).background : colors.ink;
+        const Palette& dark = palette_of(ThemeKind::Dark);
+        const Color ink = lit.has_value() ? contrast_ink(*lit, dark.background, dark.ink)
+                                          : colors.ink;
         canvas.fill(rect, face, 4.0f);
         const float size = std::min(17.0f, rect.h * 0.62f);
         canvas.text_within(rect.centre(), rect.w - 6.0f, label,
@@ -225,7 +227,8 @@ namespace ui
                     const TextStyle& style)
     {
         const float width = canvas.text_width(text, style) + 16.0f;
-        canvas.fill(rect_around(centre, {width, style.size + 8.0f}), rgba(20, 13, 11, 176), 4.0f);
+        canvas.fill(rect_around(centre, {width, style.size + 8.0f}),
+                    with_opacity(palette_of(ThemeKind::Dark).background, 0.72f), 4.0f);
         canvas.text(centre, text, style);
     }
 
@@ -252,13 +255,17 @@ namespace ui
     KnobSkin panel_knob_skin()
     {
         const Palette& colors = palette();
-        return KnobSkin{colors.dim, rgba(20, 16, 15), rgba(91, 80, 73), rgba(29, 23, 21),
-                        rgba(247, 239, 224)};
+        const ThemeLight lighting = theme_light();
+        return KnobSkin{colors.dim, tint_albedo(rgba(18, 18, 20), lighting),
+                        tint_albedo(rgba(84, 84, 88), lighting),
+                        tint_albedo(rgba(26, 26, 28), lighting),
+                        tint_albedo(rgba(244, 244, 246), lighting)};
     }
 
     void draw_knob(const Canvas& canvas, Vec2 centre, float radius, float normalized,
                    const KnobSkin& skin, int marks)
     {
+        const ThemeLight lighting = theme_light();
         const auto on_circle = [centre](float angle, float reach)
         {
             return Vec2{centre.x + std::cos(angle) * reach, centre.y + std::sin(angle) * reach};
@@ -275,7 +282,7 @@ namespace ui
             }
         }
         canvas.disc({centre.x + radius * 0.05f, centre.y + radius * 0.16f}, radius * 1.05f,
-                    rgba(0, 0, 0, 90));
+                    with_opacity(lighting.shadow, 0.35f));
         canvas.shade_disc(centre, radius, mix(skin.rim, skin.cap_top, 0.35f), skin.rim);
         canvas.shade_disc(centre, radius * 0.76f, skin.cap_top, skin.cap_bottom);
         canvas.ring(centre, radius * 0.76f, with_opacity(skin.pointer, 0.16f), radius * 0.03f);
@@ -318,13 +325,16 @@ namespace ui
                 fader_y(rect, static_cast<float>(tick) / static_cast<float>(K_FADER_TICKS - 1));
             canvas.line({rect.x, y}, {rect.x + rect.w, y}, with_opacity(ticks, 0.55f), 1.0f);
         }
-        canvas.fill({middle - 2.5f, rect.y, 5.0f, rect.h}, rgba(8, 6, 5), 2.5f);
+        const ThemeLight lighting = theme_light();
+        canvas.fill({middle - 2.5f, rect.y, 5.0f, rect.h}, tint_albedo(rgba(8, 8, 10), lighting),
+                    2.5f);
         const float y = fader_y(rect, normalized);
         const Rect body = rect_around({middle, y}, {rect.w, cap_height});
-        canvas.fill({body.x + 1.0f, body.y + 2.5f, body.w, body.h}, rgba(0, 0, 0, 90), 3.0f);
-        canvas.shade(body, mix(cap, rgba(255, 255, 255), 0.18f), mix(cap, rgba(0, 0, 0), 0.32f),
-                     3.0f);
-        canvas.line({body.x + 1.0f, y}, {body.x + body.w - 1.0f, y}, rgba(0, 0, 0, 170), 2.0f);
+        canvas.fill({body.x + 1.0f, body.y + 2.5f, body.w, body.h},
+                    with_opacity(lighting.shadow, 0.35f), 3.0f);
+        canvas.shade(body, mix(cap, lighting.key, 0.18f), mix(cap, lighting.shadow, 0.32f), 3.0f);
+        canvas.line({body.x + 1.0f, y}, {body.x + body.w - 1.0f, y},
+                    with_opacity(lighting.shadow, 0.67f), 2.0f);
     }
 
     bool fader(const Canvas& canvas, const char* id, const Rect& rect, Color cap, Color ticks,
@@ -367,16 +377,17 @@ namespace ui
 
     void draw_rocker(const Canvas& canvas, const Rect& rect, bool on)
     {
-        const Color lit = rgba(226, 73, 47);
-        const Color dark = rgba(58, 26, 20);
-        canvas.fill(rect, rgba(12, 9, 8), 0.12f * rect.w);
+        const ThemeLight lighting = theme_light();
+        const Color lit = tint_albedo(rgba(218, 52, 40), lighting);
+        const Color dark = tint_albedo(rgba(54, 18, 16), lighting);
+        canvas.fill(rect, tint_albedo(rgba(12, 12, 14), lighting), 0.12f * rect.w);
         const Rect face = rect.inset(0.1f * rect.w);
-        canvas.shade(face, on ? mix(lit, rgba(255, 255, 255), 0.22f) : mix(dark, lit, 0.12f),
+        canvas.shade(face, on ? mix(lit, lighting.key, 0.22f) : mix(dark, lit, 0.12f),
                      on ? lit : dark, 0.08f * rect.w);
         const float third = rect.h * (on ? 0.32f : 0.68f);
         canvas.line({rect.centre().x, rect.y + third - 0.08f * rect.h},
-                    {rect.centre().x, rect.y + third + 0.08f * rect.h}, rgba(255, 255, 255, 190),
-                    0.07f * rect.w);
+                    {rect.centre().x, rect.y + third + 0.08f * rect.h},
+                    with_opacity(lighting.key, 0.75f), 0.07f * rect.w);
     }
 
     bool rocker(const Canvas& canvas, const char* id, const Rect& rect, bool on,

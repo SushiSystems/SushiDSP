@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 2027-01-01 — host_gui: Extended theme lighting to rooms, furniture, mics and rods, and unified contrast helpers (`gear_lighting.hpp`, `microphone_picture.cpp`, `furniture_model.cpp`, `shell_painter.cpp`, `scene_painter.cpp`).
+- 2027-01-01 — host_gui: Separated neutral white-light gear albedos from theme lighting so gear shades with the active theme (`gear_lighting.hpp`, `gear_bodies.cpp`, `amplifier_panels.cpp`, `effect_panels.cpp`, `cabinet_finish.cpp`).
+- 2027-01-01 — host_gui: Replaced the Urushi and Hinoki looks with the slate Dark and Light brand palette, keeping `#f0a500`, all roles and a Hinoki fallback (`theme.hpp`, `theme.cpp`, `widgets.cpp`, `settings_panel.cpp`).
 - 2027-01-01 — host_gui: Fixed presets and projects opening files on any computer they named; one opens after a person chooses a path there (breaking) (`guarded_audio_files.hpp`).
 - 2026-12-31 — cli: Changed the name of a build tree from `default-<type>` to `<compiler>-<type>` and its flags, such as `clang-debug-asan`; a tree with the old name is used on (`build_trees.py`).
 - 2026-12-31 — cabinet: Added computed cabinets: speakers, a box with a closed or an open back and microphones on either side, compiled into one response (`cabinet_compiler.hpp`).

@@ -75,7 +75,7 @@ namespace ui
         tip("The track's colour");
         canvas.fill(number, around.lanes.track_color(track), 4.0f);
         canvas.text(number.centre(), std::to_string(track + 1),
-                    {FontFace::Condensed, 16.0f, palette_of(ThemeKind::Urushi).background,
+                    {FontFace::Condensed, 16.0f, palette_of(ThemeKind::Dark).background,
                      Align::Centre});
         if (color.clicked)
         {

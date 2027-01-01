@@ -56,6 +56,7 @@ namespace ui
         void draw_boards(const Canvas& canvas, Vec2 size)
         {
             const Palette& colors = palette();
+            const ThemeLight lighting = theme_light();
             canvas.fill({0.0f, 0.0f, size.x, size.y}, colors.stage_dark);
             constexpr float K_BOARD = 49.0f;
             int row = 0;
@@ -67,21 +68,24 @@ namespace ui
                 for (float x = 140.0f + 95.0f * static_cast<float>(row % 3); x < size.x;
                      x += 300.0f)
                 {
-                    canvas.fill({x, y, 2.0f, K_BOARD - 2.0f}, rgba(0, 0, 0, 72));
+                    canvas.fill({x, y, 2.0f, K_BOARD - 2.0f},
+                                with_opacity(lighting.shadow, 0.28f));
                 }
             }
-            canvas.shade({0.0f, 0.0f, size.x, size.y}, rgba(255, 255, 255, 14), rgba(0, 0, 0, 96));
+            canvas.shade({0.0f, 0.0f, size.x, size.y}, with_opacity(lighting.key, 0.05f),
+                         with_opacity(lighting.shadow, 0.38f));
         }
 
         /// @brief Draws the wall and the floor an amplifier stands before.
         void draw_stage(const Canvas& canvas, Vec2 size)
         {
             const Palette& colors = palette();
+            const ThemeLight lighting = theme_light();
             const float floor = size.y - 62.0f;
             canvas.shade({0.0f, 0.0f, size.x, floor}, colors.stage_light, colors.stage_dark);
             canvas.fill({0.0f, floor, size.x, size.y - floor},
-                        mix(colors.stage_dark, rgba(0, 0, 0), 0.35f));
-            canvas.fill({0.0f, floor, size.x, 1.5f}, rgba(255, 255, 255, 26));
+                        mix(colors.stage_dark, lighting.shadow, 0.35f));
+            canvas.fill({0.0f, floor, size.x, 1.5f}, with_opacity(lighting.key, 0.10f));
         }
 
         /// @brief Draws the bar strip under a view.
@@ -120,7 +124,8 @@ namespace ui
             const float fit = std::min(box.w / gear.x, box.h / gear.y);
             const float bottom = box.centre().y + 0.5f * gear.y * fit;
             canvas.shade({box.centre().x - 0.5f * gear.x * fit, bottom - 6.0f, gear.x * fit, 20.0f},
-                         rgba(0, 0, 0, 130), rgba(0, 0, 0, 0), 10.0f);
+                         with_opacity(theme_light().shadow, 0.51f),
+                         with_opacity(theme_light().shadow, 0.0f), 10.0f);
             draw_working_gear(gear_canvas(canvas, box, gear), front, slots, chain, slot, side);
             if (has_rear)
             {
@@ -136,13 +141,16 @@ namespace ui
         /// @brief Draws the cables that come down to a pedal from behind.
         void draw_pedal_cables(const Canvas& canvas, const Rect& pedal)
         {
+            const ThemeLight lighting = theme_light();
             for (const float along : {0.24f, 0.76f})
             {
                 const float x = pedal.x + along * pedal.w;
-                canvas.fill({x - 7.0f, 0.0f, 14.0f, pedal.y}, rgba(10, 7, 6));
-                canvas.fill({x - 3.5f, 0.0f, 3.0f, pedal.y}, rgba(255, 255, 255, 20));
-                canvas.shade({x - 9.0f, pedal.y - 36.0f, 18.0f, 38.0f}, rgba(168, 160, 148),
-                             rgba(92, 84, 76), 3.0f);
+                canvas.fill({x - 7.0f, 0.0f, 14.0f, pedal.y},
+                            tint_albedo(rgba(10, 10, 12), lighting));
+                canvas.fill({x - 3.5f, 0.0f, 3.0f, pedal.y}, with_opacity(lighting.key, 0.08f));
+                canvas.shade({x - 9.0f, pedal.y - 36.0f, 18.0f, 38.0f},
+                             tint_albedo(rgba(164, 164, 168), lighting),
+                             tint_albedo(rgba(88, 88, 92), lighting), 3.0f);
             }
         }
 
@@ -228,9 +236,9 @@ namespace ui
                 }
                 else
                 {
-                    canvas.dashes(box, with_opacity(rgba(255, 255, 255), takes ? 0.7f : 0.24f));
+                    canvas.dashes(box, with_opacity(palette().ink, takes ? 0.7f : 0.24f));
                     draw_icon(canvas, Icon::Plus, centre,
-                              with_opacity(rgba(255, 255, 255), takes ? 0.8f : 0.28f));
+                              with_opacity(palette().ink, takes ? 0.8f : 0.28f));
                 }
                 if (const std::optional<GearDrag> drop = take_drop(canvas, "place", box, takes))
                 {
@@ -256,7 +264,7 @@ namespace ui
             draw_bar_strip(canvas, size);
             const Vec2 middle{0.5f * size.x, 0.45f * size.y};
             canvas.text(middle, "This gear is not in this build: " + slots.descriptor_id(slot),
-                        {FontFace::Condensed, 23.0f, rgba(243, 234, 219), Align::Centre});
+                        {FontFace::Condensed, 23.0f, palette().ink, Align::Centre});
             gear_bar(canvas,
                      rect_around({middle.x, size.y - 0.5f * K_GEAR_BAR_HEIGHT}, {330.0f, 38.0f}),
                      "", slots, chain, slot);
@@ -272,7 +280,7 @@ namespace ui
             draw_stage(canvas, size);
             canvas.text({0.5f * size.x, 0.45f * size.y},
                         "Choose gear in the chain, or double-click it in the list on the right.",
-                        {FontFace::Condensed, 23.0f, rgba(243, 234, 219), Align::Centre});
+                        {FontFace::Condensed, 23.0f, palette().ink, Align::Centre});
             return;
         }
         const std::optional<std::size_t> gear = chain.gear_of(*selected);

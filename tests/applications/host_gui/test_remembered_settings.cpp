@@ -55,9 +55,9 @@ namespace
 
 TEST_F(Small_RememberedSettings, KeptSettingsAreThereForTheNextRun)
 {
-    RememberedSettings(K_PATH, files_).keep(with_look("Hinoki"));
+    RememberedSettings(K_PATH, files_).keep(with_look("Light"));
 
-    EXPECT_EQ(RememberedSettings(K_PATH, files_).settings().look, "Hinoki");
+    EXPECT_EQ(RememberedSettings(K_PATH, files_).settings().look, "Light");
 }
 
 TEST_F(Small_RememberedSettings, SettingsThatDidNotChangeAreNotWritten)
@@ -84,7 +84,7 @@ TEST_F(Small_RememberedSettings, AFileThatCannotBeWrittenStillKeepsTheSettingsFo
     files_.refuse_writing(K_PATH);
     RememberedSettings memory(K_PATH, files_);
 
-    memory.keep(with_look("Hinoki"));
+    memory.keep(with_look("Light"));
 
-    EXPECT_EQ(memory.settings().look, "Hinoki");
+    EXPECT_EQ(memory.settings().look, "Light");
 }

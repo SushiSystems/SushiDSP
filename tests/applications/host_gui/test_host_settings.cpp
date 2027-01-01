@@ -36,7 +36,7 @@
 TEST(Small_HostSettings, TheSettingsReadBackAsTheyWereWritten)
 {
     HostSettings settings;
-    settings.look = "Hinoki";
+    settings.look = "Light";
     settings.extra_latency_ms = 3.5;
     settings.count_in_bars = 2;
     settings.device = DeviceChoice{"Some Driver", SushiDSP::ChannelSelection::Right,
@@ -44,7 +44,7 @@ TEST(Small_HostSettings, TheSettingsReadBackAsTheyWereWritten)
 
     const HostSettings back = host_settings_from_json(host_settings_to_json(settings));
 
-    EXPECT_EQ(back.look, "Hinoki");
+    EXPECT_EQ(back.look, "Light");
     EXPECT_EQ(back.extra_latency_ms, 3.5);
     EXPECT_EQ(back.count_in_bars, 2u);
     ASSERT_TRUE(back.device.has_value());
@@ -60,7 +60,7 @@ TEST(Small_HostSettings, AFileWithoutADeviceRemembersNone)
 
 TEST(Small_HostSettings, AFileOfANewerVersionIsRefused)
 {
-    EXPECT_THROW(host_settings_from_json(R"({"format_version": 3, "look": "Hinoki"})"),
+    EXPECT_THROW(host_settings_from_json(R"({"format_version": 3, "look": "Light"})"),
                  std::runtime_error);
 }
 

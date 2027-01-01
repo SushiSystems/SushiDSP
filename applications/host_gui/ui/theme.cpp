@@ -36,22 +36,23 @@ namespace ui
     namespace
     {
         /// @brief Holds the looks, in ThemeKind order.
+        /// Surface, text, border and accent values match SushiWeb's packages/brand/palette.json.
         constexpr Palette K_PALETTES[K_THEME_COUNT] = {
-            {"Urushi", rgba(18, 13, 12), rgba(30, 22, 20), rgba(24, 17, 16), rgba(12, 8, 7),
-             rgba(66, 48, 42), rgba(43, 31, 28), rgba(243, 234, 219), rgba(166, 149, 134),
-             rgba(226, 73, 47), rgba(230, 180, 90), rgba(226, 73, 47), rgba(95, 146, 234),
-             rgba(58, 21, 18), rgba(28, 10, 9), rgba(127, 176, 90), rgba(240, 70, 44),
-             rgba(230, 180, 90), rgba(255, 128, 104)},
-            {"Hinoki", rgba(233, 220, 195), rgba(217, 199, 165), rgba(226, 210, 180),
-             rgba(247, 239, 223), rgba(178, 152, 110), rgba(205, 184, 143), rgba(42, 29, 18),
-             rgba(98, 78, 54), rgba(192, 52, 29), rgba(176, 114, 15), rgba(192, 52, 29),
-             rgba(35, 83, 159), rgba(202, 168, 119), rgba(169, 133, 83), rgba(82, 128, 52),
-             rgba(192, 40, 20), rgba(138, 84, 4), rgba(164, 30, 12)}};
+            {"Dark", rgba(13, 16, 21), rgba(24, 29, 36), rgba(19, 23, 29), rgba(7, 9, 13),
+             rgba(46, 54, 65), rgba(33, 39, 47), rgba(234, 238, 243), rgba(150, 158, 168),
+             rgba(240, 165, 0), rgba(232, 192, 104), rgba(240, 165, 0), rgba(103, 174, 236),
+             rgba(30, 37, 48), rgba(13, 16, 21), rgba(123, 191, 116), rgba(240, 84, 68),
+             rgba(232, 192, 104), rgba(255, 128, 112)},
+            {"Light", rgba(246, 248, 250), rgba(227, 232, 236), rgba(235, 239, 242),
+             rgba(252, 254, 255), rgba(200, 207, 213), rgba(219, 224, 229), rgba(18, 24, 31),
+             rgba(79, 87, 99), rgba(240, 165, 0), rgba(196, 132, 29), rgba(240, 165, 0),
+             rgba(20, 77, 146), rgba(203, 211, 220), rgba(164, 176, 190), rgba(37, 96, 31),
+             rgba(192, 40, 20), rgba(140, 82, 0), rgba(164, 32, 16)}};
 
         /// @brief Returns the active look, to read or to change.
         ThemeKind& active_theme() noexcept
         {
-            static ThemeKind kind = ThemeKind::Urushi;
+            static ThemeKind kind = ThemeKind::Dark;
             return kind;
         }
     } // namespace
@@ -69,6 +70,12 @@ namespace ui
     const Palette& palette() noexcept
     {
         return palette_of(active_theme());
+    }
+
+    ThemeLight theme_light() noexcept
+    {
+        const Palette& colors = palette();
+        return light_from_theme(colors.background, colors.ink);
     }
 
     void set_theme(ThemeKind kind) noexcept

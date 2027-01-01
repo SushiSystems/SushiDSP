@@ -39,6 +39,7 @@
 #include "ui/control_faces.hpp"
 #include "ui/gear_bodies.hpp"
 #include "ui/gear_fronts.hpp"
+#include "ui/theme.hpp"
 
 namespace ui
 {
@@ -56,7 +57,9 @@ namespace ui
                     continue;
                 }
                 face_of(control.kind)
-                    .draw(canvas, {control, *param, panel.skin.ink, panel.caption_size},
+                    .draw(canvas,
+                          {control, *param, tint_albedo(panel.skin.ink, theme_light()),
+                           panel.caption_size},
                           value ? value(*param) : param->default_value);
             }
         }

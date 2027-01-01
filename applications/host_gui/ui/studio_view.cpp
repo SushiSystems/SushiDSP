@@ -316,7 +316,8 @@ namespace ui
         text_plate(canvas, {0.5f * view.w, view.h - 17.0f},
                    "Left: select, move, turn by the arrow, Shift for height. Right: look round, "
                    "click for settings. Middle: pan. W A S D Q E: fly. Wheel: zoom.",
-                   {FontFace::Regular, 13.0f, rgba(243, 234, 219, 200), Align::Centre});
+                   {FontFace::Regular, 13.0f, with_opacity(palette_of(ThemeKind::Dark).ink, 0.8f),
+                    Align::Centre});
     }
 
     void StudioView::draw_inspector(const Canvas& canvas, const Rect& side,

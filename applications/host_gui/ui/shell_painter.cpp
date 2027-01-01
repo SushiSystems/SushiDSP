@@ -37,6 +37,7 @@
 #include "ui/scene_camera.hpp"
 #include "ui/scene_solids.hpp"
 #include "ui/surface_layout.hpp"
+#include "ui/theme.hpp"
 
 namespace ui
 {
@@ -65,16 +66,18 @@ namespace ui
                 {
                     return;
                 }
+                const ThemeLight lighting = theme_light();
                 for (const std::pair<Vec2, Vec2>& joint : joints_of(look, width, height))
                 {
                     painter.line(frame.at(left + static_cast<double>(joint.first.x),
                                           bottom + static_cast<double>(joint.first.y)),
                                  frame.at(left + static_cast<double>(joint.second.x),
                                           bottom + static_cast<double>(joint.second.y)),
-                                 with_opacity(look.line, 0.55f));
+                                 with_opacity(tint_albedo(look.line, lighting), 0.55f));
                 }
             };
             lay(material, 0.0, 0.0, frame.width, frame.height);
+            const ThemeLight lighting = theme_light();
             for (const SurfacePatch& patch : place_patches(shell, surface))
             {
                 lay(patch.material, patch.left, patch.bottom, patch.width, patch.height);
@@ -86,7 +89,7 @@ namespace ui
                 for (std::size_t corner = 0; corner < corners.size(); ++corner)
                 {
                     painter.line(corners[corner], corners[(corner + 1) % corners.size()],
-                                 rgba(24, 16, 12, 130), joints ? 1.6f : 1.0f);
+                                 with_opacity(lighting.shadow, 0.51f), joints ? 1.6f : 1.0f);
                 }
             }
         }
@@ -121,7 +124,7 @@ namespace ui
     {
         const SushiDSP::room::Vec3& size = shell.dimensions;
         const Point3 eye = painter.eye();
-        painter.draw({slab_behind(Surface::Floor, size), rgba(86, 72, 62)});
+        painter.draw({slab_behind(Surface::Floor, size), rgba(82, 82, 86)});
         paint_face(painter, shell, Surface::Floor, joints);
         const std::array<std::pair<Surface, bool>, 4> walls = {
             {{Surface::MinusX, eye.x > 0.0},
@@ -132,7 +135,7 @@ namespace ui
         {
             if (wall.second)
             {
-                painter.draw({slab_behind(wall.first, size), rgba(112, 96, 84)});
+                painter.draw({slab_behind(wall.first, size), rgba(108, 108, 112)});
             }
         }
         for (const std::pair<Surface, bool>& wall : walls)

@@ -32,6 +32,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "ui/theme.hpp"
+
 namespace ui
 {
     namespace
@@ -39,11 +41,11 @@ namespace ui
         /// @brief Holds the lit red of a lamp and of a button that is in.
         constexpr Color K_LIT = rgba(255, 70, 44);
 
-        /// @brief Holds the metal of nuts and levers, on its lit and on its dark side.
-        constexpr Color K_METAL_LIGHT = rgba(226, 224, 220), K_METAL_DARK = rgba(112, 108, 104);
+        /// @brief Holds the metal of nuts and levers under white light.
+        constexpr Color K_METAL_LIGHT = rgba(226, 226, 228), K_METAL_DARK = rgba(110, 110, 114);
 
-        /// @brief Holds the black of holes and shadows.
-        constexpr Color K_HOLE = rgba(12, 9, 8);
+        /// @brief Holds the black of holes and shadows under white light.
+        constexpr Color K_HOLE = rgba(10, 10, 12);
     } // namespace
 
     Vec2 lever_tip(const Rect& area, StepWay way, int steps, int step) noexcept
@@ -74,52 +76,67 @@ namespace ui
 
     void draw_lever(const Canvas& canvas, const Rect& area, Vec2 tip)
     {
+        const ThemeLight lighting = theme_light();
+        const Color hole = tint_albedo(K_HOLE, lighting);
+        const Color metal_light = tint_albedo(K_METAL_LIGHT, lighting);
+        const Color metal_dark = tint_albedo(K_METAL_DARK, lighting);
         const Vec2 foot = area.centre();
         const float nut = 0.5f * std::min(area.w, area.h);
-        canvas.disc({foot.x + 1.0f, foot.y + 2.0f}, nut, with_opacity(K_HOLE, 0.45f));
-        canvas.shade_disc(foot, nut, K_METAL_LIGHT, K_METAL_DARK);
-        canvas.disc(foot, 0.6f * nut, K_HOLE);
+        canvas.disc({foot.x + 1.0f, foot.y + 2.0f}, nut, with_opacity(lighting.shadow, 0.45f));
+        canvas.shade_disc(foot, nut, metal_light, metal_dark);
+        canvas.disc(foot, 0.6f * nut, hole);
         // The tip stays inside the lever's way, whose ends its rounded head touches.
         const float reach = 0.72f;
         const Vec2 head{foot.x + reach * (tip.x - foot.x), foot.y + reach * (tip.y - foot.y)};
-        canvas.line(foot, {head.x + 1.0f, head.y + 2.0f}, with_opacity(K_HOLE, 0.45f), 0.8f * nut);
-        canvas.line(foot, head, K_METAL_DARK, 0.75f * nut);
-        canvas.shade_disc(head, 0.55f * nut, rgba(255, 255, 255), K_METAL_DARK);
+        canvas.line(foot, {head.x + 1.0f, head.y + 2.0f}, with_opacity(lighting.shadow, 0.45f),
+                    0.8f * nut);
+        canvas.line(foot, head, metal_dark, 0.75f * nut);
+        canvas.shade_disc(head, 0.55f * nut, lighting.key, metal_dark);
     }
 
     void draw_push_button(const Canvas& canvas, const Rect& area, bool in)
     {
-        canvas.fill(area, K_HOLE, 2.5f);
+        const ThemeLight lighting = theme_light();
+        const Color hole = tint_albedo(K_HOLE, lighting);
+        canvas.fill(area, hole, 2.5f);
         const Rect cap = area.inset(in ? 3.0f : 1.5f);
-        canvas.shade(cap, in ? mix(K_LIT, rgba(255, 255, 255), 0.25f) : rgba(236, 232, 224),
-                     in ? K_LIT : rgba(150, 144, 136), 2.0f);
-        canvas.outline(cap, with_opacity(K_HOLE, 0.5f), 2.0f);
+        const Color top = in ? mix(K_LIT, lighting.key, 0.25f) : tint_albedo(rgba(236, 236, 238), lighting);
+        const Color bottom = in ? K_LIT : tint_albedo(rgba(148, 148, 152), lighting);
+        canvas.shade(cap, top, bottom, 2.0f);
+        canvas.outline(cap, with_opacity(lighting.shadow, 0.5f), 2.0f);
     }
 
     void draw_jack(const Canvas& canvas, Vec2 centre, float radius, bool plugged)
     {
-        canvas.disc({centre.x + 1.0f, centre.y + 2.0f}, radius, with_opacity(K_HOLE, 0.45f));
-        canvas.shade_disc(centre, radius, K_METAL_LIGHT, K_METAL_DARK);
-        canvas.ring(centre, 0.72f * radius, with_opacity(K_HOLE, 0.5f), 1.0f);
-        canvas.disc(centre, 0.5f * radius, K_HOLE);
+        const ThemeLight lighting = theme_light();
+        const Color hole = tint_albedo(K_HOLE, lighting);
+        canvas.disc({centre.x + 1.0f, centre.y + 2.0f}, radius,
+                    with_opacity(lighting.shadow, 0.45f));
+        canvas.shade_disc(centre, radius, tint_albedo(K_METAL_LIGHT, lighting),
+                          tint_albedo(K_METAL_DARK, lighting));
+        canvas.ring(centre, 0.72f * radius, with_opacity(lighting.shadow, 0.5f), 1.0f);
+        canvas.disc(centre, 0.5f * radius, hole);
         if (plugged)
         {
-            canvas.disc(centre, 0.95f * radius, rgba(30, 25, 23));
+            canvas.disc(centre, 0.95f * radius, tint_albedo(rgba(28, 28, 30), lighting));
             canvas.ring(centre, 0.95f * radius, with_opacity(K_LIT, 0.9f), 2.0f);
-            canvas.shade_disc(centre, 0.45f * radius, rgba(120, 112, 106), rgba(52, 46, 43));
+            canvas.shade_disc(centre, 0.45f * radius, tint_albedo(rgba(116, 116, 120), lighting),
+                              tint_albedo(rgba(50, 50, 54), lighting));
         }
     }
 
     void draw_lamp(const Canvas& canvas, Vec2 centre, float radius, bool lit)
     {
+        const ThemeLight lighting = theme_light();
         if (lit)
         {
             canvas.disc(centre, 1.9f * radius, with_opacity(K_LIT, 0.28f));
         }
-        canvas.shade_disc(centre, radius, K_METAL_LIGHT, K_METAL_DARK);
+        canvas.shade_disc(centre, radius, tint_albedo(K_METAL_LIGHT, lighting),
+                          tint_albedo(K_METAL_DARK, lighting));
         canvas.disc(centre, 0.76f * radius, lit ? K_LIT : rgba(76, 20, 12));
         canvas.disc({centre.x - 0.22f * radius, centre.y - 0.25f * radius}, 0.2f * radius,
-                    with_opacity(rgba(255, 255, 255), lit ? 0.7f : 0.25f));
+                    with_opacity(lighting.key, lit ? 0.7f : 0.25f));
     }
 
     void draw_pull(const Canvas& canvas, const Rect& area, bool out, const std::string& word,
@@ -133,6 +150,6 @@ namespace ui
         canvas.outline(area, with_opacity(ink, out ? 0.9f : 0.45f), radius);
         canvas.text_within(
             area.centre(), area.w - 8.0f, word,
-            {FontFace::Condensed, 0.78f * area.h, out ? rgba(255, 255, 255) : ink, Align::Centre});
+            {FontFace::Condensed, 0.78f * area.h, out ? theme_light().key : ink, Align::Centre});
     }
 } // namespace ui

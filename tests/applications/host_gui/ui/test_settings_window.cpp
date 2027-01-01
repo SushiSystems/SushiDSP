@@ -76,7 +76,7 @@ TEST_F(Small_SettingsWindow, AskingToConnectIsReportedOnce)
 
 TEST_F(Small_SettingsWindow, ItAsksForNoLook)
 {
-    EXPECT_FALSE(screen_.shows("Hinoki"));
+    EXPECT_FALSE(screen_.shows("Light"));
 }
 
 TEST_F(Small_SettingsWindow, WhatWentWrongIsShown)

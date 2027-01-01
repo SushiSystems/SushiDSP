@@ -107,7 +107,7 @@ namespace ui
             object.anchor = along(0.0);
             object.ordered = true;
             object.pieces.push_back(
-                RodPiece{along(0.0), along(K_BODY), 0.024, rgba(150, 146, 140)});
+                RodPiece{along(0.0), along(K_BODY), 0.024, rgba(148, 148, 152)});
             object.pieces.push_back(RodPiece{along(0.0), along(K_HEAD), 0.036, palette().accent});
             return object;
         }
@@ -126,7 +126,7 @@ namespace ui
                 const SceneBox around = cabinet_box(pose, box);
                 painter.draw(DecalPiece{{around[0], around[1], around[2], around[3]},
                                         {0.0, 0.0, 1.0},
-                                        rgba(0, 0, 0, 46)});
+                                        with_opacity(theme_light().shadow, 0.18f)});
             }
         }
     } // namespace
@@ -211,7 +211,8 @@ namespace ui
             canvas.text_within(canvas.from_screen({at.x, at.y}), width / canvas.scale(),
                                missing ? "not there" : name_of(speakers[speaker]),
                                {FontFace::Condensed, 14.0f,
-                                missing ? palette().refusal : rgba(243, 234, 219), Align::Centre});
+                                missing ? palette().refusal : palette_of(ThemeKind::Dark).ink,
+                               Align::Centre});
         }
     }
 
@@ -236,7 +237,7 @@ namespace ui
         }
         canvas.text({rect.x + rect.w - 12.0f, y + 15.0f},
                     "Drag to turn, the wheel comes closer. Click a speaker to exchange it.",
-                    {FontFace::Regular, 13.0f, rgba(243, 234, 219, 190), Align::Right});
+                    {FontFace::Regular, 13.0f, with_opacity(palette().ink, 0.78f), Align::Right});
     }
 
     std::optional<std::size_t> CabinetStage::draw(const Canvas& canvas, const Rect& rect,

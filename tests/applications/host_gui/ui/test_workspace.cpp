@@ -105,7 +105,7 @@ namespace
         protected:
             ~Medium_Workspace() override
             {
-                ui::set_theme(ui::ThemeKind::Urushi);
+                ui::set_theme(ui::ThemeKind::Dark);
             }
 
             SushiDSP::host::InMemoryTextFiles files_;
@@ -154,7 +154,7 @@ TEST_F(Medium_Workspace, TheLookOfTheLastRunIsWornAgain)
     AudioEngine engine{open_in_memory, make_session};
     const ui::Workspace second(no_folders(), engine, {}, files_);
 
-    EXPECT_EQ(ui::theme(), ui::ThemeKind::Hinoki);
+    EXPECT_EQ(ui::theme(), ui::ThemeKind::Light);
 }
 
 TEST_F(Medium_Workspace, GearChosenInTheListReplacesTheAmplifier)

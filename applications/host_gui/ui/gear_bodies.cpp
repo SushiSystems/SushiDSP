@@ -36,6 +36,7 @@
 
 #include "ui/control_faces.hpp"
 #include "ui/enum_table.hpp"
+#include "ui/theme.hpp"
 
 namespace ui
 {
@@ -50,21 +51,28 @@ namespace ui
         /// @brief Holds the height of the word on a plate's mark.
         constexpr float K_MARK_SIZE = 13.0f;
 
-        /// @brief Holds white and black at an opacity.
-        constexpr Color K_LIGHT = rgba(255, 255, 255);
-        constexpr Color K_SHADE = rgba(0, 0, 0);
+        /// @brief Returns a panel's skin lit by the active theme.
+        PanelSkin lit_skin(const PanelSkin& skin, const ThemeLight& lighting) noexcept
+        {
+            return {tint_albedo(skin.body, lighting),         tint_albedo(skin.cloth, lighting),
+                    tint_albedo(skin.plate_top, lighting),    tint_albedo(skin.plate_bottom, lighting),
+                    tint_albedo(skin.ink, lighting),          tint_albedo(skin.name, lighting)};
+        }
 
-        /// @brief Lays the light from above over a surface.
-        void light(const Canvas& canvas, const Rect& rect, float radius)
+        /// @brief Lays the theme's light from above over a surface.
+        void light(const Canvas& canvas, const Rect& rect, float radius, const ThemeLight& lighting)
         {
             const Rect upper{rect.x, rect.y, rect.w, 0.5f * rect.h};
             const Rect lower{rect.x, rect.y + 0.5f * rect.h, rect.w, 0.5f * rect.h};
-            canvas.shade(upper, with_opacity(K_LIGHT, 0.09f), with_opacity(K_LIGHT, 0.0f), radius);
-            canvas.shade(lower, with_opacity(K_SHADE, 0.0f), with_opacity(K_SHADE, 0.36f), radius);
+            canvas.shade(upper, with_opacity(lighting.key, 0.09f),
+                         with_opacity(lighting.key, 0.0f), radius);
+            canvas.shade(lower, with_opacity(lighting.shadow, 0.0f),
+                         with_opacity(lighting.shadow, 0.36f), radius);
         }
 
         /// @brief Draws grille cloth: its color, its weave and the light on it.
-        void draw_cloth(const Canvas& canvas, const Rect& rect, Color color)
+        void draw_cloth(const Canvas& canvas, const Rect& rect, Color color,
+                        const ThemeLight& lighting)
         {
             canvas.fill(rect, color, 5.0f);
             constexpr float K_THREAD = 9.0f;
@@ -76,13 +84,13 @@ namespace ui
                 for (float at = -rect.h; at < rect.w; at += K_THREAD)
                 {
                     canvas.line({rect.x + at, rect.y}, {rect.x + at + rect.h, rect.y + rect.h},
-                                with_opacity(K_SHADE, 0.30f), 1.8f);
+                                with_opacity(lighting.shadow, 0.30f), 1.8f);
                     canvas.line({rect.x + at + rect.h, rect.y}, {rect.x + at, rect.y + rect.h},
-                                with_opacity(K_SHADE, 0.22f), 1.8f);
+                                with_opacity(lighting.shadow, 0.22f), 1.8f);
                 }
                 canvas.draw()->PopClipRect();
             }
-            light(canvas, rect, 5.0f);
+            light(canvas, rect, 5.0f, lighting);
         }
 
         /// @brief Holds what the power switch of a head is drawn for; no node has it.
@@ -90,11 +98,12 @@ namespace ui
             "power", "Power", 0.0f, 1.0f, 1.0f, SushiDSP::ParamKind::Boolean, ""};
 
         /// @brief Draws the marks that group a plate's controls.
-        void draw_marks(const Canvas& canvas, const PanelDescriptor& panel)
+        void draw_marks(const Canvas& canvas, const PanelDescriptor& panel, const PanelSkin& skin,
+                        const ThemeLight& lighting)
         {
-            constexpr Color K_BAR = rgba(18, 16, 16);
-            const Color ink = panel.skin.ink;
-            const TextStyle on_bar{FontFace::Condensed, K_MARK_SIZE, rgba(240, 238, 234),
+            const Color bar_fill = tint_albedo(rgba(18, 18, 20), lighting);
+            const Color ink = skin.ink;
+            const TextStyle on_bar{FontFace::Condensed, K_MARK_SIZE, tint_albedo(rgba(240, 240, 242), lighting),
                                    Align::Centre};
             for (const PanelMark& mark : panel.marks)
             {
@@ -107,7 +116,7 @@ namespace ui
                     canvas.text({middle.x, mark.area.y + 0.75f * K_MARK_SIZE}, mark.word, word);
                     break;
                 case MarkKind::Bar:
-                    canvas.fill(mark.area, K_BAR, 3.0f);
+                    canvas.fill(mark.area, bar_fill, 3.0f);
                     canvas.text(middle, mark.word, on_bar);
                     break;
                 case MarkKind::Word:
@@ -122,7 +131,7 @@ namespace ui
                                     {bar.x + bar.w, bar.y},
                                     {bar.x + bar.w, bar.y + bar.h},
                                     {bar.x + 0.6f * bar.h, bar.y + bar.h}},
-                                   K_BAR);
+                                   bar_fill);
                     canvas.text({middle.x + 0.3f * bar.h, middle.y}, mark.word, on_bar);
                     break;
                 }
@@ -131,15 +140,17 @@ namespace ui
         }
 
         /// @brief Draws the box of a head with its handle.
-        void draw_box(const Canvas& canvas, const PanelDescriptor& panel)
+        void draw_box(const Canvas& canvas, const PanelDescriptor& panel, const PanelSkin& skin,
+                      const ThemeLight& lighting)
         {
             const Rect box{0.0f, 8.0f, panel.size.x, panel.size.y - 8.0f};
-            canvas.fill({6.0f, 16.0f, box.w, box.h}, with_opacity(K_SHADE, 0.4f), 26.0f);
-            canvas.fill({376.0f, -6.0f, 248.0f, 24.0f}, rgba(16, 12, 11), 11.0f);
-            canvas.shade({386.0f, -4.0f, 228.0f, 9.0f}, rgba(74, 64, 58), rgba(24, 18, 17), 4.0f);
-            canvas.fill(box, panel.skin.body, 24.0f);
-            light(canvas, box, 24.0f);
-            canvas.outline(box.inset(5.0f), with_opacity(panel.skin.plate_top, 0.45f), 20.0f, 2.0f);
+            canvas.fill({6.0f, 16.0f, box.w, box.h}, with_opacity(lighting.shadow, 0.4f), 26.0f);
+            canvas.fill({376.0f, -6.0f, 248.0f, 24.0f}, tint_albedo(rgba(14, 14, 16), lighting), 11.0f);
+            canvas.shade({386.0f, -4.0f, 228.0f, 9.0f}, tint_albedo(rgba(68, 68, 72), lighting),
+                         tint_albedo(rgba(22, 22, 24), lighting), 4.0f);
+            canvas.fill(box, skin.body, 24.0f);
+            light(canvas, box, 24.0f, lighting);
+            canvas.outline(box.inset(5.0f), with_opacity(skin.plate_top, 0.45f), 20.0f, 2.0f);
         }
 
         /// @brief Returns the part of a head over its plate, inside the box.
@@ -149,30 +160,33 @@ namespace ui
         }
 
         /// @brief Draws a head's control plate and its marks.
-        void draw_plate(const Canvas& canvas, const PanelDescriptor& panel)
+        void draw_plate(const Canvas& canvas, const PanelDescriptor& panel, const PanelSkin& skin,
+                        const ThemeLight& lighting)
         {
             const Rect plate{38.0f, panel.plate_y, panel.size.x - 76.0f,
                              panel.size.y - 12.0f - panel.plate_y};
-            canvas.shade(plate, panel.skin.plate_top, panel.skin.plate_bottom, 5.0f);
+            canvas.shade(plate, skin.plate_top, skin.plate_bottom, 5.0f);
             canvas.fill({plate.x + 5.0f, plate.y + 1.0f, plate.w - 10.0f, 1.5f},
-                        with_opacity(K_LIGHT, 0.4f));
-            draw_marks(canvas, panel);
+                        with_opacity(lighting.key, 0.4f));
+            draw_marks(canvas, panel, skin, lighting);
         }
 
         /// @brief Draws the front of a head: box, cloth with the name, plate and power switch.
         void draw_head(const Canvas& canvas, const PanelDescriptor& panel, const std::string& name,
                        bool on)
         {
-            const PanelSkin& skin = panel.skin;
-            draw_box(canvas, panel);
+            const ThemeLight lighting = theme_light();
+            const PanelSkin skin = lit_skin(panel.skin, lighting);
+            draw_box(canvas, panel, skin, lighting);
             const Rect cloth = over_the_plate(panel);
-            draw_cloth(canvas, cloth, skin.cloth);
+            draw_cloth(canvas, cloth, skin.cloth, lighting);
             canvas.outline(cloth, skin.plate_top, 5.0f, 3.5f);
             canvas.text({cloth.centre().x + 2.0f, cloth.centre().y + 4.0f}, name,
-                        {FontFace::Condensed, 84.0f, with_opacity(K_SHADE, 0.5f), Align::Centre});
+                        {FontFace::Condensed, 84.0f, with_opacity(lighting.shadow, 0.5f),
+                         Align::Centre});
             canvas.text(cloth.centre(), name,
                         {FontFace::Condensed, 84.0f, skin.name, Align::Centre});
-            draw_plate(canvas, panel);
+            draw_plate(canvas, panel, skin, lighting);
             face_of(panel.power.kind)
                 .draw(canvas, {panel.power, K_POWER_SWITCH, skin.ink, panel.caption_size},
                       on ? 1.0f : 0.0f);
@@ -185,20 +199,25 @@ namespace ui
                        bool)
         {
             constexpr float K_SLOT_STEP = 22.0f, K_SLOT = 9.0f, K_NAME_WIDTH = 300.0f;
-            draw_box(canvas, panel);
+            const ThemeLight lighting = theme_light();
+            const PanelSkin skin = lit_skin(panel.skin, lighting);
+            draw_box(canvas, panel, skin, lighting);
             const Rect grille = over_the_plate(panel);
-            canvas.fill(grille, rgba(24, 22, 22), 5.0f);
+            canvas.fill(grille, tint_albedo(rgba(22, 22, 24), lighting), 5.0f);
             for (float y = grille.y + 14.0f; y + K_SLOT < grille.y + grille.h; y += K_SLOT_STEP)
             {
-                canvas.fill({grille.x + 16.0f, y, grille.w - 32.0f, K_SLOT}, rgba(6, 5, 5), 4.0f);
+                canvas.fill({grille.x + 16.0f, y, grille.w - 32.0f, K_SLOT},
+                            tint_albedo(rgba(6, 6, 8), lighting), 4.0f);
                 canvas.fill({grille.x + 18.0f, y + K_SLOT, grille.w - 36.0f, 1.5f},
-                            with_opacity(K_LIGHT, 0.10f));
+                            with_opacity(lighting.key, 0.10f));
             }
             const Rect badge = rect_around(grille.centre(), {K_NAME_WIDTH, 54.0f});
-            canvas.shade(badge, rgba(58, 55, 54), rgba(34, 32, 32), 4.0f);
+            canvas.shade(badge, tint_albedo(rgba(56, 56, 60), lighting), tint_albedo(rgba(32, 32, 35), lighting),
+                         4.0f);
             canvas.text_within(badge.centre(), K_NAME_WIDTH - 20.0f, name,
-                               {FontFace::Condensed, 34.0f, rgba(222, 218, 212), Align::Centre});
-            draw_plate(canvas, panel);
+                               {FontFace::Condensed, 34.0f, tint_albedo(rgba(222, 222, 224), lighting),
+                                Align::Centre});
+            draw_plate(canvas, panel, skin, lighting);
         }
 
         /// @brief Holds the plate of a pedal's footswitch.
@@ -208,12 +227,14 @@ namespace ui
         void draw_pedal(const Canvas& canvas, const PanelDescriptor& panel, const std::string& name,
                         bool on)
         {
-            const PanelSkin& skin = panel.skin;
+            const ThemeLight lighting = theme_light();
+            const PanelSkin skin = lit_skin(panel.skin, lighting);
             const Rect box{0.0f, 0.0f, panel.size.x, panel.size.y};
-            canvas.fill({6.0f, 10.0f, box.w, box.h}, with_opacity(K_SHADE, 0.4f), 18.0f);
+            canvas.fill({6.0f, 10.0f, box.w, box.h}, with_opacity(lighting.shadow, 0.4f), 18.0f);
             canvas.shade(box, skin.plate_top, skin.plate_bottom, 18.0f);
-            canvas.outline(box.inset(4.0f), with_opacity(K_LIGHT, 0.26f), 15.0f, 2.0f);
-            canvas.fill({14.0f, 14.0f, 192.0f, 154.0f}, with_opacity(K_SHADE, 0.13f), 10.0f);
+            canvas.outline(box.inset(4.0f), with_opacity(lighting.key, 0.26f), 15.0f, 2.0f);
+            canvas.fill({14.0f, 14.0f, 192.0f, 154.0f}, with_opacity(lighting.shadow, 0.13f),
+                        10.0f);
             const Vec2 lamp{110.0f, 30.0f};
             if (on)
             {
@@ -223,27 +244,31 @@ namespace ui
             canvas.text_within({110.0f, 198.0f}, 200.0f, name,
                                {FontFace::Condensed, 30.0f, skin.name, Align::Centre});
             const Rect& plate = K_FOOTSWITCH;
-            canvas.shade(plate, rgba(38, 30, 27), rgba(16, 11, 10), 10.0f);
-            canvas.outline(plate, with_opacity(K_LIGHT, 0.12f), 10.0f, 1.0f);
-            canvas.disc({110.0f, 284.0f}, 25.0f, rgba(0, 0, 0));
-            canvas.shade_disc({110.0f, 281.0f}, 22.0f, rgba(196, 188, 180), rgba(82, 74, 69));
-            canvas.ring({110.0f, 281.0f}, 14.0f, with_opacity(K_SHADE, 0.3f), 1.5f);
+            canvas.shade(plate, tint_albedo(rgba(34, 34, 36), lighting), tint_albedo(rgba(14, 14, 16), lighting),
+                         10.0f);
+            canvas.outline(plate, with_opacity(lighting.key, 0.12f), 10.0f, 1.0f);
+            canvas.disc({110.0f, 284.0f}, 25.0f, lighting.shadow);
+            canvas.shade_disc({110.0f, 281.0f}, 22.0f, tint_albedo(rgba(194, 194, 198), lighting),
+                              tint_albedo(rgba(78, 78, 82), lighting));
+            canvas.ring({110.0f, 281.0f}, 14.0f, with_opacity(lighting.shadow, 0.3f), 1.5f);
         }
 
         /// @brief Draws a rack unit: plate, ears and name.
         void draw_rack(const Canvas& canvas, const PanelDescriptor& panel, const std::string& name,
                        bool)
         {
+            const ThemeLight lighting = theme_light();
+            const PanelSkin skin = lit_skin(panel.skin, lighting);
             const Rect box{0.0f, 0.0f, panel.size.x, panel.size.y};
-            canvas.fill({4.0f, 8.0f, box.w, box.h}, with_opacity(K_SHADE, 0.4f), 6.0f);
-            canvas.shade(box, panel.skin.plate_top, panel.skin.plate_bottom, 6.0f);
+            canvas.fill({4.0f, 8.0f, box.w, box.h}, with_opacity(lighting.shadow, 0.4f), 6.0f);
+            canvas.shade(box, skin.plate_top, skin.plate_bottom, 6.0f);
             for (const float x : {22.0f, box.w - 22.0f})
             {
-                canvas.disc({x, 24.0f}, 7.0f, rgba(20, 16, 15));
-                canvas.disc({x, box.h - 24.0f}, 7.0f, rgba(20, 16, 15));
+                canvas.disc({x, 24.0f}, 7.0f, tint_albedo(rgba(18, 18, 20), lighting));
+                canvas.disc({x, box.h - 24.0f}, 7.0f, tint_albedo(rgba(18, 18, 20), lighting));
             }
-            canvas.text({46.0f, 18.0f}, name, {FontFace::Condensed, 22.0f, panel.skin.name});
-            draw_marks(canvas, panel);
+            canvas.text({46.0f, 18.0f}, name, {FontFace::Condensed, 22.0f, skin.name});
+            draw_marks(canvas, panel, skin, lighting);
         }
 
         /// @brief Returns the part of a head's front that switches it.
@@ -291,13 +316,15 @@ namespace ui
     void draw_cabinet_body(const Canvas& canvas, const SushiDSP::room::CabinetGeometry& geometry,
                            const PanelSkin& skin, const std::string& name)
     {
+        const ThemeLight lighting = theme_light();
+        const PanelSkin lit_dress = lit_skin(skin, lighting);
         const Vec2 size = cabinet_extent(geometry);
         const Rect box{0.0f, 0.0f, size.x, size.y};
-        canvas.fill({5.0f, 8.0f, box.w, box.h}, with_opacity(K_SHADE, 0.4f), 14.0f);
-        canvas.fill(box, skin.body, 14.0f);
-        light(canvas, box, 14.0f);
+        canvas.fill({5.0f, 8.0f, box.w, box.h}, with_opacity(lighting.shadow, 0.4f), 14.0f);
+        canvas.fill(box, lit_dress.body, 14.0f);
+        light(canvas, box, 14.0f, lighting);
         const Rect cloth = box.inset(K_CLOTH_MARGIN);
-        draw_cloth(canvas, cloth, skin.cloth);
+        draw_cloth(canvas, cloth, lit_dress.cloth, lighting);
         for (std::uint32_t driver = 0; driver < geometry.driver_count(); ++driver)
         {
             // The cabinet's own left is the right of whoever looks at its front.
@@ -308,15 +335,15 @@ namespace ui
                     static_cast<float>(geometry.driver_up_m(driver) * K_UNITS_PER_METRE)};
             const float radius =
                 static_cast<float>(geometry.cone_radius_m * K_UNITS_PER_METRE) + 6.0f;
-            canvas.disc(centre, radius, with_opacity(K_SHADE, 0.20f));
-            canvas.ring(centre, radius, with_opacity(K_SHADE, 0.32f), 2.0f);
-            canvas.disc(centre, 0.32f * radius, with_opacity(K_SHADE, 0.26f));
+            canvas.disc(centre, radius, with_opacity(lighting.shadow, 0.20f));
+            canvas.ring(centre, radius, with_opacity(lighting.shadow, 0.32f), 2.0f);
+            canvas.disc(centre, 0.32f * radius, with_opacity(lighting.shadow, 0.26f));
         }
-        canvas.outline(cloth, with_opacity(skin.plate_top, 0.8f), 5.0f, 2.5f);
-        const TextStyle word{FontFace::Condensed, 15.0f, skin.ink, Align::Centre};
+        canvas.outline(cloth, with_opacity(lit_dress.plate_top, 0.8f), 5.0f, 2.5f);
+        const TextStyle word{FontFace::Condensed, 15.0f, lit_dress.ink, Align::Centre};
         const float wide = std::min(canvas.text_width(name, word) + 22.0f, cloth.w);
         const Rect badge = rect_around({box.centre().x, box.h - 26.0f}, {wide, 18.0f});
-        canvas.shade(badge, skin.plate_top, skin.plate_bottom, 3.0f);
+        canvas.shade(badge, lit_dress.plate_top, lit_dress.plate_bottom, 3.0f);
         canvas.text(badge.centre(), name, word);
     }
 } // namespace ui

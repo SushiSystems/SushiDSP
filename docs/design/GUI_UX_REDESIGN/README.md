@@ -28,7 +28,7 @@ The owner's four requests set the scope:
 
 | Subject | Decision | Page |
 | --- | --- | --- |
-| Look | Two themes drawn from lacquer and cypress, one typeface, gear drawn as vector shapes, one set of controls | [LOOK](LOOK.md) |
+| Look | Dark and Light slate themes matching the Sushi Systems brand palette, one typeface, gear drawn as vector shapes, one set of controls | [LOOK](LOOK.md) |
 | Rig and window | A chain of named stages, four chain types, one window laid out as the reference's | [RIG_MODEL](RIG_MODEL.md) |
 | Rooms | Each cabinet stands in a room; rooms are edited in 3D in the place of the gear view | [STUDIO](STUDIO.md) |
 | Effects loop | The amplifier runs as two nodes while its loop holds an effect | [EFFECTS_LOOP](EFFECTS_LOOP.md) |
@@ -37,7 +37,7 @@ The owner's four requests set the scope:
 
 Decisions of the owner that bind every page:
 
-- The dark theme is Urushi and the light one Hinoki.
+- The dark theme is `Dark` and the light one `Light`, using the Sushi Systems slate palette and `#f0a500` accent.
 - The product names are changed lightly, and the change covers ids, folders, classes and tests.
 - The effects loop is a real one, between the preamp and the power amplifier.
 - `sushidsp.cabinet` is the only cabinet path. No amplifier carries a cabinet of its own, so a rig
@@ -111,7 +111,7 @@ rooms and the mixer's groups among them, and the tests read those.
 | --- | --- | --- |
 | 1 | Audio-device panel, main window layout, splitter automation, transport bar, mini-DAW panel, cabinet node | built |
 | 2 | Rig chain editor and workspace redesign: resizable workspace, chain types, gear browser grid. Phases 3 to 6 replace it | withdrawn |
-| 3 | Look: the Urushi and Hinoki themes, the bundled typeface, drawn gear and one set of controls | built |
+| 3 | Look: the Dark and Light slate themes, the bundled typeface, drawn gear and one set of controls | built |
 | 4 | Rig model and window: stages, chain types, gear selector, gear view, chain, mixer, tuner, presets | built |
 | 5 | Studio: every cabinet in a room of its own or a shared one, edited in 3D, with shipped rooms | built |
 | 6 | Effects loop: an amplifier runs as preamp and power amplifier with the loop's effects between them | built |

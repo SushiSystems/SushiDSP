@@ -138,8 +138,8 @@ namespace ui
         HeadPanels jmc80()
         {
             HeadFront head(SushiDSP::jmc80_descriptor().id,
-                           {rgba(28, 21, 20), rgba(46, 39, 36), rgba(233, 192, 106),
-                            rgba(185, 135, 48), rgba(36, 23, 8), rgba(243, 234, 219)},
+                           {rgba(24, 24, 26), rgba(42, 42, 45), rgba(222, 186, 102),
+                            rgba(176, 134, 52), rgba(22, 22, 24), rgba(242, 242, 242)},
                            150.0f, 19.0f);
             head.place_power(ControlKind::Rocker, {92.0f, 68.0f}, 78.0f);
             place_knobs(head, {336.0f, 68.0f}, 84.0f, 29.0f,
@@ -161,8 +161,8 @@ namespace ui
         HeadPanels jmc90()
         {
             HeadFront head(SushiDSP::jmc90_descriptor().id,
-                           {rgba(26, 24, 24), rgba(40, 38, 38), rgba(226, 190, 112),
-                            rgba(176, 134, 58), rgba(34, 24, 10), rgba(243, 236, 222)},
+                           {rgba(22, 22, 24), rgba(38, 38, 41), rgba(218, 184, 106),
+                            rgba(170, 132, 56), rgba(22, 22, 24), rgba(242, 242, 242)},
                            140.0f, 16.0f);
             constexpr float K_Y = 64.0f, K_RADIUS = 23.0f, K_STEP = 66.0f;
             head.place_power(ControlKind::Rocker, {92.0f, K_Y}, 66.0f);
@@ -191,7 +191,7 @@ namespace ui
         {
             HeadFront head(SushiDSP::amp5051_descriptor().id,
                            {rgba(24, 25, 27), rgba(36, 38, 42), rgba(78, 83, 90), rgba(43, 46, 50),
-                            rgba(240, 240, 238), rgba(222, 226, 230)},
+                            rgba(240, 240, 240), rgba(230, 232, 236)},
                            150.0f, 15.0f);
             constexpr float K_Y = 80.0f, K_RADIUS = 23.0f, K_HIGH = 144.0f;
             ControlPlacement channel =
@@ -236,8 +236,8 @@ namespace ui
         HeadPanels mark2k()
         {
             HeadFront head(SushiDSP::mark2k_descriptor().id,
-                           {rgba(96, 54, 32), rgba(178, 142, 90), rgba(30, 25, 22),
-                            rgba(14, 11, 10), rgba(234, 223, 201), rgba(46, 26, 14)},
+                           {rgba(96, 56, 34), rgba(176, 144, 96), rgba(26, 26, 28),
+                            rgba(14, 14, 16), rgba(240, 240, 240), rgba(46, 28, 18)},
                            160.0f, 14.0f);
             constexpr float K_FIRST = 86.0f, K_STEP = 74.0f;
             place_knobs(head, {K_FIRST, 90.0f}, K_STEP, 25.0f,
@@ -293,7 +293,7 @@ namespace ui
         {
             HeadFront head(SushiDSP::mark5k_descriptor().id,
                            {rgba(20, 20, 22), rgba(34, 34, 36), rgba(40, 40, 42), rgba(18, 18, 20),
-                            rgba(232, 232, 230), rgba(236, 232, 224)},
+                            rgba(238, 238, 240), rgba(238, 238, 240)},
                            230.0f, 13.0f);
             const Mark5kSwitches switches[] = {
                 {"ch1_mode", {"Clean", "Fat", "Tweed"}, "ch1_equalizer", "ch1_power"},
@@ -383,8 +383,8 @@ namespace ui
         HeadPanels triple_krown()
         {
             HeadFront head(SushiDSP::triple_krown_descriptor().id,
-                           {rgba(30, 18, 20), rgba(44, 30, 32), rgba(210, 200, 186),
-                            rgba(150, 138, 122), rgba(26, 18, 14), rgba(240, 232, 220)},
+                           {rgba(24, 24, 26), rgba(40, 40, 43), rgba(208, 208, 212),
+                            rgba(152, 152, 158), rgba(22, 22, 24), rgba(240, 240, 242)},
                            240.0f, 15.0f);
             constexpr float K_WIDTH = 224.0f;
             constexpr const char* K_NAMES[] = {"Clean", "Lo", "Hi"};

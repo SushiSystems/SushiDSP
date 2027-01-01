@@ -45,7 +45,9 @@ where a person types, into a rectangle of a canvas.
 
 ## Themes and typefaces
 
-`palette()` returns the colors of the active look by role and `set_theme` switches it. `SettingsPanel`
+`palette()` returns the colors of the active look by role and `set_theme` switches it.
+`theme_light()` (`gear_lighting.hpp`) derives the active look's key light and shadow casts so
+neutral white-light gear albedos shade with the theme automatically. `SettingsPanel`
 keeps the look's name with the audio device in the host's settings file. `load_fonts` bakes each face at the sizes
 the views use, times the window's scale, and `text` picks the nearest baked size. The reasons are in
 [`LOOK`](../../../docs/design/GUI_UX_REDESIGN/LOOK.md).
