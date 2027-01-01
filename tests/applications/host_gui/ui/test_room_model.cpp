@@ -40,6 +40,7 @@
 #include <SushiDSP/nodes/room/room_preset.hpp>
 
 #include "ui/room_model.hpp"
+#include "ui/scene_interaction.hpp"
 
 namespace
 {
@@ -59,12 +60,20 @@ namespace
         return arrangement;
     }
 
-    /// @brief Builds the living room with three cabinets side by side.
-    SushiDSP::Room::Arrangement living_room_with_three_cabinets()
+    /// @brief Builds a bedroom-sized room with unplaced furnishings and three cabinets side by side.
+    SushiDSP::Room::Arrangement unplaced_room_with_three_cabinets()
     {
-        SushiDSP::Room::Arrangement arrangement = room_with_a_cabinet(RoomKind::LivingRoom);
-        SushiDSP::Room::Pose pose = arrangement.sources().front().pose;
+        SushiDSP::room::RoomScene shell = SushiDSP::room::room_preset(RoomKind::LivingRoom).scene();
+        shell.furnishings[0] = {SushiDSP::room::FurnitureId::BedDouble, 1.0};
+        shell.furnishings[1] = {SushiDSP::room::FurnitureId::Desk, 1.0};
+        shell.furnishings[2] = {SushiDSP::room::FurnitureId::WardrobeModule, 3.0};
+        shell.furnishings[3] = {SushiDSP::room::FurnitureId::ChairUpholstered, 1.0};
+        shell.furnishing_count = 4;
+        SushiDSP::Room::Arrangement arrangement;
+        arrangement.set_shell(shell);
         std::string reason;
+        SushiDSP::Room::Pose pose{shell.source_position, shell.source_yaw_rad};
+        arrangement.add_source({1, pose}, reason);
         pose.position.y -= 1.0;
         arrangement.add_source({2, pose}, reason);
         pose.position.y += 2.0;
@@ -129,16 +138,28 @@ TEST(Small_RoomModel, NothingIsSpreadOntoTheCabinet)
                             }));
 }
 
-TEST(Small_RoomModel, EveryFurnishingOfTheLivingRoomFindsAPlaceBesideThreeCabinets)
+TEST(Small_RoomModel, EveryFurnishingOfTheLivingRoomIsSelectableAndMovable)
 {
-    // The living room holds a bed, a desk, three wardrobe modules and a chair.
-    EXPECT_EQ(ui::spread_out(living_room_with_three_cabinets(), K_NO_BOUND).size(), 6u);
+    const SushiDSP::Room::Arrangement living = room_with_a_cabinet(RoomKind::LivingRoom);
+    const std::vector<ui::SceneItem> items = ui::scene_items(living);
+    const std::size_t movable = static_cast<std::size_t>(std::count_if(
+        items.begin(), items.end(),
+        [](const ui::SceneItem& item) { return item.kind == ui::SceneItemKind::Furnishing; }));
+
+    EXPECT_EQ(movable, 6u);
+    EXPECT_TRUE(ui::spread_out(living, K_NO_BOUND).empty());
+}
+
+TEST(Small_RoomModel, EveryUnplacedFurnishingFindsAPlaceBesideThreeCabinets)
+{
+    // A bed, a desk, three wardrobe modules and a chair.
+    EXPECT_EQ(ui::spread_out(unplaced_room_with_three_cabinets(), K_NO_BOUND).size(), 6u);
 }
 
 TEST(Small_RoomModel, FurnitureAlongTheWallsSharesNoFloor)
 {
     const std::vector<ui::SpreadItem> spread =
-        ui::spread_out(living_room_with_three_cabinets(), K_NO_BOUND);
+        ui::spread_out(unplaced_room_with_three_cabinets(), K_NO_BOUND);
     ASSERT_FALSE(spread.empty());
     EXPECT_TRUE(std::all_of(spread.begin(), spread.end(),
                             [&spread](const ui::SpreadItem& item)

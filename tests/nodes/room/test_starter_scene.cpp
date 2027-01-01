@@ -177,16 +177,29 @@ TEST(Small_StarterScene, StarterSceneCarriesACurtainARugAndADoor)
 TEST(Small_StarterScene, StarterSceneCarriesABedADeskAWardrobeAndAChair)
 {
     const RoomScene scene = starter_scene();
-    ASSERT_EQ(scene.furnishing_count, 4u);
+    ASSERT_EQ(scene.furnishing_count, 6u);
 
-    EXPECT_EQ(scene.furnishings[0].item, FurnitureId::BedDouble);
-    EXPECT_EQ(scene.furnishings[0].quantity, 1.0);
-    EXPECT_EQ(scene.furnishings[1].item, FurnitureId::Desk);
-    EXPECT_EQ(scene.furnishings[1].quantity, 1.0);
-    EXPECT_EQ(scene.furnishings[2].item, FurnitureId::WardrobeModule);
-    EXPECT_EQ(scene.furnishings[2].quantity, 3.0);
-    EXPECT_EQ(scene.furnishings[3].item, FurnitureId::ChairUpholstered);
-    EXPECT_EQ(scene.furnishings[3].quantity, 1.0);
+    const auto count_of = [&scene](FurnitureId item)
+    {
+        double total = 0.0;
+        for (std::uint32_t index = 0; index < scene.furnishing_count; ++index)
+        {
+            if (scene.furnishings[index].item == item)
+            {
+                total += scene.furnishings[index].quantity;
+            }
+        }
+        return total;
+    };
+    EXPECT_EQ(count_of(FurnitureId::BedDouble), 1.0);
+    EXPECT_EQ(count_of(FurnitureId::Desk), 1.0);
+    EXPECT_EQ(count_of(FurnitureId::WardrobeModule), 3.0);
+    EXPECT_EQ(count_of(FurnitureId::ChairUpholstered), 1.0);
+    for (std::uint32_t index = 0; index < scene.furnishing_count; ++index)
+    {
+        EXPECT_TRUE(scene.furnishings[index].placed);
+        EXPECT_EQ(scene.furnishings[index].quantity, 1.0);
+    }
 }
 
 TEST(Small_StarterScene, StarterSceneCarriesNoSofa)

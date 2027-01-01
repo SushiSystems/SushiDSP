@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2027-01-01 — room: Placed the six starter living-room furnishings with individual coordinates so each can be selected, moved and rotated (`starter_scene.cpp`, `test_starter_scene.cpp`, `test_room_model.cpp`).
 - 2027-01-01 — host_gui: Extended theme lighting to rooms, furniture, mics and rods, and unified contrast helpers (`gear_lighting.hpp`, `microphone_picture.cpp`, `furniture_model.cpp`, `shell_painter.cpp`, `scene_painter.cpp`).
 - 2027-01-01 — host_gui: Separated neutral white-light gear albedos from theme lighting so gear shades with the active theme (`gear_lighting.hpp`, `gear_bodies.cpp`, `amplifier_panels.cpp`, `effect_panels.cpp`, `cabinet_finish.cpp`).
 - 2027-01-01 — host_gui: Replaced the Urushi and Hinoki looks with the slate Dark and Light brand palette, keeping `#f0a500`, all roles and a Hinoki fallback (`theme.hpp`, `theme.cpp`, `widgets.cpp`, `settings_panel.cpp`).

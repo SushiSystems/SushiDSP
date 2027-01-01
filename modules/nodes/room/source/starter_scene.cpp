@@ -44,11 +44,19 @@ namespace SushiDSP::room
         scene.patches[2] = {Surface::MinusX, MaterialId::WoodenDoor, 1.9};
         scene.patch_count = 3;
 
-        scene.furnishings[0] = {FurnitureId::BedDouble, 1.0};
-        scene.furnishings[1] = {FurnitureId::Desk, 1.0};
-        scene.furnishings[2] = {FurnitureId::WardrobeModule, 3.0};
-        scene.furnishings[3] = {FurnitureId::ChairUpholstered, 1.0};
-        scene.furnishing_count = 4;
+        /// @brief Holds a half turn, the yaw of a piece with its back against the +y wall.
+        constexpr double K_HALF_TURN_RAD = 3.14159265358979323846;
+
+        scene.furnishings[0] = {FurnitureId::BedDouble, 1.0, true, 5.14, 1.06, 0.0};
+        scene.furnishings[1] = {FurnitureId::Desk, 1.0, true, 2.40, 3.59, K_HALF_TURN_RAD};
+        scene.furnishings[2] = {FurnitureId::WardrobeModule, 1.0, true, 4.44, 3.68,
+                                K_HALF_TURN_RAD};
+        scene.furnishings[3] = {FurnitureId::WardrobeModule, 1.0, true, 5.04, 3.68,
+                                K_HALF_TURN_RAD};
+        scene.furnishings[4] = {FurnitureId::WardrobeModule, 1.0, true, 5.64, 3.68,
+                                K_HALF_TURN_RAD};
+        scene.furnishings[5] = {FurnitureId::ChairUpholstered, 1.0, true, 2.40, 2.86, 0.0};
+        scene.furnishing_count = 6;
 
         scene.built_room_loss = true;
         return scene;
